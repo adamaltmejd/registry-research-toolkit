@@ -438,6 +438,7 @@ fn build(
         ));
     }
     files.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
+    check_steward_delivery(project, &files, &mut findings);
     let mut physical: Vec<Issue> = findings;
     physical.sort_by(|a, b| (&a.path, a.key()).cmp(&(&b.path, b.key())));
     let mut all: Vec<Issue> = Vec::new();
@@ -461,6 +462,43 @@ fn build(
         clips,
         findings: all,
     }))
+}
+
+/// A steward's order file already names every catalog source's files, format and stored
+/// columns; refuse any `delivery` or `stored` fact the manifest also gives. `delivery.period`
+/// is permitted when no materialized file of the source carries a `row_filter` (an order
+/// covering the whole delivery, replacing #2670 item 2's manifest v10). Manual sources have
+/// no manifest files and keep their delivery facts.
+fn check_steward_delivery(
+    project: &ProjectData,
+    files: &[((usize, usize, usize), File)],
+    findings: &mut Vec<Issue>,
+) {
+    for (s, source) in project.sources.iter().enumerate() {
+        let Some(catalog) = source.catalog() else {
+            continue;
+        };
+        let has_row_filter = files.iter().any(|(_, file)| {
+            file.row_filter.is_some()
+                && file
+                    .columns
+                    .iter()
+                    .flat_map(|c| &c.refs)
+                    .any(|r| r.source == catalog.name)
+        });
+        for conflict in catalog.steward_delivery_conflicts(has_row_filter) {
+            findings.push(Issue {
+                source: Some(catalog.name.clone()),
+                table: Some(catalog.table.clone()),
+                ..Issue::new(
+                    IssueLevel::Error,
+                    "delivery_in_manifest",
+                    format!("/sources/{s}/{}", conflict.field_path),
+                    conflict.message,
+                )
+            });
+        }
+    }
 }
 
 /// A logical `variable_absent_from_files` in a year its binding's clip removes whole: the

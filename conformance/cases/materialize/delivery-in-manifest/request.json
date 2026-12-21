@@ -1,0 +1,65 @@
+{
+  "note": "Fails if a steward project accepts delivery/stored facts that the manifest already gives (path, file, files, layout, stored, or period on a row-filtered file), or refuses delivery.period on an unfiltered file or unit/unit_key on a steward source.",
+  "project": {
+    "schema_version": "10.0.0",
+    "extract_format": "parquet",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Delivery in manifest",
+    "sources": [
+      {
+        "name": "filtered",
+        "table": "demo/spells/benefit",
+        "period": {
+          "from": 2019,
+          "to": 2020
+        },
+        "delivery": {
+          "path": "raw",
+          "file": "spells_{year}",
+          "files": {
+            "2019": "spells_2019_a"
+          },
+          "layout": {
+            "separator": ";"
+          },
+          "period": {
+            "column": "Start",
+            "end_column": "Stop",
+            "encoding": "yyyymmdd"
+          }
+        },
+        "bindings": [
+          {
+            "variable": "demo/spells/amount",
+            "stored": {
+              "name": "amount",
+              "type": "int64"
+            }
+          }
+        ]
+      },
+      {
+        "name": "unfiltered",
+        "table": "demo/held",
+        "period": {
+          "from": 2017,
+          "to": 2020
+        },
+        "unit": "person",
+        "unit_key": "Id",
+        "delivery": {
+          "period": {
+            "column": "Year",
+            "encoding": "year"
+          }
+        },
+        "bindings": [
+          {
+            "variable": "demo/held/value"
+          }
+        ]
+      }
+    ]
+  }
+}

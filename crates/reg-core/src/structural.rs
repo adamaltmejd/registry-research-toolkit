@@ -26,8 +26,11 @@ use std::collections::BTreeMap;
 use serde_json::{Map, Value};
 
 use crate::grammar::{Date, PeriodToken, iso};
-use crate::manifest::{CODE_ENTRY_MAX, CodeFilter};
-use crate::project::{ColumnType, ExtractFormat};
+use crate::manifest::{CODE_ENTRY_MAX, CodeFilter, Encoding, safe_file_name, safe_relative_path};
+use crate::project::{
+    ColumnType, DateFormat, DecimalMark, ExtractFormat, LineEnd, MissingText, Quote, Separator,
+    StatisticsClass, StoredType, StrEnum, TextEncoding, TextExtension, Unit,
+};
 use crate::validation::{IssueLevel, ValidationIssue, ValidationResult};
 
 const PROJECT_REQUIRED: [&str; 6] = [
@@ -39,18 +42,37 @@ const PROJECT_REQUIRED: [&str; 6] = [
     "sources",
 ];
 const PROJECT_OPTIONAL: [&str; 3] = ["panels", "window", "linkage"];
-const SOURCE_KEYS: [&str; 6] = ["name", "table", "manual", "period", "releases", "bindings"];
+const SOURCE_KEYS: [&str; 9] = [
+    "name", "table", "manual", "period", "releases", "unit", "unit_key", "delivery", "bindings",
+];
+const DELIVERY_KEYS: [&str; 5] = ["path", "file", "files", "layout", "period"];
+const DELIVERY_LAYOUT_KEYS: [&str; 9] = [
+    "extension",
+    "separator",
+    "header",
+    "encoding",
+    "line_end",
+    "quote",
+    "missing",
+    "decimal",
+    "date",
+];
+const DELIVERY_PERIOD_KEYS: [&str; 3] = ["column", "end_column", "encoding"];
 const MANUAL_ORIGIN_KEYS: [&str; 2] = ["provider", "register"];
-const MANUAL_BINDING_KEYS: [&str; 2] = ["manual", "display_name"];
+const MANUAL_BINDING_KEYS: [&str; 4] = ["manual", "display_name", "stored", "statistics"];
 const MANUAL_COLUMN_KEYS: [&str; 3] = ["column", "type", "codes"];
 const MANUAL_CODE_KEYS: [&str; 3] = ["code", "label", "sentinel"];
-const BINDING_KEYS: [&str; 6] = [
+const MANUAL_STORED_KEYS: [&str; 1] = ["type"];
+const STORED_KEYS: [&str; 2] = ["name", "type"];
+const BINDING_KEYS: [&str; 8] = [
     "variable",
     "follow_successor",
     "type",
     "display_name",
     "classification",
     "filter",
+    "stored",
+    "statistics",
 ];
 const FILTER_KEYS: [&str; 2] = ["codes", "prefixes"];
 const PANEL_KEYS: [&str; 3] = ["panel_id", "members", "comment"];
@@ -612,8 +634,13 @@ fn check_source<'a>(
         None => {}
     }
 
+    let mut period_timeless = None;
     if let Some(period) = required(source, "period", base, "source 'period'", issues) {
+        let before = issues.0.len();
         check_period(period, format!("{base}/period"), issues);
+        if issues.0.len() == before {
+            period_timeless = Some(period == "_default");
+        }
     }
     if let Some(releases) = source.get("releases") {
         if kind == Some(Kind::Manual) {
@@ -625,6 +652,15 @@ fn check_source<'a>(
         } else {
             check_releases(releases, &format!("{base}/releases"), issues);
         }
+    }
+    check_unit(source, base, issues);
+    if let Some(delivery) = source.get("delivery") {
+        check_delivery(
+            delivery,
+            &format!("{base}/delivery"),
+            period_timeless,
+            issues,
+        );
     }
 
     let Some(bindings) = required(source, "bindings", base, "source 'bindings'", issues) else {
@@ -906,7 +942,462 @@ fn check_manual_binding<'a>(
         let identifier = typ == Some(ColumnType::Identifier.as_str());
         check_manual_codes(codes, &format!("{mbase}/codes"), identifier, issues);
     }
+    if let Some(stored) = binding.get("stored") {
+        check_manual_stored(stored, &format!("{base}/stored"), issues);
+    }
+    if let Some(statistics) = binding.get("statistics") {
+        let identifier = typ == Some(ColumnType::Identifier.as_str());
+        check_statistics(
+            statistics,
+            &format!("{base}/statistics"),
+            identifier,
+            issues,
+        );
+    }
     column
+}
+
+/// Optional closed `unit` and `unit_key` on a source.
+fn check_unit(source: &Map<String, Value>, base: &str, issues: &mut Issues) {
+    let has_unit = match source.get("unit") {
+        None => false,
+        Some(Value::Null) => {
+            issues.error(
+                "invalid_field_type",
+                format!("{base}/unit"),
+                "source 'unit' must not be null when present".into(),
+            );
+            false
+        }
+        Some(Value::String(u)) => {
+            if Unit::parse(u).is_none() {
+                issues.error(
+                    "invalid_enum_value",
+                    format!("{base}/unit"),
+                    format!(
+                        "source unit must be one of {}; got {}",
+                        allowed(Unit::ALL.iter().map(|v| v.as_str())),
+                        q(u)
+                    ),
+                );
+                false
+            } else {
+                true
+            }
+        }
+        Some(_) => {
+            issues.error(
+                "invalid_field_type",
+                format!("{base}/unit"),
+                "source 'unit' must be a string".into(),
+            );
+            false
+        }
+    };
+    match source.get("unit_key") {
+        None => {}
+        Some(Value::Null) => issues.error(
+            "invalid_field_type",
+            format!("{base}/unit_key"),
+            "source 'unit_key' must not be null when present".into(),
+        ),
+        Some(Value::String(k)) if !k.trim().is_empty() => {
+            if !has_unit && !source.contains_key("unit") {
+                issues.error(
+                    "unit_key_without_unit",
+                    format!("{base}/unit_key"),
+                    "source 'unit_key' requires source 'unit'".into(),
+                );
+            }
+        }
+        Some(_) => issues.error(
+            "invalid_field_type",
+            format!("{base}/unit_key"),
+            "source 'unit_key' must be a non-blank string".into(),
+        ),
+    }
+}
+
+/// A source's optional closed `delivery` block: subfolder `path`, `file` stem pattern,
+/// per-year `files` map, delimited text `layout`, and `period` columns.
+#[allow(clippy::too_many_lines)]
+fn check_delivery(
+    delivery: &Value,
+    dbase: &str,
+    period_timeless: Option<bool>,
+    issues: &mut Issues,
+) {
+    let Some(map) = delivery.as_object() else {
+        issues.error(
+            "invalid_field_type",
+            dbase.into(),
+            "source 'delivery' must be an object".into(),
+        );
+        return;
+    };
+    check_unexpected_keys(map, &DELIVERY_KEYS, dbase, "source 'delivery'", issues);
+    if map.is_empty() {
+        issues.error(
+            "delivery_empty",
+            dbase.into(),
+            "source 'delivery' needs at least one of 'path', 'file', 'files', 'layout' or 'period'"
+                .into(),
+        );
+        return;
+    }
+    if let Some(path) = map.get("path") {
+        let ppath = format!("{dbase}/path");
+        match path.as_str().filter(|s| !s.trim().is_empty()) {
+            None => issues.error(
+                "invalid_field_type",
+                ppath,
+                "delivery 'path' must be a non-blank string".into(),
+            ),
+            Some(s) => {
+                if let Err(reason) = safe_relative_path(s) {
+                    issues.error(
+                        "delivery_path_invalid",
+                        ppath,
+                        format!("delivery 'path' {} is invalid: {reason}", q(s)),
+                    );
+                }
+            }
+        }
+    }
+    if let Some(file) = map.get("file") {
+        let fpath = format!("{dbase}/file");
+        match file.as_str().filter(|s| !s.trim().is_empty()) {
+            None => issues.error(
+                "invalid_field_type",
+                fpath,
+                "delivery 'file' must be a non-blank string".into(),
+            ),
+            Some(pattern) => {
+                let has_year = pattern.contains("{year}");
+                let sample = pattern.replace("{year}", "2020");
+                if sample.contains(['{', '}']) {
+                    issues.error(
+                        "delivery_file_pattern",
+                        fpath,
+                        "delivery 'file' supports only the '{year}' placeholder".into(),
+                    );
+                } else if period_timeless == Some(true) && has_year {
+                    issues.error(
+                        "delivery_file_pattern",
+                        fpath,
+                        "a timeless source's delivery 'file' must not contain '{year}'".into(),
+                    );
+                } else if period_timeless == Some(false) && !has_year {
+                    issues.error(
+                        "delivery_file_pattern",
+                        fpath,
+                        "a dated source's delivery 'file' must contain '{year}'".into(),
+                    );
+                } else if let Err(reason) = safe_file_name(&sample) {
+                    issues.error(
+                        "file_name_invalid",
+                        fpath,
+                        format!("delivery 'file' {} is invalid: {reason}", q(pattern)),
+                    );
+                }
+            }
+        }
+    }
+    if let Some(files) = map.get("files") {
+        let fpath = format!("{dbase}/files");
+        match files.as_object().filter(|m| !m.is_empty()) {
+            None => issues.error(
+                "invalid_field_type",
+                fpath,
+                "delivery 'files' must be a non-empty object mapping 4-digit years to file names"
+                    .into(),
+            ),
+            Some(entries) => {
+                if period_timeless == Some(true) {
+                    issues.error(
+                        "delivery_file_pattern",
+                        fpath.clone(),
+                        "a timeless source uses delivery 'file', not delivery 'files'".into(),
+                    );
+                }
+                for (year_key, stem) in entries {
+                    let kpath = format!("{fpath}/{}", jp_escape(year_key));
+                    if !matches!(PeriodToken::parse(year_key), Some(PeriodToken::Year(_))) {
+                        issues.error(
+                            "invalid_period",
+                            kpath.clone(),
+                            format!(
+                                "delivery 'files' key {} must be a 4-digit year from 1900 to 2099",
+                                q(year_key)
+                            ),
+                        );
+                    }
+                    match stem.as_str().filter(|s| !s.trim().is_empty()) {
+                        None => issues.error(
+                            "invalid_field_type",
+                            kpath,
+                            "delivery 'files' value must be a non-blank string".into(),
+                        ),
+                        Some(s) => {
+                            if let Err(reason) = safe_file_name(s) {
+                                issues.error(
+                                    "file_name_invalid",
+                                    kpath,
+                                    format!("delivery file name {} is invalid: {reason}", q(s)),
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if let Some(layout) = map.get("layout") {
+        check_delivery_layout(layout, &format!("{dbase}/layout"), issues);
+    }
+    if let Some(period) = map.get("period") {
+        check_delivery_period(period, &format!("{dbase}/period"), issues);
+    }
+}
+
+fn check_optional_enum<T: StrEnum>(
+    map: &Map<String, Value>,
+    field: &str,
+    lbase: &str,
+    label: &str,
+    issues: &mut Issues,
+) -> Option<T> {
+    match map.get(field) {
+        None => None,
+        Some(Value::Null) => {
+            issues.error(
+                "invalid_field_type",
+                format!("{lbase}/{field}"),
+                format!("{label} must not be null when present"),
+            );
+            None
+        }
+        Some(Value::String(s)) => {
+            if let Some(v) = T::parse(s) {
+                Some(v)
+            } else {
+                issues.error(
+                    "invalid_enum_value",
+                    format!("{lbase}/{field}"),
+                    format!(
+                        "{label} must be one of {}; got {}",
+                        allowed(T::ALL.iter().copied().map(T::as_str)),
+                        q(s)
+                    ),
+                );
+                None
+            }
+        }
+        Some(_) => {
+            issues.error(
+                "invalid_field_type",
+                format!("{lbase}/{field}"),
+                format!("{label} must be a string"),
+            );
+            None
+        }
+    }
+}
+
+fn check_delivery_layout(layout: &Value, lbase: &str, issues: &mut Issues) {
+    let Some(map) = layout.as_object() else {
+        issues.error(
+            "invalid_field_type",
+            lbase.into(),
+            "delivery 'layout' must be an object".into(),
+        );
+        return;
+    };
+    check_unexpected_keys(
+        map,
+        &DELIVERY_LAYOUT_KEYS,
+        lbase,
+        "delivery 'layout'",
+        issues,
+    );
+    check_optional_enum::<TextExtension>(map, "extension", lbase, "layout 'extension'", issues);
+    let sep =
+        check_optional_enum::<Separator>(map, "separator", lbase, "layout 'separator'", issues);
+    if map.get("header").is_some_and(|v| !v.is_boolean()) {
+        issues.error(
+            "invalid_field_type",
+            format!("{lbase}/header"),
+            "layout 'header' must be a boolean".into(),
+        );
+    }
+    check_optional_enum::<TextEncoding>(map, "encoding", lbase, "layout 'encoding'", issues);
+    check_optional_enum::<LineEnd>(map, "line_end", lbase, "layout 'line_end'", issues);
+    check_optional_enum::<Quote>(map, "quote", lbase, "layout 'quote'", issues);
+    check_optional_enum::<MissingText>(map, "missing", lbase, "layout 'missing'", issues);
+    let dec = check_optional_enum::<DecimalMark>(map, "decimal", lbase, "layout 'decimal'", issues);
+    check_optional_enum::<DateFormat>(map, "date", lbase, "layout 'date'", issues);
+    if dec == Some(DecimalMark::Comma) && sep.unwrap_or_default() == Separator::Comma {
+        issues.error(
+            "layout_decimal_separator",
+            lbase.into(),
+            "a comma decimal mark cannot be used with a comma separator".into(),
+        );
+    }
+}
+
+fn check_delivery_period(period: &Value, pbase: &str, issues: &mut Issues) {
+    let Some(map) = period.as_object() else {
+        issues.error(
+            "invalid_field_type",
+            pbase.into(),
+            "delivery 'period' must be an object {'column': <name>, 'end_column': <name>, 'encoding': <encoding>}"
+                .into(),
+        );
+        return;
+    };
+    check_unexpected_keys(
+        map,
+        &DELIVERY_PERIOD_KEYS,
+        pbase,
+        "delivery 'period'",
+        issues,
+    );
+    let col = non_blank(map, "column", pbase, "delivery period 'column'", issues);
+    if let Some(end_val) = map.get("end_column") {
+        let epath = format!("{pbase}/end_column");
+        match end_val.as_str().filter(|s| !s.trim().is_empty()) {
+            None => issues.error(
+                "invalid_field_type",
+                epath,
+                "delivery period 'end_column' must be a non-blank string".into(),
+            ),
+            Some(end_col) => {
+                if let Some(col) = col
+                    && crate::fold_identity(end_col) == crate::fold_identity(col)
+                {
+                    issues.error(
+                        "delivery_period_same_column",
+                        epath,
+                        format!(
+                            "delivery period 'end_column' {} must differ from 'column' {}",
+                            q(end_col),
+                            q(col)
+                        ),
+                    );
+                }
+            }
+        }
+    }
+    if let Some(enc) = required_string(map, "encoding", pbase, "delivery period 'encoding'", issues)
+        && Encoding::parse(enc).is_none()
+    {
+        issues.error(
+            "invalid_enum_value",
+            format!("{pbase}/encoding"),
+            format!(
+                "delivery period encoding must be one of {}; got {}",
+                allowed(Encoding::ALL.iter().map(|v| v.as_str())),
+                q(enc)
+            ),
+        );
+    }
+}
+
+fn check_stored(stored: &Value, sbase: &str, issues: &mut Issues) {
+    let Some(map) = stored.as_object() else {
+        issues.error(
+            "invalid_field_type",
+            sbase.into(),
+            "binding 'stored' must be an object {'name': <name>, 'type': <stored_type>}".into(),
+        );
+        return;
+    };
+    check_unexpected_keys(map, &STORED_KEYS, sbase, "binding 'stored'", issues);
+    if map.is_empty() {
+        issues.error(
+            "stored_empty",
+            sbase.into(),
+            "binding 'stored' needs 'name' or 'type'".into(),
+        );
+        return;
+    }
+    if let Some(name) = map.get("name")
+        && name.as_str().is_none_or(|s| s.trim().is_empty())
+    {
+        issues.error(
+            "invalid_field_type",
+            format!("{sbase}/name"),
+            "stored 'name' must be a non-blank string".into(),
+        );
+    }
+    check_optional_enum::<StoredType>(map, "type", sbase, "stored 'type'", issues);
+}
+
+fn check_manual_stored(stored: &Value, sbase: &str, issues: &mut Issues) {
+    let Some(map) = stored.as_object() else {
+        issues.error(
+            "invalid_field_type",
+            sbase.into(),
+            "binding 'stored' must be an object {'type': <stored_type>}".into(),
+        );
+        return;
+    };
+    check_unexpected_keys(
+        map,
+        &MANUAL_STORED_KEYS,
+        sbase,
+        "manual binding 'stored'",
+        issues,
+    );
+    if let Some(typ) = required_string(map, "type", sbase, "stored 'type'", issues)
+        && StoredType::parse(typ).is_none()
+    {
+        issues.error(
+            "invalid_enum_value",
+            format!("{sbase}/type"),
+            format!(
+                "stored 'type' must be one of {}; got {}",
+                allowed(StoredType::ALL.iter().map(|v| v.as_str())),
+                q(typ)
+            ),
+        );
+    }
+}
+
+fn check_statistics(statistics: &Value, spath: &str, identifier: bool, issues: &mut Issues) {
+    match statistics {
+        Value::Null => issues.error(
+            "invalid_field_type",
+            spath.into(),
+            "binding 'statistics' must not be null when present".into(),
+        ),
+        Value::String(s) => {
+            if StatisticsClass::parse(s).is_none() {
+                issues.error(
+                    "invalid_enum_value",
+                    spath.into(),
+                    format!(
+                        "binding statistics must be one of {}; got {}",
+                        allowed(StatisticsClass::ALL.iter().map(|v| v.as_str())),
+                        q(s)
+                    ),
+                );
+            } else if identifier {
+                issues.error(
+                    "identifier_statistics",
+                    spath.into(),
+                    "an identifier column takes no statistics override: its values must not be \
+                     exported"
+                        .into(),
+                );
+            }
+        }
+        _ => issues.error(
+            "invalid_field_type",
+            spath.into(),
+            "binding 'statistics' must be a string".into(),
+        ),
+    }
 }
 
 /// A manual column's `codes`: a non-empty array of closed `{code, label, sentinel}`
@@ -965,6 +1456,7 @@ fn check_manual_codes(codes: &Value, cbase: &str, identifier: bool, issues: &mut
     }
 }
 
+#[allow(clippy::too_many_lines)]
 fn check_binding(
     binding: &Map<String, Value>,
     base: &str,
@@ -1065,6 +1557,21 @@ fn check_binding(
     }
     if let Some(filter) = binding.get("filter") {
         check_filter(filter, &format!("{base}/filter"), issues);
+    }
+    if let Some(stored) = binding.get("stored") {
+        check_stored(stored, &format!("{base}/stored"), issues);
+    }
+    if let Some(statistics) = binding.get("statistics") {
+        let identifier = binding
+            .get("type")
+            .and_then(Value::as_str)
+            .is_some_and(|t| t == ColumnType::Identifier.as_str());
+        check_statistics(
+            statistics,
+            &format!("{base}/statistics"),
+            identifier,
+            issues,
+        );
     }
 }
 

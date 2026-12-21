@@ -159,7 +159,7 @@ pub fn estimate(spec: &Spec, population: &Population, last: i32) -> Estimate {
                 u64::saturating_add(n, column_bytes(c, &spec.keys, format))
             });
             FileSize {
-                name: file.name.clone(),
+                name: file.display_stem(),
                 rows,
                 bytes: rows.saturating_mul(row_bytes),
             }

@@ -1,0 +1,22 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "scb/lisa/personnr",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2019-01-01", "end": "2021-01-01" },
+        "type": "text",
+        "identifier": true
+      },
+      {
+        "variable": "scb/lisa/start",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2019-01-01", "end": "2021-01-01" },
+        "type": "integer",
+        "identifier": false
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

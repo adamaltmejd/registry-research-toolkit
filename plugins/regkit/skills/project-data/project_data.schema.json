@@ -51,6 +51,15 @@
   },
   "additionalProperties": false,
   "$defs": {
+    "Encoding": {
+      "type": "string",
+      "enum": [
+        "date",
+        "year",
+        "yyyymm",
+        "yyyymmdd"
+      ]
+    },
     "ProjectBinding": {
       "oneOf": [
         {
@@ -92,6 +101,14 @@
           "description": "Follow the variable's continues successors after it ends; absent means false.",
           "default": false
         },
+        "statistics": {
+          "$ref": "#/$defs/ProjectStatisticsClass",
+          "description": "Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);\nrefused beside `type = \"identifier\"`."
+        },
+        "stored": {
+          "$ref": "#/$defs/ProjectStoredColumn",
+          "description": "Delivered column name and/or physical storage type."
+        },
         "type": {
           "$ref": "#/$defs/ProjectColumnType",
           "description": "Overrides the catalog type for the whole binding; absent means the catalog type.\nAn explicit `null` is `invalid_field_type`."
@@ -120,6 +137,10 @@
           },
           "description": "At least one catalog binding; the others may be entered by hand."
         },
+        "delivery": {
+          "$ref": "#/$defs/ProjectDelivery",
+          "description": "Delivery facts (subfolder, delivered file names, text layout, period columns)."
+        },
         "name": {
           "type": "string"
         },
@@ -136,6 +157,14 @@
         "table": {
           "type": "string",
           "description": "A table's public id: `<provider>/<register>` for a register's implicit table,\nelse `<provider>/<register>/<table>`."
+        },
+        "unit": {
+          "$ref": "#/$defs/ProjectUnit",
+          "description": "What one row of this source describes (`person` or `firm`)."
+        },
+        "unit_key": {
+          "type": "string",
+          "description": "The stored column name of the unit's key in the delivered file."
         }
       },
       "additionalProperties": false
@@ -174,12 +203,123 @@
         "identifier"
       ]
     },
+    "ProjectDateFormat": {
+      "type": "string",
+      "enum": [
+        "iso",
+        "yyyymmdd"
+      ]
+    },
+    "ProjectDecimalMark": {
+      "type": "string",
+      "enum": [
+        ".",
+        ","
+      ]
+    },
+    "ProjectDelivery": {
+      "type": "object",
+      "description": "Delivery facts for a source (`source.delivery`): where its files sit inside the data\nfolder, their delivered stems, delimited text layout, and period columns.",
+      "properties": {
+        "file": {
+          "type": "string",
+          "description": "Delivered file name without extension; `{year}` is replaced by the file's year\nfor a dated source and forbidden for a timeless (`\"_default\"`) source."
+        },
+        "files": {
+          "type": "object",
+          "description": "Delivered file names (without extension) keyed by 4-digit year, overriding `file`\n(or the standard name) for those years.",
+          "additionalProperties": {
+            "type": "string"
+          },
+          "propertyNames": {
+            "type": "string"
+          }
+        },
+        "layout": {
+          "$ref": "#/$defs/ProjectDeliveryLayout",
+          "description": "Delimited text layout for this source's files, overriding `extract_format`."
+        },
+        "path": {
+          "type": "string",
+          "description": "Subfolder path relative to the data folder (e.g. `\"raw\"` or `\"scb/lisa\"`).\nAbsent: files sit directly in the data folder."
+        },
+        "period": {
+          "$ref": "#/$defs/ProjectDeliveryPeriod",
+          "description": "Period column, optional spell end column, and encoding."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectDeliveryLayout": {
+      "type": "object",
+      "description": "Delimited text layout as recorded in `project_data.json` (`delivery.layout`):\nevery field is optional and defaults to the extract runner's CSV when resolved.",
+      "properties": {
+        "date": {
+          "$ref": "#/$defs/ProjectDateFormat"
+        },
+        "decimal": {
+          "$ref": "#/$defs/ProjectDecimalMark"
+        },
+        "encoding": {
+          "$ref": "#/$defs/ProjectTextEncoding"
+        },
+        "extension": {
+          "$ref": "#/$defs/ProjectTextExtension"
+        },
+        "header": {
+          "type": "boolean"
+        },
+        "line_end": {
+          "$ref": "#/$defs/ProjectLineEnd"
+        },
+        "missing": {
+          "$ref": "#/$defs/ProjectMissingText"
+        },
+        "quote": {
+          "$ref": "#/$defs/ProjectQuote"
+        },
+        "separator": {
+          "$ref": "#/$defs/ProjectSeparator"
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectDeliveryPeriod": {
+      "type": "object",
+      "description": "The period column, optional spell end column, and encoding of a delivered source\n(`delivery.period`).",
+      "required": [
+        "column",
+        "encoding"
+      ],
+      "properties": {
+        "column": {
+          "type": "string",
+          "description": "The period column's stored name in the delivered file (for a spell table, the spell start)."
+        },
+        "encoding": {
+          "$ref": "#/$defs/Encoding",
+          "description": "How the period column (and end column, if any) encodes dates or years."
+        },
+        "end_column": {
+          "type": "string",
+          "description": "A spell table's end column's stored name, read in the same encoding."
+        }
+      },
+      "additionalProperties": false
+    },
     "ProjectExtractFormat": {
       "type": "string",
       "enum": [
         "dta",
         "parquet",
         "csv"
+      ]
+    },
+    "ProjectLineEnd": {
+      "type": "string",
+      "enum": [
+        "lf",
+        "crlf"
       ]
     },
     "ProjectLinkage": {
@@ -211,6 +351,14 @@
         },
         "manual": {
           "$ref": "#/$defs/ProjectManualColumn"
+        },
+        "statistics": {
+          "$ref": "#/$defs/ProjectStatisticsClass",
+          "description": "Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);\nrefused beside `manual.type = \"identifier\"`."
+        },
+        "stored": {
+          "$ref": "#/$defs/ProjectManualStored",
+          "description": "Delivered physical storage type (the delivered column name is `manual.column`)."
         }
       },
       "additionalProperties": false
@@ -297,6 +445,10 @@
             "$ref": "#/$defs/ProjectManualBinding"
           }
         },
+        "delivery": {
+          "$ref": "#/$defs/ProjectDelivery",
+          "description": "Delivery facts (subfolder, delivered file names, text layout, period columns)."
+        },
         "manual": {
           "$ref": "#/$defs/ProjectManualOrigin"
         },
@@ -305,9 +457,39 @@
         },
         "period": {
           "$ref": "#/$defs/ProjectSourcePeriod"
+        },
+        "unit": {
+          "$ref": "#/$defs/ProjectUnit",
+          "description": "What one row of this source describes (`person` or `firm`)."
+        },
+        "unit_key": {
+          "type": "string",
+          "description": "The stored column name of the unit's key in the delivered file."
         }
       },
       "additionalProperties": false
+    },
+    "ProjectManualStored": {
+      "type": "object",
+      "description": "Delivered physical storage type for a manual binding (`binding.stored`; its delivered\ncolumn name is already `manual.column`).",
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "$ref": "#/$defs/ProjectStoredType",
+          "description": "The column's physical storage type in the delivery."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectMissingText": {
+      "type": "string",
+      "enum": [
+        "",
+        "NA",
+        "."
+      ]
     },
     "ProjectPanel": {
       "type": "object",
@@ -376,6 +558,22 @@
       ],
       "description": "A period endpoint as written: an int year or a period-token string (`\"_default\"`\nincluded, which only a scalar source period may hold)."
     },
+    "ProjectQuote": {
+      "type": "string",
+      "enum": [
+        "needed",
+        "none"
+      ]
+    },
+    "ProjectSeparator": {
+      "type": "string",
+      "enum": [
+        ",",
+        ";",
+        "\t",
+        "|"
+      ]
+    },
     "ProjectSource": {
       "oneOf": [
         {
@@ -401,6 +599,43 @@
       ],
       "description": "One period, or a sorted list of periods for an interrupted series."
     },
+    "ProjectStatisticsClass": {
+      "type": "string",
+      "enum": [
+        "code",
+        "number",
+        "date"
+      ]
+    },
+    "ProjectStoredColumn": {
+      "type": "object",
+      "description": "Delivered storage facts for a catalog binding (`binding.stored`): the column name\nand/or physical storage type in the delivered file.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "The column name as the delivery spells it."
+        },
+        "type": {
+          "$ref": "#/$defs/ProjectStoredType",
+          "description": "The column's physical storage type in the delivery."
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProjectStoredType": {
+      "type": "string",
+      "enum": [
+        "int32",
+        "int64",
+        "float32",
+        "float64",
+        "decimal",
+        "text",
+        "boolean",
+        "date",
+        "datetime"
+      ]
+    },
     "ProjectStudyWindow": {
       "type": "object",
       "description": "The optional study window, in plain int years.",
@@ -419,6 +654,29 @@
         }
       },
       "additionalProperties": false
+    },
+    "ProjectTextEncoding": {
+      "type": "string",
+      "enum": [
+        "utf-8",
+        "windows-1252"
+      ]
+    },
+    "ProjectTextExtension": {
+      "type": "string",
+      "enum": [
+        "csv",
+        "txt",
+        "tsv",
+        "dat"
+      ]
+    },
+    "ProjectUnit": {
+      "type": "string",
+      "enum": [
+        "person",
+        "firm"
+      ]
     }
   }
 }

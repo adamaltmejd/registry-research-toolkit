@@ -48,6 +48,142 @@ const STATA_EPOCH_DAYS: i64 = 3653;
 /// never draw.
 const MAX_STR: usize = 2045;
 
+/// Record every directory prefix of `rel`, refusing two spellings of the same folder that
+/// differ only by case.
+fn record_folder_prefixes(
+    rel: &str,
+    dir_spellings: &mut std::collections::BTreeMap<Vec<String>, String>,
+    case_conflicts: &mut std::collections::BTreeSet<(Vec<String>, String)>,
+    refusals: &mut Vec<Refusal>,
+) {
+    let parts: Vec<&str> = rel.split('/').collect();
+    for depth in 1..=parts.len() {
+        let exact = parts[..depth].join("/");
+        let folded: Vec<String> = parts[..depth].iter().map(|p| p.to_lowercase()).collect();
+        match dir_spellings.get(&folded) {
+            Some(existing) if existing != &exact => {
+                if case_conflicts.insert((folded.clone(), exact.clone())) {
+                    refusals.push(Refusal::new(
+                        "file_path_conflict",
+                        exact.clone(),
+                        format!(
+                            "folder {exact:?} differs from {existing:?} only by case, which \
+                             would collide on a case-insensitive filesystem: use one spelling"
+                        ),
+                    ));
+                }
+            }
+            None => {
+                dir_spellings.insert(folded, exact);
+            }
+            Some(_) => {}
+        }
+    }
+}
+
+/// Validate every output file's folder path, stem, folder casing (one spelling per
+/// case-insensitive directory so a case-insensitive filesystem never overwrites one
+/// `mock_manifest.json` with another), and file/folder/manifest path collisions before
+/// creating any output.
+pub(crate) fn check_output_paths(
+    entries: &[(Option<&str>, &str, &str)],
+    refusals: &mut Vec<Refusal>,
+) {
+    let mut seen_stems: std::collections::BTreeSet<(Vec<String>, String)> =
+        std::collections::BTreeSet::new();
+    let mut dir_spellings: std::collections::BTreeMap<Vec<String>, String> =
+        std::collections::BTreeMap::new();
+    let mut case_conflicts: std::collections::BTreeSet<(Vec<String>, String)> =
+        std::collections::BTreeSet::new();
+    let mut folders_with_files: std::collections::BTreeSet<Vec<String>> =
+        std::collections::BTreeSet::new();
+    let mut folder_display: std::collections::BTreeMap<Vec<String>, String> =
+        std::collections::BTreeMap::new();
+    let mut data_files: Vec<(Vec<String>, String)> = Vec::new();
+
+    for &(rel_opt, name, ext) in entries {
+        let mut path_ok = true;
+        if let Some(rel) = rel_opt
+            && let Err(reason) = reg_core::manifest::safe_relative_path(rel)
+        {
+            refusals.push(Refusal::new("delivery_path_invalid", name, reason));
+            path_ok = false;
+        }
+        let display_stem = match rel_opt {
+            Some(rel) if path_ok => format!("{rel}/{name}"),
+            _ => name.to_owned(),
+        };
+        let name_ok = match reg_core::manifest::safe_file_name(name) {
+            Ok(()) => true,
+            Err(reason) => {
+                refusals.push(Refusal::new("file_name_invalid", &display_stem, reason));
+                false
+            }
+        };
+        let folded_dir: Vec<String> = if path_ok {
+            rel_opt.map_or_default(|r| r.split('/').map(str::to_lowercase).collect())
+        } else {
+            Vec::new()
+        };
+        if path_ok && let Some(rel) = rel_opt {
+            record_folder_prefixes(rel, &mut dir_spellings, &mut case_conflicts, refusals);
+            folder_display
+                .entry(folded_dir.clone())
+                .or_insert_with(|| rel.to_owned());
+        }
+        if path_ok && name_ok {
+            if !seen_stems.insert((folded_dir.clone(), name.to_lowercase())) {
+                refusals.push(Refusal::new(
+                    "file_name_collision",
+                    &display_stem,
+                    "two files would share this name (case ignored)",
+                ));
+            }
+            folders_with_files.insert(folded_dir.clone());
+            let mut folded_data = folded_dir;
+            folded_data.push(format!("{name}.{ext}").to_lowercase());
+            let display = match rel_opt {
+                Some(rel) => format!("{rel}/{name}.{ext}"),
+                None => format!("{name}.{ext}"),
+            };
+            data_files.push((folded_data, display));
+        }
+    }
+    if entries.is_empty() {
+        folders_with_files.insert(Vec::new());
+    }
+    for (folded_data, display) in data_files {
+        if dir_spellings.contains_key(&folded_data) {
+            refusals.push(Refusal::new(
+                "file_path_conflict",
+                display,
+                "output file path collides with a delivery.path folder (case ignored)",
+            ));
+        } else if folded_data.last().map(String::as_str) == Some("mock_manifest.json") {
+            refusals.push(Refusal::new(
+                "file_path_conflict",
+                display,
+                "output file path collides with mock_manifest.json (case ignored)",
+            ));
+        }
+    }
+    for folded_dir in folders_with_files {
+        let mut folded_manifest = folded_dir.clone();
+        folded_manifest.push("mock_manifest.json".to_owned());
+        if dir_spellings.contains_key(&folded_manifest) {
+            let display = match folder_display.get(&folded_dir) {
+                Some(dir_name) => format!("{dir_name}/mock_manifest.json"),
+                None => "mock_manifest.json".to_owned(),
+            };
+            refusals.push(Refusal::new(
+                "file_path_conflict",
+                display,
+                "mock_manifest.json collides with a delivery.path folder (case ignored)",
+            ));
+        }
+    }
+}
+
 /// Write every table into `dir` in its format (the file's text layout when it states
 /// one, else the spec's format), then `mock_manifest.json`.
 ///
@@ -66,43 +202,64 @@ pub fn write_all(
     persons: u64,
 ) -> Result<(), Refusal> {
     let default_layout = TextLayout::default();
-    let mut names = std::collections::BTreeSet::new();
-    // Validate every file name and text layout before creating or truncating any output,
-    // so a layout refusal in a later file leaves no earlier or partial file behind.
-    for (file, (name, table)) in spec.files.iter().zip(tables) {
-        // A spec is a file anyone can edit: never write outside `dir`, nor one file twice.
-        reg_core::manifest::safe_file_name(name)
-            .map_err(|reason| Refusal::new("file_name_invalid", name.clone(), reason))?;
-        if !names.insert(name.to_ascii_lowercase()) {
-            return Err(Refusal::new(
-                "file_name_collision",
-                name.clone(),
-                "two files would share this name (case ignored)",
-            ));
-        }
+    // Validate every file path, name, folder casing, file/folder/manifest conflict and
+    // text layout before creating or truncating any output, so a refusal in a later file
+    // leaves no earlier or partial file behind.
+    let entries: Vec<(Option<&str>, &str, &str)> = spec
+        .files
+        .iter()
+        .zip(tables)
+        .map(|(file, (name, _))| {
+            (
+                file.path.as_deref(),
+                name.as_str(),
+                file.extension(spec.format),
+            )
+        })
+        .collect();
+    let mut path_refusals = Vec::new();
+    check_output_paths(&entries, &mut path_refusals);
+    if let Some(refusal) = path_refusals.into_iter().next() {
+        return Err(refusal);
+    }
+    for (file, (_, table)) in spec.files.iter().zip(tables) {
         let text_layout = file
             .text
             .as_ref()
             .or((spec.format == ExtractFormat::Csv).then_some(&default_layout));
         if let Some(layout) = text_layout {
-            validate_csv(name, &file.columns, table, layout)?;
+            validate_csv(&file.display_stem(), &file.columns, table, layout)?;
         }
     }
     std::fs::create_dir_all(dir)
         .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
-    let mut written = Vec::new();
+    let mut by_folder: std::collections::BTreeMap<Option<&str>, Vec<serde_json::Value>> =
+        std::collections::BTreeMap::new();
     for (file, (name, table)) in spec.files.iter().zip(tables) {
+        let folder = match &file.path {
+            Some(rel) => dir.join(rel),
+            None => dir.to_path_buf(),
+        };
+        std::fs::create_dir_all(&folder)
+            .map_err(|e| Refusal::new("io", folder.display().to_string(), e.to_string()))?;
         let extension = file.extension(spec.format);
-        let path = dir.join(format!("{name}.{extension}"));
+        let path = folder.join(format!("{name}.{extension}"));
         let at = path.display().to_string();
         let mut out = std::io::BufWriter::new(
             std::fs::File::create(&path)
                 .map_err(|e| Refusal::new("io", at.clone(), e.to_string()))?,
         );
+        let display_stem = file.display_stem();
         let result = match &file.text {
-            Some(layout) => csv(&mut out, name, &file.columns, table, layout),
+            Some(layout) => csv(&mut out, &display_stem, &file.columns, table, layout),
             None => match spec.format {
-                ExtractFormat::Csv => csv(&mut out, name, &file.columns, table, &default_layout),
+                ExtractFormat::Csv => csv(
+                    &mut out,
+                    &display_stem,
+                    &file.columns,
+                    table,
+                    &default_layout,
+                ),
                 ExtractFormat::Parquet => parquet(&mut out, &file.columns, table)
                     .map_err(|message| Refusal::new("write_failed", at.clone(), message)),
                 ExtractFormat::Dta => dta(&mut out, &file.columns, table)
@@ -124,22 +281,42 @@ pub fn write_all(
             }
             return Err(refusal);
         }
-        written.push(
+        by_folder.entry(file.path.as_deref()).or_default().push(
             serde_json::json!({"file": format!("{name}.{extension}"), "rows": table.rows.len()}),
         );
     }
-    let manifest = serde_json::json!({
-        "note": MARKER,
-        "project": spec.project.name,
-        "seed": seed,
-        "persons": persons,
-        "files": written,
-    });
-    let mut text = serde_json::to_string_pretty(&manifest).expect("serializes");
-    text.push('\n');
-    let path = dir.join("mock_manifest.json");
-    std::fs::write(&path, text)
-        .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))
+    write_manifests(spec, dir, seed, persons, by_folder)
+}
+
+fn write_manifests(
+    spec: &Spec,
+    dir: &Path,
+    seed: u64,
+    persons: u64,
+    mut by_folder: std::collections::BTreeMap<Option<&str>, Vec<serde_json::Value>>,
+) -> Result<(), Refusal> {
+    if by_folder.is_empty() {
+        by_folder.insert(None, Vec::new());
+    }
+    for (rel, written) in by_folder {
+        let folder = match rel {
+            Some(rel) => dir.join(rel),
+            None => dir.to_path_buf(),
+        };
+        let manifest = serde_json::json!({
+            "note": MARKER,
+            "project": spec.project.name,
+            "seed": seed,
+            "persons": persons,
+            "files": written,
+        });
+        let mut text = serde_json::to_string_pretty(&manifest).expect("serializes");
+        text.push('\n');
+        let path = folder.join("mock_manifest.json");
+        std::fs::write(&path, text)
+            .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))?;
+    }
+    Ok(())
 }
 
 /// Validate every header and text cell against `layout` (quoting, missing-marker
@@ -546,6 +723,7 @@ fn arrow_column<'a>(
 pub fn dta(out: impl Write + Seek, columns: &[SpecColumn], table: &Table) -> Result<(), String> {
     let err = |e: &dyn std::fmt::Display| e.to_string();
     let mut schema = DtaSchema::builder();
+    let mut seen_names = std::collections::BTreeSet::new();
     for (i, (column, kind)) in columns.iter().zip(&table.kinds).enumerate() {
         let variable_type = match dta_storage(*kind) {
             DtaStorage::Long => VariableType::Long,
@@ -561,6 +739,11 @@ pub fn dta(out: impl Write + Seek, columns: &[SpecColumn], table: &Table) -> Res
             _ => "%tc".to_owned(),
         };
         let name = column.stata_name.as_deref().unwrap_or(&column.name);
+        if !seen_names.insert(reg_core::fold_identity(name)) {
+            return Err(format!(
+                "two columns share the Stata variable name {name:?} (case ignored)"
+            ));
+        }
         let mut variable = Variable::builder(variable_type, name).format(format);
         if let Some(label) = &column.label {
             variable = variable.label(label.clone());

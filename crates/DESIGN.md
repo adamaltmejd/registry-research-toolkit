@@ -1530,7 +1530,7 @@ with `--catalog <steward>` ("Holdings").
 
 ## The logical order
 
-`order` runs the order check of design v4 §9 on a 9.0.0 project and returns the logical
+`order` runs the order check of design v4 §9 on a 10.0.0 project and returns the logical
 order of schema §2.3 as `data`, or the error `order_blocked`. `validate` runs the same
 check and returns the same findings as issues. Both transports call the one
 implementation in `reg-catalog`, which is what makes their results identical, except
@@ -1699,7 +1699,7 @@ and `sun2000niva`.
 {
   "data": {
     "catalog": {"generation_id": "9f2c…", "catalog_version": "0.65.0", "schema_version": "4"},
-    "project": {"name": "income-panel", "schema_version": "9.0.0",
+    "project": {"name": "income-panel", "schema_version": "10.0.0",
                 "regkit_version": "0.65.0", "project_hash": "51ab…"},
     "entries": [
       {"source": "lisa", "binding": 0, "provider": "scb", "register": "scb/lisa",
@@ -1752,7 +1752,7 @@ and `sun2000niva`.
        "variable_name": "Disponibel inkomst", "table_name": "Individer", "successor_name": null}
     ]
   },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "9.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "10.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -1782,7 +1782,7 @@ Request: source `lisa`, period `2018..2020`, bindings `kommun` and `dispink`.
       ]
     }
   },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "9.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "10.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -2864,7 +2864,7 @@ holdings pair come from startup configuration, with no request owner override. T
 order file is written in the project's `extract_format` (`dta`, `parquet` or `csv`),
 required from project schema 8.0.0 ("Project document 8.0.0"), so materialization
 resolves no default. `project.rs::SCHEMA_VERSION` admits
-9.0.0 exactly; every other version is `unsupported_schema_version`. Older projects are
+10.0.0 exactly; every other version is `unsupported_schema_version`. Older projects are
 re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Maturity and
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
 format is refused with `missing_required_field` at `/extract_format`. The manifest
@@ -3750,6 +3750,22 @@ another catalog is a hand edit of the field, not a feature. `reg-mock fetch` nee
 check of its own: it asks the server, which refuses. The SPA leaves a project drafted
 on another catalog as it is (no study-window clamp at open) and checks it even when it
 has no tables, so the mismatch is shown.
+
+### Project document 10.0.0
+
+`schema_version` `10.0.0` records delivery facts in `project_data.json` so
+`mock_rules.json` (version 3) keeps only mock choices (#2597, part of #2984): per-source
+`unit` (`person` | `firm`), `unit_key`, and `delivery` (`path`, `file`, `files`,
+delimited text `layout` moved from mock rules, and `period: {column, end_column?,
+encoding}`, replacing #2670 item 2's manifest v10); and per-binding `stored` (delivered
+column name and/or physical `StoredType`) and `statistics` override (`code` | `number` |
+`date`, refused beside `type = "identifier"`). On a steward server, `validate`, `order`
+and `materialize_order` refuse any `delivery` or `stored` fact on a catalog source that
+the order file already gives (`delivery_in_manifest`: `path`, `file`, `files`, `layout`,
+`stored`, and `period` on a row-filtered file; `delivery.period` is permitted when the
+source's files have no `row_filter`, and manual sources keep their delivery facts). Every
+`project_hash` changes. A 9.0.0 document is re-authored by setting `schema_version`; 9.0.0
+below holds otherwise.
 
 ### Project document 9.0.0
 

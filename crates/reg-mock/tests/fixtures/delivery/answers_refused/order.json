@@ -1,0 +1,49 @@
+{
+  "data": {
+    "project": {
+      "project_hash": "cc7a396b3a32957d67901a88dc66d5b03c14e61d7dedd3e63f5b685f66b428a3"
+    },
+    "entries": [
+      {
+        "source": "bad_names",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/personnr",
+        "period": {
+          "start": "2019-01-01",
+          "end": "2020-01-01"
+        },
+        "spelling": "PersonNr"
+      },
+      {
+        "source": "collide",
+        "binding": 0,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/personnr",
+        "period": {
+          "start": "2020-01-01",
+          "end": "2021-01-01"
+        },
+        "spelling": "PersonNr"
+      },
+      {
+        "source": "collide",
+        "binding": 1,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/start",
+        "period": {
+          "start": "2020-01-01",
+          "end": "2021-01-01"
+        },
+        "spelling": "Start"
+      }
+    ],
+    "row_keys": []
+  },
+  "meta": {
+    "generation": "g1"
+  }
+}

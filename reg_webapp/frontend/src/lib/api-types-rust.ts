@@ -910,6 +910,13 @@ export interface components {
              */
             follow_successor: boolean;
             /**
+             * @description Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
+             *     refused beside `type = "identifier"`.
+             */
+            statistics?: components["schemas"]["ProjectStatisticsClass"];
+            /** @description Delivered column name and/or physical storage type. */
+            stored?: components["schemas"]["ProjectStoredColumn"];
+            /**
              * @description Overrides the catalog type for the whole binding; absent means the catalog type.
              *     An explicit `null` is `invalid_field_type`.
              */
@@ -921,6 +928,8 @@ export interface components {
         ProjectCatalogSource: {
             /** @description At least one catalog binding; the others may be entered by hand. */
             bindings: components["schemas"]["ProjectBinding"][];
+            /** @description Delivery facts (subfolder, delivered file names, text layout, period columns). */
+            delivery?: components["schemas"]["ProjectDelivery"];
             name: string;
             period: components["schemas"]["ProjectSourcePeriod"];
             /**
@@ -935,6 +944,10 @@ export interface components {
              *     else `<provider>/<register>/<table>`.
              */
             table: string;
+            /** @description What one row of this source describes (`person` or `firm`). */
+            unit?: components["schemas"]["ProjectUnit"];
+            /** @description The stored column name of the unit's key in the delivered file. */
+            unit_key?: string;
         };
         /**
          * @description A binding's code filter: a row is kept when its value equals one of `codes` or
@@ -970,6 +983,64 @@ export interface components {
             window?: components["schemas"]["ProjectStudyWindow"];
         };
         /** @enum {string} */
+        ProjectDateFormat: "iso" | "yyyymmdd";
+        /** @enum {string} */
+        ProjectDecimalMark: "." | ",";
+        /**
+         * @description Delivery facts for a source (`source.delivery`): where its files sit inside the data
+         *     folder, their delivered stems, delimited text layout, and period columns.
+         */
+        ProjectDelivery: {
+            /**
+             * @description Delivered file name without extension; `{year}` is replaced by the file's year
+             *     for a dated source and forbidden for a timeless (`"_default"`) source.
+             */
+            file?: string;
+            /**
+             * @description Delivered file names (without extension) keyed by 4-digit year, overriding `file`
+             *     (or the standard name) for those years.
+             */
+            files?: {
+                [key: string]: string;
+            };
+            /** @description Delimited text layout for this source's files, overriding `extract_format`. */
+            layout?: components["schemas"]["ProjectDeliveryLayout"];
+            /**
+             * @description Subfolder path relative to the data folder (e.g. `"raw"` or `"scb/lisa"`).
+             *     Absent: files sit directly in the data folder.
+             */
+            path?: string;
+            /** @description Period column, optional spell end column, and encoding. */
+            period?: components["schemas"]["ProjectDeliveryPeriod"];
+        };
+        /**
+         * @description Delimited text layout as recorded in `project_data.json` (`delivery.layout`):
+         *     every field is optional and defaults to the extract runner's CSV when resolved.
+         */
+        ProjectDeliveryLayout: {
+            date?: components["schemas"]["ProjectDateFormat"];
+            decimal?: components["schemas"]["ProjectDecimalMark"];
+            encoding?: components["schemas"]["ProjectTextEncoding"];
+            extension?: components["schemas"]["ProjectTextExtension"];
+            header?: boolean;
+            line_end?: components["schemas"]["ProjectLineEnd"];
+            missing?: components["schemas"]["ProjectMissingText"];
+            quote?: components["schemas"]["ProjectQuote"];
+            separator?: components["schemas"]["ProjectSeparator"];
+        };
+        /**
+         * @description The period column, optional spell end column, and encoding of a delivered source
+         *     (`delivery.period`).
+         */
+        ProjectDeliveryPeriod: {
+            /** @description The period column's stored name in the delivered file (for a spell table, the spell start). */
+            column: string;
+            /** @description How the period column (and end column, if any) encodes dates or years. */
+            encoding: components["schemas"]["Encoding"];
+            /** @description A spell table's end column's stored name, read in the same encoding. */
+            end_column?: string;
+        };
+        /** @enum {string} */
         ProjectExtractFormat: "dta" | "parquet" | "csv";
         ProjectIdentity: {
             /** @description Never blank: an unnamed project is `project_unnamed`. */
@@ -978,6 +1049,8 @@ export interface components {
             project_hash: string;
             schema_version: string;
         };
+        /** @enum {string} */
+        ProjectLineEnd: "lf" | "crlf";
         /**
          * @description Which of a steward's databases (its linkage spaces) an order draws from: the tables
          *     of one database share a person key, so one order comes from one.
@@ -990,6 +1063,13 @@ export interface components {
         ProjectManualBinding: {
             display_name?: string | null;
             manual: components["schemas"]["ProjectManualColumn"];
+            /**
+             * @description Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
+             *     refused beside `manual.type = "identifier"`.
+             */
+            statistics?: components["schemas"]["ProjectStatisticsClass"];
+            /** @description Delivered physical storage type (the delivered column name is `manual.column`). */
+            stored?: components["schemas"]["ProjectManualStored"];
         };
         /** @description One code of a manual column. */
         ProjectManualCode: {
@@ -1017,10 +1097,26 @@ export interface components {
         /** @description Data the catalog does not document, entered by hand: every column is manual. */
         ProjectManualSource: {
             bindings: components["schemas"]["ProjectManualBinding"][];
+            /** @description Delivery facts (subfolder, delivered file names, text layout, period columns). */
+            delivery?: components["schemas"]["ProjectDelivery"];
             manual: components["schemas"]["ProjectManualOrigin"];
             name: string;
             period: components["schemas"]["ProjectSourcePeriod"];
+            /** @description What one row of this source describes (`person` or `firm`). */
+            unit?: components["schemas"]["ProjectUnit"];
+            /** @description The stored column name of the unit's key in the delivered file. */
+            unit_key?: string;
         };
+        /**
+         * @description Delivered physical storage type for a manual binding (`binding.stored`; its delivered
+         *     column name is already `manual.column`).
+         */
+        ProjectManualStored: {
+            /** @description The column's physical storage type in the delivery. */
+            type: components["schemas"]["ProjectStoredType"];
+        };
+        /** @enum {string} */
+        ProjectMissingText: "" | "NA" | ".";
         /** @description A panel over sources. */
         ProjectPanel: {
             comment?: string | null;
@@ -1040,10 +1136,28 @@ export interface components {
          *     included, which only a scalar source period may hold).
          */
         ProjectPeriodValue: number | string;
+        /** @enum {string} */
+        ProjectQuote: "needed" | "none";
+        /** @enum {string} */
+        ProjectSeparator: "," | ";" | "\t" | "|";
         /** @description A source: a catalog table, or data the catalog does not document, entered by hand. */
         ProjectSource: components["schemas"]["ProjectCatalogSource"] | components["schemas"]["ProjectManualSource"];
         /** @description One period, or a sorted list of periods for an interrupted series. */
         ProjectSourcePeriod: components["schemas"]["ProjectPeriodSegment"][] | components["schemas"]["ProjectPeriodSegment"];
+        /** @enum {string} */
+        ProjectStatisticsClass: "code" | "number" | "date";
+        /**
+         * @description Delivered storage facts for a catalog binding (`binding.stored`): the column name
+         *     and/or physical storage type in the delivered file.
+         */
+        ProjectStoredColumn: {
+            /** @description The column name as the delivery spells it. */
+            name?: string;
+            /** @description The column's physical storage type in the delivery. */
+            type?: components["schemas"]["ProjectStoredType"];
+        };
+        /** @enum {string} */
+        ProjectStoredType: "int32" | "int64" | "float32" | "float64" | "decimal" | "text" | "boolean" | "date" | "datetime";
         /** @description The optional study window, in plain int years. */
         ProjectStudyWindow: {
             /** Format: int64 */
@@ -1051,6 +1165,12 @@ export interface components {
             /** Format: int64 */
             to: number;
         };
+        /** @enum {string} */
+        ProjectTextEncoding: "utf-8" | "windows-1252";
+        /** @enum {string} */
+        ProjectTextExtension: "csv" | "txt" | "tsv" | "dat";
+        /** @enum {string} */
+        ProjectUnit: "person" | "firm";
         /** @description Which artifacts and which project the order binds. */
         Provenance: {
             /** @description The reference catalog's own `generation_id`. */

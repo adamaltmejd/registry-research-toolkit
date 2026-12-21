@@ -1,6 +1,6 @@
 {
-  "schema_version": "9.0.0",
-  "regkit_version": "0.110.0",
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
   "catalog": "global",
   "name": "reference-income-by-sex",
   "extract_format": "parquet",
@@ -9,6 +9,8 @@
       "name": "lisa",
       "table": "scb/lisa/individer",
       "period": {"from": 2021, "to": 2022},
+      "unit": "person",
+      "unit_key": "PersonNr",
       "bindings": [
         {"variable": "scb/lisa/kon"},
         {"variable": "scb/lisa/delkomponent-disponibel-inkomst-2004"}

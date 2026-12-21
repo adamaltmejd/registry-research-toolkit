@@ -1,0 +1,30 @@
+{
+  "raw/scb/lisa_2019.txt": {
+    "unit": "person",
+    "text": {
+      "extension": "txt",
+      "separator": "\t",
+      "encoding": "windows-1252"
+    },
+    "columns": {
+      "lopnr": { "attribute": "person_key", "storage": "bigint" },
+      "start_dt": { "attribute": "year", "encoding": "yyyymmdd", "storage": "int" },
+      "stop_dt": { "attribute": "year_end", "encoding": "yyyymmdd", "storage": "int" },
+      "tag": { "storage": "varchar" }
+    }
+  },
+  "raw/scb/LISA_2020_rev.txt": {
+    "unit": "person",
+    "text": {
+      "extension": "txt",
+      "separator": "\t",
+      "encoding": "windows-1252"
+    },
+    "columns": {
+      "lopnr": { "attribute": "person_key", "storage": "bigint" },
+      "start_dt": { "attribute": "year", "encoding": "yyyymmdd", "storage": "int" },
+      "stop_dt": { "attribute": "year_end", "encoding": "yyyymmdd", "storage": "int" },
+      "tag": { "storage": "varchar" }
+    }
+  }
+}

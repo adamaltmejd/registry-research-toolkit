@@ -1,20 +1,18 @@
-//! The mock rules (`mock_rules.json`): what the catalog cannot say, written by the
-//! agent and reviewed by the researcher. Who each source holds, how many rows a unit
-//! has, which columns are unit attributes, and the delivery's departures from the
-//! catalog. Columns the catalog does not document are the project's (manual items), not
-//! the rules'. Closed and versioned like the spec.
+//! The mock rules (`mock_rules.json`): mock-only choices, written by the agent and
+//! reviewed by the researcher (population, rows per unit, key pools, column rules such
+//! as unit attributes, missing rates, zero rates and lookup codes). Delivery facts
+//! (delivered file names, subfolders, text layout, stored column names and types,
+//! period columns, unit and unit key) live in `project_data.json`. Closed and versioned
+//! like the spec.
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::spec::{
-    Attribute, Code, DateFormat, DecimalMark, LineEnd, MissingText, Population, Quote, Separator,
-    TextEncoding, TextExtension, TextLayout, Unit,
-};
+use crate::spec::{Attribute, Code, Population, Unit};
 
 /// The rules `version` this crate reads.
-pub const RULES_VERSION: u32 = 2;
+pub const RULES_VERSION: u32 = 3;
 
 /// The default share of missing values.
 pub const DEFAULT_NULL_RATE: f64 = 0.02;
@@ -30,9 +28,6 @@ pub struct Rules {
     pub keys: BTreeMap<String, KeyPoolRules>,
     /// One entry per project source, by its name.
     pub sources: BTreeMap<String, SourceRules>,
-    /// A file name the compiled spec would use → the name the delivery uses.
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    pub rename: BTreeMap<String, String>,
 }
 
 /// A simulated event entity below the unit (such as a hospital stay or prescription):
@@ -72,66 +67,12 @@ pub enum PoolAttributeRules {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SourceRules {
-    pub unit: Unit,
     #[serde(default)]
     pub population: Population,
     pub rows_per_unit: RowsPerUnit,
-    /// By the column's name in the file.
+    /// By the column's name in the compiled file (its `stored.name` when set).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub columns: BTreeMap<String, ColumnRules>,
-    /// Delimited text layout for this source's files, overriding `extract_format`.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub layout: Option<FileLayout>,
-}
-
-fn default_true() -> bool {
-    true
-}
-
-/// A source's delimited text layout in `mock_rules.json` (`crates/reg-mock/DESIGN.md`).
-/// Closed: unknown fields are refused.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FileLayout {
-    /// File name pattern without extension: `{year}` is required for a yearly source
-    /// and refused for a timeless one (`layout_file_pattern`).
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub file: Option<String>,
-    #[serde(default)]
-    pub extension: TextExtension,
-    #[serde(default)]
-    pub separator: Separator,
-    #[serde(default = "default_true")]
-    pub header: bool,
-    #[serde(default)]
-    pub encoding: TextEncoding,
-    #[serde(default)]
-    pub line_end: LineEnd,
-    #[serde(default)]
-    pub quote: Quote,
-    #[serde(default)]
-    pub missing: MissingText,
-    #[serde(default)]
-    pub decimal: DecimalMark,
-    #[serde(default)]
-    pub date: DateFormat,
-}
-
-impl FileLayout {
-    #[must_use]
-    pub fn text_layout(&self) -> TextLayout {
-        TextLayout {
-            extension: self.extension,
-            separator: self.separator,
-            header: self.header,
-            encoding: self.encoding,
-            line_end: self.line_end,
-            quote: self.quote,
-            missing: self.missing,
-            decimal: self.decimal,
-            date: self.date,
-        }
-    }
 }
 
 /// Rows per eligible unit and year (or per instance of `per_key`), with the reason the

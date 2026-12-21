@@ -18,16 +18,18 @@ drives it lives in `plugins/regkit`.
 
 ## Two contracts, one crate
 
-- `mock_rules.json` (`rules.rs`): what the catalog cannot say, written by the agent and
+- `mock_rules.json` (`rules.rs`, version 3): mock-only choices written by the agent and
   reviewed by the researcher. Project-wide `keys` (key pools: simulated event entities
-  below the unit, with per-instance attributes) and, per project source: the unit (person
-  or firm), the population (age bounds, whether departed units stay), rows per unit and
-  year (or per instance of a key pool via `per_key`) with a stated reason, an optional
-  delimited text `layout` (file name pattern, extension, separator, header, encoding, line
-  ending, quoting, missing text, decimal mark, date format), and column rules (a unit
-  attribute such as birth year or sex, a key pool id `key` or pool attribute
-  `key_attribute`, its code map, a missing rate, a share of zeros, the delivery's own
-  codes, or a project CSV lookup file supplying them). Also file renames.
+  below the unit, each stating its `unit`, `mean`, `reason` and per-instance attributes)
+  and, per project source: the population (age bounds, whether departed units stay), rows
+  per unit and year (or per instance of a key pool via `per_key`) with a stated reason,
+  and column rules (a unit attribute such as birth year or sex, a key pool id `key` or
+  pool attribute `key_attribute`, its code map, a missing rate, a share of zeros, the
+  delivery's own codes, or a project CSV lookup file supplying them). Delivery facts
+  (`unit`, `unit_key`, delivered file names and subfolders `delivery.{path,file,files}`,
+  delimited text `delivery.layout`, `delivery.period`, and per-binding `stored` names and
+  types) live in `project_data.json` (schema 10.0.0), not in `mock_rules.json`; source
+  `unit`, `rename` and `layout` were removed in rules version 3 (#2597).
 - `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
@@ -180,8 +182,9 @@ file, and a spec holding one is refused (`spell_year`), as is a range bound that
 ISO day or a `from` after its `to` (`spell_range_invalid`). A missing end is NULL, an
 open spell, never a missing-value code, which the runner could read as a day before the
 request. Without a row filter (an order covering the whole delivery) the order file names
-neither the end column nor the encoding, so the mock draws both columns independently
-(#2670).
+neither the end column nor the encoding; when `project_data.json` states
+`delivery.period`, `compile` applies its period columns and encoding (replacing #2670
+item 2's manifest v10), and otherwise the mock draws both columns independently.
 A column is drawn from its held placement's segment row. A file holds its columns'
 requested years; a column is missing in the years its placement does not hold (its
 segment rows), as the runner reads every column over the file's years, and takes the
@@ -199,13 +202,18 @@ table's releases share) goes in that release's own file, the name suffixed with 
 release name's lowercase words (`_2003_2004`), and its columns read that release's
 segments and the releaseless ones on the days its own do not cover, as the order does;
 elsewhere a releaseless segment gives way to any release's on the days it covers. Names never mark the data as mock, so a pipeline switches between
-real and mock by its input directory alone. Renames in the rules adopt the delivery's
-names once known.
+real and mock by its input directory alone. `delivery` (`file`, `files`, `path`, `layout`)
+and binding `stored` (`name`, `type`) in `project_data.json` adopt the delivery's names,
+layout and storage once known.
 
 **Types** (#2071, G8/G10, `resolve_type`): the binding's `type` in `project_data.json`
 wins; else the held storage's type (`reg_core::manifest::StorageFamily`, split into
-date/datetime and boolean); else the catalog's type. With an override, the column drops
-its storage: it is written in the override's type. An unknown type, and geometry, uuid
+date/datetime and boolean); else the catalog's type. A semantic `binding.type` override
+drops a steward's held storage so the column is written in the override's type; by
+contrast, an explicit `binding.stored.type` in `project_data.json` records the delivered
+physical storage and is kept alongside any semantic `binding.type` override (so fixing an
+inexact `float32` key on a non-runner file changes or removes `stored.type`, whereas on a
+runner file changing `binding.type` drops the held `real` storage). An unknown type, and geometry, uuid
 or binary (maintainer, 2026-11-05), is refused, never guessed. An SCB löpnummer (the order
 file's `lopnr`) is written as `bigint` storage whatever the override or its held
 storage, as the runner writes it (#2648). The identifier flag comes
@@ -234,7 +242,8 @@ their one home.
   unless a rule marks it `person_key` or `firm_key`.
 - A manual source makes its own files, one per year of its period or one timeless file
   for `_default`, named `<source name>[_<year>]` (a school year by its first year),
-  since the name is its only id; `rename` adopts the delivery's name as for catalog files.
+  since the name is its only id; `delivery.file` and `delivery.files` in
+  `project_data.json` adopt the delivery's name as for catalog files.
 - Refused: a manual column named like another column of its file, case ignored
   (`column_name_collision`; a manual `LopNr` beside the row key is the likely case), two
   sources stating one manual column of a shared file differently
@@ -245,8 +254,8 @@ their one home.
   column by the compiled file's name for it, so in the delivery layout that is the held
   spelling (`BirthDay`), and the refusal is checked there.
 
-Their unit, population, rows and column rules stay in `mock_rules.json` by source name,
-as for every source.
+Their `unit` and `unit_key` live in `project_data.json`, while their population, rows and
+column rules stay in `mock_rules.json` by source name, as for every source.
 
 **Rules.** A file delivering several sources needs their unit, population, rows and
 text layout to agree (`file_sources_disagree`, `layout_disagrees`), and the sources
@@ -254,20 +263,39 @@ sharing a column must state the same rule for it. A column rule that names no co
 refused, since a misspelt name would otherwise do nothing. Every refusal is returned at
 once, located, with a stable code.
 
-A source's optional `layout` (`rules.rs`, #2960) describes a delimited text delivery:
-`file` (a flat file-name pattern, `{year}` required for a yearly source and refused for
-a timeless one, `layout_file_pattern`, checked by `safe_file_name` and refused together
-with a `rename` of the same file, `layout_rename_both`), `extension` (`csv`, `txt`,
-`tsv`, `dat`; default `csv`), `separator` (`,`, `;`, `\t`, `|`; default `,`), `header`
-(default `true`), `encoding` (`utf-8` or `windows-1252`; default `utf-8`), `line_end`
-(`lf` or `crlf`; default `lf`), `quote` (`needed` or `none`; default `needed`),
-`missing` (`""`, `NA`, `.`; default `""`), `decimal` (`.` or `,`; default `.`, refused
-with `,` separator as `layout_decimal_separator`) and `date` (`iso` or `yyyymmdd`;
-default `iso`, date columns only — datetimes stay ISO). `compile` expands `layout.file`
-and writes the formatting options to `SpecFile.text`, so `generate` reads no pattern. A
-`layout` in the delivery layout (a steward's manifest) is refused
-(`layout_on_runner_files`): a steward's project mocks the runner's layout only. A file
-with `text` is written as delimited text whatever `extract_format` says.
+**Delivery facts from `project_data.json` (#2597).** On non-steward projects (and on
+manual sources in any project), `compile` reads `delivery` (`path` subfolder written into
+`SpecFile.path` with its own `mock_manifest.json`, `file` stem pattern with `{year}`,
+per-year `files` overrides, delimited text `layout` resolved into `SpecFile.text`, and
+`period: {column, end_column?, encoding}` setting `Attribute::Year`/`YearEnd` and
+`encoding`) and per-binding `stored` (`name` renaming the compiled column once per
+original physical column group, including unbound row keys across sources sharing the
+file, and `type` setting the column's physical storage). On any project, `source.unit`
+(required at compile; `SourceRules` has no `unit`) and `source.unit_key` set the file's
+unit and mark its `person_key`/`firm_key` column. In a steward's delivery layout, catalog
+sources' `delivery.{path,file,files,layout}`, `binding.stored`, and `delivery.period` on
+any row-filtered source are refused as `delivery_in_manifest` (enumerated once by
+`reg-core`); `delivery.period` on an unfiltered steward source (whole-delivery order)
+supplements the manifest, replacing #2670 item 2's manifest v10. `SpecFile.manual`
+preserves file origin so `check_spec` refuses `text` (`layout_on_runner_files`) and `path`
+(`path_on_runner_files`) on runner files while allowing them on manual files in the same
+steward project. Shared-file layouts are compared after resolving defaults, period
+encodings and date attributes (`birth_date`, `death_date`, and unfiltered period columns
+backed by a key-pool date attribute) are checked against effective storage and format
+(`period_encoding_incompatible`, `date_storage_incompatible`, `period_order_invalid`),
+an unfiltered period column that already draws from a compatible key-pool date attribute
+keeps that pool attribute as its sole draw so shared event dates stay aligned across
+files, same-stem files in different folders include the relative folder in their random
+stream labels (with a length-delimited nested column prefix, leaving root-file streams
+unchanged), and output paths are checked for case-insensitive folder spelling and
+file/folder/manifest collisions before any write (`file_path_conflict`). Refused:
+`unit_missing`, `unit_key_unknown`, `delivery_disagrees`, `layout_disagrees`,
+`delivery_period_disagrees`, `column_names_disagree`, `column_name_collision`,
+`period_encoding_incompatible`, `period_order_invalid`, `date_storage_incompatible`,
+`delivery_file_pattern`, `delivery_file_unknown`, `delivery_period_column_unknown`,
+`delivery_path_invalid`, `delivery_in_manifest`, `layout_on_runner_files`,
+`path_on_runner_files`, `layout_decimal_separator`, `file_path_conflict`, and
+`key_column_conflict` when a rule attribute disagrees with `unit_key` or `delivery.period`.
 
 A column rule's `codes_from: { file, column, label? }` reads codes in file order from a
 project UTF-8 CSV file with a header, replacing the catalog's codes and writing them

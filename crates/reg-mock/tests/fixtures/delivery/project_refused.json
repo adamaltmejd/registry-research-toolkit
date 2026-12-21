@@ -1,0 +1,105 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Delivery refused fixture",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "bad_names",
+      "table": "scb/lisa/individer",
+      "period": 2019,
+      "unit": "person",
+      "unit_key": "MissingKey",
+      "delivery": {
+        "files": { "2018": "lisa_2018" },
+        "period": {
+          "column": "NoStart",
+          "end_column": "NoStop",
+          "encoding": "yyyymmdd"
+        }
+      },
+      "bindings": [
+        { "variable": "scb/lisa/personnr" }
+      ]
+    },
+    {
+      "name": "conflict",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "unit": "person",
+      "unit_key": "lopnr",
+      "bindings": [
+        { "manual": { "column": "lopnr", "type": "identifier" } }
+      ]
+    },
+    {
+      "name": "no_unit",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "bindings": [
+        { "manual": { "column": "lopnr", "type": "identifier" } }
+      ]
+    },
+    {
+      "name": "collide",
+      "table": "scb/lisa/individer",
+      "period": 2020,
+      "unit": "person",
+      "bindings": [
+        {
+          "variable": "scb/lisa/personnr",
+          "stored": { "name": "lopnr", "type": "int64" }
+        },
+        {
+          "variable": "scb/lisa/start",
+          "stored": { "name": "lopnr", "type": "int64" }
+        }
+      ]
+    },
+    {
+      "name": "bad_period",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "unit": "person",
+      "delivery": {
+        "period": {
+          "column": "start_dt",
+          "end_column": "stop_dt",
+          "encoding": "yyyymmdd"
+        }
+      },
+      "bindings": [
+        {
+          "manual": { "column": "start_dt", "type": "decimal" },
+          "stored": { "type": "float32" }
+        },
+        {
+          "manual": { "column": "stop_dt", "type": "date" },
+          "stored": { "type": "date" }
+        },
+        {
+          "manual": { "column": "birth_dt", "type": "date" },
+          "stored": { "type": "float32" }
+        }
+      ]
+    },
+    {
+      "name": "bad_stay_order",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": 2019,
+      "unit": "person",
+      "delivery": {
+        "period": {
+          "column": "in_dt",
+          "end_column": "out_dt",
+          "encoding": "date"
+        }
+      },
+      "bindings": [
+        { "manual": { "column": "in_dt", "type": "date" } },
+        { "manual": { "column": "out_dt", "type": "date" } }
+      ]
+    }
+  ]
+}

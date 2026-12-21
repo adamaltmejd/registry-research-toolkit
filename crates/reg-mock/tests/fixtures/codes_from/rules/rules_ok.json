@@ -1,8 +1,7 @@
 {
-  "version": 2,
+  "version": 3,
   "sources": {
     "lisa": {
-      "unit": "person",
       "rows_per_unit": { "mean": 1, "reason": "yearly snapshot" },
       "columns": {
         "Sun2000Inr": {

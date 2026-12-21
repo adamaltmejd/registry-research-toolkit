@@ -1,5 +1,5 @@
 {
-  "schema_version": "9.0.0",
+  "schema_version": "10.0.0",
   "regkit_version": "1.0.0",
   "catalog": "global",
   "name": "every_documented_field",
@@ -19,16 +19,49 @@
       "releases": [
         "2018"
       ],
+      "unit": "person",
+      "unit_key": "lopnr",
+      "delivery": {
+        "path": "raw/scb",
+        "file": "lisa_{year}",
+        "files": {
+          "2018": "lisa_2018_final"
+        },
+        "layout": {
+          "extension": "txt",
+          "separator": "\t",
+          "header": true,
+          "encoding": "windows-1252",
+          "line_end": "crlf",
+          "quote": "needed",
+          "missing": "NA",
+          "decimal": ",",
+          "date": "yyyymmdd"
+        },
+        "period": {
+          "column": "ar",
+          "end_column": "slut_ar",
+          "encoding": "year"
+        }
+      },
       "bindings": [
         {
           "variable": "scb/lisa/lopnr",
-          "display_name": "LopNr_PersonNr"
+          "display_name": "LopNr_PersonNr",
+          "stored": {
+            "name": "lopnr",
+            "type": "int64"
+          }
         },
         {
           "variable": "scb/lisa/ar",
           "type": "integer",
           "display_name": "AR",
-          "follow_successor": true
+          "follow_successor": true,
+          "stored": {
+            "name": "ar"
+          },
+          "statistics": "number"
         },
         {
           "variable": "scb/lisa/ssyk",
@@ -41,7 +74,18 @@
             "prefixes": [
               "21"
             ]
-          }
+          },
+          "statistics": "code"
+        },
+        {
+          "manual": {
+            "column": "slut_ar",
+            "type": "integer"
+          },
+          "stored": {
+            "type": "int32"
+          },
+          "statistics": "number"
         }
       ]
     }

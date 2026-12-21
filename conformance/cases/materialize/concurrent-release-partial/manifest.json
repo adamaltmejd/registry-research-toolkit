@@ -128,7 +128,7 @@
     "mode": "steward_holdings",
     "project": {
       "name": "Concurrent release partial holdings",
-      "schema_version": "9.0.0"
+      "schema_version": "10.0.0"
     },
     "steward": "fixture"
   },

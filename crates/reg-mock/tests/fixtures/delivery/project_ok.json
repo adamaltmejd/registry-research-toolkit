@@ -1,0 +1,49 @@
+{
+  "schema_version": "10.0.0",
+  "regkit_version": "0.117.0",
+  "catalog": "global",
+  "name": "Delivery fixture",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa/individer",
+      "period": { "from": 2019, "to": 2020 },
+      "unit": "person",
+      "unit_key": "lopnr",
+      "delivery": {
+        "path": "raw/scb",
+        "file": "lisa_{year}",
+        "files": { "2020": "LISA_2020_rev" },
+        "layout": {
+          "extension": "txt",
+          "separator": "\t",
+          "encoding": "windows-1252"
+        },
+        "period": {
+          "column": "start_dt",
+          "end_column": "stop_dt",
+          "encoding": "yyyymmdd"
+        }
+      },
+      "bindings": [
+        {
+          "variable": "scb/lisa/personnr",
+          "stored": { "name": "lopnr", "type": "int64" }
+        },
+        {
+          "variable": "scb/lisa/start",
+          "stored": { "name": "start_dt", "type": "int32" }
+        },
+        {
+          "manual": { "column": "stop_dt", "type": "integer" },
+          "stored": { "type": "int32" }
+        },
+        {
+          "manual": { "column": "tag", "type": "identifier" },
+          "stored": { "type": "text" }
+        }
+      ]
+    }
+  ]
+}
