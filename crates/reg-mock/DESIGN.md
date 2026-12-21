@@ -50,7 +50,11 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    set's codes once and `n_items` of them, ISO periods. Anything else is refused.
 2. **A physical column is resolved once** (`Context::resolve`). Its references (the
    variables it delivers, and row keys) are gathered first: in the delivery layout the
-   order file's column, in the standard layout one name in one table-year file. Then:
+   order file's column, in the standard layout one name in one table-year file. There a
+   variable spelled in two cases (`reg_core::fold_identity`; the catalog's spelling can
+   change mid-year, #2993) is one column, named by the binding's `stored.name`, else by
+   the spelling that reaches latest into the file's year; two variables whose names
+   differ only by case are refused (`column_name_collision`). Then:
    - *type*: the project's `type` for any of its variables, matched by variable (its own
      source first), so a row key or a carried copy without a binding takes it too; two
      different `type`s are refused (`column_types_disagree`). Else the held storage's
@@ -527,6 +531,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   columns are refused as `identifier_period`, and non-protected overrides emit a
   `statistics_override` warning on stdout naming the column and stating that its values
   will appear as labels in the export.
+- **Column matching.** A delivered column matches a spec column whatever its case, as in
+  SQL Server (an exact match wins): a delivery may hold another of the catalog's
+  spellings than the file's year takes (#2993).
 - **Execution.** Lives at the project root beside `run.R` (MONA) or `runner.toml`
   (reg-run), never in `src/`. Verifies mock/real input markers via `src/inputs.R`
   (`check_input_files`) before any row scan (unreadable metadata fails closed in the

@@ -203,9 +203,11 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// run by `scripts/gate.sh r` and CI's `r` job
 /// (`cargo test -p reg-mock --test describe -- --ignored`; kept `#[ignore]` so
 /// `cargo test --workspace` needs no R runtime).
-/// Fails if `describe_data.R` leaks protected identifiers, unoverridden free text, or
-/// sub-floor codes into the gated Parquet export or review copies, mis-sorts codes, or
-/// drops discrete quantiles / `discrete_outcome` review flags.
+/// The delivery's headers differ in case from the spec's names, the unit key and a
+/// non-ASCII one included. Fails if `describe_data.R` leaks protected identifiers,
+/// unoverridden free text, or sub-floor codes into the gated Parquet export or review
+/// copies, matches column names by case, mis-sorts codes, or drops discrete quantiles /
+/// `discrete_outcome` review flags.
 #[test]
 #[ignore = "needs Rscript + DBI, duckdb, data.table, haven, arrow, jsonlite, openssl"]
 fn describe_gates_synthetic_csv_delivery() {

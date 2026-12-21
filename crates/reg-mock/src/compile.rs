@@ -652,10 +652,11 @@ impl<'a> Context<'a> {
                 year_periods: Vec::new(),
             })
         });
-        // Group references by original physical column name first so distinct columns
-        // renamed to the same `stored.name` stay separate (and fail `column_name_collision`)
-        // while an unbound row key shares its stored facts with every bound reference to
-        // that physical column in the same file.
+        // Group references by original physical column name (then join one variable's
+        // case spellings, below) so distinct columns renamed to the same `stored.name`
+        // stay separate (and fail `column_name_collision`) while an unbound row key
+        // shares its stored facts with every bound reference to that physical column in
+        // the same file.
         for column in ordered.chain(keys) {
             let Ok(years) = years(column.period) else {
                 refusals.push(open_period(column.source, column.variable));
@@ -685,11 +686,13 @@ impl<'a> Context<'a> {
             }
         }
         let mut built_files = Vec::new();
-        for ((table, year, release), groups) in files {
+        for ((table, year, release), mut groups) in files {
+            join_case_spellings(&mut groups);
             let name = standard_file_name(table, year, release);
             let mut built = Built::new(name, year.into_iter().collect());
             let mut resolved_columns: Vec<NamedRefs<'a>> = Vec::with_capacity(groups.len());
-            for (orig_name, refs) in groups {
+            for (_, refs) in groups {
+                let spelling = latest_spelling(&refs);
                 let mut stored_names: Vec<&str> = Vec::new();
                 for stored_name in refs
                     .iter()
@@ -702,13 +705,13 @@ impl<'a> Context<'a> {
                 if stored_names.len() > 1 {
                     refusals.push(Refusal::new(
                         "column_names_disagree",
-                        format!("{}/{orig_name}", built.file.name),
+                        format!("{}/{spelling}", built.file.name),
                         "the references to this column state different `stored.name` values in \
                          project_data.json: give them the same",
                     ));
                     continue;
                 }
-                let resolved_name = stored_names.first().copied().unwrap_or(orig_name);
+                let resolved_name = stored_names.first().copied().unwrap_or(spelling);
                 resolved_columns.push((resolved_name, refs));
             }
             built.file.code_filter =
@@ -1628,6 +1631,44 @@ impl<'a> Context<'a> {
         found.sort_by_key(|s| s.period.days(open));
         found
     }
+}
+
+/// Join a standard file's groups where one variable is spelled in two cases
+/// (`reg_core::fold_identity`): a delivery's column names are case-insensitive. Two
+/// variables whose names differ only by case stay two columns, which `check_files`
+/// refuses.
+fn join_case_spellings(groups: &mut Vec<NamedRefs<'_>>) {
+    let mut i = 0;
+    while i < groups.len() {
+        let folded = reg_core::fold_identity(groups[i].0);
+        let joins = |(name, refs): &NamedRefs<'_>| {
+            reg_core::fold_identity(name) == folded
+                && refs
+                    .iter()
+                    .any(|r| groups[i].1.iter().any(|g| g.variable == r.variable))
+        };
+        // One at a time: a joined group can bring a variable that joins another.
+        match (i + 1..groups.len()).find(|&j| joins(&groups[j])) {
+            Some(j) => {
+                let (_, refs) = groups.remove(j);
+                groups[i].1.extend(refs);
+            }
+            None => i += 1,
+        }
+    }
+}
+
+/// The spelling of the reference that reaches latest into the file's year (the ordered
+/// period in a timeless file), whatever order the references came in.
+fn latest_spelling<'a>(refs: &[Column<'a>]) -> &'a str {
+    refs.iter()
+        .max_by_key(|r| {
+            let period = r.year_periods.first().unwrap_or(r.period);
+            let (start, end) = period.days((i64::MIN, i64::MAX));
+            (end, start, r.name)
+        })
+        .expect("a group holds a reference")
+        .name
 }
 
 /// The one-year period `[year-01-01, year+1-01-01)`.
