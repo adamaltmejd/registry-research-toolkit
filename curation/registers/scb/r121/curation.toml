@@ -105744,7 +105744,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 kind = "set"
 subject = "set:energiskatt-pa-bransle-belopp"
 fields = { "description" = "Energiskatt på bränsle i kronor, främst i ansökningar om återbetalning för bland annat industri, värmeleveranser, jord- och skogsbruk, yrkesmässig luftfart samt båt och skepp. Beloppen gäller ett visst bränsle eller är summor, för innevarande år, föregående år, ett annat angivet år eller en del av året. Någon summa omfattar även el." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n138 members read; the cited texts carry the statement.\ncatalog:variable_text:24226:13879:16071\ncatalog:variable_text:24226:16071:17167\ncatalog:variable_text:24226:17167:19358\ncatalog:variable_text:22702:19358:19723\ncatalog:variable_text:24249:13879:16071\ncatalog:variable_text:24249:16071:17167\ncatalog:variable_text:24249:17167:19358\ncatalog:variable_text:24742:16801:17167\ncatalog:variable_text:24742:17167:19723\ncatalog:variable_text:24251:16071:17167\ncatalog:variable_text:24251:17167:19358\ncatalog:variable_text:24251:19358:19723\ncatalog:variable_text:24268:16801:17167\ncatalog:variable_text:24268:17167:18993\ncatalog:variable_text:27204:18993:19723\ncatalog:variable_text:27205:13879:14245\ncatalog:variable_text:27205:14245:14610\ncatalog:variable_text:27205:14610:14975\ncatalog:variable_text:27205:14975:15340\ncatalog:variable_text:27205:15340:15706\ncatalog:variable_text:27205:15706:16071"
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n138 members read; the cited texts carry the statement.\ncatalog:variable_text:24226:13879:16071\ncatalog:variable_text:24226:16071:17167\ncatalog:variable_text:24226:17167:19358\ncatalog:variable_text:22702:19358:19723\ncatalog:variable_text:24249:13879:16071\ncatalog:variable_text:24249:16071:17167\ncatalog:variable_text:24249:17167:19358\ncatalog:variable_text:24742:16801:17167\ncatalog:variable_text:24742:17167:19723\ncatalog:variable_text:24251:16071:17167\ncatalog:variable_text:24251:17167:19358\ncatalog:variable_text:24251:19358:19723\ncatalog:variable_text:24268:16801:17167\ncatalog:variable_text:24268:17167:18993\ncatalog:variable_text:27204:18993:19723\ncatalog:variable_text:27205:13879:14245\ncatalog:variable_text:27205:14245:14610\ncatalog:variable_text:27205:14610:14975\ncatalog:variable_text:27205:14975:15340\ncatalog:variable_text:27205:15340:15706\ncatalog:variable_text:27205:15706:16071\n\nSUMENSKATT also sums applications for electricity in farming and forestry:\nRegisterinformation.csv:row=195957\nRegisterinformation.csv:row=195976\nRegisterinformation.csv:row=196203"
 
 [[statement]]
 kind = "set"
@@ -105845,7 +105845,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:arbfarensk"
-fields = { "facets" = { "bransle" = { "value" = "olja", "label" = "Eldningsolja och annan olja" } } }
+fields = { "facets" = { "bransle" = { "value" = "dieselolja", "label" = "Dieselolja" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Energiskatt på bränsle, belopp\", from the variable's label and provider texts.\ncatalog:variable_text:22735:17897:19358"
 
 [[statement]]
@@ -106775,13 +106775,13 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:bgasfgensksats"
-fields = { "facets" = { "bransle" = { "value" = "gasol", "label" = "Gasol" }, "ar" = { "value" = "foregaende", "label" = "Föregående år" } } }
+fields = { "facets" = { "bransle" = { "value" = "biobransle", "label" = "Biobränsle och vegetabilisk olja" }, "ar" = { "value" = "foregaende", "label" = "Föregående år" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Skattesats för energiskatt\", from the variable's label and provider texts.\ncatalog:variable_text:23705:17897:18628"
 
 [[statement]]
 kind = "set"
 subject = "var:bgasnvsnensksats"
-fields = { "facets" = { "bransle" = { "value" = "gasol", "label" = "Gasol" }, "ar" = { "value" = "innevarande", "label" = "Innevarande år" } } }
+fields = { "facets" = { "bransle" = { "value" = "biobransle", "label" = "Biobränsle och vegetabilisk olja" }, "ar" = { "value" = "innevarande", "label" = "Innevarande år" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Skattesats för energiskatt\", from the variable's label and provider texts.\ncatalog:variable_text:23710:17897:18628"
 
 [[statement]]
@@ -113071,6 +113071,18 @@ kind = "set"
 subject = "var:mk1okdeco2sksats"
 fields = { "facets" = { "bransle" = { "value" = "flygbransle", "label" = "Flygbensin och flygfotogen" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Skattesats för koldioxidskatt\", from the variable's label and provider texts.\ncatalog:variable_text:25798:18993:19723"
+
+[[statement]]
+kind = "set"
+subject = "var:mk2fgco2ss"
+fields = { "facets" = { "bransle" = { "value" = "flygbransle", "label" = "Flygbensin och flygfotogen" } } }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Skattesats för koldioxidskatt\", from the variable's label and provider texts.\ncatalog:variable_text:25802:13879:14245"
+
+[[statement]]
+kind = "set"
+subject = "var:mk2nvco2ss"
+fields = { "facets" = { "bransle" = { "value" = "flygbransle", "label" = "Flygbensin och flygfotogen" } } }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Skattesats för koldioxidskatt\", from the variable's label and provider texts.\ncatalog:variable_text:25804:13879:14245"
 
 [[statement]]
 kind = "set"
@@ -120263,14 +120275,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:underhallsstod-och-underhallsbidrag"
-fields = { "description" = "Underhållsstöd, underhållsbidrag och bidragsförskott som personen eller familjen har tagit emot eller betalat, och antal månader med underhållsstöd. Betalt underhållsbidrag och mottaget bidragsförskott avser det som har gått genom Försäkringskassan, inte privata överenskommelser. Mottaget underhållsbidrag är modellberäknat." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n13 members read; the cited texts carry the statement.\ncatalog:variable_text:23655:16801:17167\ncatalog:variable_text:27489:16801:17167\ncatalog:variable_text:22636:16801:17167\ncatalog:variable_text:27488:16801:17167\ncatalog:variable_text:25813:10957:13514\ncatalog:variable_text:25813:16801:17167\ncatalog:variable_text:25816:16801:17167\ncatalog:variable_text:24793:10957:13514\ncatalog:variable_text:24793:16801:17167\ncatalog:variable_text:24794:16801:17167"
-
-[[statement]]
-kind = "set"
-subject = "var:betalar-en-andel-av-det-de-alagts"
-fields = { "sets" = ["underhallsstod-och-underhallsbidrag"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Underhållsstöd och underhållsbidrag\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23655:16801:17167"
+fields = { "description" = "Underhållsstöd, underhållsbidrag och bidragsförskott som personen eller familjen har tagit emot eller betalat, och antal månader med underhållsstöd. Betalt underhållsbidrag och mottaget bidragsförskott avser det som har gått genom Försäkringskassan, inte privata överenskommelser. Mottaget underhållsbidrag är modellberäknat. Dessutom ja/nej-uppgifter om underhållsstöd för studerande 18–19 år som bor med en förälder och om att den underhållsskyldige bor utomlands." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n12 members read; the cited texts carry the statement.\ncatalog:variable_text:27489:16801:17167\ncatalog:variable_text:22636:16801:17167\ncatalog:variable_text:27488:16801:17167\ncatalog:variable_text:25813:10957:13514\ncatalog:variable_text:25813:16801:17167\ncatalog:variable_text:25816:16801:17167\ncatalog:variable_text:24793:10957:13514\ncatalog:variable_text:24793:16801:17167\ncatalog:variable_text:24794:16801:17167"
 
 [[statement]]
 kind = "set"
