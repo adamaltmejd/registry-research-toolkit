@@ -412,15 +412,20 @@ function Marks(props: {
         }
       : null;
   });
-  /** A divider between variables only, never between a variable's tables: a
-   * heading row's above it, a plain lane's above and below. */
-  const rules = createMemo(() =>
-    props.geometry.lanes.flatMap((lane) => {
-      const row = props.lanes.find((l) => l.id === lane.id)?.row ?? "lane";
-      if (row === "table") return [];
-      return row === "heading" ? [lane.y] : [lane.y, lane.y + lane.height];
-    }),
-  );
+  /** A divider between variables only, never between a variable's tables or
+   * files: a heading row's above it, a plain lane's above and, unless its files
+   * follow, below. */
+  const rules = createMemo(() => {
+    const rowOf = (id: string | undefined) =>
+      props.lanes.find((lane) => lane.id === id)?.row ?? "lane";
+    return props.geometry.lanes.flatMap((lane, index, lanes) => {
+      const row = rowOf(lane.id);
+      if (row === "table" || row === "file") return [];
+      return row === "heading" || rowOf(lanes[index + 1]?.id) === "file"
+        ? [lane.y]
+        : [lane.y, lane.y + lane.height];
+    });
+  });
   const band = (w: () => Axis | null, name: string) => (
     <Show when={shade(w())}>
       {(r) => (
@@ -718,7 +723,7 @@ function LaneText(props: {
       style={props.style}
     >
       <Show
-        when={props.lane.row === "table"}
+        when={props.lane.row === "table" || props.lane.row === "file"}
         fallback={
           <Show
             when={props.lane.href}
@@ -752,7 +757,12 @@ function LaneText(props: {
         }
       >
         <span class={styles.tableHead}>
-          <EntityPill entity="table" name={props.lane.name} />
+          <Show
+            when={props.lane.row === "table"}
+            fallback={<span class={styles.fileName}>{props.lane.name}</span>}
+          >
+            <EntityPill entity="table" name={props.lane.name} />
+          </Show>
           <Show when={props.lane.years}>
             {(years) => (
               <span class={styles.laneYears} aria-hidden="true">
@@ -779,6 +789,9 @@ function LaneText(props: {
             {sub().text}
           </span>
         )}
+      </Show>
+      <Show when={props.lane.note}>
+        {(note) => <span class={styles.sub}>{note()}</span>}
       </Show>
       <Show when={props.lane.undelivered?.length}>
         <span class={styles.undelivered}>

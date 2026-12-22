@@ -45,8 +45,9 @@ interface LaneEdgeInput {
 }
 
 /** A lane's row: the default lane, a group member's heading row with no
- * track, or a table's row headed by its table pill (#2399). */
-export type LaneRow = "lane" | "heading" | "table";
+ * track, a table's row headed by its table pill (#2399), or under it one of the
+ * table's parallel files, headed by its name. */
+export type LaneRow = "lane" | "heading" | "table" | "file";
 
 interface LaneGeometryInput {
   lanes: readonly { id: string; row?: LaneRow }[];
@@ -141,7 +142,12 @@ export interface LaneGeometry {
 // shorter (#2399): a 28 px heading row with no track
 // (`--lane-heading-height`) and a 36 px table row (`--lane-row-height`). The
 // span's slot keeps the 24 px target; the pill inside it is 21 px.
-const ROW_BASE: Record<LaneRow, number> = { lane: 58, heading: 28, table: 36 };
+const ROW_BASE: Record<LaneRow, number> = {
+  lane: 58,
+  heading: 28,
+  table: 36,
+  file: 36,
+};
 // Stacked, the track starts this far in, past a table row's guide line, and
 // a table row keeps this gap under its spans (variant C, #2408).
 const STACKED_INSET = 16;
@@ -312,7 +318,9 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       : (base - SPAN_HEIGHT) / 2;
     const height =
       (stacked
-        ? top + rows * ROW_STEP + (lane.row === "table" ? STACKED_TABLE_GAP : 2)
+        ? top +
+          rows * ROW_STEP +
+          (lane.row === "table" || lane.row === "file" ? STACKED_TABLE_GAP : 2)
         : Math.max(base + (Math.max(rows, 1) - 1) * ROW_STEP, name)) +
       (input.below?.get(lane.id) ?? 0);
     lanes.push({ id: lane.id, y, height });

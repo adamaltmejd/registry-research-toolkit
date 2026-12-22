@@ -2,6 +2,7 @@ import {
   addColumns,
   bindingSources,
   columnWindowPeriod,
+  type FileOf,
   removeBindings,
   type SharedDays,
   type TablePeriodMetadata,
@@ -10,6 +11,7 @@ import {
 } from "./add_columns";
 import type { CatalogSegment, Context, Graph, OrderCheck } from "./api";
 
+import { svCollator } from "./catalog";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import {
   chosenDatabase,
@@ -25,7 +27,7 @@ import {
   sameYearWindow,
   uncoveredYears,
 } from "./period";
-import { successionLanes, variableSpans } from "./picker_graph";
+import { fileLane, successionLanes, variableSpans } from "./picker_graph";
 import {
   catalogBindings,
   isCatalogSource,
@@ -64,6 +66,8 @@ export interface CoverageInput {
   selected: ReadonlySet<string>;
   /** The years to add as last moved, or null for the study window's. */
   period: ProjectStudyWindow | null;
+  /** The parallel file each segment is delivered in. */
+  fileOf: FileOf;
 }
 
 /** The coverage drawing and its add flow, from the page's reads, the project and
@@ -83,6 +87,7 @@ export function coverageModel({
   allowAdd,
   selected,
   period,
+  fileOf,
 }: CoverageInput) {
   // Only a live project can take columns: without one there are no thumbs,
   // no shading and no years to add (maintainer, #2399, 2026-11-11).
@@ -181,6 +186,17 @@ export function coverageModel({
     study,
     catalogBounds,
   );
+  // Every member of a group in one table: the page's head names it, and a
+  // member is its own lane, with no table row (#2561).
+  const oneTable =
+    subjects.every((subject) => subject.lane) &&
+    new Set(bindings.map((binding) => binding.table)).size === 1;
+  /** A group member whose one table's lane is the member's own. */
+  const ownLane = new Map(
+    oneTable
+      ? bindings.map((binding) => [binding.key, binding.subject.fqid])
+      : [],
+  );
   const adds = bindings.filter(
     (binding) =>
       selected.has(binding.key) &&
@@ -196,6 +212,7 @@ export function coverageModel({
       variableSpans({
         columns: columnsOf.get(subject.fqid) ?? [],
         displayed,
+        fileOf,
         variable: subject,
         names,
         project: draft,
@@ -216,7 +233,10 @@ export function coverageModel({
               : [],
           ),
         ),
-      }),
+      }).map((span) => ({
+        ...span,
+        lane: ownLane.get(span.lane) ?? span.lane,
+      })),
     ]),
   );
   const spans = [...spansOf.values()].flat();
@@ -232,6 +252,7 @@ export function coverageModel({
         axis,
         catalogBounds,
         displayed,
+        fileOf,
       }),
     ),
   );
@@ -349,38 +370,84 @@ export function coverageModel({
       current,
       removes.map(({ subject, table }) => ({ variable: subject.fqid, table })),
     );
+  /** A table's parallel files in `columns`, first delivered first. */
+  const filesOf = (columns: readonly VariableColumn[]) => {
+    const first = new Map<string, string>();
+    for (const segment of columns.flatMap((column) => column.segments)) {
+      const file = fileOf(segment);
+      const start = segment.period.start ?? "";
+      const seen = first.get(file);
+      if (file && (seen === undefined || start < seen)) first.set(file, start);
+    }
+    return [...first]
+      .sort(([a, x], [b, y]) => x.localeCompare(y) || svCollator.compare(a, b))
+      .map(([file]) => file);
+  };
   const lanes = [
     ...subjects.flatMap((subject): LaneModel[] => {
       // A lane per table, titled by the table; a group member heads its tables
       // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
-      // #2395).
-      const own = [
-        ...new Set(
-          (columnsOf.get(subject.fqid) ?? []).map((column) => column.table),
-        ),
-      ].map((table): LaneModel => {
-        const id = `${prefix(subject)}${table}`;
-        const onTable = subject.segments.filter(
-          (segment) => segment.table === table,
-        );
-        const line = databasesLine(onTable, databases, database);
-        const held = inDatabase(onTable, database);
-        return {
-          id,
-          name: names.get(table) ?? "Table name unavailable",
-          years: segmentYears(held.length ? held : onTable),
-          // Which databases have the table's rows (#2344): the line wraps,
-          // since a name cut off would hide a database.
-          sub: line ? { text: line } : null,
-          wrap: !!line,
-          row: "table",
-          nested: !!subject.lane,
-          relations: neighbours.relations.get(id),
-        };
-      });
-      return subject.lane
-        ? [{ ...subject.lane, id: subject.fqid, row: "heading" }, ...own]
-        : own;
+      // #2395). A table's parallel files are lanes under it, each named.
+      const columns = columnsOf.get(subject.fqid) ?? [];
+      const own = [...new Set(columns.map((column) => column.table))].flatMap(
+        (table): LaneModel[] => {
+          const id = `${prefix(subject)}${table}`;
+          const onTable = subject.segments.filter(
+            (segment) => segment.table === table,
+          );
+          const line = databasesLine(onTable, databases, database);
+          // The years beside a stacked row's name: that row's own.
+          const yearsOf = (segments: readonly CatalogSegment[]) => {
+            const held = inDatabase(segments, database);
+            return segmentYears(held.length ? held : segments);
+          };
+          const unnamed = onTable.filter((segment) => !fileOf(segment));
+          const files = filesOf(
+            columns.filter((column) => column.table === table),
+          ).map(
+            (file): LaneModel => ({
+              id: fileLane(id, file),
+              name: file,
+              years: yearsOf(
+                onTable.filter((segment) => fileOf(segment) === file),
+              ),
+              wrap: true,
+              row: "file",
+              nested: !!subject.lane,
+              relations: neighbours.relations.get(fileLane(id, file)),
+            }),
+          );
+          // The member's own lane draws the unnamed file.
+          if (ownLane.has(id)) return files;
+          const tableLane: LaneModel = {
+            id,
+            name: names.get(table) ?? "Table name unavailable",
+            years: yearsOf(unnamed.length ? unnamed : onTable),
+            // Which databases have the table's rows (#2344): the line wraps,
+            // since a name cut off would hide a database.
+            sub: line ? { text: line } : null,
+            wrap: !!line,
+            row: "table",
+            nested: !!subject.lane,
+            relations: neighbours.relations.get(id),
+          };
+          return [tableLane, ...files];
+        },
+      );
+      if (!subject.lane) return own;
+      const binding = bindings.find((each) => each.subject === subject);
+      if (!binding || !ownLane.has(binding.key))
+        return [{ ...subject.lane, id: subject.fqid, row: "heading" }, ...own];
+      const line = databasesLine(subject.segments, databases, database);
+      return [
+        {
+          ...subject.lane,
+          id: subject.fqid,
+          note: line ?? undefined,
+          relations: neighbours.relations.get(subject.fqid),
+        },
+        ...own,
+      ];
     }),
     ...neighbours.lanes,
   ];
@@ -398,8 +465,8 @@ export function coverageModel({
     lanes,
     spans: [...spans, ...neighbours.spans],
     edges: neighbours.edges,
-    /** The lane a span of the page's own stands for: the variable in that table. */
-    laneOf: (id: string) => spans.find((span) => span.id === id)?.lane,
+    /** What a span of the page's own picks: the variable in that table. */
+    bindingOf: (id: string) => spans.find((span) => span.id === id)?.binding,
     empty: bindings.length === 0,
     adds: new Set(adds.map(({ subject }) => subject.fqid)).size,
     addKeys: adds.map(({ key }) => key),
