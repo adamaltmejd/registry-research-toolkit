@@ -3,6 +3,7 @@
 
 use std::collections::HashSet;
 
+use reg_core::SpecialValue;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
@@ -94,9 +95,15 @@ pub struct Segment {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     length: Option<i64>,
+    /// How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,
+    /// `yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    format: Option<String>,
+    date_encoding: Option<String>,
+    /// The values the variable may hold in place of a date, the same on every row of the
+    /// variable; absent when none is stated.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    special_values: Vec<SpecialValue>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     value_set: Option<ValueSetRef>,
@@ -389,10 +396,41 @@ fn listed(
                 .is_some_and(|valueset| named.contains(&(row.origin, valueset)))
         });
     }
+    // After the held rows, so years no catalog segment covers carry them too.
+    let special = special_values(origins, variable)?;
     for row in &mut rows {
         variable.clone_into(&mut row.segment.variable);
+        row.segment.special_values.clone_from(&special);
     }
     Ok(with_wording(&runs, rows))
+}
+
+/// The variable's special values, from the first origin that states any.
+pub(super) fn special_values(
+    origins: &[Connection],
+    variable: &str,
+) -> Result<Vec<SpecialValue>, Error> {
+    for conn in origins {
+        let values = rows(
+            conn,
+            "SELECT c.body, l.body FROM variable v
+               JOIN variable_special_value s ON s.variable_id = v.id
+               JOIN text c ON c.id = s.code_text
+               LEFT JOIN text l ON l.id = s.label_text
+             WHERE v.pid = ? ORDER BY s.ord",
+            [variable],
+            |row| {
+                Ok(SpecialValue {
+                    code: row.get(0)?,
+                    label: row.get(1)?,
+                })
+            },
+        )?;
+        if !values.is_empty() {
+            return Ok(values);
+        }
+    }
+    Ok(Vec::new())
 }
 
 /// The public id of the `table` narrowing, checked to be in the variable's register.
@@ -453,7 +491,7 @@ fn segment_rows(
     variable: i64,
     table: Option<&str>,
 ) -> Result<Vec<Row>, Error> {
-    let sql = "SELECT s.id, t.pid, s.start, s.end, sp.exact, s.dtype, s.length, s.format,
+    let sql = "SELECT s.id, t.pid, s.start, s.end, sp.exact, s.dtype, s.length, s.date_encoding,
                 s.valueset_id, cv.pid, s.coded, s.sensitive, s.identifier,
                 s.role, s.state,
                 (SELECT n.body FROM release r JOIN text n ON n.id = r.name_text
@@ -482,7 +520,7 @@ fn segment_rows(
                     column: row.get(4)?,
                     dtype: row.get(5)?,
                     length: row.get(6)?,
-                    format: row.get(7)?,
+                    date_encoding: row.get(7)?,
                     classification: row.get(9)?,
                     coded: stated(row.get(10)?, "unknown"),
                     sensitive: row.get(11)?,

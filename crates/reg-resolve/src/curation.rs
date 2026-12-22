@@ -8,7 +8,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use reg_core::{Interval, fold_identity, intersect};
+use reg_core::{Interval, SpecialValue, fold_identity, intersect};
 use reg_frame::address::{Address, GuardField, PeriodSet};
 use reg_frame::statement::{AssertFact, Statement};
 use reg_frame::{Locator, Record, bounds};
@@ -56,6 +56,7 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
                     | "description"
                     | "definition"
                     | "operational_definition"
+                    | "special_values"
             )
         }))
     .then_some(variable)
@@ -636,6 +637,11 @@ fn stated_fields(fields: &impl serde::Serialize) -> BTreeMap<String, Value> {
                 values.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
                 values.dedup();
             }
+            if field == "special_values"
+                && let Some(values) = value.as_array_mut()
+            {
+                values.sort_by(|a, b| a["code"].as_str().cmp(&b["code"].as_str()));
+            }
             (field, value)
         })
         .collect()
@@ -755,6 +761,10 @@ fn field_dependencies(fields: &mut BTreeSet<String>) {
         fields.extend(
             ["type", "code_system", "value_set", "population_valuesets"].map(str::to_owned),
         );
+    }
+    // A reviewed encoding is reopened by a changed type or length.
+    if fields.contains("date_encoding") {
+        fields.extend(["type", "length"].map(str::to_owned));
     }
     if fields.contains("role") {
         fields.extend(["identifier", "value_set", "population_valuesets"].map(str::to_owned));
@@ -2084,7 +2094,9 @@ pub fn resolve(
 /// Provenance records the evidence for these facts; it is never an input to them.
 ///
 /// # Errors
-/// Different descriptions reaching one final variable, naming both authoring locations.
+/// Different descriptions or special values reaching one final variable, naming both
+/// authoring locations; a curated date encoding its column cannot hold; a special value
+/// no date column of its variable can hold.
 pub fn apply_metadata(
     resolved: &mut crate::Resolved,
     metadata: &[apply::Metadata],
@@ -2103,6 +2115,7 @@ pub fn apply_metadata(
         return Ok(());
     }
     let mut descriptions = BTreeMap::<usize, (&str, &Locator)>::new();
+    let mut special_values = BTreeMap::<usize, (&[SpecialValue], &Locator)>::new();
     for (index, occurrence) in resolved.occurrences.iter().enumerate() {
         let row = &occurrence.occurrence;
         let identity = crate::OccurrenceIdentity::new(row, occurrence.source_period());
@@ -2136,20 +2149,38 @@ pub fn apply_metadata(
                     }
                     apply::MetadataValue::Description { text, at } => {
                         if let Some(variable) = occurrence.variable {
-                            if let Some((previous, first_at)) =
-                                descriptions.insert(variable, (text, at))
-                                && previous != text.as_str()
-                            {
-                                return Err(format!(
-                                    "{}:{}: variable-description-conflict: variable {:?} has different descriptions; first at {}:{}; different meanings require separate variables",
-                                    at.input,
-                                    at.at,
-                                    resolved.variables[variable].slug,
-                                    first_at.input,
-                                    first_at.at
-                                ));
-                            }
+                            one_per_variable(
+                                &mut descriptions,
+                                (variable, &resolved.variables[variable].slug),
+                                (text.as_str(), at),
+                                "variable-description-conflict",
+                                "descriptions",
+                            )?;
                             resolved.variables[variable].description = Some(text.clone());
+                        }
+                    }
+                    apply::MetadataValue::DateEncoding { encoding, at } => {
+                        // The resolver drops an encoding its column cannot hold.
+                        if row.date_encoding.is_none() {
+                            return Err(format!(
+                                "{}:{}: date-encoding-storage: column {:?} of type {} cannot hold {}",
+                                at.input,
+                                at.at,
+                                row.column,
+                                published(row).unwrap_or("unknown"),
+                                encoding.as_str(),
+                            ));
+                        }
+                    }
+                    apply::MetadataValue::SpecialValues { values, at } => {
+                        if let Some(variable) = occurrence.variable {
+                            one_per_variable(
+                                &mut special_values,
+                                (variable, &resolved.variables[variable].slug),
+                                (values.as_slice(), at),
+                                "variable-special-values-conflict",
+                                "special values",
+                            )?;
                         }
                     }
                     apply::MetadataValue::Notice(message) => notice = Some((*message).clone()),
@@ -2166,6 +2197,61 @@ pub fn apply_metadata(
             });
         }
     }
+    for (variable, (values, at)) in special_values {
+        attach_special_values(resolved, variable, values, at)?;
+    }
+    Ok(())
+}
+
+/// Record a variable-level fact, refusing a second one that differs.
+fn one_per_variable<'a, T: PartialEq + ?Sized>(
+    seen: &mut BTreeMap<usize, (&'a T, &'a Locator)>,
+    (variable, slug): (usize, &str),
+    (value, at): (&'a T, &'a Locator),
+    code: &str,
+    what: &str,
+) -> Result<(), String> {
+    match seen.insert(variable, (value, at)) {
+        Some((previous, first_at)) if previous != value => Err(format!(
+            "{}:{}: {code}: variable {slug:?} has different {what}; first at {}:{}; different meanings require separate variables",
+            at.input, at.at, first_at.input, first_at.at
+        )),
+        _ => Ok(()),
+    }
+}
+
+/// The published name of an occurrence's type.
+fn published(row: &reg_frame::Occurrence) -> Option<&'static str> {
+    row.dtype
+        .as_deref()
+        .and_then(|t| reg_frame::dtype_info(t)?.published)
+}
+
+/// A variable's special values, each held by one of its date columns: a native date, or a
+/// column with a stated encoding.
+fn attach_special_values(
+    resolved: &mut crate::Resolved,
+    variable: usize,
+    values: &[SpecialValue],
+    at: &Locator,
+) -> Result<(), String> {
+    let columns: Vec<_> = resolved
+        .occurrences
+        .iter()
+        .filter(|o| o.variable == Some(variable) && o.status == "used")
+        .map(|o| &o.occurrence)
+        .collect();
+    if let Some(value) = values.iter().find(|value| {
+        !columns
+            .iter()
+            .any(|c| value.fits(published(c), c.length, c.date_encoding))
+    }) {
+        return Err(format!(
+            "{}:{}: special-value-storage: no date column of variable {:?} can hold {:?}; a text or number column needs a date encoding first",
+            at.input, at.at, resolved.variables[variable].slug, value.code
+        ));
+    }
+    resolved.variables[variable].special_values = values.to_vec();
     Ok(())
 }
 

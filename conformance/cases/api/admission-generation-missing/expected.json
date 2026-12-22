@@ -2,8 +2,8 @@
   "startup_error": {
     "code": "schema_incompatible",
     "fields": {
-      "schema_version": "18",
-      "supported": "18"
+      "schema_version": "19",
+      "supported": "19"
     }
   }
 }

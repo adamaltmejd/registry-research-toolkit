@@ -408,3 +408,9 @@ kind = "set"
 subject = "var:arendeid"
 fields.identifier = true
 evidence = "Identifier: the number of a case. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Ärende ID\n10-siffrig kod\""
+
+[[statement]]
+kind = "set"
+subject = "thr-besok: ar"
+fields = { "type" = "integer", "date_encoding" = "year" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Tandhälsoregistret (THR)_webb.xlsx types AR as Datum in THR_BESOK with the value domain YYYY (\"Året när besöket ägde rum\"), and as Heltal in the other three tables: the column holds a year as an integer."

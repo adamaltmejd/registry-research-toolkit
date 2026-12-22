@@ -198,7 +198,7 @@ pub struct Occurrence {
     pub dtype: Option<String>,
     pub length: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub format: Option<String>,
+    pub date_encoding: Option<reg_core::manifest::Encoding>,
     /// The content hash of a value set stated in the same frame.
     pub valueset: Option<String>,
     /// Exact curated version; readers leave this unset. Existence is checked by curation.

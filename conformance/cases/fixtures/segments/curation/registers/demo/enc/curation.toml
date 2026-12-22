@@ -1,0 +1,11 @@
+[[statement]]
+kind = "set"
+subject = "var:slut"
+fields.special_values = [{ code = "19000101", label = "Inget slutdatum" }, { code = "0" }]
+evidence = "Synthetic fixture: the column's stand-ins for no date."
+
+[[statement]]
+kind = "set"
+subject = "enc: start @2018"
+fields.date_encoding = "date"
+evidence = "Synthetic fixture: the column writes its dates with hyphens."

@@ -1393,11 +1393,15 @@ export interface components {
             coded?: string;
             /** @description The column name it is delivered under; on a data holder's catalog, the holder's column. */
             column: string;
+            /**
+             * @description How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,
+             *     `yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none.
+             */
+            date_encoding?: string;
             /** @description Present only when `evidence` is asked for. */
             evidence?: components["schemas"]["Occurrence"][] | null;
             /** @description On a data holder's catalog, the file the holder has the column in. */
             file?: string;
-            format?: string;
             identifier?: boolean;
             /** Format: int64 */
             length?: number;
@@ -1411,6 +1415,11 @@ export interface components {
             sensitive?: boolean;
             /** @description On a data holder with several databases, the id of the database the file is in. */
             space?: string;
+            /**
+             * @description The values the variable may hold in place of a date, the same on every row of the
+             *     variable; absent when none is stated.
+             */
+            special_values?: components["schemas"]["SpecialValue"][];
             /** @description Present only when the column is ambiguous; absent means clear. */
             state?: string;
             /** @description The table's fqid. */
@@ -1534,6 +1543,8 @@ export interface components {
             /** @description The variable's own series breaks. Absent when none. */
             series_breaks?: components["schemas"]["ShowSeriesBreak"][];
             sets?: components["schemas"]["ShowMembership"][];
+            /** @description The values it may hold in place of a date, as its `segments` rows have them. */
+            special_values?: components["schemas"]["SpecialValue"][];
             tags?: components["schemas"]["ShowMembership"][];
         } | {
             families: components["schemas"]["ShowClassFamilyRef"][];
@@ -1813,6 +1824,20 @@ export interface components {
             id: string;
             /** @description The name a researcher picks it by. */
             name: string;
+        };
+        /**
+         * @description A value a date variable may hold in place of a date, or a form for dates with an
+         *     unknown part.
+         */
+        SpecialValue: {
+            /**
+             * @description Digits in year-month-day order (`0`, `99999999`, `19000101`), or the form
+             *     `YYYYMM00`, `YYYY0000` (unknown day, or month and day) or `YYYY00` (unknown
+             *     month of a `yyyymm` column).
+             */
+            code: string;
+            /** @description What the value means, when a source says. */
+            label?: string;
         };
         StatementLocation: {
             file: string;

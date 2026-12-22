@@ -48,8 +48,10 @@ mod owners;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use reg_core::manifest::Encoding;
 use reg_core::{
-    Form, Interval, fold_identity, intersect, label_key, merge, next_iso_day, prev_iso_day,
+    Form, Interval, SpecialValue, fold_identity, intersect, label_key, merge, next_iso_day,
+    prev_iso_day,
 };
 use reg_frame::{
     Locator, OPEN_END, Occurrence, Record, Register, Release, Table, ValueSet, bounds, dtype_info,
@@ -263,6 +265,8 @@ pub struct Variable {
     pub description: Option<String>,
     /// Whether `description` is the default rule's, not curated.
     pub default_description: bool,
+    /// Curated; empty when none is stated.
+    pub special_values: Vec<SpecialValue>,
     pub pinned: bool,
     pub source_key: String,
     pub fold: String,
@@ -288,7 +292,8 @@ pub struct Segment {
     pub dtype: Option<String>,
     /// The one length the covering occurrences state, when they state exactly one.
     pub length: Option<i64>,
-    pub format: Option<String>,
+    /// The one encoding the covering occurrences that state one agree on.
+    pub date_encoding: Option<Encoding>,
     pub valueset: Option<String>,
     pub classification: Option<String>,
     pub coded: &'static str,
@@ -872,6 +877,7 @@ fn resolve_pass(
             whole: None,
             status: "used",
         };
+        drop_unfit_encoding(&mut entry.occurrence);
         if unplaced {
             entry.status = "unplaced";
             resolved.push(entry);
@@ -1426,6 +1432,15 @@ fn resolve_pass(
                             conflicts.insert(name.to_owned());
                         }
                     }
+                    // A silent occurrence does not contradict a stated encoding.
+                    let encodings: BTreeSet<Encoding> = covering
+                        .iter()
+                        .filter_map(|&i| resolved[i].occurrence.date_encoding)
+                        .collect();
+                    if encodings.len() > 1 {
+                        conflicts.insert("date_encoding".into());
+                    }
+                    let date_encoding = encodings.first().copied().filter(|_| encodings.len() == 1);
                     let widest = widest_dtype(
                         covering
                             .iter()
@@ -1463,7 +1478,7 @@ fn resolve_pass(
                             None
                         },
                         length,
-                        format: o.format.clone(),
+                        date_encoding,
                         valueset: agreed(|f| &f.valueset),
                         classification: if classifications.len() == 1 {
                             classifications.into_iter().next().flatten()
@@ -1593,6 +1608,7 @@ fn resolve_pass(
             tags: BTreeSet::new(),
             description: None,
             default_description: false,
+            special_values: Vec::new(),
             slug: if *assigned {
                 key.clone()
             } else {
@@ -2023,6 +2039,13 @@ fn form(r: &ResolvedOccurrence) -> Form {
     )
 }
 
+/// A native date states its form itself, and no column states an encoding it cannot hold.
+fn drop_unfit_encoding(o: &mut Occurrence) {
+    let dtype = o.dtype.as_deref().and_then(|t| dtype_info(t)?.published);
+    let length = o.length;
+    o.date_encoding = o.date_encoding.filter(|e| e.fits(dtype, length));
+}
+
 /// Called only after the source/curated occurrences have passed dtype validation.
 fn family(dtype: Option<&str>) -> Option<&'static str> {
     dtype.and_then(|t| dtype_info(t).expect("validated dtype").family)
@@ -2081,7 +2104,7 @@ fn same_form(a: &Segment, b: &Segment) -> bool {
         && (
             a.state,
             family(a.dtype.as_deref()),
-            &a.format,
+            a.date_encoding,
             &a.valueset,
             &a.classification,
             a.coded,
@@ -2092,7 +2115,7 @@ fn same_form(a: &Segment, b: &Segment) -> bool {
         ) == (
             b.state,
             family(b.dtype.as_deref()),
-            &b.format,
+            b.date_encoding,
             &b.valueset,
             &b.classification,
             b.coded,

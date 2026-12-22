@@ -12,49 +12,15 @@ use crate::common::cli::{column, curated, exec};
 use crate::common::read_json;
 use crate::common::steward::{edit, read, write};
 
-fn scratch(label: &str) -> Scratch {
+pub(crate) fn scratch(label: &str) -> Scratch {
     Scratch::new(label).unwrap()
 }
 
 /// A copy of the fixture's curation in `dir/curation`.
-fn curation_copy(fixture: &Path, dir: &Path) -> PathBuf {
+pub(crate) fn curation_copy(fixture: &Path, dir: &Path) -> PathBuf {
     let curation = dir.join("curation");
     copy_tree(&fixture.join("curation"), &curation).unwrap();
     curation
-}
-
-#[test]
-fn set_facets_refuse_invalid_membership() {
-    // Regression: publish facets on an undeclared axis or on a nonmember. The HTTP
-    // show-set case covers the allowed twin with two ordered axes; lock must locate
-    // the offending variable statement.
-    let fixture = cases().join("fixtures/webapp-dev");
-    let expected = read_json(&cases().join("lock/set-facets/expected.json")).unwrap();
-    for (scenario, from, to) in [
-        (
-            "undeclared",
-            "fields.facets = { measure =",
-            "fields.facets = { undeclared =",
-        ),
-        (
-            "nonmember",
-            "fields.sets = [\"inkomst\"]",
-            "fields.label = \"Inkomst före skatt\"",
-        ),
-    ] {
-        let dir = scratch("set-facets");
-        let curation = curation_copy(&fixture, dir.path());
-        let inputs = fixture.join("inputs");
-        curated("lock", &inputs, &curation, &[]).ok();
-        let statements = curation.join("registers/demo/bas/curation.toml");
-        edit(&statements, from, to, false).unwrap();
-        let want = &expected[scenario];
-        curated("lock", &inputs, &curation, &[]).refused(&[&format!(
-            "registers/demo/bas/curation.toml:line={}: {}:",
-            want["line"],
-            want["code"].as_str().unwrap()
-        )]);
-    }
 }
 
 #[test]

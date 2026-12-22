@@ -542,6 +542,7 @@ struct Seg {
     state: String,
     coded: String,
     sensitive: Option<i64>,
+    date_encoding: Option<String>,
     identifier: Option<i64>,
     role: String,
     row_key: bool,
@@ -554,13 +555,13 @@ impl Seg {
                "spelling": self.spelling, "dtype": self.dtype, "valueset": self.valueset,
                "state": self.state, "coded": self.coded, "sensitive": self.sensitive,
                "identifier": self.identifier, "role": self.role,
-               "row_key": self.row_key})
+               "row_key": self.row_key, "date_encoding": self.date_encoding})
     }
 
     fn text(&self) -> String {
         let flag = |v: Option<i64>| v.map_or_else(|| "-".to_owned(), |v| v.to_string());
         format!(
-            "{}{} {} {} dtype={} vs={} {} coded={} sensitive={} identifier={} {} row_key={}",
+            "{}{} {} {} dtype={} vs={} {} coded={} sensitive={} identifier={} {} row_key={} date_encoding={}",
             self.table,
             self.release
                 .as_deref()
@@ -574,7 +575,8 @@ impl Seg {
             flag(self.sensitive),
             flag(self.identifier),
             self.role,
-            u8::from(self.row_key)
+            u8::from(self.row_key),
+            self.date_encoding.as_deref().unwrap_or("-")
         )
     }
 }
@@ -602,11 +604,19 @@ fn segments(conn: &Connection) -> Result<BTreeMap<String, BTreeSet<Seg>>> {
     } else {
         "NULL"
     };
+    // Before schema 19 a segment stated no date encoding.
+    let encoded: bool = conn.query_row(
+        "SELECT count(*) = 1 FROM pragma_table_info('segment') WHERE name = 'date_encoding'",
+        [],
+        |r| r.get(0),
+    )?;
+    let encoding = if encoded { "s.date_encoding" } else { "NULL" };
     let rows = query(
         conn,
         &format!(
             "SELECT v.pid, t.pid, s.start, s.end, sp.exact, s.dtype, coalesce(vs.hash, ''),
-                    s.state, s.coded, s.sensitive, s.identifier, s.role, {row_key}, {release}
+                    s.state, s.coded, s.sensitive, s.identifier, s.role, {row_key}, {release},
+                    {encoding}
              FROM segment s
              JOIN variable v ON v.id = s.variable_id
              JOIN tbl t ON t.id = s.table_id
@@ -630,6 +640,7 @@ fn segments(conn: &Connection) -> Result<BTreeMap<String, BTreeSet<Seg>>> {
                     role: r.get(11)?,
                     row_key: r.get(12)?,
                     release: r.get(13)?,
+                    date_encoding: r.get(14)?,
                 },
             ))
         },
@@ -721,6 +732,33 @@ fn hash_changes(pid: &str, old: &[&Seg], new: &[&Seg]) -> Vec<HashChange> {
         .collect()
 }
 
+/// Each variable's special values as `(code, label)`; none before schema 19.
+type Specials = BTreeMap<String, Vec<(String, Option<String>)>>;
+
+fn specials(conn: &Connection) -> Result<Specials> {
+    let stated: bool = conn.query_row(
+        "SELECT count(*) = 1 FROM sqlite_master WHERE name = 'variable_special_value'",
+        [],
+        |r| r.get(0),
+    )?;
+    let mut out = Specials::new();
+    if !stated {
+        return Ok(out);
+    }
+    for (pid, code, label) in query(
+        conn,
+        "SELECT v.pid, c.body, l.body FROM variable_special_value s
+         JOIN variable v ON v.id = s.variable_id
+         JOIN text c ON c.id = s.code_text
+         LEFT JOIN text l ON l.id = s.label_text
+         ORDER BY v.pid, s.ord",
+        |r| Ok((r.get::<_, String>(0)?, r.get(1)?, r.get(2)?)),
+    )? {
+        out.entry(pid).or_default().push((code, label));
+    }
+    Ok(out)
+}
+
 fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     let pids = |c: &Connection| -> Result<BTreeSet<String>> {
         Ok(query(c, "SELECT pid FROM variable", |r| r.get(0))?
@@ -738,6 +776,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
         "SELECT v.pid, d.body FROM variable v LEFT JOIN text d ON d.id = v.description_text",
         |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
     )?;
+    let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
     let (mut items, mut changes) = (Vec::new(), Vec::new());
     for pid in old_pids.intersection(&new_pids) {
@@ -788,6 +827,16 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
                 "  description: {} → {}",
                 show(description_old),
                 show(description_new)
+            ));
+        }
+        let (special_old, special_new) = (old_specials.get(pid), new_specials.get(pid));
+        if special_old != special_new {
+            facets.insert(
+                "special_values".into(),
+                json!({"old": special_old, "new": special_new}),
+            );
+            lines.push(format!(
+                "  special_values: {special_old:?} → {special_new:?}"
             ));
         }
         if !run_old.is_empty() || !run_new.is_empty() {
