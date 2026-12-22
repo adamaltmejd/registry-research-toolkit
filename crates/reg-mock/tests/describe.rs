@@ -37,7 +37,7 @@ fn fixture(rel: &str) -> PathBuf {
         .join(rel)
 }
 
-fn run_describe(project: &Path, answers: &Path, out: &Path) -> Output {
+fn run_describe(project: &Path, answers: &Path, out: &Path, figures: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_reg-mock"))
         .args([
             "describe",
@@ -48,6 +48,7 @@ fn run_describe(project: &Path, answers: &Path, out: &Path) -> Output {
             "--out",
             out.to_str().unwrap(),
         ])
+        .args(figures.iter().flat_map(|f| ["--figures", f]))
         .output()
         .expect("runs reg-mock describe")
 }
@@ -76,6 +77,7 @@ fn string_col<'a>(batch: &'a RecordBatch, name: &str) -> &'a StringArray {
         .as_string::<i32>()
 }
 
+#[allow(clippy::too_many_lines)]
 fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert!(export_dir.join("receipt.json").is_file());
 
@@ -150,6 +152,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
         [
             "care_2021.csv: PersonNr,Vardform",
             "care_2022.csv: PersonNr,Vardform",
+            "care_2023.csv: PersonNr,Vardform",
             "lisa_2021.csv: PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr",
             "visits_2021.csv: PersonNr,Vardform",
         ]
@@ -209,6 +212,7 @@ fn assert_sources_withheld(export_dir: &Path) {
         vec![
             ("care_2021.csv".to_owned(), "unit_key_spellings".to_owned()),
             ("care_2022.csv".to_owned(), "unit_key_spellings".to_owned()),
+            ("care_2023.csv".to_owned(), "not_selected".to_owned()),
             ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
             ("visits_2023.csv".to_owned(), "read_failed".to_owned()),
@@ -222,14 +226,24 @@ fn describe_emits_ascii_script_with_override_warning() {
     let out1 = dir.join("describe_1.R");
     let out2 = dir.join("describe_2.R");
 
-    let res1 = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &out1);
+    let res1 = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out1,
+        &[],
+    );
     assert!(
         res1.status.success(),
         "expected exit 0, got {:?}; stderr: {}",
         res1.status.code(),
         String::from_utf8_lossy(&res1.stderr)
     );
-    let res2 = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &out2);
+    let res2 = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out2,
+        &[],
+    );
     assert!(res2.status.success());
 
     let bytes1 = fs::read(&out1).unwrap();
@@ -268,7 +282,8 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
 /// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
-/// kept in the ids, if ids that differ only by a thin space (`care`) count one person twice, or
+/// kept in the ids, if ids that differ only by a thin space (`care`) count one person twice,
+/// if a file not chosen (`care` in 2023) gives keys or figures, or
 /// if `describe_data.R` leaks protected identifiers, unoverridden free
 /// text, or sub-floor codes into the gated Parquet export or review copies, matches column
 /// names by case, mis-sorts codes, or drops discrete quantiles / `discrete_outcome` review flags.
@@ -283,7 +298,12 @@ fn describe_gates_synthetic_csv_delivery() {
     fs::create_dir_all(&mock_dir).unwrap();
 
     let script = proj.join("describe_data.R");
-    let res = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &script);
+    let res = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &script,
+        &["lisa", "visits", "care=2021,2022"],
+    );
     assert!(
         res.status.success(),
         "expected exit 0, got {:?}; stderr: {}",
@@ -309,6 +329,7 @@ fn describe_gates_synthetic_csv_delivery() {
     for name in [
         "care_2021.csv",
         "care_2022.csv",
+        "care_2023.csv",
         "lisa_2021.csv",
         "unlisted_headerless.csv",
         "visits_2021.csv",
@@ -341,6 +362,10 @@ fn describe_gates_synthetic_csv_delivery() {
         &proj.join("output/mock/describe/review"),
     );
     assert_sources_withheld(&proj.join("output/mock/describe/export"));
+    // `care`'s 2023 file, with persons of its own, was not chosen: it is not read, so they
+    // get no record key.
+    let keys = fs::read_to_string(proj.join(".regkit/mock-run/keys/cell_keys.csv")).unwrap();
+    assert!(keys.contains("900000001") && !keys.contains("900000101"));
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -354,6 +379,7 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
         &fixture("project_refused.json"),
         &fixture("answers_refused"),
         &out,
+        &[],
     );
     assert_eq!(res.status.code(), Some(2));
     assert!(!out.exists(), "refused describe must not write output file");
@@ -375,17 +401,12 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
 fn describe_refuses_a_chosen_source_or_year_without_files() {
     let dir = scratch("figures");
     let out = dir.join("describe.R");
-    let res = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
-        .args(["describe", "--project"])
-        .arg(fixture("project_ok.json"))
-        .arg("--answers")
-        .arg(fixture("answers_ok"))
-        .arg("--out")
-        .arg(&out)
-        .args(["--figures", "lisa", "--figures", "visits=2022,2030"])
-        .args(["--figures", "vists=2022"])
-        .output()
-        .expect("runs reg-mock describe");
+    let res = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out,
+        &["lisa", "visits=2022,2030", "vists=2022"],
+    );
     assert_eq!(res.status.code(), Some(2));
     assert!(!out.exists(), "refused describe must not write output file");
     let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");
@@ -415,6 +436,7 @@ fn describe_keeps_a_shared_key_protected_unless_it_is_a_date() {
         &fixture("shared_key/project.json"),
         &fixture("shared_key/answers"),
         &dir.join("describe.R"),
+        &[],
     );
     assert_eq!(res.status.code(), Some(2));
     let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");

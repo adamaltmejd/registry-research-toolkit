@@ -903,7 +903,8 @@ configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   if (is.null(gib)) {
     gib <- min(max_gib, duckdb_gib(set$memory) / 0.8 / 2)
   }
-  limit <- floor(gib * 1024)
+  # Never as 1e+05, which DuckDB does not read.
+  limit <- sprintf("%.0f", floor(gib * 1024))
   dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE, mode = "0700")
   for (setting in c(
     paste0("threads = ", cpus),
@@ -2405,12 +2406,34 @@ describe_source <- function(
   parts
 }
 
+# Add the person ids of one file (`e`, its `rows` counted) that `table` lacks, only those in
+# the table `among` where given. A distinct over a source's billion rows at once does not fit
+# the memory limit, even spilling: so file by file, and a very large file a hash share of the
+# ids at a time.
+add_unit_ids <- function(con, table, e, ctx, among = NULL) {
+  n_shares <- groups_for(e$rows)
+  for (share in seq_len(n_shares) - 1) {
+    db_exec_safe(
+      con,
+      paste0(
+        "INSERT INTO ", table, " SELECT DISTINCT r.unit_id FROM (SELECT ",
+        e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
+        if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
+        ") r", if (!is.null(among)) paste0(" SEMI JOIN ", among, " a ON r.unit_id = a.unit_id"),
+        " ANTI JOIN ", table, " seen ON r.unit_id = seen.unit_id"
+      ),
+      ctx
+    )
+  }
+}
+
 # The sources whose text ids would count one person as two, by name: the failure that
 # withholds each. An id either kept a quote mark ("1" beside 1), or two ids differ only by
 # the spaces or quote marks around them. The export gate keys ids as stored, so none is
 # changed here.
-# `_unit_ids` holds every source's ids once each: only where some are doubtful are the
-# sources' rows read, to see whose they are.
+# `_unit_ids` holds every source's ids once each. Only where some are doubtful are the
+# sources' ids read again, to see whose they are (two sources may each pad theirs in their own
+# way), and only a source with bad ids has its files read for their names.
 doubled_persons <- function(con, sources) {
   db_exec_safe(
     con,
@@ -2426,59 +2449,59 @@ doubled_persons <- function(con, sources) {
   if (db_query_safe(con, "SELECT COUNT(*) AS n FROM _doubtful_ids", "table=doubtful_ids")$n == 0) {
     return(list())
   }
-  found <- list()
-  for (src_name in names(sources)) {
-    entries <- sources[[src_name]]
-    ctx <- paste0("source=", src_name, " table=doubtful_ids")
-    files_where <- function(condition) {
-      hit <- db_query_safe(
-        con,
-        paste0("SELECT DISTINCT file FROM _source_ids WHERE ", condition, " ORDER BY file"),
-        ctx
-      )$file
-      vapply(entries[hit], function(e) e$rec$rel, "")
+  check <- function(src_name) {
+    ctx <- function(e) paste0("file=", e$rec$rel, " source=", src_name, " table=doubtful_ids")
+    all_ctx <- paste0("source=", src_name, " table=doubtful_ids")
+    db_exec_safe(con, "CREATE OR REPLACE TEMP TABLE _source_ids (unit_id VARCHAR)", all_ctx)
+    for (e in sources[[src_name]]) {
+      add_unit_ids(con, "_source_ids", e, ctx(e), among = "_doubtful_ids")
     }
-    found[[src_name]] <- tryCatch(
-      {
-        rows <- vapply(seq_along(entries), function(i) {
-          e <- entries[[i]]
-          paste0(
-            "SELECT ", i, " AS file, ", e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl,
-            " WHERE ", e$uk_sql$where
-          )
-        }, "")
-        db_exec_safe(
-          con,
-          paste0(
-            "CREATE OR REPLACE TEMP TABLE _source_ids AS SELECT DISTINCT r.file, d.* FROM (",
-            paste(rows, collapse = " UNION ALL "), ") r JOIN _doubtful_ids d ON r.unit_id = d.unit_id"
-          ),
-          ctx
-        )
-        quoted <- files_where("quoted")
-        spelled <- files_where(paste0(
-          "unit_id <> bare AND bare IN ",
-          "(SELECT bare FROM _source_ids GROUP BY bare HAVING COUNT(DISTINCT unit_id) > 1)"
-        ))
-        if (length(quoted)) {
-          describe_failure(
-            paste("person ids start with a quote mark in", paste(quoted, collapse = ", ")),
-            "unit_key_quotes"
-          )
-        } else if (length(spelled)) {
-          describe_failure(
-            paste(
-              "person ids differ only by the spaces or quote marks around them, which are in",
-              paste(spelled, collapse = ", ")
-            ),
-            "unit_key_spellings"
-          )
-        }
-      },
-      describe_query_failed = identity
+    db_exec_safe(
+      con,
+      paste0(
+        "CREATE OR REPLACE TEMP TABLE _bad_ids AS WITH own AS (SELECT d.* FROM _doubtful_ids d ",
+        "SEMI JOIN _source_ids s ON d.unit_id = s.unit_id) SELECT unit_id, quoted FROM own ",
+        "WHERE quoted OR (unit_id <> bare AND bare IN ",
+        "(SELECT bare FROM own GROUP BY bare HAVING COUNT(*) > 1))"
+      ),
+      all_ctx
+    )
+    bad <- db_query_safe(
+      con, "SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE quoted) AS quoted FROM _bad_ids", all_ctx
+    )
+    if (bad$n == 0) {
+      return(NULL)
+    }
+    quoted <- bad$quoted > 0
+    holds <- vapply(sources[[src_name]], function(e) {
+      nrow(db_query_safe(
+        con,
+        paste0(
+          "SELECT 1 AS hit FROM (SELECT ", e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl,
+          " WHERE ", e$uk_sql$where, ") r SEMI JOIN (SELECT unit_id FROM _bad_ids",
+          if (quoted) " WHERE quoted", ") b ON r.unit_id = b.unit_id LIMIT 1"
+        ),
+        ctx(e)
+      )) > 0
+    }, NA)
+    files <- vapply(sources[[src_name]][holds], function(e) e$rec$rel, "")
+    describe_failure(
+      paste(
+        if (quoted) {
+          "person ids start with a quote mark in"
+        } else {
+          "person ids differ only by the spaces or quote marks around them, which are in"
+        },
+        paste(files, collapse = ", ")
+      ),
+      if (quoted) "unit_key_quotes" else "unit_key_spellings"
     )
   }
-  found
+  found <- lapply(
+    stats::setNames(nm = names(sources)),
+    function(src_name) tryCatch(check(src_name), describe_query_failed = identity)
+  )
+  Filter(Negate(is.null), found)
 }
 
 path_within <- function(path, folder) {
@@ -3268,10 +3291,7 @@ run_describe <- function() {
   keys_table <- NULL
   if (length(sources)) {
     db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
-    # File by file, only the persons not seen yet: a distinct over a source's billion rows at
-    # once does not fit the memory limit, even spilling. A very large file is read a hash
-    # share of the ids at a time. A source that fails here may leave persons behind, who get
-    # a key that nothing uses.
+    # A source that fails here may leave persons behind, who get a key that nothing uses.
     for (src_name in names(sources)) {
       tryCatch(
         for (i in seq_along(sources[[src_name]])) {
@@ -3284,20 +3304,9 @@ run_describe <- function() {
             ),
             ctx
           )$n
-          sources[[src_name]][[i]]$rows <- rows
-          n_shares <- groups_for(rows)
-          for (share in seq_len(n_shares) - 1) {
-            db_exec_safe(
-              con,
-              paste0(
-                "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
-                e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
-                if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
-                ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
-              ),
-              ctx
-            )
-          }
+          e$rows <- rows
+          sources[[src_name]][[i]] <- e
+          add_unit_ids(con, "_unit_ids", e, ctx)
         },
         describe_query_failed = function(e) failed[[src_name]] <<- e
       )
