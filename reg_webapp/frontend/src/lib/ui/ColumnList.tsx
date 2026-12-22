@@ -209,6 +209,7 @@ export function ColumnList(
       stay();
       cancelAnimationFrame(revealing);
       cancelAnimationFrame(settling);
+      cancelAnimationFrame(arriving);
       unfollow();
       unsubscribe();
       disconnect();
@@ -226,6 +227,9 @@ export function ColumnList(
   let revealing = 0;
   /** The frame that waits for the open page's row to render. */
   let settling = 0;
+  /** The one that moves focus to a row under a new root. It outlives a further run
+   * of the effect, which would lose the focus. */
+  let arriving = 0;
   function reveal(key: string): void {
     const at = drawn.byId.get(key);
     if (at === undefined) return;
@@ -293,7 +297,12 @@ export function ColumnList(
       };
       virtual.refresh();
       sync();
-      if (next.rows.length === 0) return;
+      cancelAnimationFrame(settling);
+      if (next.rows.length === 0) {
+        // The list goes, and its scroll position with it.
+        inView = null;
+        return;
+      }
       const target =
         next.selected ??
         next.rows.find((row) => row.kind === "item" && !row.item.leaves)?.key;
@@ -303,8 +312,10 @@ export function ColumnList(
         highlighted = target;
         virtual.refresh();
         sync();
+        inView = next.selected;
+        cancelAnimationFrame(arriving);
         // The row renders in the flush after this one.
-        settling = requestAnimationFrame(() => {
+        arriving = requestAnimationFrame(() => {
           if (document.activeElement !== document.body && !listHasFocus())
             return;
           controller.highlight(target);
@@ -315,14 +326,14 @@ export function ColumnList(
         const key = next.selected;
         // Another page's row comes into view; the filter's changes under the
         // same page leave the list where the reader has it.
-        const turned = key !== inView;
         settling = requestAnimationFrame(() => {
+          const turned = key !== inView;
+          inView = key;
           if (listHasFocus()) return;
           controller.highlight(key);
           if (turned) reveal(key);
         });
-      }
-      inView = next.selected;
+      } else inView = next.selected;
     },
   );
 

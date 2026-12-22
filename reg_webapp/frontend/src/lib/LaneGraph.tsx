@@ -300,20 +300,24 @@ export function LaneGraph(props: Props) {
                   />
                 )}
               </For>
-              <Show when={g().coverageY === null ? null : props.overlay}>
-                {(overlay) => (
-                  <div
-                    class={styles.overlay}
-                    style={{
-                      left: `${g().trackX}px`,
-                      top: `${g().coverageY}px`,
-                      width: `${g().trackWidth}px`,
-                      height: `${COVERAGE_HEIGHT}px`,
-                    }}
-                  >
-                    {overlay()}
-                  </div>
-                )}
+              {/* Two conditions: a read of the overlay with the geometry would build
+                  the slider again on every step. */}
+              <Show when={g().coverageY !== null}>
+                <Show when={props.overlay}>
+                  {(overlay) => (
+                    <div
+                      class={styles.overlay}
+                      style={{
+                        left: `${g().trackX}px`,
+                        top: `${g().coverageY}px`,
+                        width: `${g().trackWidth}px`,
+                        height: `${COVERAGE_HEIGHT}px`,
+                      }}
+                    >
+                      {overlay()}
+                    </div>
+                  )}
+                </Show>
               </Show>
               <Show when={!g().stacked && g().coverageY !== null}>
                 <span
