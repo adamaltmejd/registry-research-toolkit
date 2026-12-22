@@ -234,11 +234,16 @@ start_approval = {start_approval}
         );
     }
 
-    /// Kills the runner (its supervisors live on).
+    /// Kills the runner (its supervisors live on) and waits until its state is free.
     pub fn kill(&mut self) {
         if let Some(mut child) = self.child.take() {
             let _ = child.kill();
             let _ = child.wait();
+            // A child the runner was starting (`git`) holds a copy of its state lock
+            // until it execs, so the next runner could still be refused.
+            if let Ok(lock) = fs::File::open(self.root.join("state/lock")) {
+                let _ = lock.lock();
+            }
         }
     }
 
