@@ -671,10 +671,12 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   `run.R` states another limit, for a server that allows a job less; a mock run ignores it.
   A runner job keeps the 8 GiB: its `memory` is a budget figure that nothing enforces and
   that the job cannot see (`reg-run` would have to pass it in a variable as it does
-  `REG_CPUS`). The limit is DuckDB's, and R's own memory comes on top. On 1.5 billion rows
-  at 100 GiB, 16 threads took 23 % less time than 8, and 24 took no less than 16. The process
-  peaked near 80 GiB, in the quantiles of a column whose values all differ, which read the
-  source whole whatever the parts. The spill folder holds row data, so it lies in the
+  `REG_CPUS`). The limit is DuckDB's: R's own memory, and memory freed but not yet given
+  back, come on top. On 1.5 billion rows at 100 GiB, 16 threads took 23 % less time than 8,
+  and 24 took no less than 16. The process peaked near 80 GiB, and at a 32 GiB limit at
+  46 GiB for two minutes, both times in the quantiles of a column whose values all differ,
+  which read the source whole whatever the parts. The spill folder holds row data, so it
+  lies in the
   project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
   is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
   start of the next run on MONA; on a runner `reg-run` removes a job's `TMPDIR` when the
