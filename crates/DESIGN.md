@@ -1117,11 +1117,13 @@ anything derived from all of them lives no longer than its phase.**
 - **What `sensitive` marks (maintainer ruling, 2026-12-22).** Personal data under GDPR
   articles 9 and 10. An id of a person, firm, case or record is not sensitive for being
   an id, and neither is a name, address or telephone number; these keep `identifier`.
-  Clearing the mark never leaves an id unflagged: a correction adds `identifier` where
-  it is missing. A variable whose value itself says something sensitive keeps the mark, id or not:
-  that a `fohm/sminet` `rikskod` exists says which kind of disease it is. Being in a
-  health register does not by itself make a variable sensitive. Where a source states
-  the flag otherwise, a `set sensitive = false` statement quotes it and cites this rule.
+  Clearing the mark never leaves an id with neither flag: a correction adds `identifier`
+  where it is missing. The one exception is `scb/ksju/radnummer`, a row number that
+  restarts at 1 for each company and identifies nothing alone. A variable whose value
+  itself says something sensitive keeps the mark, id or not: that a `fohm/sminet`
+  `rikskod` exists says which kind of disease it is. Being in a health register does
+  not by itself make a variable sensitive. Where a source states the flag otherwise, a
+  `set sensitive = false` statement quotes it and cites this rule.
 - **SCB `vMPTimeseries` is read in C.** Its rows are series breaks, ends and replacements
   of registers, variants, releases and variables: links and document references, which
   no B table holds. `Entitet` fixes what `ID1` and `ID2` are (`Register` a `RegisterId`,

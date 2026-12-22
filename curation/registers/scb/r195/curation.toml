@@ -2065,5 +2065,5 @@ evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column P
 [[statement]]
 kind = "set"
 subject = "var:radnummer"
-fields = { "sensitive" = false, "identifier" = true }
-evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 and Identitetsvariabel = 0 for column RadNummer of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". SCB names it \"Löpnummer\": \"Radnummer för varje rad som organisationen har i registret. För varje företag börjar nummerserien på nr 1.\" It is a record serial (COS ruling 2026-12-22). Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+fields = { "sensitive" = false, "identifier" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 and Identitetsvariabel = 0, that is, not an identity variable, for column RadNummer of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". SCB names it \"Löpnummer\": \"Radnummer för varje rad som organisationen har i registret. För varje företag börjar nummerserien på nr 1.\" A row number that restarts at 1 for each company identifies nothing alone, so it is the one exception to keeping identifier when the sensitive mark is cleared (COS ruling 2026-12-22). Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10."
