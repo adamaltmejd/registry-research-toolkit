@@ -1270,12 +1270,14 @@ Time is the axis every relation is drawn on.
   - Then one code table per **family** of lists, newest family first, a rule between
     entries and none above the first (#2560). `values` groups them (crates/DESIGN.md,
     "Merged value lists"): lists that are versions of one another, by content and never
-    by name (maintainer, 2026-12-22). A row is a (code, label) pair once, codes ordered
+    by name (new rule, proposed by the implementer; maintainer ruling 2026-12-22:
+    "yes to automatic grouping"). A row is a (code, label) pair once, codes ordered
     as numbers; a row that does not hold everywhere in its family says where, at its end,
-    and claims no more than holds: the years, else the tables, the columns or the files,
-    whichever alone tells it apart, else each column's years, by table where at most two
-    are needed; else it says "In some files, 2005–2012" (new rule, proposed by the
-    implementer). A line above says how many codes differ. Five or more consecutive whole
+    under its label, and claims no more than holds: the years, else the tables, the
+    columns or the files, whichever alone tells it apart, else each column's years by
+    table. Exact dates distinguish lists sharing displayed years. Names are complete,
+    with semicolons between table or file names (new rule, proposed by the implementer).
+    A line above says how many codes differ. Five or more consecutive whole
     numbers whose labels only repeat them read as one row, "0–20 poäng" (#2559), with a
     note where some are also written with leading zeros; search finds the single codes.
   - A family's heading opens and closes it, as a register heading does: a chevron, the
@@ -1283,15 +1285,20 @@ Time is the axis every relation is drawn on.
     closed, its columns and years in `text-muted`, the columns in mono as text, not pills
     (the approved mock-up). Columns with the same years share them; a column is never
     given another's years. A column in a named parallel file is listed after the file
-    ("Gifta: Kommun 1968–1997"). Opened, it lists the tables that use it where the page
+    ("Gifta: Kommun 1968–1997"). More than four scope parts move into a "Columns and
+    years" disclosure inside the family (new rule, proposed by the implementer).
+    Opened, it lists the tables that use it where the page
     has several (plain text, never pills, #2558): a name alone where the table has all of
     the heading's files, columns and years, else with its own, and tables with the same
     stand together, so the heading's pooled years are never read as any one table's. Then
-    its codes, then its other source names in one muted line.
+    its codes, then its other source names in one muted line. More than four table
+    entries or source names use a disclosure; every name stays reachable (new rule,
+    proposed by the implementer).
   - A page with one family has no heading: its codes, with the columns and years only when
     it is not on all of them; a large one is a "Show 117 codes" button.
-  - A family shown in 20 rows or fewer opens at once, else on demand (maintainer,
-    2026-12-22); one of more than 20 codes has "Search codes". It shows 50 rows at a time
+  - A family shown in 20 rows or fewer opens at once, else on demand (approved
+    alternative A, maintainer 2026-12-22: "def A"; merged rows decide rather than the
+    number of codes); one of more than 20 codes has "Search codes". It shows 50 rows at a time
     before "Show more" (maintainer 2026-11-10, #2320). A hierarchical list is a family of
     its own, not merged: it is browsed level by level. A classification's page lists one
     version's codes (`ValueSetCodes`), unmerged.

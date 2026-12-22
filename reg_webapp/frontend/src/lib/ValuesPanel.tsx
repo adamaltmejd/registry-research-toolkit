@@ -169,20 +169,31 @@ const years = (uses: readonly Use[]) =>
 /** A list's columns and years, for its heading: the columns with the same years
  * in the same parallel files stand together, so no column or file is given
  * another's years. `files` is "" for columns in no named file. */
-function scope(uses: readonly Use[]) {
+function scope(uses: readonly Use[], exactDates = false) {
+  const span = (own: readonly Use[]) =>
+    exactDates
+      ? [
+          ...new Set(
+            own.map(
+              ({ period }) =>
+                `${period.start ?? "…"}–${catalogLastDate(period) ?? "…"}`,
+            ),
+          ),
+        ].join(", ")
+      : years(own);
   const columns = by(uses, (use) => foldIdentity(use.column)).flatMap(
     ([, column]) =>
       // The column's files by their years.
       by(
         by(column, (use) => use.file),
-        ([, file]) => years(file),
+        ([, file]) => span(file),
       ).flatMap(([span, files]) => {
         const name = column[0].column;
         const named = files.flatMap(([file]) => (file ? [file] : []));
         const entry = { name, years: span };
         return [
           ...(named.length < files.length ? [{ ...entry, files: "" }] : []),
-          ...(named.length ? [{ ...entry, files: named.join(", ") }] : []),
+          ...(named.length ? [{ ...entry, files: named.join("; ") }] : []),
         ];
       }),
   );
@@ -235,12 +246,11 @@ function shareYears(uses: readonly Use[], others: readonly Use[]): boolean {
 type Held =
   | { years: string }
   | { names: string[]; mono: boolean }
-  | { scopes: { table: string | null; uses: Use[] }[] }
-  | { partly: string };
+  | { scopes: { table: string | null; uses: Use[] }[]; exactDates?: boolean };
 
 /** The years of `part`, else its tables, columns or files, whichever alone tells
- * it from the rest; else each column's years, by table where a column is in
- * two; else the years some of whose files hold it, "" for timeless ones. Null
+ * it from the rest; else each column's years by table, with exact dates where
+ * different lists share the displayed years. Null
  * for a row that holds everywhere. */
 function heldIn(
   part: readonly Use[],
@@ -280,17 +290,16 @@ function heldIn(
     JSON.stringify([foldIdentity(use.column), use.file]);
   if (exact(column)) return { scopes: [{ table: null, uses: [...part] }] };
   const byTable = by(part, (use) => use.table);
-  if (
-    byTable.length <= 2 &&
-    exact((use) => JSON.stringify([use.table, column(use)]))
-  )
-    return {
-      scopes: byTable.map(([table, uses]) => ({
-        table: tableName(table),
-        uses,
-      })),
-    };
-  return { partly: years(part) };
+  return {
+    scopes: byTable.map(([table, uses]) => ({
+      table:
+        byTable.length > 1 || new Set(whole.map((use) => use.table)).size > 1
+          ? tableName(table)
+          : null,
+      uses,
+    })),
+    exactDates: !exact((use) => JSON.stringify([use.table, column(use)])),
+  };
 }
 
 /** What the cells of a variable's or a group's columns can hold (DESIGN.md →
@@ -484,6 +493,7 @@ const sourceNames = (family: ValueFamily) => [
  * shortest source name, its number of codes, and its columns and years. */
 function FamilyEntry(props: FamilyProps) {
   const sources = () => sourceNames(props.family);
+  const longScope = () => scope(props.uses).length > 4;
   const name = () =>
     sources().toSorted((a, b) => a.length - b.length)[0] ?? "Unnamed value set";
   return (
@@ -496,7 +506,9 @@ function FamilyEntry(props: FamilyProps) {
         <span class={styles.heading}>
           <span class={styles.name}>{name()}</span>{" "}
           <span class={styles.count}>{codeCount(props.family)}</span>{" "}
-          <Scope uses={props.uses} />
+          <Show when={!longScope()}>
+            <Scope uses={props.uses} />
+          </Show>
         </span>
       }
     >
@@ -507,6 +519,7 @@ function FamilyEntry(props: FamilyProps) {
           // The heading says a lone name.
           sources={sources().length > 1 ? sources() : []}
           context
+          scopeDetails={longScope()}
         />
       )}
     </Disclosure>
@@ -556,30 +569,21 @@ function OnlyFamily(props: FamilyProps & { everywhere: boolean }) {
 const codeCount = (family: ValueFamily) =>
   `${family.codes} ${family.codes === 1 ? "code" : "codes"}`;
 
-/** The columns and years of some uses, muted; a run of years never wraps
- * inside. With `most`, the parts past it are counted, not named. */
-function Scope(props: { uses: readonly Use[]; most?: number }) {
-  const parts = () => scope(props.uses);
-  const shown = () => parts().slice(0, props.most);
+/** The columns and years of some uses, muted; a run never wraps inside. */
+function Scope(props: { uses: readonly Use[]; exactDates?: boolean }) {
+  const parts = () => scope(props.uses, props.exactDates);
   return (
     <span class={styles.scope}>
-      <For each={shown()} keyed={false}>
+      <For each={parts()} keyed={false}>
         {(part, i) => (
           <>
             {i > 0 ? "; " : ""}
             {part().files ? `${part().files}: ` : ""}
-            <code>
-              {props.most
-                ? shortList(part().columns)
-                : part().columns.join(", ")}
-            </code>{" "}
+            <code>{part().columns.join(", ")}</code>{" "}
             <Runs years={part().years} />
           </>
         )}
       </For>
-      <Show when={parts().length > shown().length}>
-        {`; and ${parts().length - shown().length} more`}
-      </Show>
     </span>
   );
 }
@@ -618,7 +622,7 @@ function Tables(props: {
     }));
   };
   const label = () => (tables().length === 1 ? "Table" : "Tables");
-  return (
+  const contents = () => (
     <div class={styles.muted}>
       <Show
         when={entries().some((entry) => entry.uses)}
@@ -628,7 +632,9 @@ function Tables(props: {
             .join("; ")}`}</p>
         }
       >
-        <p>{`${label()}:`}</p>
+        <Show when={entries().length <= 4}>
+          <p>{`${label()}:`}</p>
+        </Show>
         <ul class={pageStyles.plainList}>
           <For each={entries()} keyed={false}>
             {(entry) => (
@@ -648,13 +654,14 @@ function Tables(props: {
       </Show>
     </div>
   );
+  return (
+    <Show when={entries().length > 4} fallback={contents()}>
+      <Disclosure buttonClass={pageStyles.disclosureButton} label={label()}>
+        {() => contents()}
+      </Disclosure>
+    </Show>
+  );
 }
-
-/** At most four names, else three and the number of the others. */
-const shortList = (names: readonly string[]) =>
-  names.length > 4
-    ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
-    : names.join(", ");
 
 /** The tag of a merged row that does not hold everywhere in its family. */
 function RowWhere(props: { held: Held | null }) {
@@ -666,26 +673,20 @@ function RowWhere(props: { held: Held | null }) {
             <Runs years={held.years} />
           ) : "names" in held ? (
             held.mono ? (
-              <code>{shortList(held.names)}</code>
+              <code>{held.names.join(", ")}</code>
             ) : (
-              shortList(held.names)
+              held.names.join("; ")
             )
-          ) : "scopes" in held ? (
+          ) : (
             <For each={held.scopes} keyed={false}>
               {(part, i) => (
                 <>
                   {i > 0 ? "; " : ""}
                   {part().table ? `${part().table}: ` : ""}
-                  <Scope uses={part().uses} most={3} />
+                  <Scope uses={part().uses} exactDates={held.exactDates} />
                 </>
               )}
             </For>
-          ) : held.partly ? (
-            <>
-              In some files, <Runs years={held.partly} />
-            </>
-          ) : (
-            "Not in every file"
           )}
         </span>
       )}
@@ -700,18 +701,16 @@ function FamilyBody(
     opened: boolean;
     sources: readonly string[];
     context: boolean;
+    scopeDetails?: boolean;
   },
 ) {
   const tableName = (table: string) =>
     props.names.get(table) ?? "Table name unavailable";
   const differs = () => {
     const { differing, codes } = props.family;
-    const between = props.uses.some((use) => use.file)
-      ? "years, columns or files"
-      : "years or columns";
     return differing === codes
-      ? `All ${codeCount(props.family)} differ between ${between}; each row says where.`
-      : `${differing} of ${codeCount(props.family)} differ between ${between}; those rows say where.`;
+      ? `All ${codeCount(props.family)} ${codes === 1 ? "differs" : "differ"}; each row says where.`
+      : `${differing} of ${codeCount(props.family)} ${differing === 1 ? "differs; that row" : "differ; those rows"} ${differing === 1 ? "says" : "say"} where.`;
   };
   const bySet = createMemo(() => new Map(by(props.uses, (use) => use.hash)));
   const where = (row: FamilyRow) => (
@@ -727,6 +726,14 @@ function FamilyBody(
   );
   return (
     <div class={styles.body}>
+      <Show when={props.scopeDetails}>
+        <Disclosure
+          buttonClass={pageStyles.disclosureButton}
+          label="Columns and years"
+        >
+          {() => <Scope uses={props.uses} />}
+        </Disclosure>
+      </Show>
       <Show when={props.context && props.tables > 1}>
         <Tables uses={props.uses} names={props.names} />
       </Show>
@@ -751,9 +758,25 @@ function FamilyBody(
         </Show>
       </Show>
       <Show when={props.sources.length > 0}>
-        <p class={styles.muted}>
-          {`${props.sources.length === 1 ? "Source name" : "Source names"}: ${props.sources.join("; ")}`}
-        </p>
+        <Show
+          when={props.sources.length > 4}
+          fallback={
+            <p class={styles.muted}>
+              {`${props.sources.length === 1 ? "Source name" : "Source names"}: ${props.sources.join("; ")}`}
+            </p>
+          }
+        >
+          <Disclosure
+            buttonClass={pageStyles.disclosureButton}
+            label="Source names"
+          >
+            {() => (
+              <ul class={[pageStyles.plainList, styles.muted]}>
+                <For each={props.sources}>{(name) => <li>{name}</li>}</For>
+              </ul>
+            )}
+          </Disclosure>
+        </Show>
       </Show>
     </div>
   );
