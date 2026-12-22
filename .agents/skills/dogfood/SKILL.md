@@ -123,7 +123,8 @@ Then decide:
 ### 3. Relations
 
 - **Epics**: a draft an open `epic` issue covers becomes its sub-issue
-  (`--parent <epic>`). Never create an epic; suggest one in the summary.
+  (`--parent <epic>`). Never create an epic; where several drafts share an uncovered goal,
+  suggest one in the summary.
 - **Order**: a draft that cannot land before another gets `--add-blocked-by <n>` and the
   `blocked` label.
 - **Siblings**: drafts that touch one surface or decision link each other under "Related".
