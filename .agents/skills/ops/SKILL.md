@@ -127,7 +127,7 @@ change, and work in the task's tab: `rex do task_add_review name=<slug> prompt="
   drop. An older bug that can release personal data is sent at once, as `blocked`.
 - **Two rounds.** After the second, have the real defects in scope fixed, decide the rest
   and merge. A third round is only for an open release blocker; one stays open until a
-  reviewer has seen its fix.
+  reviewer has seen its fix. A check of a rebase or conflict resolution is not a round.
 
 ## Clean up
 

@@ -417,7 +417,8 @@ shows integrity, not that the gate ran. On a runner server `reg-run wait` does t
 check, and checks the receipt against the SHA-256 the human approved, before it
 installs the package in `results/<run>/`.
 
-On MONA an accepted import appends the SHA-256 of its `receipt.json`, as received, to
+On MONA an accepted import of a `run.R` export (not a `describe_data.R` package) appends
+the SHA-256 of its `receipt.json`, as received, to
 `src/approved.txt` (a new line, newest last), so the next run on the server reviews
 against it ("The review on MONA"). Only an export the researcher sent out goes there.
 The receipt's `source` names the code: on MONA a `tree` hash, which

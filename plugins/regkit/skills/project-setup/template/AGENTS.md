@@ -32,7 +32,7 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 
 ## Commands
 
-- Before a commit: `air format .` and `jarl check .`.
+- Before a commit: `air format .` and `jarl check .`, where installed.
 - Packages: `rv sync`. A new package goes in `rproject.toml` (`rv add`).
 
 <Keep the one batch section that applies; delete the other.>
