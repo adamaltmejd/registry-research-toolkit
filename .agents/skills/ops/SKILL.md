@@ -91,7 +91,9 @@ GitHub requires no checks here, so confirm on the head you merge:
    equal to the PR head. Cleanup deletes the worktree, so read anything extra first; what
    is worth keeping goes to a new PR or `/work/regkit/.local/`.
 5. The PR head (`gh pr view <n> --json headRefOid`) is the reviewed commit, or differs
-   from it only by fixes to the last round's findings, which you have read.
+   from it only by fixes to the last round's findings. No reviewer has seen those, so they
+   close no release blocker and, as you read them, weaken no guard; a fix that may weaken
+   a guard is itself an open release blocker.
 
 Then `rex do pr_merge pr=<n> all_checks=true`, never during a release deploy. It refuses
 failing or pending checks and pins the head it reads, not the one you reviewed, so do

@@ -250,9 +250,10 @@ grammar is the thing a future port must reproduce. See
 
 ## Testing strategy
 
-The binding rules are in `AGENTS.md` → "Testing policy". This section names the
-boundaries tests assert at, the oracle each one uses, and the three cost tiers tests run
-in.
+The binding rules are in `AGENTS.md` → "Testing policy" (whether to write a test) and
+the [test-audit](.agents/skills/test-audit/SKILL.md) skill (how to write one). This
+section names the boundaries tests assert at, the oracle each one uses, and the three
+cost tiers tests run in.
 
 ### Boundaries and oracles
 
