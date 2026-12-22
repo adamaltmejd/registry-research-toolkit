@@ -5,7 +5,7 @@ MONA](https://www.scb.se/mona).
 
   | Package                               | Description                                                                         |
   | ------------------------------------- | ----------------------------------------------------------------------------------- |
-  | [`crates/`](crates/)                  | Rust: the `reg-meta` server (HTTP API and MCP), the catalog reader, and `reg-build` |
+  | [`crates/`](crates/)                  | Rust: `reg-meta` server, `reg-build`, `reg-mock`, `reg-run` and `reg-export-gate`   |
   | [`reg_webapp`](reg_webapp/)           | Rust server container and hosted MCP edge deployment                                |
   | [`reg_mona_runner`](reg_mona_runner/) | `extract.R`, the extract runner a steward's data manager runs inside MONA           |
   | [`reg_export_gate`](reg_export_gate/) | `export_gate.R`, the check a MONA pipeline runs before anything is exported         |
@@ -28,9 +28,8 @@ In Codex:
 
 ```bash
 codex plugin marketplace add adamaltmejd/registry-research-toolkit
+codex plugin add regkit@registry-research-toolkit
 ```
-
-then install `regkit` from the plugin marketplace UI.
 
 The plugin connects to the hosted catalog MCP server at `https://regkit.se/mcp`
 (or a data steward's catalog, as a setting) and bundles five skills:
@@ -89,10 +88,10 @@ it). The SPA is described in [`reg_webapp/DESIGN.md`](reg_webapp/DESIGN.md).
 
 ## Development
 
-Use isolated branches and reviewed pull requests. Run the relevant lint and test
-commands in [AGENTS.md](AGENTS.md) and see [CONTRIBUTING.md](CONTRIBUTING.md); pull
-requests require green CI and the maintainer's review before merge. Coordinate changes
-to main so only one integration advances it at a time.
+Use isolated branches and pull requests. Run the relevant lint and test commands in
+[AGENTS.md](AGENTS.md) and see [CONTRIBUTING.md](CONTRIBUTING.md). A pull request merges
+on green CI, with an independent review where one is needed (AGENTS.md, "Git").
+Coordinate changes to main so only one integration advances it at a time.
 
 ## License
 

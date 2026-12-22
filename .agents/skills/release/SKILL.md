@@ -77,8 +77,9 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   a gate or schema change merged without its version bump; fix it on main.
 - `publish`: a draft for the version exists at another commit, an upload found a
   different digest, or the draft changed before publication. See Recovery.
-- `image` (beside `publish`: the server image from the run's catalog, smoke-tested and
-  pushed, deployed by nothing yet): a red one holds back only `deploy`. Re-run it with
+- `image` (beside `publish`: builds, smoke-tests and pushes the server image from the
+  run's catalog; `deploy` ships it later): a red one holds back only `deploy`. Re-run
+  it with
   `gh run rerun <run> --failed`; `deploy` follows.
 - `deploy`, `stewards` or `homebrew`: the release is out. Re-run the failed job
   (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
@@ -126,12 +127,13 @@ When they differ, open a PR on a branch from `main` that re-pins the plugin to `
    `vX.Y.Z:reg_export_gate/schemas/*`) into
    `plugins/regkit/skills/project-setup/pinned/`. Leave `cell_key.R` alone unless it
    moved too.
-2. Update every pin and version mention checked by `crates/xtask/tests/plugin_gate_pins.rs`
-   and the plugin docs: `PINS` in `template/run.R`, `[gate]` in `template/runner.toml`
-   (when the schema or policy changed), the table, pinned-version line and a "What
-   changed" entry (plus a schema migration entry if the schema version moved) in
-   `research/references/export-gate.md`, `template/AGENTS.md`, and any other plugin text
-   naming the pinned gate version.
+2. Update the pins: `PINS` in `template/run.R`, `[gate]` in `template/runner.toml`
+   (when the schema or policy changed) and the table in
+   `research/references/export-gate.md`. `cargo test -p xtask` (`plugin_gate_pins`) names
+   every one that disagrees with `pinned/`. It does not read prose: update the
+   pinned-version line and add a "What changed" entry (plus a schema migration entry if
+   the schema version moved) in `export-gate.md`, and update `template/AGENTS.md` and any
+   other plugin text naming the gate version.
 3. Bump `version` in both `plugins/regkit/.claude-plugin/plugin.json` and
    `plugins/regkit/.codex-plugin/plugin.json` by one patch (or minor if the schema or
    template changed materially), verify with `cargo test -p xtask`, and merge the PR.
@@ -154,14 +156,12 @@ release that carries another catalog, or this one under `steward_override`, bump
 steward without it. Every release bumps
 every steward.
 
-### First pin of the new bump and a stuck caller
+### A stuck steward bump
 
-A steward's `bump.yml` runs the `steward-bump.yml` of the release it pins. A pin at
-v0.113.0 or older cannot read `next-toolkit` or the check markers: the first release
-with the candidate machinery is a plain bump (keep `next-toolkit` empty until the
-steward pins it). When a caller cannot take its successor at all (its bump fails to
-download or read the new release's assets, or a renamed workflow input breaks it),
-update it by hand: one PR in the steward that moves `toolkit.toml` and every
+A steward's `bump.yml` runs the `steward-bump.yml` of the release it pins. When a caller
+cannot take its successor at all (its bump fails to download or read the new release's
+assets, or a renamed workflow input breaks it), update it by hand: one PR in the steward
+that moves `toolkit.toml` and every
 `steward-*.yml@v…` ref together (the pin check refuses a partial move), re-locked
 against the new base with that release's `reg-build`
 (`reg-build lock` then `reg-build pin`, as the bump does); merge it, then

@@ -138,8 +138,6 @@ vitest): `(cd reg_webapp/frontend && bun run test)`.
   to clear — by hand, `bash reg_webapp/dev/dev.sh ab wait --fn '!document.querySelector("[aria-busy=\"true\"]")'`
   after every navigation/click. Each loading placeholder carries `aria-busy="true"`; new
   ones must too (don't key on copy like "Loading…").
-- **agent-browser 0.41.2's text `errors` prints a bare `✗`** whatever it holds; read
-  `errors --json` (`dev.sh` does).
 - **`find role … --name` does not wait**: it fails at once when the element is not there
   yet, and agent-browser has no role selector for `wait`. `journeys.sh`'s `see` retries
   it for 10 s; `press` and `fill` go through `see`. `--exact` matches the whole name.

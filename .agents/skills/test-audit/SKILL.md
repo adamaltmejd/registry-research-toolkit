@@ -9,10 +9,40 @@ description: >-
 
 # Test audit
 
-AGENTS.md → "Testing policy" is the policy. ARCHITECTURE.md → "Testing strategy" lists
-the boundaries ("Boundaries and oracles"), their oracles and each package's time budget
-("Tiers"). This file is what to do with them at two moments. The unit is the assertion
-block: each block is a claim about one boundary.
+AGENTS.md → "Testing policy" says whether to write a test and what one must never be.
+ARCHITECTURE.md → "Testing strategy" lists the boundaries ("Boundaries and oracles"),
+their oracles and each package's time budget ("Tiers"). This file has the rules for
+writing a test and applies all of them at two moments. The unit is the assertion block:
+each block is a claim about one boundary.
+
+## Writing a test
+
+- **End-to-end and integration first.** A test drives the real pipeline, reader or
+  server from a boundary and observes its output. A unit test is the exception: allowed
+  only where it pins behavior a boundary case cannot reach well (a grammar, interval
+  algebra, a pure fold), stated as input → expected output, and it must survive a
+  rewrite of the code behind it.
+- **Oracles are data.** Expected behavior lives in golden corpora and snapshot files
+  (`input → expected`) as readable data. Derive expected values from the spec or fixture
+  before implementing.
+- **Fixtures come from readable source** (TOML/JSON/CSV run through the real pipeline),
+  never from literals of database rows in test code. The synthetic artifact is the unit.
+- **At most one case per behavior, at its hardest case, and only where no existing case
+  covers it**: a second run, reordered input, an interval edge, a refusal beside its
+  allowed twin. Not the first case that passes. Named by behavior; no integration test
+  file over 800 lines, split by contract surface.
+- **Every test can fail.** A new or changed test's comment names the regression that
+  makes it fail. A refusal asserts the located error code, not only that something
+  failed. A contract is asserted once, at the outermost boundary that reaches it; a twin
+  is deleted. A bug fix that earns a case gets at most one, in the owning corpus.
+- **A refactor that changes no boundary changes no test**; if it does, the boundary moved
+  and the design note says so. A test of deleted behavior is deleted, not retargeted.
+- **Structural validation has one authority.** `reg-build verify` owns the published
+  catalog's invariants; tests run it on the synthetic artifact, they do not re-derive
+  its checks.
+- **Within budget.** Each package's suite stays inside its time budget. A check that
+  costs more than its behavior is worth moves to a slower tier (real-seed or release
+  gate) or goes.
 
 ## At review: the change touches a test
 
@@ -32,15 +62,11 @@ Do not run the sabotage by hand. Review the named change as the failure proof.
 
 ## The sweep
 
-Read-only. One subagent per test tree (each package's, plus `conformance/`, the SPA's
-vitest files under `reg_webapp/frontend/src` and the user journeys
-`reg_webapp/dev/journeys.sh`), through the harness's subagent tool (in Claude Code, the
-Agent tool with the `general-purpose` type; Explore locates code and does not audit it),
-told to edit nothing. Launch as many at once as the harness allows and the rest in
-waves. Where the harness lets a call choose its model, use the family's mid tier (in
-Claude, Opus). Each prompt carries AGENTS.md, the "Testing strategy" section, the tree's
-conftest and helpers, a scratchpad file name unique to the tree, and this section
-verbatim.
+Read-only. The test trees are each package's, plus `conformance/`, the SPA's vitest
+files under `reg_webapp/frontend/src` and the user journeys `reg_webapp/dev/journeys.sh`.
+Split them between read-only subagents where that saves time. Each prompt carries
+AGENTS.md, the "Testing strategy" section, the tree's shared helpers, a scratchpad file
+name unique to the tree, and the "Writing a test" and "The sweep" sections verbatim.
 
 A tree too large to read whole gets file-level triage instead. Per file: `keep` (already
 at a boundary), `delete` (name the boundary case that covers it), or `gap` (no corpus
@@ -59,7 +85,7 @@ One line per block that fails the bar, no hedging:
   conformance case or golden.
 - `detector:` wording, layout, CSS, incidental ordering or a count that is not the
   stated behavior.
-- `promise:` the name or docstring claims more than the scenario exercises.
+- `promise:` the name or comment claims more than the scenario exercises.
 - `obvious:` the failure would show on any run of the code or in the release's
   `verify`/`diff`, or the block only pins a bug that was fixed.
 - `seam:` asserts the implementation's shape instead of a boundary's output: a private

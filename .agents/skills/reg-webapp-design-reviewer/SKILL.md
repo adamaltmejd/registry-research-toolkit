@@ -139,8 +139,9 @@ this part entirely if you have neither.
 
 ### Render
 
-From the repo root, in exactly this form (no env-var prefix, no `cd X &&`; see
-`run-reg-webapp`); `dev.sh` picks free ports and tears everything down on exit:
+From the repo root, in exactly this form (no `cd X &&`; `VITE_SITE=regkit` in front only
+to review the regkit.se build, see `run-reg-webapp`); `dev.sh` picks free ports and tears
+everything down on exit:
 
 ```sh
 bash reg_webapp/dev/dev.sh --fixture-db shot --all <route>

@@ -57,7 +57,7 @@ user action, no SaaS card kit, sentence case, errors say how to fix it.
    closest to what you are building.
 5. The closest existing view: the pattern you extend.
 6. If the change touches a server response shape: `crates/reg-meta/openapi.json` and the
-   generated `frontend/src/lib/api-types-rust.ts` before proposing UI.
+   generated `reg_webapp/frontend/src/lib/api-types-rust.ts` before proposing UI.
 7. The RAC page for each component you use: `https://react-aria.adobe.com/<Name>.md`
    (index at `https://react-aria.adobe.com/llms.txt`). Read the docs for the pinned
    version, not memory; the official RAC skill
@@ -131,7 +131,7 @@ roles. No Tailwind, shadcn or a second token system.
   `Intl.Collator('sv', { sensitivity: 'base' })`, never bare `localeCompare`, so å, ä
   and ö sort after z.
 
-## Tree and sticky-list gotchas (RAC 1.22)
+## Tree and sticky-list gotchas (RAC)
 
 - The `Tree` DOM is flat: every row is a sibling. Style depth with `[data-level]` and
   `var(--tree-item-level)`, never `parent > child`.
