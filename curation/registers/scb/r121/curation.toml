@@ -92518,7 +92518,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:person-orgnr"
-fields = { "description" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, en länsstyrelse eller SCB beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret. Beroende på tabell avser numret företaget, fåmansbolaget (bilaga K10), handelsbolaget (bilaga N3B)." }
+fields = { "description" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, en länsstyrelse eller SCB beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret. Beroende på tabell avser numret företaget, fåmansbolaget (bilaga K10) eller handelsbolaget (bilaga N3B)." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition i alla tabeller; operationaliseringen anger vilken enhet numret gäller per tabell. Rättar ”organsiationsnummer”.\ncatalog:variable_text:25916:10957:11688\ncatalog:variable_text:25916:11688:12053\ncatalog:variable_text:25916:12784:16436\ncatalog:variable_text:25916:17897:19723\nRaw-row check: in table Handelsbolag the column is the partner's personnummer ('Anger delägarens personnummer'), except 2002 and 2004, which say företagets organisationsnummer."
 
 [[statement]]
@@ -104141,7 +104141,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:belopp-for-minskning-av-aktiekapitalet"
-fields = { "description" = "Minskning av bolagets aktiekapital, i kronor: minskningens belopp, det totala belopp som har beslutats för minskningen och belopp för minskning med indragning av aktier." }
+fields = { "description" = "Belopp i kronor vid minskning av bolagets aktiekapital: minskningens belopp, det totala belopp som har beslutats för minskningen och beloppet för minskning med indragning av aktier." }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:25841:13514:16436\ncatalog:variable_text:27428:13514:16436\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:165846"
 
 [[statement]]
@@ -110915,7 +110915,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:juridisk-form-och-foretagstyp"
-fields = { "description" = "Företagets juridiska form eller typ, till exempel aktiebolag, handelsbolag eller enskild näringsidkare. Anges enligt den juridiska form som Skatteverket tilldelar, som juridisk form för inkomståret, som objektsform och som en egen, grövre indelning i företagstyper." }
+fields = { "description" = "Företagets juridiska form eller typ, till exempel aktiebolag, handelsbolag eller enskild näringsidkare. Uppgiften finns som den juridiska form som Skatteverket tilldelar, juridisk form för inkomståret, objektsform och en grövre indelning i företagstyper." }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:25116:10957:20089\ncatalog:variable_text:25998:10957:20089\ncatalog:variable_text:27459:10957:13149\ncatalog:variable_text:27459:13149:13514\ncatalog:variable_text:27459:13514:17167\ncatalog:variable_text:27459:17167:17532\ncatalog:variable_text:27459:17532:17897\ncatalog:variable_text:27459:17897:18993\ncatalog:variable_text:27459:18993:20089\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
 
 [[statement]]
@@ -121895,7 +121895,7 @@ evidence = "Row key: the delivered column BORGNR keys the company table as befor
 [[statement]]
 kind = "set"
 subject = "var:delagarens-personnummer-borgnr"
-fields = { "label" = "Delägarens personnummer i tabellen Handelsbolag (BORGNR)" }
+fields = { "label" = "Delägarens personnummer (BORGNR)" }
 evidence = "COS 2026-12-22: split the partner's personal identity number in the table Handelsbolag from the company's number; the identifier flag stays on both.\nThe operational definition of BORGNR in Handelsbolag gives the partner's personal identity number in every year but 2002 and 2004, where it gives the company's organisation number."
 
 [[statement]]
