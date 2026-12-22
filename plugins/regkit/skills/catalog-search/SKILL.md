@@ -9,20 +9,25 @@ description: Query Swedish register metadata (SCB, Socialstyrelsen and other hol
 
 # Register metadata queries
 
-The plugin's `catalog` MCP server (in some CLIs `regkit_catalog`, its tools loaded on
-demand: look for them before reporting them missing) answers questions about Swedish administrative
-registers from the published global catalog (`https://regkit.se/mcp`). A project
-whose data comes from a data steward adds the steward's catalog as its own
-`steward-catalog` server, which answers the same catalog query tools (not `feedback`) but only for what the steward holds (plus the shared
-classifications, value sets, codes and documents): in such a project use
-`steward-catalog` for the steward's holdings and the plugin's `catalog` for data outside
-them, saying which catalog each fact came from; a `project_data.json` names its own in
-`catalog` (`project-data` skill). A `not_found` there
-means nothing orderable is held under that reference, not that the steward lacks it (ask
-the steward), and a held table marked `not_orderable` is
-not to be entered as a manual source (data-stewards.md). To add one, read [data-stewards.md](references/data-stewards.md).
-`show` with no `ref` lists a catalog's providers. A catalog holds structural metadata —
-registers, tables, variables, value codes, documentation — not microdata.
+The plugin's `catalog` MCP server answers questions about Swedish administrative
+registers from the published global catalog (`https://regkit.se/mcp`). Some CLIs name it
+`regkit_catalog` and load its tools on demand: look for them before reporting them
+missing.
+
+A project whose data comes from a data steward also has the steward's catalog, as its own
+`steward-catalog` server with the same query tools (not `feedback`):
+
+- Use `steward-catalog` for what the steward holds, and `catalog` for data outside that.
+  Say which catalog each fact came from. A `project_data.json` names its own catalog in
+  `catalog` (`project-data` skill).
+- A steward answers only for its holdings (plus the shared classifications, value sets,
+  codes and documents). `not_found` there means nothing orderable is held under that
+  reference, not that the steward lacks it: ask the steward.
+- A held table marked `not_orderable` is never entered as a manual source.
+
+To add a steward's catalog, read [data-stewards.md](references/data-stewards.md). `show`
+with no `ref` lists a catalog's providers. A catalog holds structural metadata
+(registers, tables, variables, value codes, documentation), not microdata.
 
 ## Tools
 
@@ -60,28 +65,21 @@ A successful call returns `{data, meta}`. `data` is the result; `meta` names the
 and the `catalog_version`, the release the server runs.
 
 A failed call is an MCP tool error carrying `{error, meta}`, where `error` is
-`{code, class, message, remediation, fields}`. Act on `code` and follow `remediation`:
+`{code, class, message, remediation, fields}`. Act on `code` and follow `remediation`.
+These need more than that:
 
+- `not_found` on a steward's catalog: see above.
 - `ambiguous_ref`: `fields.candidates` lists the FQIDs to choose from.
-- `not_found`: search for the entity and use its FQID.
-- `retired_ref`: the id was retired in `fields.retired_in`; search for the entity again.
 - `table_is_register`: the ref is a register with named tables; pick one from
   `fields.tables`.
-- `order_blocked`: `fields.findings` lists every blocking issue of the order.
-- `invalid_parameter`, `invalid_ref`, `invalid_period`, `project_invalid`: fix the named
-  argument or the project.
-- `invalid_cursor`, `stale_cursor`: restart the listing without `cursor`.
 - `holdings_unavailable`: `materialize_order` on a catalog without holdings (the global
   one); use the steward's catalog.
-- `catalog_mismatch`: the project's `catalog` names another catalog. `validate` answers
-  it as its one issue, `order` and `materialize_order` as the one finding of
-  `order_blocked`. Ask the server of the catalog the project names; don't edit the
-  project's `catalog`.
-- `project_unnamed`, `order_manual_only`: `materialize_order` needs a project `name` and
-  at least one catalog source.
-- `docs_unavailable`: the catalog has no documents.
-- `rate_limited`: wait before retrying.
-- `catalog_unavailable`, `internal_error`: a server fault; retry later or file an issue.
+- `stale_cursor`: the catalog changed; restart the listing without `cursor`.
+
+`catalog_mismatch` is not an error code but a validation finding: the project's `catalog`
+names another catalog. `validate` answers it as its one issue, `order` and
+`materialize_order` as the one finding of `order_blocked`. Ask the server of the catalog
+the project names; don't edit the project's `catalog`.
 
 ## Workflow
 

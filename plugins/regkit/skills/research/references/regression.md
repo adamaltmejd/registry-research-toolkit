@@ -1,6 +1,7 @@
-# Regression terms and a binary outcome
+# Regression terms, a binary outcome and other designs
 
-Moved from the `research` skill; read it when an analysis stages a regression or a 0/1 outcome.
+Read this when an analysis stages a regression or a 0/1 outcome, or uses a design under
+"Designs the schema fits".
 
 ## Regression terms
 
@@ -96,13 +97,7 @@ with a comment saying why.
   over the square root of N, so beside the group's published SD it gives N back, as
   does any figure computed from it (a p-value, an interval, a Wald statistic). The gate
   suppresses every model statistic but the estimate on any row with `params_true` 1
-  (`intercept_only`). More generally, never publish a set of figures for one sample from
-  which the standard error of its mean, or its N, can be solved: not a group's SD beside
-  a standard error of its mean from any model on that group alone, not a mean of a
-  nonlinear function of a variable (X², log X) beside its mean and SD (and use one SD
-  convention only: never sample SD beside population SD or mean squared deviation), and
-  not the R² of a dummy-only model beside its group means and SDs. Withhold one of them;
-  the reviewer checks.
+  (`intercept_only`). See also "Figures that give N back".
 
   ```r
   ctl <- est[est$treat == 0, ]
@@ -155,6 +150,20 @@ A term no shape above covers (a computed term, a product of two continuous varia
 spline) gets the cells its estimate rests on, stated in a comment beside it; when in
 doubt, ask the researcher.
 
+## Figures that give N back
+
+Never publish, for one sample, a set of figures from which the standard error of its
+mean, or its N, can be solved, in a regression or a descriptive table:
+
+- a group's SD beside a standard error of its mean from any model on that group alone
+  (SE = SD/√N gives N back);
+- a mean of a nonlinear function of a variable (X², log X) beside its mean and SD;
+- two SD conventions (a sample SD beside a population SD or a mean squared deviation):
+  use one only;
+- the R² of a dummy-only model beside its group means and SDs.
+
+Withhold one of them; the reviewer checks.
+
 ## A binary outcome
 
 In a descriptive table a 0/1 outcome is never a share or a mean: it is two
@@ -182,3 +191,40 @@ an unweighted intercept-only coefficient row (its 4 digits beside the side's N g
 fraction, so its count of ones, back). A
 weighted share cannot be derived from counts: publish it as a coefficient row (an
 intercept-only weighted fit) with its ones and zeros as cells, never as a statistic.
+
+## Designs the schema fits
+
+- **An F test with G − 1 degrees of freedom.** Publish `wald_chi2`, `restrictions` and
+  `clusters` on the test row. The reporting helper
+  ([scripts/derived.R](../scripts/derived.R)) rebuilds F(q, G − 1) after release (`wald_f`,
+  `wald_f_p_value`); stage no F or p-value yourself.
+- **More than five keys.** Join the extra key values in `group_5` with a stated
+  separator, named in the table's comment (`"<field k>|<institution>"`).
+- **A binned plot of a 0/1 outcome.** Stage each bin's ones and zeros as two counts
+  (`cell_counts()`); the gate adds the noise and applies the floor. The share is derived
+  after release from the noisy counts, so the plotted share is noisy.
+- **A profile demeaned within cutoff.** The coefficients of bin dummies in a regression
+  with cutoff fixed effects: a `coefficients.parquet` model, one term per bin. With the
+  cutoff effects absorbed, a bin's coefficient draws on every cutoff-by-bin cell its
+  cutoffs link it to (a bin shared by two cutoffs carries one cutoff's persons into the
+  other's bins), so each bin's term declares one cell per cutoff-by-bin cell of the
+  model, or of its connected cutoffs where the design splits into parts, and
+  `outcome = y` splits each into its ones and zeros (declare no split cells yourself). With many sparse cutoffs most bins are suppressed; the plain share from
+  counts is the figure that remains.
+- **A scatter of individual points** is never published, demeaned or not.
+- **Counts of other units** (schools, firms, cutoffs). `cell_counts(rows, by, keys,
+  unit = "school", unit_id = "school_id")` adds the unit's true count and key beside the
+  persons, from keys `prepare_keys()` made for that unit (`prepare_keys(lisa_ids, school
+  = school_ids)`); the gate writes `n_units`, floored on its units and on the persons,
+  and every statistic on the row rests on both. Person-years are a unit of their own
+  (`unit = "person_year", unit_rows = TRUE`: one row per person and year, each keyed by
+  its person). A unit needs one of the two; neither or both stops the step. A count of rows that divides back to its persons (a balanced panel) is
+  flagged `balanced_panel` by the gate.
+- **A magnitude of a variable that is non-negative by definition** (a turnover, a gross
+  wage) carries its dominance shares from `dominance_shares(rows, by, value, id, weight)`,
+  merged on the statistic's rows: the gate flags `dominance` where one unit holds half
+  the total or two hold 70%. Pass what the statistic uses: its weight column, and as
+  `id` the protected unit's id where that is not the person (a firm's). A negative
+  value stops the helper. A variable that can be negative (disposable income, a change,
+  profits and losses) gets no shares: where a few units may dominate it, set
+  `dominance` yourself. A statistic that is not a magnitude leaves both columns out.

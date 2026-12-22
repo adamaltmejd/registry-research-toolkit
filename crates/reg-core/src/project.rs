@@ -940,8 +940,8 @@ pub struct CatalogBinding {
     )]
     #[serde(default)]
     pub classification: Option<String>,
-    /// Keep only rows whose value is one of these codes (crates/DESIGN.md, "Row filters
-    /// by code"); at most one binding of a source has one.
+    /// Keep only rows whose value is one of these codes; at most one binding of a
+    /// source has one.
     #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub filter: Option<CodeFilter>,

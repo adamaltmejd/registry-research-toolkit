@@ -73,11 +73,10 @@ A steward answers JSON whose `data.steward_config.presentation` holds the stewar
 and `name`, and `order_instructions` when the steward has written them (how a researcher
 hands in an order: follow them when the project's order goes in);
 `data.steward_config.spaces` lists its databases, and `data.regkit_version` its
-release. A steward that answers `data.reg_meta_version` instead is on a release before
-project schema `9.0.0`: the `project-data` skill can't draft for it until the steward
-moves to the current toolkit release, so tell the user that. Anything else is not a steward deployment: a `Not found` (the global catalog
-answers that), an HTML page, or a redirect, `401` or `403` (sign-in, "Stewards behind a sign-in" below). Tell the user the
-steward's `name` and release before adding it.
+release. The global catalog answers JSON too, with `data.catalog` = `global` and no
+`steward_config`: it is not a steward. Neither is a host that answers `Not found` or an
+HTML page. A redirect, `401` or `403` is a sign-in ("Stewards behind a sign-in" below).
+Tell the user the steward's `name` and release before adding it.
 
 For a steward behind a sign-in the bare probe shows the status line and headers (`-i`) instead of JSON: a `401`, a redirect or `403`. That is enough to know it is a sign-in steward; set up the credential (below), then confirm the steward and its release through the `steward-catalog` tools (`meta.steward`, `meta.catalog_version`). Never type the credential into a command.
 
@@ -179,9 +178,13 @@ Two things hold it, both set up once by the user, neither in the repository:
 
    Several stewards are several tables. `reg-mock fetch` reads the table for the
    catalog's host, however the agent was started (the desktop app loads no shell
-   profile or `.envrc`), so no `STEWARD_*` variable is needed; the variables still
-   override the file (`mock-data` skill). Tell the user to create the file themselves;
-   do not write the secret yourself.
+   profile or `.envrc`), so prefer the file. The environment overrides it:
+   `STEWARD_PASSWORD`, or `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, each
+   with `STEWARD_HOST`. Either way the credential goes only to that host, only over
+   https. Without one, `fetch` refuses as `access_required` (the message says which
+   route); a half-set, doubled or unsendable credential, or a file others can read, as
+   `access_credentials`. Tell the user to create the file themselves; do not write the
+   secret yourself.
 2. **The agent's own MCP connection.** With the password, the user adds the server once
    per project folder (each worktree too), from a terminal opened in that folder (`--scope local` binds the server to the current directory), which keeps the password in
    `~/.claude.json`, out of the repository:

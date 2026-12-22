@@ -83,8 +83,9 @@ With `TAR_PROJECT` set and no script argument, `make.R` builds the script
 that reads another project's targets (`tar_read(x, store = ...)`) shares its cache
 (`cache = "clean"`): both stores are then in one cache, so `analysis` reads
 `file.path(Sys.getenv("REG_CACHE"), "clean")`. Jobs sharing a cache never run at once.
-Every job's run ends in the gate, so a job that only prepares data still writes the
-schema's files, with zero rows where it has nothing to publish.
+A job that only prepares data sets `export = false`: it runs no gate and exports
+nothing. Every other job ends in the gate, and writes the schema's files with zero rows
+where it has nothing to publish.
 
 ## Submodules
 
@@ -96,8 +97,8 @@ package the project maintains is a package in the lockfile instead, pinned by co
 from the runner's own repository of the URL, which the server's admin names in the
 server config. `reg-run packages` lists each git source, checks that the server holds
 the pinned commit, and offers to push one it lacks from a local clone
-(`--git-source <package>=<path>`); the `research` skill's `references/runner.md`,
-"Git dependencies", has the details.
+(`--git-source <package>=<path>`); the `research` skill's
+`references/runner-human.md`, "Git dependencies", has the details.
 
 ## Mock inputs for another project's output
 

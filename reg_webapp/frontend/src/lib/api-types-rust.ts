@@ -900,8 +900,8 @@ export interface components {
             classification?: string | null;
             display_name?: string | null;
             /**
-             * @description Keep only rows whose value is one of these codes (crates/DESIGN.md, "Row filters
-             *     by code"); at most one binding of a source has one.
+             * @description Keep only rows whose value is one of these codes; at most one binding of a
+             *     source has one.
              */
             filter?: components["schemas"]["ProjectCodeFilter"];
             /**
