@@ -1537,7 +1537,7 @@ fn class_users(server: &Server, versions: &BTreeSet<String>) -> Result<Vec<ShowC
         )?);
     }
     candidates.retain(|fqid| server.catalog.serves("variable", fqid));
-    let names = refs::names(server, candidates.iter().map(String::as_str))?;
+    let names = refs::names_in(&origins, candidates.iter().map(String::as_str))?;
     // simplify: one segments list per candidate; batch by variable if a classification
     // reaches hundreds of served users and show times it.
     let mut users = Vec::new();
@@ -1634,14 +1634,18 @@ fn variable(
             ))
         },
     )?;
-    let origins = segments::origins(server, server.catalog.connect()?)?;
+    let special_values = match server.catalog.connect_holdings()? {
+        // A steward's `conn` is the entity's origin, which may be either of the two.
+        Some(extra) => segments::special_values(&[server.catalog.connect()?, extra], &entity.pid)?,
+        None => segments::special_values(std::slice::from_ref(conn), &entity.pid)?,
+    };
     Ok(Show::Variable {
         fqid: entity.pid.clone(),
         name,
         register,
         period: server.hull("variable", &entity.pid, start, end),
         description,
-        special_values: segments::special_values(&origins, &entity.pid)?,
+        special_values,
         sets: memberships(conn, entity.id, "set")?
             .into_iter()
             .filter(|set| server.catalog.serves("set", &set.fqid))

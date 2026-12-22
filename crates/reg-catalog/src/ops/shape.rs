@@ -27,21 +27,20 @@ pub struct ValueSetRef {
 ///
 /// `internal_error` when the query fails or no such value set exists.
 pub fn value_set_ref(conn: &Connection, valueset_id: i64) -> Result<ValueSetRef, Error> {
-    let mut value_set = conn.query_row(
+    let mut statement = conn.prepare_cached(
         "SELECT v.hash, v.n_items, v.hierarchical, c.pid
          FROM valueset v LEFT JOIN class_version c ON c.id = v.class_version_id
          WHERE v.id = ?",
-        [valueset_id],
-        |row| {
-            Ok(ValueSetRef {
-                hash: row.get(0)?,
-                n_items: row.get(1)?,
-                hierarchical: row.get(2)?,
-                names: vec![],
-                classification: row.get(3)?,
-            })
-        },
     )?;
+    let mut value_set = statement.query_row([valueset_id], |row| {
+        Ok(ValueSetRef {
+            hash: row.get(0)?,
+            n_items: row.get(1)?,
+            hierarchical: row.get(2)?,
+            names: vec![],
+            classification: row.get(3)?,
+        })
+    })?;
     value_set.names = rows(
         conn,
         "SELECT DISTINCT t.body
