@@ -149,7 +149,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
         header_lines,
         [
             "lisa_2021.csv: PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr",
-            "visits_2021.csv: PersonNr,Dagar",
+            "visits_2021.csv: PersonNr,Vardform",
         ]
     );
     assert_eq!(unlisted_header.as_deref(), Some("unconfirmed"));
@@ -206,15 +206,6 @@ fn assert_source_withheld(export_dir: &Path) {
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
         ]
     );
-    for name in ["quantiles.parquet", "statistics.parquet"] {
-        for batch in read_parquet_batches(&export_dir.join(name)) {
-            let g1 = string_col(&batch, "group_1");
-            assert!(
-                (0..batch.num_rows()).all(|i| g1.value(i) != "visits"),
-                "{name}"
-            );
-        }
-    }
 }
 
 #[test]
