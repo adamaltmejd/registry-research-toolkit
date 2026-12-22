@@ -30,9 +30,9 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
-    "@solidjs/web": "2.0.5",
-    "@ui-sdk/core": "0.1.0-beta.25",
-    "@ui-sdk/solid": "0.1.0-beta.25",
-    "solid-js": "2.0.5"
+    "@solidjs/web": "2.0.6",
+    "@ui-sdk/core": "0.1.0-beta.26",
+    "@ui-sdk/solid": "0.1.0-beta.26",
+    "solid-js": "2.0.6"
   }
 }
