@@ -1811,22 +1811,33 @@ free_gib <- function(dir) {
   )
 }
 
-# Split a source's files by person into `n_parts` for the queries that group by person:
-# each file's `columns` are written once under `temp$dir`, by a hash of the person's id, so
-# every person's rows lie in one part; rows without an id are in no count and are left out.
-# Returns the entries with `tables`, one view per part.
+# Split a source's files by person into `n_parts` for the queries that group by person: each
+# file's columns are written once under `temp$dir`, by a hash of the person's id, so every
+# person's rows lie in one part; rows without an id are in no count and are left out.
+# `columns` are the source's own, per entry. `temp$splits` holds the `copies` written so far
+# and the columns of each source still to come (`wanted`, by split_key()): a copy takes their
+# union, so a file that several sources split the same way is split once. Returns the entries
+# with `tables`, one view per part.
+# simplify: sources whose rows call for different numbers of parts split a shared file once
+# each; give them one number if such deliveries turn up.
 split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   dir <- file.path(temp$dir, "split")
   dir.create(dir, showWarnings = FALSE, mode = "0700")
+  splits <- temp$splits
+  keys <- vapply(entries, split_key, "", n_parts = n_parts)
+  todo <- which(vapply(keys, function(key) is.null(splits$copies[[key]]), NA))
+  held <- lapply(seq_along(entries), function(i) {
+    unique(c(columns[[i]], unlist(lapply(splits$wanted, `[[`, keys[[i]]))))
+  })
   # DuckDB renames a doubled column, and the parts' folders with it.
   part_col <- "_describe_part"
-  while (part_col %in% tolower(unlist(columns))) {
+  while (part_col %in% tolower(unlist(held))) {
     part_col <- paste0(part_col, "_")
   }
   select <- function(i) {
     e <- entries[[i]]
     # Parquet has no 128-bit integer: DuckDB would write one as a double.
-    kept <- vapply(columns[[i]], function(col) {
+    kept <- vapply(held[[i]], function(col) {
       if (e$rec$duck_types[[col]] %in% c("HUGEINT", "UHUGEINT")) {
         paste0("CAST(", q_id(col), " AS DECIMAL(38, 0)) AS ", q_id(col))
       } else {
@@ -1840,9 +1851,10 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   }
   ctx <- function(i) paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=split")
 
-  # The size of the parts, from the first rows of each file written the same way.
-  need <- sum(vapply(seq_along(entries), function(i) {
+  # The size of the parts still to write, from the first rows of each file written the same way.
+  need <- sum(vapply(todo, function(i) {
     sample <- file.path(dir, "sample.parquet")
+    on.exit(unlink(sample), add = TRUE)
     db_exec_safe(
       con,
       paste0(
@@ -1851,9 +1863,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
       ),
       ctx(i)
     )
-    size <- file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
-    unlink(sample)
-    size
+    file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
   }, 0)) / 2^30
   need <- ceiling(need * 1.25 + SPILL_GIB)
   free <- free_gib(dir)
@@ -1868,9 +1878,12 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
     ))
   }
 
-  for (i in seq_along(entries)) {
+  for (i in todo) {
     e <- entries[[i]]
-    out <- file.path(dir, e$rec$tbl)
+    splits$written <- splits$written + 1L
+    out <- file.path(dir, paste0(e$rec$tbl, "_", splits$written))
+    # Noted before it is written, so that a partial copy is deleted too.
+    splits$copies[[keys[[i]]]] <- list(out = out, part_col = part_col)
     db_exec_safe(
       con,
       paste0(
@@ -1878,8 +1891,12 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
       ),
       ctx(i)
     )
+  }
+  for (i in seq_along(entries)) {
+    e <- entries[[i]]
+    copy <- splits$copies[[keys[[i]]]]
     entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
-      folder <- file.path(out, paste0(part_col, "=", part - 1L))
+      folder <- file.path(copy$out, paste0(copy$part_col, "=", part - 1L))
       view <- paste0(e$rec$tbl, "_part_", part)
       db_exec_safe(
         con,
@@ -1899,27 +1916,24 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   entries
 }
 
+# One copy per file, id column and number of parts.
+split_key <- function(e, n_parts) paste(e$rec$tbl, n_parts, e$uk_actual, sep = "/")
+
+# `src_name` is done: delete the copies that no source still to come reads.
+release_splits <- function(splits, src_name) {
+  splits$wanted[[src_name]] <- NULL
+  for (key in setdiff(names(splits$copies), unlist(lapply(splits$wanted, names)))) {
+    clear_temp(splits$copies[[key]]$out, say)
+    splits$copies[[key]] <- NULL
+  }
+}
+
 # How many groups `rows` (a count per file) are taken in.
 groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
 
-# Every count and statistic of one source from its readable person files (`entries`):
-# a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
-# that fails ends it with a describe_query_failed error, so a source gives all its rows
-# or none.
-describe_source <- function(
-  con,
-  src_name,
-  entries,
-  file_protected_cols,
-  keys_table,
-  min_cell_count,
-  temp
-) {
-  parts <- list(files = list(), counts = list(), statistics = list(), quantiles = list())
-  add <- function(part, df) {
-    parts[[part]][[length(parts[[part]]) + 1L]] <<- df
-  }
-
+# A source's column names, each name's occurrences among some of its files, and whether it is
+# protected in this source.
+source_columns <- function(entries, file_protected_cols) {
   # Collect every authorized column name and every column protected in any file of
   # this source (or by any co-located source on the same physical file).
   col_names_src <- character()
@@ -1947,7 +1961,7 @@ describe_source <- function(
   protected_cols <- unique(protected_cols)
 
   # Resolve occurrences strictly from each file's own authorized binding list.
-  gather_occ <- function(entry_list, col_name) {
+  occurrences <- function(entry_list, col_name) {
     occ <- list()
     for (e in entry_list) {
       cs_e <- Find(function(c) identical(c$name, col_name), e$src$columns)
@@ -1965,13 +1979,56 @@ describe_source <- function(
     occ
   }
 
-  is_col_protected <- function(col_name, occ) {
+  is_protected <- function(col_name, occ) {
     tolower(col_name) %in% protected_cols ||
       any(vapply(occ, function(o) {
         isTRUE(o$cs$key) || isTRUE(o$cs$lopnr) ||
           tolower(o$actual) %in% protected_cols
       }, logical(1L)))
   }
+
+  list(names = col_names_src, occurrences = occurrences, is_protected = is_protected)
+}
+
+# The columns that a source's queries by person read, per entry.
+split_columns <- function(entries, file_protected_cols) {
+  cols <- source_columns(entries, file_protected_cols)
+  lapply(entries, function(e) {
+    read <- unlist(lapply(cols$names, function(col_name) {
+      occ <- cols$occurrences(list(e), col_name)
+      if (length(occ)) {
+        cs <- occ[[1L]]$cs
+        if (!identical(cs$statistics, "none") || isTRUE(cs$period) || cols$is_protected(col_name, occ)) {
+          occ[[1L]]$actual
+        }
+      }
+    }))
+    unique(c(e$uk_actual, read))
+  })
+}
+
+# Every count and statistic of one source from its readable person files (`entries`):
+# a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
+# that fails ends it with a describe_query_failed error, so a source gives all its rows
+# or none.
+describe_source <- function(
+  con,
+  src_name,
+  entries,
+  file_protected_cols,
+  keys_table,
+  min_cell_count,
+  temp
+) {
+  parts <- list(files = list(), counts = list(), statistics = list(), quantiles = list())
+  add <- function(part, df) {
+    parts[[part]][[length(parts[[part]]) + 1L]] <<- df
+  }
+
+  cols <- source_columns(entries, file_protected_cols)
+  col_names_src <- cols$names
+  gather_occ <- cols$occurrences
+  is_col_protected <- cols$is_protected
 
   # The source split by person where its rows are too many to group at once: a query then
   # reads as many parts together as fit.
@@ -1980,19 +2037,7 @@ describe_source <- function(
   }
   n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
   if (n_parts > 1) {
-    on.exit(clear_temp(file.path(temp$dir, "split"), say), add = TRUE)
-    used <- lapply(entries, function(e) {
-      cols <- unlist(lapply(col_names_src, function(col_name) {
-        occ <- gather_occ(list(e), col_name)
-        if (length(occ)) {
-          cs <- occ[[1L]]$cs
-          if (!identical(cs$statistics, "none") || isTRUE(cs$period) || is_col_protected(col_name, occ)) {
-            occ[[1L]]$actual
-          }
-        }
-      }))
-      unique(c(e$uk_actual, cols))
-    })
+    used <- split_columns(entries, file_protected_cols)
     entries <- split_source(con, src_name, entries, used, n_parts, temp)
   }
 
@@ -3364,19 +3409,55 @@ run_describe <- function() {
     file_protected_cols[[rec$rel]] <- unique(prot)
   }
 
+  # What each source will split. A file that several of them split the same way is written once
+  # (split_source()).
+  splits <- new.env()
+  splits$wanted <- list()
+  splits$copies <- list()
+  splits$written <- 0L
+  for (src_name in setdiff(names(sources), names(failed))) {
+    entries <- sources[[src_name]]
+    n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
+    if (n_parts > 1) {
+      splits$wanted[[src_name]] <- stats::setNames(
+        split_columns(entries, file_protected_cols),
+        vapply(entries, split_key, "", n_parts = n_parts)
+      )
+    }
+  }
+  splits$shared <- anyDuplicated(unlist(lapply(splits$wanted, names))) > 0L
+  temp <- list(dir = temp_dir, advice = temp_advice, splits = splits)
+
   # Each source on its own: one whose query fails gives its structure rows and a status,
   # and the rest go on. Only a failed query is caught; a missing record key, a bad key
   # table or a disclosure rule stops the run.
   per_source <- lapply(names(sources), function(src_name) {
-    tryCatch(
+    describe <- function() {
+      describe_source(
+        con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count, temp
+      )
+    }
+    described <- tryCatch(
       {
         if (src_name %in% names(failed)) {
           stop(failed[[src_name]])
         }
-        describe_source(
-          con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count,
-          list(dir = temp_dir, advice = temp_advice)
-        )
+        tryCatch(describe(), describe_query_failed = function(e) {
+          if (!splits$shared) {
+            stop(e)
+          }
+          # A shared copy holds columns that not every source reads: those can fail it, and
+          # they take disk. From here each source splits its own, as if none were shared.
+          say("source:", src_name, "retried without shared copies:", conditionMessage(e))
+          clear_temp(file.path(temp_dir, "split"), say)
+          # DuckDB took its spill limit from the free space at its first spill, perhaps with a
+          # shared copy on disk.
+          db_exec_safe(con, "RESET max_temp_directory_size", paste0("source=", src_name, " table=retry"))
+          splits$wanted <- list()
+          splits$copies <- list()
+          splits$shared <- FALSE
+          describe()
+        })
       },
       describe_query_failed = function(e) {
         # One query reads all of a source's files, so the log names them all.
@@ -3392,6 +3473,8 @@ run_describe <- function() {
         list(files = lapply(sources[[src_name]], file_structure_row, status = e$status))
       }
     )
+    release_splits(splits, src_name)
+    described
   })
   for (part in c("files", "counts")) {
     for (described in per_source) {
