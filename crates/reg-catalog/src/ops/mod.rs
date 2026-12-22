@@ -11,6 +11,7 @@ pub mod context;
 pub mod coverage;
 pub mod cursor;
 pub mod docs;
+mod families;
 pub mod fts;
 pub mod graph;
 pub mod order;

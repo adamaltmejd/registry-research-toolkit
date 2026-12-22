@@ -53,11 +53,11 @@ const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
  * differ only in time, which the axis shows, so they are one file, "", as is
  * every table without releases that share days (maintainer, 2026-12-22). */
 export type FileOf = (
-  segment: Pick<CatalogSegment, "table" | "release">,
+  segment: Pick<CatalogSegment, "table" | "release" | "release_qualifier">,
 ) => string;
 
-/** `FileOf` over the tables' `show`. A data holder's catalog lists no releases,
- * so it names no file. */
+/** `FileOf` over the tables' `show`. A data holder's catalog lists no releases:
+ * there a segment's own qualifier names its file. */
 export function fileOfReleases(
   tables: readonly Pick<TableShow, "fqid" | "releases">[],
 ): FileOf {
@@ -73,7 +73,9 @@ export function fileOfReleases(
     ),
   );
   return (segment) =>
-    files.get(JSON.stringify([segment.table, segment.release])) ?? "";
+    files.get(JSON.stringify([segment.table, segment.release])) ??
+    segment.release_qualifier ??
+    "";
 }
 
 /** A delivery column's identity is its table, its release where the table's

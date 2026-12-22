@@ -4201,6 +4201,30 @@ lists the codes added in `classification`, removed from `compare`, and kept unde
 another label, by exact code, the blank code included. The two versions may belong to
 different families.
 
+### Merged value lists
+
+Providers publish one variable's codes as many lists that differ in a code or two: 101
+on the largest group. Maintainer ruling, 2026-12-22: "yes to automatic grouping" of
+similar value lists and number runs, **for display only**; it replaces the 2026-11-19
+"curated only" ruling on those two things (#2559, #2560), and grouping variables stays
+curated. So `values` with `value_sets` answers families (`reg-catalog/src/ops/families.rs`):
+
+- A family is by content, never by name: two lists belong together when more than half
+  of each one's (code, label) pairs are in the other, joined over chains. Betyg 2013 and
+  2014 share 6 of 8; "0 Nej, 1 Ja" and "1 Ja, 2 Nej" share 1 and stay apart. A
+  hierarchical set is never merged: it is browsed by level.
+- A family is one table of pairs, each naming the lists that hold it, so a one-code
+  difference is a row and nothing is dropped.
+- Five or more consecutive whole numbers, held by the same lists and labelled with their
+  number and at most one same word, are one row. A score list spells 0–120 with one, two
+  and three digits: leading-zero spellings with the same label are in the run, which
+  keeps every code as spans, since a researcher matching text values needs them. Two
+  spellings with different labels stay rows.
+
+It is computed per request, not built into the catalog: on the 101 lists (291,000
+items) the server answers in about 0.1 s. A reader that asks for more than 200 lists is
+refused (`Type::Strings`); the most on one page today is 101.
+
 ## Sets and tags
 
 Variable membership is curated with `set sets` and `set tags` and emitted through the

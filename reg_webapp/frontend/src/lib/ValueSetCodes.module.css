@@ -18,6 +18,29 @@
   padding: var(--space-1) 0;
   min-width: 0;
 }
+/* Keep applicability under its own label, with space before the next code. */
+.familyRow {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  row-gap: 0;
+  padding-block: var(--space-2);
+}
+.where {
+  grid-column: 2;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.familyRow .code {
+  max-width: 100%;
+}
+.where .whereButton {
+  width: auto;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
 .code {
   flex-shrink: 0;
   overflow-wrap: anywhere;

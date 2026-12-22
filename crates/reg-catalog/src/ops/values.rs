@@ -1,7 +1,7 @@
-//! `values`: a value set's items by content, or the value sets that hold a
-//! (code, label) pair.
+//! `values`: a value set's items by content, several value sets as merged tables, or
+//! the value sets that hold a (code, label) pair.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
@@ -9,6 +9,7 @@ use serde_json::Value;
 use utoipa::ToSchema;
 use utoipa::openapi::{RefOr, Schema, schema::AnyOfBuilder};
 
+use super::families::{self, FamilyRow};
 use super::shape::{self, ValueSetRef};
 use super::{
     Cache, Components, Operation, Param, Params, Server, Type, component, cursor, hash, limit, refs,
@@ -21,11 +22,15 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     tool: Some("values"),
     description: "The codes and labels of a value set, by `value_set` hash or `classification`. \
         `parent` steps through a hierarchy one level at a time; `q` searches it. Or give \
-        `code` (and `label`) to find the value sets that contain it. The blank code is a code \
-        like any other. `compare` with `classification` lists the codes added, removed and \
+        `value_sets` (up to 200 hashes) to read many lists at once, for example all of one \
+        variable's: lists that are versions of one another come as one family with one table \
+        of (code, label) rows, each row naming the lists that hold it. Or give `code` (and \
+        `label`) to find the value sets that contain it. The blank code is a code like any \
+        other. `compare` with `classification` lists the codes added, removed and \
         relabelled from the `compare` version to the `classification` version.",
     params: &[
         Param::optional("value_set", Type::Hash),
+        Param::optional("value_sets", Type::Strings),
         Param::optional("classification", Type::Ref),
         Param::optional("compare", Type::Ref),
         Param::optional("code", Type::String),
@@ -41,15 +46,18 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     result,
 }];
 
-/// One value set's items, the value sets that hold a pair, or two versions' code
-/// changes. `anyOf`, not `oneOf`: an empty page (`items: []`) fits more than one.
+/// One value set's items, several value sets' families, the value sets that hold a pair,
+/// or two versions' code changes. `anyOf`, not `oneOf`: an empty page (`items: []`) fits
+/// more than one.
 fn result(components: &mut Components) -> RefOr<Schema> {
     let items = component::<ValueItemsPage>(components);
+    let families = component::<ValueFamilies>(components);
     let sets = component::<ValueSetsPage>(components);
     let changes = component::<ValueChangesPage>(components);
     RefOr::T(Schema::AnyOf(
         AnyOfBuilder::new()
             .item(items)
+            .item(families)
             .item(sets)
             .item(changes)
             .build(),
@@ -111,6 +119,34 @@ pub struct ValueItemsPage {
 }
 
 #[derive(Serialize, ToSchema)]
+pub struct ValueFamilies {
+    /// By the first of `value_sets` each holds.
+    families: Vec<ValueFamily>,
+}
+
+/// Lists that are versions of one another (more than half of each one's (code, label)
+/// pairs are in the other, over chains of such lists), as one table. A hierarchical set
+/// is a family of its own with no rows: read it by `value_set`.
+#[derive(Serialize, ToSchema)]
+pub struct ValueFamily {
+    /// The family's lists, in the order they were asked for.
+    value_sets: Vec<ValueSetRef>,
+    /// The distinct codes over the family's lists, or among the rows matching `q`.
+    codes: i64,
+    /// The codes with a row that not every list of the family holds.
+    differing: usize,
+    /// Codes by number, so `2` comes before `10`. Without `q`, runs of numbers are one
+    /// row each.
+    items: Vec<FamilyRow>,
+    /// The rows in the whole table, or those matching `q`.
+    total: usize,
+    /// The rows after `items`: the same request with `value_sets` set to this family's
+    /// hashes, in this order, and this as `cursor`.
+    #[schema(required = true)]
+    next_cursor: Option<String>,
+}
+
+#[derive(Serialize, ToSchema)]
 pub struct ValueSetsPage {
     items: Vec<ValueSetRef>,
     #[schema(required = true)]
@@ -134,16 +170,24 @@ pub struct ValueItem {
 }
 
 /// The mode parameters, in the order a conflict names the later one.
-const MODES: [&str; 3] = ["value_set", "classification", "code"];
+const MODES: [&str; 4] = ["value_set", "value_sets", "classification", "code"];
 
 fn values(server: &Server, params: &Params) -> Result<Value, Error> {
     let present = |name: &str| params.get(name).is_some();
     // `compare` goes with `classification` alone, so it names itself first.
     if present("compare")
         && (!present("classification")
-            || ["value_set", "code", "label", "level", "parent", "q"]
-                .into_iter()
-                .any(present))
+            || [
+                "value_set",
+                "value_sets",
+                "code",
+                "label",
+                "level",
+                "parent",
+                "q",
+            ]
+            .into_iter()
+            .any(present))
     {
         return Err(Error::invalid_parameter("compare"));
     }
@@ -160,6 +204,12 @@ fn values(server: &Server, params: &Params) -> Result<Value, Error> {
         && let Some(applied) = ["level", "parent", "q"].into_iter().find(|p| present(p))
     {
         return Err(Error::invalid_parameter(applied));
+    }
+    if present("value_sets") {
+        if let Some(applied) = ["level", "parent"].into_iter().find(|p| present(p)) {
+            return Err(Error::invalid_parameter(applied));
+        }
+        return merged(server, params);
     }
     let by_hash = hash(params, "value_set")?;
     let level = params
@@ -197,13 +247,15 @@ fn by_content(conn: &Connection, hash: &str) -> Result<i64, Error> {
         row.get(0)
     })
     .optional()?
-    .ok_or_else(|| {
-        Error::new(
-            Code::NotFound,
-            format!("No value set has hash {hash}."),
-            vec![hash.into()],
-        )
-    })
+    .ok_or_else(|| unknown_hash(hash))
+}
+
+fn unknown_hash(hash: &str) -> Error {
+    Error::new(
+        Code::NotFound,
+        format!("No value set has hash {hash}."),
+        vec![hash.into()],
+    )
 }
 
 /// The id of the value set of the class version `given` names.
@@ -432,6 +484,244 @@ fn content(
         total,
     })
     .expect("a page serializes"))
+}
+
+/// The id a text has over every list of one request, and its body: the origins intern
+/// their texts apart.
+#[derive(Default)]
+struct Texts {
+    bodies: Vec<String>,
+    ids: HashMap<String, u32>,
+}
+
+/// No label.
+const NO_TEXT: u32 = u32::MAX;
+
+impl Texts {
+    /// `conn`'s texts `wanted`, by its own ids.
+    fn read(&mut self, conn: &Connection, wanted: &[i64]) -> Result<HashMap<i64, u32>, Error> {
+        let list = serde_json::to_string(wanted).expect("ids serialize");
+        let read: Vec<(i64, String)> = rows(
+            conn,
+            "SELECT id, body FROM text WHERE id IN (SELECT value FROM json_each(?))",
+            [list],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )?;
+        Ok(read
+            .into_iter()
+            .map(|(local, body)| {
+                let id = *self.ids.entry(body).or_insert_with_key(|body| {
+                    self.bodies.push(body.clone());
+                    u32::try_from(self.bodies.len() - 1).expect("a request's texts fit u32")
+                });
+                (local, id)
+            })
+            .collect())
+    }
+}
+
+/// One `vs_item`: its code and label text ids, and its sentinel flag.
+type Item = (i64, Option<i64>, bool);
+
+/// One asked-for value set.
+struct Listed {
+    origin: usize,
+    id: i64,
+    set: ValueSetRef,
+    /// Its items' pair keys (the code's text id above the label's), sorted, each with
+    /// its sentinel flag; `None` for a hierarchical set, which is not merged.
+    items: Option<Vec<(u64, bool)>>,
+}
+
+/// The value sets `value_sets` as families, each with a page of its merged table.
+fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
+    let limit = limit(params)?;
+    let after = position(server, params)?
+        .map(|p| {
+            p.parse::<usize>()
+                .map_err(|_| cursor::invalid("Cursor is malformed."))
+        })
+        .transpose()?;
+    let mut hashes = params.list("value_sets").to_vec();
+    if hashes.iter().any(|hash| !reg_core::is_sha256_hex(hash)) {
+        return Err(Error::invalid_parameter("value_sets"));
+    }
+    let mut seen = HashSet::new();
+    hashes.retain(|hash| seen.insert(*hash));
+    let mut texts = Texts::default();
+    let lists = listed(server, &hashes, &mut texts)?;
+    let keys: Vec<Option<Vec<u64>>> = lists
+        .iter()
+        .map(|list| {
+            list.items
+                .as_ref()
+                .map(|items| items.iter().map(|(key, _)| *key).collect())
+        })
+        .collect();
+    let query = params
+        .get("q")
+        .filter(|q| !q.is_empty())
+        .map(|q| reg_core::fold_identity(q));
+    let families = families::families(&keys)
+        .into_iter()
+        .map(|members| {
+            let (items, codes, differing) = table(&lists, &members, &texts);
+            let (items, codes) = match &query {
+                // A search finds single codes; only the whole table reads runs.
+                Some(needle) => {
+                    let found: Vec<FamilyRow> = items
+                        .into_iter()
+                        .filter(|row| {
+                            reg_core::fold_identity(&row.code).contains(needle)
+                                || row
+                                    .label
+                                    .as_deref()
+                                    .is_some_and(|l| reg_core::fold_identity(l).contains(needle))
+                        })
+                        .collect();
+                    let codes = found.iter().map(|row| &row.code);
+                    let codes = codes.collect::<HashSet<_>>().len();
+                    (found, codes)
+                }
+                None => (families::collapse(items), codes),
+            };
+            let total = items.len();
+            let start = after.map_or(0, |after| after + 1);
+            let mut page: Vec<(usize, FamilyRow)> = items
+                .into_iter()
+                .enumerate()
+                .skip(start)
+                .take(limit + 1)
+                .collect();
+            // A cursor continues one family's request, so it is issued for that one.
+            let mut own = Params {
+                values: params.values.clone(),
+                cursors: params.cursors.clone(),
+            };
+            own.values
+                .insert("value_sets", members.iter().map(|&m| hashes[m]).collect());
+            let next_cursor = cursor::next(&mut page, limit, |(last, _)| {
+                Some(cursor::token(server, &own, "", limit, &last.to_string()))
+            });
+            // A hierarchical set has its size and no rows.
+            let codes = match lists[members[0]].items {
+                Some(_) => i64::try_from(codes).expect("a count fits i64"),
+                None => lists[members[0]].set.n_items,
+            };
+            ValueFamily {
+                value_sets: members.iter().map(|&m| lists[m].set.clone()).collect(),
+                codes,
+                differing,
+                items: page.into_iter().map(|(_, row)| row).collect(),
+                total,
+                next_cursor,
+            }
+        })
+        .collect();
+    Ok(serde_json::to_value(ValueFamilies { families }).expect("a page serializes"))
+}
+
+/// The value sets with `hashes`, in order, each from the origin that has it.
+fn listed(server: &Server, hashes: &[&str], texts: &mut Texts) -> Result<Vec<Listed>, Error> {
+    let mut origins = vec![server.catalog.connect()?];
+    origins.extend(server.catalog.connect_holdings()?);
+    let mut lists = Vec::with_capacity(hashes.len());
+    for &hash in hashes {
+        let mut found = None;
+        for (origin, conn) in origins.iter().enumerate() {
+            let id = conn
+                .prepare_cached("SELECT id FROM valueset WHERE hash = ?")?
+                .query_row([hash], |row| row.get::<_, i64>(0))
+                .optional()?;
+            if let Some(id) = id {
+                found = Some((origin, id));
+                break;
+            }
+        }
+        let Some((origin, id)) = found else {
+            return Err(unknown_hash(hash));
+        };
+        lists.push(Listed {
+            origin,
+            id,
+            set: shape::value_set_ref(&origins[origin], id)?,
+            items: None,
+        });
+    }
+    for (origin, conn) in origins.iter().enumerate() {
+        // The items by the origin's own text ids, then keyed once its texts are read.
+        let mut read = conn
+            .prepare("SELECT code_text, label_text, sentinel FROM vs_item WHERE valueset_id = ?")?;
+        let mut items: Vec<(usize, Vec<Item>)> = Vec::new();
+        for (at, list) in lists.iter().enumerate() {
+            if list.origin == origin && !list.set.hierarchical {
+                let rows = read
+                    .query_map([list.id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+                    .collect::<rusqlite::Result<_>>()?;
+                items.push((at, rows));
+            }
+        }
+        let mut wanted: Vec<i64> = items
+            .iter()
+            .flat_map(|(_, rows)| rows.iter())
+            .flat_map(|&(code, label, _)| std::iter::once(code).chain(label))
+            .collect();
+        wanted.sort_unstable();
+        wanted.dedup();
+        let ids = texts.read(conn, &wanted)?;
+        for (at, rows) in items {
+            let mut keyed: Vec<(u64, bool)> = rows
+                .into_iter()
+                .map(|(code, label, sentinel)| {
+                    let label = label.map_or(NO_TEXT, |label| ids[&label]);
+                    ((u64::from(ids[&code]) << 32) | u64::from(label), sentinel)
+                })
+                .collect();
+            keyed.sort_unstable();
+            lists[at].items = Some(keyed);
+        }
+    }
+    Ok(lists)
+}
+
+/// The merged table of the lists `members`, in order, with its number of distinct codes
+/// and of the codes some list does not hold as the others do.
+fn table(lists: &[Listed], members: &[usize], texts: &Texts) -> (Vec<FamilyRow>, usize, usize) {
+    let mut rows: Vec<(u64, bool, Vec<usize>)> = Vec::new();
+    let mut at: HashMap<u64, usize> = HashMap::new();
+    for (member, &list) in members.iter().enumerate() {
+        for &(key, sentinel) in lists[list].items.iter().flatten() {
+            let row = *at.entry(key).or_insert_with(|| {
+                rows.push((key, false, Vec::new()));
+                rows.len() - 1
+            });
+            rows[row].1 |= sentinel;
+            rows[row].2.push(member);
+        }
+    }
+    let code = |key: u64| u32::try_from(key >> 32).expect("a text id");
+    let codes: HashSet<u32> = rows.iter().map(|row| code(row.0)).collect();
+    let differing: HashSet<u32> = rows
+        .iter()
+        .filter(|row| row.2.len() < members.len())
+        .map(|row| code(row.0))
+        .collect();
+    let body = |id: u32| texts.bodies[id as usize].clone();
+    let mut rows: Vec<FamilyRow> = rows
+        .into_iter()
+        .map(|(key, sentinel, value_sets)| {
+            let label = u32::try_from(key & u64::from(u32::MAX)).expect("a text id");
+            FamilyRow {
+                code: body(code(key)),
+                label: (label != NO_TEXT).then(|| body(label)),
+                sentinel,
+                value_sets,
+                run: None,
+            }
+        })
+        .collect();
+    rows.sort_by(families::in_order);
+    (rows, codes.len(), differing.len())
 }
 
 /// The value sets some segment references that hold the pair (`code`, `label`), by hash.

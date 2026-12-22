@@ -26,6 +26,12 @@
 .entry:first-child {
   border-top: 0;
 }
+.contextButton {
+  composes: disclosureButton from "./CatalogNodeView.module.css";
+}
+.contextButton[data-open] > svg {
+  transform: rotate(90deg);
+}
 
 /* A list's heading: its name, the count at the right, and under them its
    columns and years, as the provider page's register headings read. */
