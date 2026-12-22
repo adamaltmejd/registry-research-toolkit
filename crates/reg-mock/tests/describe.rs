@@ -37,7 +37,7 @@ fn fixture(rel: &str) -> PathBuf {
         .join(rel)
 }
 
-fn run_describe(project: &Path, answers: &Path, out: &Path) -> Output {
+fn run_describe(project: &Path, answers: &Path, out: &Path, figures: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_reg-mock"))
         .args([
             "describe",
@@ -48,6 +48,7 @@ fn run_describe(project: &Path, answers: &Path, out: &Path) -> Output {
             "--out",
             out.to_str().unwrap(),
         ])
+        .args(figures.iter().flat_map(|f| ["--figures", f]))
         .output()
         .expect("runs reg-mock describe")
 }
@@ -76,6 +77,7 @@ fn string_col<'a>(batch: &'a RecordBatch, name: &str) -> &'a StringArray {
         .as_string::<i32>()
 }
 
+#[allow(clippy::too_many_lines)]
 fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert!(export_dir.join("receipt.json").is_file());
 
@@ -148,6 +150,9 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert_eq!(
         header_lines,
         [
+            "care_2021.csv: PersonNr,Vardform",
+            "care_2022.csv: PersonNr,Vardform",
+            "care_2023.csv: PersonNr,Vardform",
             "lisa_2021.csv: PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr",
             "visits_2021.csv: PersonNr,Vardform",
         ]
@@ -187,14 +192,16 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
 
 /// One headerless year costs `visits` the figures of the year that reads. In 2023 a stray
 /// quote mark leaves the ids quoted: read unquoted, each person would count as another one.
-fn assert_source_withheld(export_dir: &Path) {
+/// `care` pads its ids with a thin space in 2022, which would do the same.
+fn assert_sources_withheld(export_dir: &Path) {
     let mut files: Vec<(String, String)> = Vec::new();
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
         let [tbl, g1, g2, g4] =
             ["table", "group_1", "group_2", "group_4"].map(|name| string_col(&batch, name));
         for i in 0..batch.num_rows() {
-            assert_ne!(g1.value(i), "visits", "figures in {}", tbl.value(i));
-            if tbl.value(i) == "describe_files" && g2.value(i) == "visits" {
+            let withheld = |source| ["care", "visits"].contains(&source);
+            assert!(!withheld(g1.value(i)), "figures in {}", tbl.value(i));
+            if tbl.value(i) == "describe_files" && withheld(g2.value(i)) {
                 files.push((g1.value(i).to_owned(), g4.value(i).to_owned()));
             }
         }
@@ -203,6 +210,9 @@ fn assert_source_withheld(export_dir: &Path) {
     assert_eq!(
         files,
         vec![
+            ("care_2021.csv".to_owned(), "unit_key_spellings".to_owned()),
+            ("care_2022.csv".to_owned(), "unit_key_spellings".to_owned()),
+            ("care_2023.csv".to_owned(), "not_selected".to_owned()),
             ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
             ("visits_2023.csv".to_owned(), "read_failed".to_owned()),
@@ -216,14 +226,24 @@ fn describe_emits_ascii_script_with_override_warning() {
     let out1 = dir.join("describe_1.R");
     let out2 = dir.join("describe_2.R");
 
-    let res1 = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &out1);
+    let res1 = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out1,
+        &[],
+    );
     assert!(
         res1.status.success(),
         "expected exit 0, got {:?}; stderr: {}",
         res1.status.code(),
         String::from_utf8_lossy(&res1.stderr)
     );
-    let res2 = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &out2);
+    let res2 = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out2,
+        &[],
+    );
     assert!(res2.status.success());
 
     let bytes1 = fs::read(&out1).unwrap();
@@ -262,7 +282,9 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
 /// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
-/// kept in the ids, or if `describe_data.R` leaks protected identifiers, unoverridden free
+/// kept in the ids, if ids that differ only by a thin space (`care`) count one person twice,
+/// if a file not chosen (`care` in 2023) gives keys or figures, or
+/// if `describe_data.R` leaks protected identifiers, unoverridden free
 /// text, or sub-floor codes into the gated Parquet export or review copies, matches column
 /// names by case, mis-sorts codes, or drops discrete quantiles / `discrete_outcome` review flags.
 #[test]
@@ -276,7 +298,12 @@ fn describe_gates_synthetic_csv_delivery() {
     fs::create_dir_all(&mock_dir).unwrap();
 
     let script = proj.join("describe_data.R");
-    let res = run_describe(&fixture("project_ok.json"), &fixture("answers_ok"), &script);
+    let res = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &script,
+        &["lisa", "visits", "care=2021,2022"],
+    );
     assert!(
         res.status.success(),
         "expected exit 0, got {:?}; stderr: {}",
@@ -300,6 +327,9 @@ fn describe_gates_synthetic_csv_delivery() {
 
     let mut files = Vec::new();
     for name in [
+        "care_2021.csv",
+        "care_2022.csv",
+        "care_2023.csv",
         "lisa_2021.csv",
         "unlisted_headerless.csv",
         "visits_2021.csv",
@@ -331,7 +361,11 @@ fn describe_gates_synthetic_csv_delivery() {
         &proj.join("output/mock/describe/export"),
         &proj.join("output/mock/describe/review"),
     );
-    assert_source_withheld(&proj.join("output/mock/describe/export"));
+    assert_sources_withheld(&proj.join("output/mock/describe/export"));
+    // `care`'s 2023 file, with persons of its own, was not chosen: it is not read, so they
+    // get no record key.
+    let keys = fs::read_to_string(proj.join(".regkit/mock-run/keys/cell_keys.csv")).unwrap();
+    assert!(keys.contains("900000001") && !keys.contains("900000101"));
 
     let _ = fs::remove_dir_all(&dir);
 }
@@ -345,6 +379,7 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
         &fixture("project_refused.json"),
         &fixture("answers_refused"),
         &out,
+        &[],
     );
     assert_eq!(res.status.code(), Some(2));
     assert!(!out.exists(), "refused describe must not write output file");
@@ -360,6 +395,37 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Fails if `--figures` drops a source or year no file has, which would show only as
+/// missing figures once the package is back from the server.
+#[test]
+fn describe_refuses_a_chosen_source_or_year_without_files() {
+    let dir = scratch("figures");
+    let out = dir.join("describe.R");
+    let res = run_describe(
+        &fixture("project_ok.json"),
+        &fixture("answers_ok"),
+        &out,
+        &["lisa", "visits=2022,2030", "vists=2022"],
+    );
+    assert_eq!(res.status.code(), Some(2));
+    assert!(!out.exists(), "refused describe must not write output file");
+    let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");
+    let got: Vec<LocatedRefusal> =
+        serde_json::from_value(body["refusals"].clone()).expect("refusals list");
+    let refusal = |code: &str, at: &str| LocatedRefusal {
+        code: code.to_owned(),
+        at: at.to_owned(),
+    };
+    assert_eq!(
+        got,
+        [
+            refusal("figures_year_unknown", "--figures visits=2030"),
+            refusal("figures_source_unknown", "--figures vists"),
+        ]
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Two sources share one order file: `disp` orders `EDATUM` and `FallId`, `vara` carries
 /// both as keys (a reference without a binding). Fails if such a key stops being
 /// protected, or if the shared date column is protected like any other.
@@ -370,6 +436,7 @@ fn describe_keeps_a_shared_key_protected_unless_it_is_a_date() {
         &fixture("shared_key/project.json"),
         &fixture("shared_key/answers"),
         &dir.join("describe.R"),
+        &[],
     );
     assert_eq!(res.status.code(), Some(2));
     let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");

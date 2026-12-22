@@ -270,8 +270,33 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
 
    ```bash
    reg-mock describe --project project_data.json \
-     --answers .regkit/mock/answers --out describe_data.R
+     --answers .regkit/mock/answers --out describe_data.R --structure-only
    ```
+
+   **Two runs on a new delivery.** First `--structure-only`: every file's name, columns,
+   stored types and text layout, without reading the data or making cell keys, so it is quick
+   whatever the delivery's size. It gives no row counts, and no types for text files. Use it to
+   match files and columns to the catalog (steps 3 and 4). A steward's extract usually needs no
+   such run: its columns are the order's, and the user can check each file's rows, number of
+   columns and bytes on the server in the `run_log.csv` beside the files. Go straight to the
+   figures there. The figures come next, for the sources and years the work needs:
+
+   ```bash
+   reg-mock describe --project project_data.json \
+     --answers .regkit/mock/answers --out describe_data.R \
+     --figures lisa=2015,2020 --figures visits
+   ```
+
+   `--figures` names a source as in `project_data.json`, once per source, with the years
+   wanted or none for all its files. For calibrating mock data prefer one to three years per
+   source. A year chooses the file that holds that year alone; a file of several years
+   is chosen by its source without years. A name or year without a file is refused
+   (`figures_source_unknown`, `figures_year_unknown`). Without either option every file is
+   read, which on a large delivery takes hours. Codes, quantiles and statistics are pooled
+   over the chosen files only: say which when you use them. Two packages with different choices
+   from one source overlap (`lisa=2019`, then `lisa=2019,2020`), so their difference says
+   something about the files only one of them covers. Ask the user to review the second beside
+   the first, above all where such a file is small.
 
    Only catalog-typed code, number and date columns get value statistics; identifiers,
    löpnummer, key columns and free text get structure facts only. A binding's
@@ -304,6 +329,12 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `output/describe/export`, and writes review copies in `output/describe/review`. The
      user reviews the export and sends the approved package out through MONA's own
      export.
+   - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to 60 GiB
+     in a batch run on delivered data on MONA; the log says how much. To set another limit
+     there, write `MEMORY_GIB <- <number>` in `run.R`, below `DATA_DIR`, and upload `run.R`
+     again: lower if the job is stopped for memory, higher if a source gets `query_failed`
+     with `type=out_of_memory`. R itself needs a few GiB more. The figures are the same
+     whatever the limit; a local mock run ignores it.
    - **Disk, before the run:** a source of more than 100 million rows is first copied to
      temporary Parquet files. It needs free disk of about 1.25 times the size of its used
      columns as Parquet, plus 10 GiB; the run logs its estimate. In a test, 1.5 billion rows
@@ -336,6 +367,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      one there can still be incomplete: a matched person file with neither `group_4` nor
      `n_persons` has no usable unit key, and the source's figures leave it out (or it holds
      too few persons for the gate to publish their number). The reasons:
+     - `not_selected`: the run was not asked for this file's figures (step 1). The source's
+       figures cover its other files only.
      - `read_failed`: this file could not be read. For a text file (`undetermined`) the
        cause can also be a stray quote mark further down the file. Where the log says that a
        field starts with a quote mark, ask the user about each file of the source by name:
@@ -344,9 +377,16 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
        to be delivered again.
      - `header_unconfirmed`: as above.
      - `headerless`: this file has no header, so its columns cannot be told apart.
-     - `source_incomplete`: this file was read, but another file of the source has one of
-       the three reasons above.
+     - `source_incomplete`: this file was read, but another chosen file of the source has
+       `read_failed`, `header_unconfirmed` or `headerless`.
      - `query_failed`: the source's data could not be read through.
+     - `unit_key_quotes`: a person id starts with a quote mark, so the same person would
+       count twice. The log names the files. Check `delivery.layout.quote` with the user; if it
+       is right, the file has to be delivered again.
+     - `unit_key_spellings`: two person ids differ only by white space or quote marks around
+       them, so the same person may count twice. The log names the files that have them. Ask
+       the data holder to deliver the ids with one spelling. A pipeline that joins on the id has
+       the same problem.
 
      The run's log names the source's files, the column and the kind of error, never a
      value. Ask the user about any file or column the catalog does not explain; never guess.
@@ -356,7 +396,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `not_digits`, `repeated`).
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
-     `mock_rules.json` (`mock-data` skill).
+     `mock_rules.json` (`mock-data` skill). A column missing from one chosen year's file does
+     not withhold the source: its pooled figures then cover the other years only. Check each
+     column's years in `describe_columns` and `describe_present` before you use them.
 
    The gate rounds statistics to four significant digits, and a date is a day number
    since 1970-01-01, so a date quantile from 1997 on is to the nearest 10 days. A
@@ -368,7 +410,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    `delivery.period`,
    `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
    order file already gives), and any manual bindings or sources (step 5 above). Validate
-   until `ok` is true. On a first delivery where files were unmatched (structure only),
+   until `ok` is true. After a structure-only run, or where files were unmatched,
    save the updated `project_data.json`, run `reg-mock describe` again (`reg-mock fetch`
    first if anything else than `delivery`, `stored`, `unit`, `unit_key` and
    `statistics` changed, such as a source's `period`, its bindings or a manual item), and run a second roundtrip to obtain statistics for the matched files.

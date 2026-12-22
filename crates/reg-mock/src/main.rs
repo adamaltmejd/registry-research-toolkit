@@ -5,7 +5,7 @@
 //! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
-//! reg-mock describe --project FILE --answers DIR --out FILE
+//! reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]
 //! ```
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
@@ -24,14 +24,19 @@
 //! `CF-Access-Client-Id` and `CF-Access-Client-Secret` (a steward behind Cloudflare
 //! Access), or `STEWARD_PASSWORD` as `Authorization: Bearer` (a steward behind a password). With none set, it reads the table for the catalog's host in `~/.config/regkit/credentials` (mode 600; DESIGN.md, "Fetch"). `--version` prints the toolkit release the binary ships in.
 //!
+//! `describe` writes a script that reads every delivered file for figures.
+//! `--structure-only` reads none; `--figures`, once per source, only that source's files,
+//! or those of the years listed. The other files get their structure alone.
+//!
 //! A refusal prints `{"refusals": [...]}` (every located refusal at once) on stderr and
 //! exits 2; a usage error exits 64.
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
 use reg_mock::compile::{compile, key_warnings, load_answers};
-use reg_mock::describe::describe;
+use reg_mock::describe::{Figures, describe};
 use reg_mock::fetch::{Catalog, Mode, fetch};
 use reg_mock::rules::{Rules, check_version};
 use reg_mock::spec::{SPEC_VERSION, Spec};
@@ -41,7 +46,7 @@ use serde_json::{Value, json};
 const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
-                     reg-mock describe --project FILE --answers DIR --out FILE";
+                     reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]";
 
 /// `help`, `-h` or `--help` alone, or as a subcommand's first argument, prints the usage
 /// on stdout. Later arguments are values and are not scanned.
@@ -255,10 +260,33 @@ fn run_generate(mut args: impl Iterator<Item = String>) -> ! {
     std::process::exit(0);
 }
 
+/// `--figures`' value: a source's name, and the years after its last `=`. A name may hold
+/// one itself, so a tail that is no list of years belongs to the name.
+fn source_and_years(value: &str) -> (String, BTreeSet<i32>) {
+    if let Some((name, tail)) = value.rsplit_once('=')
+        && let Ok(years) = tail.split(',').map(str::parse).collect()
+    {
+        return (name.to_owned(), years);
+    }
+    (value.to_owned(), BTreeSet::new())
+}
+
 fn run_describe(mut args: impl Iterator<Item = String>) -> ! {
     let (mut project, mut answers, mut out) = (None, None, None);
+    let (mut structure_only, mut chosen) = (false, Vec::new());
     while let Some(flag) = args.next() {
         let slot = match flag.as_str() {
+            "--structure-only" => {
+                structure_only = true;
+                continue;
+            }
+            "--figures" => {
+                let value = args
+                    .next()
+                    .unwrap_or_else(|| usage("--figures needs a value"));
+                chosen.push(source_and_years(&value));
+                continue;
+            }
             "--project" => &mut project,
             "--answers" => &mut answers,
             "--out" => &mut out,
@@ -272,9 +300,14 @@ fn run_describe(mut args: impl Iterator<Item = String>) -> ! {
     let (Some(project), Some(answers), Some(out)) = (project, answers, out) else {
         usage("describe: --project, --answers and --out are required");
     };
+    let figures = match (structure_only, chosen.is_empty()) {
+        (true, false) => usage("describe: give --structure-only or --figures, not both"),
+        (false, true) => Figures::All,
+        _ => Figures::Chosen(chosen),
+    };
     let project = read_json(&project);
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
-    let output = describe(&project, &answers).unwrap_or_else(|r| refuse(&r));
+    let output = describe(&project, &answers, &figures).unwrap_or_else(|r| refuse(&r));
     if !output.warnings.is_empty() {
         println!("{}", json!({ "warnings": output.warnings }));
     }

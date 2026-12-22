@@ -301,11 +301,12 @@ every written file (with its extension) and row count.
 ## 4. Calibrating from delivered data (`reg-mock describe`)
 
 On **each delivery** (when data first arrives, and again on every new delivery), prompt
-the user to run `describe_data.R` on the server (`project-data` skill, "Delivered data"):
+the user to run `describe_data.R` on the server (`project-data` skill, "Delivered data"). For
+calibration, choose the sources the mock needs and few years of each:
 
 ```bash
 reg-mock describe --project project_data.json \
-  --answers .regkit/mock/answers --out describe_data.R
+  --answers .regkit/mock/answers --out describe_data.R --figures lisa=2015,2020
 ```
 
 `reg-mock` never reads the exported package directly. Once the gated describe package is

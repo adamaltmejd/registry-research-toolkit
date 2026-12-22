@@ -57,6 +57,23 @@
           }
         }
       ]
+    },
+    {
+      "name": "care",
+      "manual": { "provider": "SCB", "register": "Demo" },
+      "period": { "from": 2021, "to": 2023 },
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [
+        { "manual": { "column": "PersonNr", "type": "identifier" } },
+        {
+          "manual": {
+            "column": "Vardform",
+            "type": "integer",
+            "codes": [{ "code": "1" }, { "code": "2" }]
+          }
+        }
+      ]
     }
   ]
 }

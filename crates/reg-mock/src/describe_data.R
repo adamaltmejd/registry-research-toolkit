@@ -16,12 +16,14 @@ options(echo = FALSE) # batch runner: keep code out of .Rout
 
 MIN_DUCKDB_VERSION <- "1.2.0"
 MAX_CODES <- 1000L
-# DuckDB's share of a machine this script knows nothing about (MONA is shared; a runner
-# job's memory is a budget line, not a limit): beyond it DuckDB spills to disk.
+# DuckDB's memory limit, in GiB and at most half of the machine's: beyond it DuckDB spills
+# to disk. A batch run of run.R's project on delivered data may take more, and MEMORY_GIB in
+# run.R states another limit.
 MAX_DUCKDB_GIB <- 8
+MAX_BATCH_GIB <- 60
 MAX_DUCKDB_THREADS <- 8L
-# Rows grouped by person at once. DuckDB spills, but still runs out of memory on some 250
-# million rows of mostly distinct pairs under 6 GiB.
+# Rows grouped by person at once, whatever that limit. DuckDB spills, but still runs out of
+# memory on some 250 million rows of mostly distinct pairs under 6 GiB.
 MAX_GROUPED_ROWS <- 1e8
 # A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
 SAMPLE_ROWS <- 1e6
@@ -692,6 +694,12 @@ read_run_r_literals <- function(path) {
           stop(nm, " in run.R must be a single string literal")
         }
         out[[nm]] <- val
+      } else if (nm == "MEMORY_GIB") {
+        val <- e[[3L]]
+        if (!is.numeric(val) || length(val) != 1L || !is.finite(val) || val <= 0) {
+          stop("MEMORY_GIB in run.R must be a single number of GiB, such as 40")
+        }
+        out[[nm]] <- val
       } else if (nm == "PINS") {
         val <- e[[3L]]
         if (!is.call(val) || !identical(val[[1L]], quote(c))) {
@@ -807,11 +815,12 @@ query_failure <- function(code, ctx, e) {
   describe_failure(paste0(code, ": ", ctx, " type=", type, mock_detail(e)))
 }
 
-# The error that costs one source its figures and lets the rest go on (run_describe()).
-describe_failure <- function(message) {
+# The error that costs one source its figures and lets the rest go on (run_describe());
+# `status` is what its describe_files rows say.
+describe_failure <- function(message, status = "query_failed") {
   structure(
     class = c("describe_query_failed", "error", "condition"),
-    list(message = message, call = NULL)
+    list(message = message, call = NULL, status = status)
   )
 }
 
@@ -878,8 +887,9 @@ duckdb_gib <- function(size) {
 
 # Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
 # while the run lasts, so it lies where the project's own files do. Unordered insertion
-# keeps large scans within the limit: every fetched result states its own order.
-configure_duckdb <- function(con, temp_dir) {
+# keeps large scans within the limit: every fetched result states its own order. The memory
+# limit is `gib` where stated, else at most `max_gib`.
+configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
   set <- db_query_safe(
     con,
@@ -890,7 +900,11 @@ configure_duckdb <- function(con, temp_dir) {
     cpus <- min(as.integer(set$threads), MAX_DUCKDB_THREADS)
   }
   # The default limit is 80% of the memory DuckDB detects.
-  limit <- floor(min(MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2) * 1024)
+  if (is.null(gib)) {
+    gib <- min(max_gib, duckdb_gib(set$memory) / 0.8 / 2)
+  }
+  # Never as 1e+05, which DuckDB does not read.
+  limit <- sprintf("%.0f", floor(gib * 1024))
   dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE, mode = "0700")
   for (setting in c(
     paste0("threads = ", cpus),
@@ -900,10 +914,15 @@ configure_duckdb <- function(con, temp_dir) {
   )) {
     db_exec_safe(con, paste("SET", setting), "configure_duckdb")
   }
+  say("DuckDB memory limit:", round(gib, 1), "GiB")
 }
 
+# White space in a text id, as a regex class: every Unicode space and separator, control and
+# format character (a no-break or thin space, a tab, a byte order mark).
+ID_SPACE <- "\\p{Z}\\p{C}"
+
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
-# ck_id_text(): non-null, non-empty text, or integer, or finite whole double/decimal
+# ck_id_text(): non-null, non-blank text, or integer, or finite whole double/decimal
 # strictly below 2^53. Unkeyable rows are excluded from every count (Behaviour 4).
 unit_key_sql <- function(col_name, duck_type) {
   col <- q_id(col_name)
@@ -914,8 +933,12 @@ unit_key_sql <- function(col_name, duck_type) {
     return(NULL)
   }
   if (cls == "text") {
+    # Only an id that does not start with a visible ASCII character takes the regex, which
+    # is slow over a billion rows.
     return(list(
-      where = paste0(col, " IS NOT NULL AND ", col, " <> ''"),
+      where = paste0(
+        "((", col, " >= '!' AND ", col, " < chr(127)) OR REGEXP_MATCHES(", col, ", '[^", ID_SPACE, "]'))"
+      ),
       expr = col
     ))
   }
@@ -1325,6 +1348,10 @@ detect_text_layout <- function(
     header = header,
     decimal = dec,
     quote = chosen_quote,
+    # Whether a field of these rows starts with a quote mark that the reading kept.
+    marks = any(vapply(
+      dt_auto, function(v) is.character(v) && any(grepl("^[[:space:]]*\"", v, useBytes = TRUE)), NA
+    )),
     names = if (header) names(dt_auto) else character(),
     first_line = first_line
   )
@@ -2379,6 +2406,104 @@ describe_source <- function(
   parts
 }
 
+# Add the person ids of one file (`e`, its `rows` counted) that `table` lacks, only those in
+# the table `among` where given. A distinct over a source's billion rows at once does not fit
+# the memory limit, even spilling: so file by file, and a very large file a hash share of the
+# ids at a time.
+add_unit_ids <- function(con, table, e, ctx, among = NULL) {
+  n_shares <- groups_for(e$rows)
+  for (share in seq_len(n_shares) - 1) {
+    db_exec_safe(
+      con,
+      paste0(
+        "INSERT INTO ", table, " SELECT DISTINCT r.unit_id FROM (SELECT ",
+        e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
+        if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
+        ") r", if (!is.null(among)) paste0(" SEMI JOIN ", among, " a ON r.unit_id = a.unit_id"),
+        " ANTI JOIN ", table, " seen ON r.unit_id = seen.unit_id"
+      ),
+      ctx
+    )
+  }
+}
+
+# The sources whose text ids would count one person as two, by name: the failure that
+# withholds each. An id either kept a quote mark ("1" beside 1), or two ids differ only by
+# the spaces or quote marks around them. The export gate keys ids as stored, so none is
+# changed here.
+# `_unit_ids` holds every source's ids once each. Only where some are doubtful are the
+# sources' ids read again, to see whose they are (two sources may each pad theirs in their own
+# way), and only a source with bad ids has its files read for their names.
+doubled_persons <- function(con, sources) {
+  db_exec_safe(
+    con,
+    paste0(
+      "CREATE OR REPLACE TEMP TABLE _doubtful_ids AS WITH ids AS (SELECT unit_id, ",
+      "REGEXP_REPLACE(unit_id, '^[", ID_SPACE, "=\"'']+|[", ID_SPACE, "\"'']+$', '', 'g') AS bare ",
+      "FROM _unit_ids) SELECT unit_id, bare, ",
+      "REGEXP_MATCHES(unit_id, '^[", ID_SPACE, "]*=?[", ID_SPACE, "]*\"') AS quoted FROM ids WHERE quoted ",
+      "OR bare IN (SELECT bare FROM ids GROUP BY bare HAVING COUNT(*) > 1)"
+    ),
+    "table=doubtful_ids"
+  )
+  if (db_query_safe(con, "SELECT COUNT(*) AS n FROM _doubtful_ids", "table=doubtful_ids")$n == 0) {
+    return(list())
+  }
+  check <- function(src_name) {
+    ctx <- function(e) paste0("file=", e$rec$rel, " source=", src_name, " table=doubtful_ids")
+    all_ctx <- paste0("source=", src_name, " table=doubtful_ids")
+    db_exec_safe(con, "CREATE OR REPLACE TEMP TABLE _source_ids (unit_id VARCHAR)", all_ctx)
+    for (e in sources[[src_name]]) {
+      add_unit_ids(con, "_source_ids", e, ctx(e), among = "_doubtful_ids")
+    }
+    db_exec_safe(
+      con,
+      paste0(
+        "CREATE OR REPLACE TEMP TABLE _bad_ids AS WITH own AS (SELECT d.* FROM _doubtful_ids d ",
+        "SEMI JOIN _source_ids s ON d.unit_id = s.unit_id) SELECT unit_id, quoted FROM own ",
+        "WHERE quoted OR (unit_id <> bare AND bare IN ",
+        "(SELECT bare FROM own GROUP BY bare HAVING COUNT(*) > 1))"
+      ),
+      all_ctx
+    )
+    bad <- db_query_safe(
+      con, "SELECT COUNT(*) AS n, COUNT(*) FILTER (WHERE quoted) AS quoted FROM _bad_ids", all_ctx
+    )
+    if (bad$n == 0) {
+      return(NULL)
+    }
+    quoted <- bad$quoted > 0
+    holds <- vapply(sources[[src_name]], function(e) {
+      nrow(db_query_safe(
+        con,
+        paste0(
+          "SELECT 1 AS hit FROM (SELECT ", e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl,
+          " WHERE ", e$uk_sql$where, ") r SEMI JOIN (SELECT unit_id FROM _bad_ids",
+          if (quoted) " WHERE quoted", ") b ON r.unit_id = b.unit_id LIMIT 1"
+        ),
+        ctx(e)
+      )) > 0
+    }, NA)
+    files <- vapply(sources[[src_name]][holds], function(e) e$rec$rel, "")
+    describe_failure(
+      paste(
+        if (quoted) {
+          "person ids start with a quote mark in"
+        } else {
+          "person ids differ only by the spaces or quote marks around them, which are in"
+        },
+        paste(files, collapse = ", ")
+      ),
+      if (quoted) "unit_key_quotes" else "unit_key_spellings"
+    )
+  }
+  found <- lapply(
+    stats::setNames(nm = names(sources)),
+    function(src_name) tryCatch(check(src_name), describe_query_failed = identity)
+  )
+  Filter(Negate(is.null), found)
+}
+
 path_within <- function(path, folder) {
   same_path <- function(x) {
     # A Windows drive root and a folder that does not exist keep a trailing slash.
@@ -2638,7 +2763,12 @@ run_describe <- function() {
     ),
     add = TRUE
   )
-  configure_duckdb(con, temp_dir)
+  # An interactive session keeps the lower limit, and so does a runner job, which cannot see
+  # its own `memory`.
+  batch <- mona_mode && !mock && !interactive()
+  configure_duckdb(
+    con, temp_dir, if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, if (!mock) cfg$MEMORY_GIB
+  )
 
   counts_parts <- list()
   add_counts <- function(df) {
@@ -2655,6 +2785,9 @@ run_describe <- function() {
     ext <- tolower(tools::file_ext(rel))
     sf <- match_spec_file(rel)
     tbl_name <- paste0("f_", fi)
+    # Whether the project chose the file for figures. Otherwise its structure comes from
+    # its metadata or first lines, and its data are not read.
+    read_data <- any(vapply(sf$sources, function(s) isTRUE(s$figures), NA))
 
     rec <- list(
       rel = rel,
@@ -2690,6 +2823,8 @@ run_describe <- function() {
     }
 
     if (ext == "parquet") {
+      # The metadata alone. A damaged page in a column that a source's figures use fails the
+      # first query on it, which costs that source its figures.
       ok <- tryCatch(
         suppressWarnings({
           DBI::dbExecute(
@@ -2700,8 +2835,6 @@ run_describe <- function() {
           if (nrow(desc) == 0L) {
             stop("empty_schema")
           }
-          col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
-          DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
           rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
           rec$readable <- TRUE
           add_counts(count_row(
@@ -2765,11 +2898,11 @@ run_describe <- function() {
       } else {
         col_names <- names(hdr)
         col_types <- vapply(hdr, function(x) class(x)[1L], "")
-        # Only read data columns if matched to at least one person source with unit_key.
+        # Only read data columns if chosen for at least one person source with unit_key.
         needed <- character()
         if (!is.null(sf)) {
           for (s in sf$sources) {
-            if (identical(s$unit, "person") && !is.null(s$unit_key)) {
+            if (isTRUE(s$figures) && identical(s$unit, "person") && !is.null(s$unit_key)) {
               for (cs in s$columns) {
                 actual <- resolve_file_col(cs, col_names, ext)
                 if (!is.null(actual) && (isTRUE(cs$key) || isTRUE(cs$period) || !identical(cs$statistics, "none"))) {
@@ -2813,8 +2946,6 @@ run_describe <- function() {
               if (nrow(desc) == 0L) {
                 stop("empty_schema")
               }
-              col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
-              DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
               if (length(col_names)) {
@@ -2856,7 +2987,8 @@ run_describe <- function() {
       }
     } else {
       # Delimited text: fread detects layout on head, declared header/missing/quote are
-      # honoured, and DuckDB read_csv validates every column across every row.
+      # honoured, and DuckDB read_csv validates every column across every row of a file
+      # chosen for figures.
       declared_header <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$header)) {
         isTRUE(sf$layout$header)
       } else {
@@ -2901,7 +3033,7 @@ run_describe <- function() {
       # A file whose quoting nobody stated and that only reads unquoted: a field that starts
       # with a quote mark says it is quoted after all. Read on, 1 and "1" would be two persons.
       quote_unsure <- !is.null(lay) && is.null(declared_quote) && identical(lay$quote, "")
-      quote_marks <- quote_unsure && any(startsWith(trimws(parsed_first), "\""))
+      quote_marks <- quote_unsure && (lay$marks || any(startsWith(trimws(parsed_first), "\"")))
       if (!is.null(lay)) {
         # The first line is published, and its fields used as names, only where the project
         # confirms it is a header. Otherwise the file is read as headerless, so DuckDB's
@@ -2954,7 +3086,9 @@ run_describe <- function() {
           types_arg,
           ")"
         )
-        ok <- tryCatch(
+        head_ok <- !quote_marks &&
+          (!lay$header || identical(trimws(parsed_first), trimws(as.character(lay$names))))
+        ok <- if (!read_data) head_ok else tryCatch(
           withCallingHandlers(
             {
               if (quote_marks) stop("quote_marks")
@@ -3066,12 +3200,13 @@ run_describe <- function() {
             group_1 = rel,
             group_2 = lay$first_line
           ))
+          # A text file states no types: they take a full read.
           add_counts(count_row(
             table = "describe_columns",
             group_1 = rel,
-            group_2 = names(rec$duck_types),
-            group_3 = unname(rec$duck_types),
-            group_4 = as.character(seq_along(rec$duck_types))
+            group_2 = parsed_first,
+            group_3 = if (read_data) unname(rec$duck_types) else NA_character_,
+            group_4 = as.character(seq_along(parsed_first))
           ))
         }
       }
@@ -3082,13 +3217,15 @@ run_describe <- function() {
   # ---- Collect person ids across all readable matched person sources --------------
   person_source_entries <- list()
 
-  # Sources with a file that gives no data, by name: why. Figures from the other files alone
-  # would pass for the whole source's, so it gets none.
+  # Sources with a chosen file that gives no data, by name: why. Figures from the other files
+  # alone would pass for those of every chosen file, so it gets none.
   incomplete <- list()
   for (rec in file_records) {
     if (!is.na(rec$status)) {
       for (s in rec$spec$sources) {
-        incomplete[[s$source]] <- unique(c(incomplete[[s$source]], rec$status))
+        if (isTRUE(s$figures)) {
+          incomplete[[s$source]] <- unique(c(incomplete[[s$source]], rec$status))
+        }
       }
     }
   }
@@ -3121,14 +3258,18 @@ run_describe <- function() {
           uk_sql <- unit_key_sql(uk_actual, rec$duck_types[[uk_actual]])
         }
       }
-      status <- if (is.na(rec$status) && !is.null(incomplete[[s$source]])) {
+      status <- if (!is.na(rec$status)) {
+        rec$status
+      } else if (!isTRUE(s$figures)) {
+        "not_selected"
+      } else if (!is.null(incomplete[[s$source]])) {
         "source_incomplete"
       } else {
-        rec$status
+        NA_character_
       }
       if (is.null(uk_sql) || !is.na(status)) {
-        # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type, or
-        # another file of the source without data: structure row only (null truths).
+        # Firm source, missing unit/unit_key, not chosen, unreadable, headerless or unkeyable
+        # key type, or another file of the source without data: structure row only (null truths).
         add_counts(file_structure_row(list(rec = rec, src = s, year = f_year), status = status))
       } else {
         person_source_entries[[length(person_source_entries) + 1L]] <- list(
@@ -3144,16 +3285,13 @@ run_describe <- function() {
 
   source_names <- vapply(person_source_entries, function(e) e$src$source, "")
   sources <- split(person_source_entries, factor(source_names, unique(source_names)))
-  # Sources whose data could not be read, by name: the failed query's error.
+  # Sources without figures, by name: the failed query's error, or doubled_persons()'s.
   failed <- list()
 
   keys_table <- NULL
   if (length(sources)) {
     db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
-    # File by file, only the persons not seen yet: a distinct over a source's billion rows at
-    # once does not fit the memory limit, even spilling. A very large file is read a hash
-    # share of the ids at a time. A source that fails here may leave persons behind, who get
-    # a key that nothing uses.
+    # A source that fails here may leave persons behind, who get a key that nothing uses.
     for (src_name in names(sources)) {
       tryCatch(
         for (i in seq_along(sources[[src_name]])) {
@@ -3166,24 +3304,14 @@ run_describe <- function() {
             ),
             ctx
           )$n
-          sources[[src_name]][[i]]$rows <- rows
-          n_shares <- groups_for(rows)
-          for (share in seq_len(n_shares) - 1) {
-            db_exec_safe(
-              con,
-              paste0(
-                "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
-                e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
-                if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
-                ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
-              ),
-              ctx
-            )
-          }
+          e$rows <- rows
+          sources[[src_name]][[i]] <- e
+          add_unit_ids(con, "_unit_ids", e, ctx)
         },
         describe_query_failed = function(e) failed[[src_name]] <<- e
       )
     }
+    failed <- c(failed, doubled_persons(con, sources[setdiff(names(sources), names(failed))]))
     unit_ids <- db_query_safe(
       con, "SELECT unit_id FROM _unit_ids ORDER BY unit_id", "table=unit_ids"
     )$unit_id
@@ -3244,14 +3372,14 @@ run_describe <- function() {
         # One query reads all of a source's files, so the log names them all.
         files <- vapply(sources[[src_name]], function(entry) entry$rec$rel, "")
         say(
-          "source:", src_name, "status: query_failed", conditionMessage(e),
+          "source:", src_name, "status:", e$status, conditionMessage(e),
           "files:", paste(files, collapse = ", ")
         )
         if (grepl("type=(io|out_of_memory)", conditionMessage(e))) {
           say("if the disk with", temp_dir, "is full:", temp_advice)
         }
         failed[[src_name]] <<- e
-        list(files = lapply(sources[[src_name]], file_structure_row, status = "query_failed"))
+        list(files = lapply(sources[[src_name]], file_structure_row, status = e$status))
       }
     )
   })
@@ -3349,7 +3477,7 @@ run_describe <- function() {
   } else {
     say("staged:", paste(written, collapse = ", "))
   }
-  no_figures <- c(incomplete, lapply(failed, function(e) "query_failed"))
+  no_figures <- c(incomplete, lapply(failed, `[[`, "status"))
   if (length(no_figures)) {
     why <- vapply(no_figures, paste, "", collapse = ", ")
     say(

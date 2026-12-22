@@ -43,6 +43,72 @@ impl From<StatisticsClass> for DescribeStatistics {
     }
 }
 
+/// Which files `describe_data.R` reads for figures (`--figures`, `--structure-only`).
+/// Every other file gets its structure alone.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub enum Figures {
+    #[default]
+    All,
+    /// The sources by name, each with the years chosen; no year means all of its files.
+    /// No source: structure only.
+    Chosen(Vec<(String, BTreeSet<i32>)>),
+}
+
+impl Figures {
+    /// Whether the file of `source` holding `year` alone (`None`: timeless or several
+    /// years) is chosen.
+    fn takes(&self, source: &str, year: Option<i32>) -> bool {
+        match self {
+            Self::All => true,
+            Self::Chosen(chosen) => chosen.iter().any(|(name, years)| {
+                name == source && (years.is_empty() || year.is_some_and(|y| years.contains(&y)))
+            }),
+        }
+    }
+
+    /// Refuse every name and year that chooses no file.
+    fn check(&self, files: &[DescribeFile], refusals: &mut Vec<Refusal>) {
+        let Self::Chosen(chosen) = self else { return };
+        let mut held: BTreeMap<&str, BTreeSet<i32>> = BTreeMap::new();
+        for file in files {
+            for source in &file.sources {
+                held.entry(&source.source).or_default().extend(file.year);
+            }
+        }
+        for (name, years) in chosen {
+            let Some(own) = held.get(name.as_str()) else {
+                let names: Vec<&str> = held.keys().copied().collect();
+                refusals.push(Refusal::new(
+                    "figures_source_unknown",
+                    format!("--figures {name}"),
+                    format!(
+                        "no source of this name has files. Those that do: {}",
+                        names.join(", ")
+                    ),
+                ));
+                continue;
+            };
+            let own_years: Vec<String> = own.iter().map(ToString::to_string).collect();
+            for year in years.difference(own) {
+                refusals.push(Refusal::new(
+                    "figures_year_unknown",
+                    format!("--figures {name}={year}"),
+                    format!(
+                        "no file of this source holds this year alone (years that have one: \
+                         {}). A file of several years, or of none, is chosen by naming the \
+                         source without years",
+                        if own_years.is_empty() {
+                            "none".to_owned()
+                        } else {
+                            own_years.join(", ")
+                        }
+                    ),
+                ));
+            }
+        }
+    }
+}
+
 /// The project spec baked into `describe_data.R`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DescribeSpec {
@@ -85,6 +151,8 @@ pub struct DescribeFile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DescribeFileSource {
     pub source: String,
+    /// Whether the file is read for this source's figures ([`Figures`]).
+    pub figures: bool,
     pub unit: Option<Unit>,
     pub unit_key: Option<String>,
     pub columns: Vec<DescribeColumn>,
@@ -143,10 +211,15 @@ fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) ->
 /// Every located refusal at once: invalid project, stale answers, steward delivery facts
 /// repeated in the project, `statistics` override on an identifier, held löpnummer, key or
 /// packed column, period binding to an identifier or key, colliding file paths or stored
-/// column names (including Stata aliases), conflicting delivery facts, or unknown
-/// `unit_key` / `delivery.period` / `delivery.files` names.
+/// column names (including Stata aliases), conflicting delivery facts, unknown
+/// `unit_key` / `delivery.period` / `delivery.files` names, or a source or year in
+/// `figures` that no file has.
 #[allow(clippy::too_many_lines)]
-pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Vec<Refusal>> {
+pub fn describe(
+    project: &Value,
+    answers: &Answers,
+    figures: &Figures,
+) -> Result<DescribeOutput, Vec<Refusal>> {
     let mut refusals = Vec::new();
     let project = check_project(project)?;
     let hash = check_answers_hash(&project, answers).map_err(|r| vec![r])?;
@@ -319,6 +392,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             };
             let unit = src.unit();
             let unit_key = src.unit_key();
+            let read = figures.takes(src_name, year);
             // The file's own name for it: describe_data.R looks it up exactly.
             let mut unit_key_column = None;
             let delivery_period = (!has_row_filter)
@@ -495,7 +569,9 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         }
                         DescribeStatistics::None
                     } else {
-                        if seen_override_warnings.insert((src_name.clone(), col.name.clone())) {
+                        if read
+                            && seen_override_warnings.insert((src_name.clone(), col.name.clone()))
+                        {
                             let exported = match override_class {
                                 StatisticsClass::Code => "its values will appear as labels",
                                 StatisticsClass::Number | StatisticsClass::Date => {
@@ -521,7 +597,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                 };
 
                 // Only a person source with a unit_key gets value statistics at all.
-                if unit == Some(Unit::Person) && unit_key.is_some() && !is_key {
+                if read && unit == Some(Unit::Person) && unit_key.is_some() && !is_key {
                     let at = (src_name.clone(), col.name.clone());
                     if statistics != DescribeStatistics::None || is_period {
                         read_columns.insert(at);
@@ -546,6 +622,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             }
             describe_sources.push(DescribeFileSource {
                 source: src_name.clone(),
+                figures: read,
                 unit,
                 unit_key: unit_key_column.or_else(|| unit_key.map(str::to_owned)),
                 columns,
@@ -560,6 +637,8 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             layout: text_layout,
         });
     }
+
+    figures.check(&files, &mut refusals);
 
     structure_only.retain(|at, _| !read_columns.contains(at));
     for ((source, column), (binding, packed)) in structure_only {
