@@ -910,3 +910,15 @@ kind = "set"
 subject = "var:senaste-invandringsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:startdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. SCB export Variabelbeskrivning (not carried by the catalog text): \"Datum angivet i formen ÅÅÅÅMMDD. Informationen finns endast för dem som valts in som ersättare.\""
+
+[[statement]]
+kind = "set"
+subject = "var:slutdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. SCB export Variabelbeskrivning (not carried by the catalog text): \"Datum angivet i formen ÅÅÅÅMMDD. Informationen finns enbart för dem som har lämnat sitt uppdrag i förtid.\""
