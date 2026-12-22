@@ -79,6 +79,20 @@ WHERE o.variable_id <> s.variable_id OR o.table_id <> s.table_id OR sp.fold_id <
              AND p.class_version_id IS NOT o.class_version_id))));
 -- Type agreement uses reg-frame's family map in verify.rs.
 
+-- A segment's date encoding is the one its occurrences that state one agree on.
+SELECT s.id FROM segment s
+  JOIN occurrence o ON o.segment_id = s.id AND o.date_encoding IS NOT NULL
+GROUP BY s.id
+HAVING CASE WHEN count(DISTINCT o.date_encoding) = 1
+       THEN s.date_encoding IS NOT min(o.date_encoding) ELSE s.date_encoding IS NOT NULL END;
+SELECT s.id FROM segment s WHERE s.date_encoding IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM occurrence o WHERE o.segment_id = s.id AND o.date_encoding IS NOT NULL);
+
+-- Special values only on a variable with a date column.
+SELECT v.variable_id FROM variable_special_value v WHERE NOT EXISTS (
+  SELECT 1 FROM occurrence o WHERE o.variable_id = v.variable_id AND o.status = 'used'
+    AND (o.dtype IN ('date','datetime') OR o.date_encoding IS NOT NULL));
+
 -- (8) variables have segments; hull matches
 SELECT v.id FROM variable v LEFT JOIN (
   SELECT variable_id, MIN(start) s, MAX(end) e FROM segment GROUP BY variable_id) g

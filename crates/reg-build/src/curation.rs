@@ -2285,10 +2285,11 @@ fn run_selected(
             return rerun_without(refused, refusals);
         }
     }
-    // The set minimum, on the final memberships. It runs here so that `lock` refuses
-    // before it writes any lock (#2468). Without a resolved catalog from the stages
-    // above, only the registers with memberships resolve: a register that does not
-    // resolve yet must not block another register's lock.
+    // The set minimum, on the final memberships, and what a column can hold of a curated
+    // date encoding or special value. They run here so that `lock` refuses before it
+    // writes any lock (#2468). Without a resolved catalog from the stages above, only the
+    // registers with such statements resolve: a register that does not resolve yet must
+    // not block another register's lock.
     if let Some(resolved) = &result.resolved {
         crate::sets::final_members(resolved, statements)
             .map_err(|e| after_refusals(&refusals, e.into()))?;
@@ -2300,6 +2301,8 @@ fn run_selected(
                 matches!(
                     m.value,
                     reg_resolve::curation::apply::MetadataValue::Sets(_)
+                        | reg_resolve::curation::apply::MetadataValue::DateEncoding { .. }
+                        | reg_resolve::curation::apply::MetadataValue::SpecialValues { .. }
                 )
             })
             .map(|m| (&m.key.identity.provider, &m.key.identity.register))

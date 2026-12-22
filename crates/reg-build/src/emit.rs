@@ -131,6 +131,10 @@ fn opt_str(s: Option<&String>) -> Cell {
     s.map_or(Cell::Null, |s| Cell::Str(s.clone()))
 }
 
+fn encoding(encoding: Option<reg_core::manifest::Encoding>) -> Cell {
+    encoding.map_or(Cell::Null, |e| Cell::Str(e.as_str().into()))
+}
+
 /// The catalog's one name for a resolved dtype; unknown (`unspecified`) is NULL.
 fn published_dtype(dtype: Option<&str>) -> Cell {
     dtype
@@ -915,6 +919,17 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     Cell::Int(end(&variable.hull.1)),
                 ],
             );
+            for (ord, value) in variable.special_values.iter().enumerate() {
+                rows.push(
+                    "variable_special_value",
+                    vec![
+                        Cell::Int(vid),
+                        Cell::Int(count(ord)),
+                        Cell::Text(value.code.clone()),
+                        opt_text(value.label.as_ref()),
+                    ],
+                );
+            }
             rows.ident(
                 pid_of_variable(r, v),
                 "variable",
@@ -968,7 +983,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                         Cell::Spelling(segment.spelling.clone()),
                         published_dtype(segment.dtype.as_deref()),
                         opt_int(segment.length),
-                        opt_str(segment.format.as_ref()),
+                        encoding(segment.date_encoding),
                         opt_int(segment.valueset.as_deref().map(|h| valueset_id[h])),
                         opt_int(segment.classification.as_deref().map(classification_id)),
                         Cell::Str(segment.coded.into()),
@@ -1018,7 +1033,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     opt_text(x.unit.as_ref()),
                     published_dtype(x.dtype.as_deref()),
                     opt_int(x.length),
-                    opt_str(x.format.as_ref()),
+                    encoding(x.date_encoding),
                     opt_int(x.valueset.as_deref().map(|h| valueset_id[h])),
                     opt_int(x.classification.as_deref().map(classification_id)),
                     Cell::Str(reg_resolve::coded(x).into()),

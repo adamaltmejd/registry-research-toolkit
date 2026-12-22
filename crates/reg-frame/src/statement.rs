@@ -1,5 +1,7 @@
 //! Curation statements: typed content only, without matching, precedence or locks.
 
+use reg_core::SpecialValue;
+use reg_core::manifest::Encoding;
 use serde::{Deserialize, Serialize};
 
 use crate::address::{Address, PeriodSet};
@@ -64,37 +66,60 @@ pub enum Relation {
 }
 
 /// The closed schema of fields curation can override. Names describe catalog
-/// facts; source handles and keys deliberately have no slot here.
+/// facts; source handles and keys deliberately have no slot here. An unset field is left
+/// out of the statement's hash, so adding or renaming one moves no other key.
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SetFields {
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub table: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub variable: Option<String>,
-    /// A table's name. Skipped when unset, so existing statements keep their hashes.
+    /// A table's name.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub definition: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub operational_definition: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub unit: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[serde(rename = "type")]
     pub dtype: Option<String>,
-    pub format: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub date_encoding: Option<Encoding>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub spelling: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub period: Option<PeriodSet>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub value_set: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub coded: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sentinels: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub classification: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub coverage: Option<PeriodSet>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub notice: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sensitive: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub identifier: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub row_key: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub sets: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub tags: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub axes: Option<Vec<SetAxis>>,
@@ -109,6 +134,9 @@ pub struct SetFields {
     /// `true`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cumulative: Option<bool>,
+    /// A date variable's special values (crates/DESIGN.md, "Date encodings").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub special_values: Option<Vec<SpecialValue>>,
 }
 
 /// A curated series break: the provider's text and, when the text states one, the break
@@ -398,6 +426,9 @@ impl SetFields {
         if self.facets.is_some() && !matches!(subject, Address::Variable(_)) {
             return Err("set-facet-subject: facets require a var: subject".into());
         }
+        if let Some(values) = &self.special_values {
+            validate_special_values(values, subject)?;
+        }
         if self.description.is_some() && matches!(subject, Address::Occurrence { .. }) {
             return Err("description-subject: set description requires a var:, set:, table: or release: subject; occurrence descriptions are not supported".into());
         }
@@ -462,7 +493,27 @@ impl SetFields {
             values.sort();
             values.dedup();
         }
+        if let Some(values) = &mut self.special_values {
+            values.sort();
+        }
     }
+}
+
+fn validate_special_values(values: &[SpecialValue], subject: &Address) -> Result<(), String> {
+    if !matches!(subject, Address::Variable(_)) {
+        return Err("set-special-values-subject: special_values require a var: subject".into());
+    }
+    let mut codes = std::collections::BTreeSet::new();
+    if values.is_empty()
+        || values.iter().any(|value| {
+            !SpecialValue::is_code(&value.code)
+                || !codes.insert(&value.code)
+                || value.label.as_ref().is_some_and(|l| l.trim().is_empty())
+        })
+    {
+        return Err("set-special-values: list distinct codes, each digits, YYYYMM00, YYYY0000 or YYYY00, with no blank label".into());
+    }
+    Ok(())
 }
 
 /// The frame fields curation names differently, as (curation, frame); every other

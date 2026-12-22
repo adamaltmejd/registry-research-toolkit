@@ -51,12 +51,17 @@ pub struct Finalized {
     pub occurrence_masks: BTreeMap<(usize, usize), i64>,
 }
 
+/// Whether a field set on an occurrence is a fact of its variable.
+fn of_variable(field: &str) -> bool {
+    matches!(field, "description" | "special_values")
+}
+
 fn override_bit(field: &str) -> i64 {
     [
         "spelling",
         "type",
         "length",
-        "format",
+        "date_encoding",
         "value_set",
         "classification",
         "coded",
@@ -296,12 +301,15 @@ pub fn finalize(
                 |index| resolved.variables[index].slug.clone(),
             ));
             if let Some(variable) = occurrence.variable {
-                let current =
-                    serde_json::json!({"description": resolved.variables[variable].description});
+                let target = &resolved.variables[variable];
+                let current = serde_json::json!({
+                    "description": target.description,
+                    "special_values": target.special_values,
+                });
                 for mut value in field_values(
                     candidates
                         .clone()
-                        .filter(|claim| claim.change.field == "description"),
+                        .filter(|claim| of_variable(&claim.change.field)),
                     &Subject::Variable(ri, variable),
                     &current,
                     None,
@@ -311,7 +319,7 @@ pub fn finalize(
                 }
             }
             let mut values = field_values(
-                candidates.filter(|claim| claim.change.field != "description"),
+                candidates.filter(|claim| !of_variable(&claim.change.field)),
                 &subject,
                 &current,
                 occurrence.period.as_ref(),

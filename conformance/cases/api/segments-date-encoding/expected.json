@@ -1,0 +1,76 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/items": [
+        {
+          "variable": "demo/enc/slut",
+          "table": "demo/enc",
+          "table_name": "Datumkoder",
+          "column": "Slut",
+          "period": {"start": "2018-01-01", "end": "2019-01-01"},
+          "type": "text",
+          "length": 8,
+          "date_encoding": "yyyymmdd",
+          "special_values": [{"code": "0"}, {"code": "19000101", "label": "Inget slutdatum"}],
+          "role": "measure"
+        },
+        {
+          "variable": "demo/enc/slut",
+          "table": "demo/enc",
+          "table_name": "Datumkoder",
+          "column": "Slut",
+          "period": {"start": "2019-01-01", "end": "2020-01-01"},
+          "type": "text",
+          "length": 8,
+          "special_values": [{"code": "0"}, {"code": "19000101", "label": "Inget slutdatum"}],
+          "role": "measure"
+        },
+        {
+          "variable": "demo/enc/slut",
+          "table": "demo/enc",
+          "table_name": "Datumkoder",
+          "column": "Slut",
+          "period": {"start": "2020-01-01", "end": "2021-01-01"},
+          "type": "date",
+          "special_values": [{"code": "0"}, {"code": "19000101", "label": "Inget slutdatum"}],
+          "role": "measure"
+        }
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items": [
+        {
+          "variable": "demo/enc/start",
+          "table": "demo/enc",
+          "table_name": "Datumkoder",
+          "column": "Start",
+          "period": {"start": "2018-01-01", "end": "2019-01-01"},
+          "type": "text",
+          "length": 10,
+          "date_encoding": "date",
+          "role": "measure"
+        },
+        {
+          "variable": "demo/enc/start",
+          "table": "demo/enc",
+          "table_name": "Datumkoder",
+          "column": "Start",
+          "period": {"start": "2019-01-01", "end": "2020-01-01"},
+          "type": "text",
+          "length": 8,
+          "role": "measure"
+        }
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/special_values": [{"code": "0"}, {"code": "19000101", "label": "Inget slutdatum"}]
+    }
+  }
+]

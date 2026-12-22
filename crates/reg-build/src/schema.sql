@@ -177,6 +177,15 @@ CREATE TABLE variable_text (
   CHECK (start < end)
 ) STRICT, WITHOUT ROWID;
 
+-- A date variable's special values (crates/DESIGN.md, "Date encodings"), in code order.
+CREATE TABLE variable_special_value (
+  variable_id INTEGER NOT NULL REFERENCES variable(id),
+  ord         INTEGER NOT NULL,
+  code_text   INTEGER NOT NULL REFERENCES text(id),
+  label_text  INTEGER REFERENCES text(id),
+  PRIMARY KEY (variable_id, ord)
+) STRICT, WITHOUT ROWID;
+
 -- Content-addressed code lists. A classification version's content is one of these.
 CREATE TABLE valueset (
   id               INTEGER PRIMARY KEY,
@@ -249,7 +258,7 @@ CREATE TABLE segment (
   spelling_id      INTEGER NOT NULL REFERENCES spelling(id),
   dtype            TEXT,                  -- published name: 'integer','decimal','text','date',... (reg_frame::dtype_info)
   length           INTEGER,
-  format           TEXT,                  -- 'yyyymmdd', 'yyyy', ...
+  date_encoding    TEXT CHECK (date_encoding IN ('date','year','yyyymm','yyyymmdd')),  -- a date held as text or a number
   valueset_id      INTEGER REFERENCES valueset(id),
   class_version_id INTEGER REFERENCES class_version(id),
   coded            TEXT NOT NULL CHECK (coded IN ('yes','no','unknown')),
@@ -267,9 +276,8 @@ CREATE INDEX segment_valueset ON segment(valueset_id, variable_id) WHERE valuese
 CREATE INDEX segment_class    ON segment(class_version_id, variable_id) WHERE class_version_id IS NOT NULL;
 
 -- Occurrences: one column as documented in one period. The atom; evidence.
--- override_mask bits: 0 spelling, 1 dtype, 2 length, 3 format, 4 valueset,
--- 5 class_version, 6 coded, 7 sensitive, 8 identifier, 9 role, 10 label,
--- 11 definition, 12 opdef, 13 unit, 14 period, 15 table, 16 variable, 17 row_key. Bit set: see override; no override row = the field's default rule.
+-- override_mask bits: 0 spelling, 1 dtype, 2 length, 3 date_encoding, 4 valueset,
+-- 5 class_version, 6 coded, 7 sensitive, 8 identifier, 9 role, 10 label, 11 definition, 12 opdef, 13 unit, 14 period, 15 table, 16 variable, 17 row_key. Bit set: see override; no override row = the field's default rule.
 CREATE TABLE occurrence (
   id               INTEGER PRIMARY KEY,
   table_id         INTEGER NOT NULL REFERENCES tbl(id),
@@ -284,7 +292,7 @@ CREATE TABLE occurrence (
   unit_text        INTEGER REFERENCES text(id),
   dtype            TEXT,
   length           INTEGER,
-  format           TEXT,
+  date_encoding    TEXT CHECK (date_encoding IN ('date','year','yyyymm','yyyymmdd')),
   valueset_id      INTEGER REFERENCES valueset(id),
   class_version_id INTEGER REFERENCES class_version(id),
   coded            TEXT NOT NULL CHECK (coded IN ('yes','no','unknown')),

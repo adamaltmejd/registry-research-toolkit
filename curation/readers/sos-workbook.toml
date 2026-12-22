@@ -79,3 +79,13 @@ prefixes = ["Se "]
 "dagligen" = "day"
 "ingen" = ""
 "uppdateras inte längre" = ""
+
+# Whole `Värdemängd` cells that state how a date column writes its dates.
+[date_encodings]
+"YYYYMMDD" = "yyyymmdd"
+"ÅÅÅÅMMDD" = "yyyymmdd"
+"YYYY-MM-DD" = "date"
+"YYYYMM" = "yyyymm"
+"YYYY" = "year"
+"ÅÅÅÅ" = "year"
+"yyyy" = "year"

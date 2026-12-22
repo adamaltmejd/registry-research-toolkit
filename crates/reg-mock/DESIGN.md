@@ -690,9 +690,16 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   files are the same bytes with and without the split, and for any memory limit and thread
   count. Rows
   without a person id are in no count, and are left out before the split.
-- **Disk.** The parts take about the size of the source's used columns as Parquet. The need
-  is estimated from the first million rows of each file, with a quarter added and 10 GiB for the
-  spill, and logged in whole GiB. Too little free space costs the source its figures
+- **A shared file.** Sources that split a file by the same id into the same number of parts
+  share one copy, which holds the union of their columns. Each still queries its own columns
+  under its own protection. The copy is deleted when the last of them is done. A union can
+  fail where a source's own columns would not (a damaged page in another's column, a fuller
+  disk), so where any file is shared, the first failed query deletes the copies and runs that
+  source again, and every later one splits its own. Figures and statuses are thus those of
+  unshared copies. Sources that call for different numbers of parts split the file once each.
+- **Disk.** The parts take about the size of their columns as Parquet. The need is that of the
+  copies a source still has to write, estimated from the first million rows of each file, with
+  a quarter added and 10 GiB for the spill, and logged in whole GiB. Too little free space costs the source its figures
   (`query_failed`), before the parts are written. R cannot read free space, so DuckDB's own
   spill limit gives it; where that fails, the log says what a full disk needs after a failed
   write. The 10 GiB do not cover quantiles of a column whose values nearly all differ (51 GiB

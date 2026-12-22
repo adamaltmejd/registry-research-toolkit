@@ -23,89 +23,106 @@
 #   )
 ALLOWED_WARNINGS <- list()
 
-args <- commandArgs(TRUE)
-project <- Sys.getenv("TAR_PROJECT")
-script <- if (length(args)) {
-  args[[1]]
-} else if (nzchar(project)) {
-  targets::tar_config_get("script") # _targets.yaml's, for that project
-} else {
-  file.path("src", "pipeline.R")
-}
-store <- Sys.getenv("REG_CACHE")
-if (!nzchar(store)) {
-  stop("REG_CACHE is not set: start the job with reg-run")
-}
-if (nzchar(project)) {
-  store <- file.path(store, project)
-}
-mode <- if (identical(Sys.getenv("REG_MODE"), "real")) "real" else "mock"
-cat("==== MODE:", toupper(mode), "====\n")
-
-# The error goes to the job's log, which only a human on the server reads.
-failed <- tryCatch(
-  {
-    targets::tar_make(script = script, store = store)
-    FALSE
-  },
-  error = function(e) {
-    message("tar_make: ", conditionMessage(e))
-    TRUE
+# Everything below is in local(), in an environment whose parent is base, not the global
+# one. The pipeline is built in this process with the global environment to itself, and
+# nothing its script defines there replaces a variable or a function (`quit`, say) that
+# the block uses. So the block sees base R only: call anything else as `package::name`.
+# Not in a `callr` child (tar_make()'s default), which is a process group of its own,
+# so stopping the job would not stop it.
+block <- list2env(
+  list(allowed_warnings = ALLOWED_WARNINGS),
+  parent = baseenv()
+)
+local(envir = block, {
+  args <- commandArgs(TRUE)
+  project <- Sys.getenv("TAR_PROJECT")
+  script <- if (length(args)) {
+    args[[1]]
+  } else if (nzchar(project)) {
+    targets::tar_config_get("script") # _targets.yaml's, for that project
+  } else {
+    file.path("src", "pipeline.R")
   }
-)
-# No progress at all when the pipeline failed before its first target.
-progress <- tryCatch(
-  targets::tar_progress(store = store),
-  error = function(e) data.frame(name = character(), progress = character())
-)
-errored <- progress$name[progress$progress == "errored"]
-if (failed || length(errored)) {
-  message("==== FAILED: ", paste(errored, collapse = ", "), " ====")
-  quit(save = "no", status = 1)
-}
-
-# The steps whose result came with warnings, by name only: a warning's text can hold
-# row values.
-meta <- targets::tar_meta(
-  fields = "warnings",
-  targets_only = TRUE,
-  store = store
-)
-warned <- meta$name[!is.na(meta$warnings) & meta$name %in% progress$name]
-warned <- sort(warned, method = "radix")
-cat(
-  "==== TARGETS WITH WARNINGS:",
-  if (length(warned)) paste(warned, collapse = ", ") else "none",
-  "====\n"
-)
-if (mode == "mock") {
-  # A target stays warned if any warning (a piece of the joined text) matches no pattern.
-  allowed <- function(name, text) {
-    pieces <- strsplit(text, ". ", fixed = TRUE)[[1]]
-    all(vapply(
-      pieces,
-      function(piece) {
-        any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
-      },
-      NA
-    ))
+  store <- Sys.getenv("REG_CACHE")
+  if (!nzchar(store)) {
+    stop("REG_CACHE is not set: start the job with reg-run")
   }
-  warned <- warned[
-    !vapply(
-      warned,
-      function(name) {
-        allowed(name, meta$warnings[meta$name == name])
-      },
-      NA
-    )
-  ]
-}
-if (mode == "mock" && length(warned)) {
-  # Mock data holds no real values, so a mock run shows the warnings themselves.
-  shown <- meta[meta$name %in% warned, ]
-  cat(paste0(shown$name, ": ", shown$warnings, "\n"), sep = "")
-  cat(
-    "A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n"
+  if (nzchar(project)) {
+    store <- file.path(store, project)
+  }
+  mode <- if (identical(Sys.getenv("REG_MODE"), "real")) "real" else "mock"
+  cat("==== MODE:", toupper(mode), "====\n")
+
+  # The error goes to the job's log, which only a human on the server reads.
+  failed <- tryCatch(
+    {
+      targets::tar_make(
+        script = script,
+        store = store,
+        callr_function = NULL,
+        envir = globalenv()
+      )
+      FALSE
+    },
+    error = function(e) {
+      message("tar_make: ", conditionMessage(e))
+      TRUE
+    }
   )
-  quit(save = "no", status = 1)
-}
+  # No progress at all when the pipeline failed before its first target.
+  progress <- tryCatch(
+    targets::tar_progress(store = store),
+    error = function(e) data.frame(name = character(), progress = character())
+  )
+  errored <- progress$name[progress$progress == "errored"]
+  if (failed || length(errored)) {
+    message("==== FAILED: ", paste(errored, collapse = ", "), " ====")
+    quit(save = "no", status = 1)
+  }
+
+  # The steps whose result came with warnings, by name only: a warning's text can hold
+  # row values.
+  meta <- targets::tar_meta(
+    fields = "warnings",
+    targets_only = TRUE,
+    store = store
+  )
+  warned <- meta$name[!is.na(meta$warnings) & meta$name %in% progress$name]
+  warned <- sort(warned, method = "radix")
+  cat(
+    "==== TARGETS WITH WARNINGS:",
+    if (length(warned)) paste(warned, collapse = ", ") else "none",
+    "====\n"
+  )
+  if (mode == "mock") {
+    # A target stays warned if any warning (a piece of the joined text) matches no pattern.
+    allowed <- function(name, text) {
+      pieces <- strsplit(text, ". ", fixed = TRUE)[[1]]
+      all(vapply(
+        pieces,
+        function(piece) {
+          any(vapply(allowed_warnings[[name]], grepl, NA, x = piece))
+        },
+        NA
+      ))
+    }
+    warned <- warned[
+      !vapply(
+        warned,
+        function(name) {
+          allowed(name, meta$warnings[meta$name == name])
+        },
+        NA
+      )
+    ]
+  }
+  if (mode == "mock" && length(warned)) {
+    # Mock data holds no real values, so a mock run shows the warnings themselves.
+    shown <- meta[meta$name %in% warned, ]
+    cat(paste0(shown$name, ": ", shown$warnings, "\n"), sep = "")
+    cat(
+      "A mock run stops on target warnings: fix the cause or list it in ALLOWED_WARNINGS with its reason.\n"
+    )
+    quit(save = "no", status = 1)
+  }
+})

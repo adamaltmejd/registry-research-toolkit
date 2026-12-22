@@ -80,6 +80,8 @@ One narrow interface: start, state, exit status, cancel.
   group, then `KILL`), waits until no process of the group is left, and writes the exit
   status to a file in the run's folder through a temporary file and a rename. Each
   process id (supervisor and job) is recorded with its start time, since ids are reused.
+  On the server, a cancel or a timeout then also kills what left the group, by the
+  step's `REG_RUN_STEP` entry ("Settled with `reg-run serve`").
 - **Apple Container backend, later.** Each job in a throwaway Linux VM: `--network
   none`, `--read-only`, data and snapshot mounted read-only, hard `--cpus` and
   `--memory` limits. For a future multi-user Mac server. Only this backend reports
@@ -98,7 +100,7 @@ guards against accidents:
 
 - a scrubbed environment: only the job variables below (`REG_DATA`, `REG_EXPORT`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
   server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
-  the runner's mark for a lost step's cleanup (a reserved name);
+  the runner's mark for cleaning up after a lost or stopped step (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run, the latter removed when the job
   ends ("Retention"); the working directory is the read-only snapshot, where the job
   finds its code (its store is `$REG_CACHE`);
@@ -217,14 +219,14 @@ lockfile = "rv.lock"
 library = "rv/library"
 
 [jobs.pipeline]
-run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"REG_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(callr_function = NULL, store = Sys.getenv(\"REG_CACHE\"))'"
 validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
 
 [jobs.check-dates]
-run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"REG_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(check_dates, callr_function = NULL, store = Sys.getenv(\"REG_CACHE\"))'"
 cache = "pipeline"
 cpus = 2
 memory = "16G"
@@ -925,9 +927,12 @@ never text from a run.
 which only a human gives (#2955). An agent cancels only a run submitted on the agent
 socket by the same account (the socket's peer, as the run's `submitter` records it), and
 only before `awaiting_review`: from there the output is the reviewer's. It is the human
-cancel, the same engine call: a running job's process group is stopped and the run ends
+cancel, the same engine call: a running job's processes are stopped and then the run ends
 `cancelled`. A human cancels any run, in the web app or with the human token on the human
-socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
+socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`). The cancel of a
+running job is recorded before its supervisor is asked to stop, and while the step runs
+the runner writes a missing request again on every pass: a runner that died in between, or
+a request it could not write (`runner_error`), does not leave the job running.
 
 **It never serves** logs, timings, counts, exit codes, text from a run, unapproved files, or step names
 unless hints are enabled. The release index leaves out approval times for that reason.
@@ -2066,10 +2071,10 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - Every step the runner launches (`validate`, the job, each gate attempt) carries
   `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
   The step's `spec.json` records the entry as launched and the boot's id
-  (`/proc/sys/kernel/random/boot_id`). What a lost step left is found by that entry,
-  not by process group, since a job's background worker outlives its shell. On Linux
-  the runner reads the environment of each of its own account's processes (never
-  another account's) and kills those holding the entry.
+  (`/proc/sys/kernel/random/boot_id`). What a lost, cancelled or timed-out step left is
+  found by that entry, not by process group, since a job's background worker outlives its
+  shell. On Linux the runner reads the environment of each of its own account's processes
+  (never another account's) and kills those holding the entry.
   - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
     an ssh login's `sshd` session do) counts as left and is named in the log. Two
     exceptions: it started before the step, or its parent is another account's
@@ -2087,7 +2092,11 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
     the process is still there afterwards, alive with the same start time: one read
     as it exits can come back empty. Passes repeat while processes vanish, up to ten
     a tick.
-  - The run stays `running`, so its project stays busy, until then. Then a lost gate
+  - A cancelled or timed-out step is scanned the same way after its supervisor wrote
+    its end: its group is stopped by then, but a process that left the group (`targets`'
+    `callr` child does) is not.
+  - The run stays `running`, so its project and budget stay taken, until then. A
+    cancelled or timed-out run then ends as such. A lost gate
     attempt runs again and anything else lost is `interrupted`.
   - A job that clears its environment for a child escapes this; the container backend
     is the stronger guard. Elsewhere, where no server runs, the job's process group
@@ -2301,7 +2310,10 @@ Settled with `keys new-epoch` and `connect`:
   the sync, and says the laptop could not reach a package host (trial, 2026-12-14: on a
   phone's connection the sync went on without an end). Ctrl-C does the same: a hold
   released while its sync runs stops the sync (`sync_cancelled`), so the next
-  `packages` is not refused `held` by the one stopped. A
+  `packages` is not refused `held` by the one stopped. A sync stopped this way, or at its
+  time limit, may have left a process outside its group: the sync carries
+  `REG_RUN_STEP=<its temporary folder>`, what holds that entry is killed as for a run's
+  step, and only then are the folder removed and the hold given up. A
   proxy URL with a path, a bad port or an unencoded `/` in its password is refused
   before the approval, never echoed.
   A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,

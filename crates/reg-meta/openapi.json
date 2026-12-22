@@ -4634,6 +4634,10 @@
             "type": "string",
             "description": "The column name it is delivered under; on a data holder's catalog, the holder's column."
           },
+          "date_encoding": {
+            "$ref": "#/components/schemas/Encoding",
+            "description": "How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,\n`yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none."
+          },
           "evidence": {
             "type": [
               "array",
@@ -4647,9 +4651,6 @@
           "file": {
             "type": "string",
             "description": "On a data holder's catalog, the file the holder has the column in."
-          },
-          "format": {
-            "type": "string"
           },
           "identifier": {
             "type": "boolean"
@@ -4674,6 +4675,13 @@
           "space": {
             "type": "string",
             "description": "On a data holder with several databases, the id of the database the file is in."
+          },
+          "special_values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialValue"
+            },
+            "description": "The values the variable may hold in place of a date, the same on every row of the\nvariable; absent when none is stated."
           },
           "state": {
             "type": "string",
@@ -5088,6 +5096,13 @@
                 "items": {
                   "$ref": "#/components/schemas/ShowMembership"
                 }
+              },
+              "special_values": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/SpecialValue"
+                },
+                "description": "The values it may hold in place of a date, as its `segments` rows have them."
               },
               "tags": {
                 "type": "array",
@@ -5894,6 +5909,24 @@
             "description": "The name a researcher picks it by."
           }
         }
+      },
+      "SpecialValue": {
+        "type": "object",
+        "description": "A value a date variable may hold in place of a date, or a form for dates with an\nunknown part.",
+        "required": [
+          "code"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Digits in year-month-day order (`0`, `99999999`, `19000101`), or the form\n`YYYYMM00`, `YYYY0000` (unknown day, or month and day) or `YYYY00` (unknown\nmonth of a `yyyymm` column)."
+          },
+          "label": {
+            "type": "string",
+            "description": "What the value means, when a source says."
+          }
+        },
+        "additionalProperties": false
       },
       "StatementLocation": {
         "type": "object",

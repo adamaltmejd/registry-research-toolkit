@@ -17,7 +17,7 @@
 
 /// The catalog file's schema version: `PRAGMA user_version` and
 /// `meta.schema_version` (as decimal text). Readers admit exactly this version.
-pub const CATALOG_SCHEMA_VERSION: u32 = 18;
+pub const CATALOG_SCHEMA_VERSION: u32 = 19;
 
 /// A holdings file's physical schema. Its semantic tables retain the catalog schema.
 pub const HOLDINGS_SCHEMA_VERSION: u32 = 16;
@@ -32,6 +32,7 @@ pub mod manifest;
 mod natural;
 pub mod placement;
 pub mod project;
+mod special;
 mod structural;
 mod validation;
 
@@ -45,6 +46,7 @@ pub use grammar::{
 pub use identifier::identifier_shape;
 pub use interval::{Interval, days, gaps, hull, intersect, merge, overlap, render};
 pub use natural::natural_cmp;
+pub use special::SpecialValue;
 pub use structural::{q as quote, validate_structural};
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 pub use validation::{IssueLevel, ValidationIssue, ValidationResult};
