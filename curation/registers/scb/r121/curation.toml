@@ -2126,8 +2126,8 @@ evidence = "python-builder-pre-cutover:curation/classifications/SNI92.toml:22\n\
 [[statement]]
 kind = "set"
 subject = "var:a46"
-fields = { "sets" = [] }
-evidence = "The source describes both a calculated difference and review markers.\ncatalog:occurrence:155319\ncatalog:occurrence:169332"
+fields = { "sets" = ["granskningsresultat"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nStatus code of the review.\ncatalog:occurrence:151946\ncatalog:occurrence:160496\ncatalog:occurrence:163172\ncatalog:occurrence:167601\ncatalog:occurrence:181918"
 
 [[statement]]
 kind = "set"
@@ -18794,8 +18794,8 @@ evidence = "Källan beskriver en form av aktiekapitalminskning.\ncatalog:variabl
 [[statement]]
 kind = "set"
 subject = "var:bminmin"
-fields = { "sets" = [] }
-evidence = "Uppgiften är kodad under den äldre perioden och ett belopp under den senare.\ncatalog:variable_text:16134:13514:16436\ncatalog:variable_text:16134:16436:19723"
+fields = { "sets" = ["satt-for-minskning-av-aktiekapitalet"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nA code for how the share capital was reduced.\ncatalog:occurrence:165846"
 
 [[statement]]
 kind = "set"
@@ -20666,8 +20666,8 @@ evidence = "Id:t är en ogenomskinlig källkod.\ncatalog:variable_text:16315:168
 [[statement]]
 kind = "set"
 subject = "var:civilstand-inkomstar"
-fields = { "sets" = [] }
-evidence = "Källan anger civilstånd, men kopplade värdemängder omfattar även juridisk form.\ncatalog:valueset:1833\ncatalog:valueset:3881\ncatalog:variable_text:16316:10957:19723"
+fields = { "sets" = ["civilstand"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nA person's civil status for the income year.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
 
 [[statement]]
 kind = "set"
@@ -43922,8 +43922,8 @@ evidence = "The same source column has overlapping owners.\ncatalog:occurrence:1
 [[statement]]
 kind = "set"
 subject = "var:omstallningspension"
-fields = { "sets" = [] }
-evidence = "Värdemängd och enhet visar markering respektive belopp.\ncatalog:valueset:10571\ncatalog:variable_text:18393:10957:12053\ncatalog:variable_text:18393:12053:13514"
+fields = { "sets" = ["omstallningspension"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe marker for having the pension.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
 
 [[statement]]
 kind = "set"
@@ -48338,8 +48338,8 @@ evidence = "Källkoden är en ogenomskinlig kod.\ncatalog:variable_text:18830:17
 [[statement]]
 kind = "set"
 subject = "var:ranta"
-fields = { "sets" = [] }
-evidence = "Variabeln mäter ränta.\ncatalog:variable_text:18836:17897:19723"
+fields = { "sets" = ["ranteutgifter-vid-berakning-av-rantenettot"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nV8201 is an item on form N9, between the interest expense items.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
 
 [[statement]]
 kind = "set"
@@ -72026,8 +72026,8 @@ evidence = "Uppräkningsfaktor.\ncatalog:variable_text:20923:18628:18993"
 [[statement]]
 kind = "set"
 subject = "var:vindvx"
-fields = { "sets" = [] }
-evidence = "Beloppsenhet och kodvärden pekar på olika innehåll.\ncatalog:valueset:587\ncatalog:variable_text:20924:17897:19723"
+fields = { "sets" = ["granskningsresultat"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nApproval or rejection of the size of the difference variable.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
 
 [[statement]]
 kind = "set"
@@ -91138,7 +91138,7 @@ evidence = "#2102 same-label cluster 'Avkastningsskatt på utländska kapitalfö
 [[statement]]
 kind = "set"
 subject = "var:avsattning-till-reservfond"
-fields = { "label" = "Avsättning till reservfond (BAVRESF, VG46)" }
+fields = { "label" = "Avsättning till reservfond (VG46)" }
 evidence = "#2102 same-label cluster 'Avsättning till reservfond' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; The first pid mixes BAVRESF (Bolagsverket, code list of the allocation source) with VG46 in finansbolag 2017-24 (KSEK); the second is VG46 in finansbolag 2007-15 (SEK)."
 
 [[statement]]
@@ -95062,8 +95062,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:vindvx"
-fields = { "description" = "Storlek på differensvariabel: en framräknad variabel som beskriver avvikelsens storlek." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nEtikett och definition är desamma 2002–2023 för aktiebolag och enskilda näringsidkare; operationaliseringen anger framräknad differensvariabel och, för enskilda näringsidkare 2019–2023, avvikelsens storlek.\ncatalog:variable_text:27860:11688:12784\ncatalog:variable_text:27860:12784:13149\ncatalog:variable_text:27860:13149:16801\ncatalog:variable_text:27860:16801:17897\ncatalog:variable_text:27860:17897:19723\nRegisterinformation.csv:row=18852\nRegisterinformation.csv:row=18854\nRegisterinformation.csv:row=303404"
+fields = { "description" = "Granskningsutfall för storleken på differensvariablerna (vx): godkänd (under 40 procent) eller underkänd på grund av minst en för stor differensvariabel (över 40 procent)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. The code list states the two outcomes.\ncatalog:valueset:665\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
 
 [[statement]]
 kind = "set"
@@ -96701,8 +96701,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:andamal-med-minskning-av-aktiekapitalet"
-fields = { "description" = "Vad en minskning av aktiekapitalet används till: återbetalning till aktieägarna, avsättning till fond att användas enligt beslut av bolagsstämman eller avsättning till täckning av förlust." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:23517:13514:16436\ncatalog:variable_text:23405:13514:16436\ncatalog:variable_text:23410:13514:16436"
+fields = { "description" = "Vad en minskning av aktiekapitalet används till: återbetalning till aktieägarna, avsättning till fond att användas enligt beslut av bolagsstämman, avsättning till reservfond eller avsättning till täckning av förlust." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:23517:13514:16436\ncatalog:variable_text:23405:13514:16436\ncatalog:variable_text:23410:13514:16436\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
 
 [[statement]]
 kind = "set"
@@ -104153,8 +104153,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:belopp-for-minskning-av-aktiekapitalet"
-fields = { "description" = "Minskning av bolagets aktiekapital, i kronor: minskningens belopp och det totala belopp som har beslutats för minskningen." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:25841:13514:16436\ncatalog:variable_text:27428:13514:16436"
+fields = { "description" = "Minskning av bolagets aktiekapital, i kronor: minskningens belopp, det totala belopp som har beslutats för minskningen och belopp för minskning med indragning av aktier." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:25841:13514:16436\ncatalog:variable_text:27428:13514:16436\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:165846"
 
 [[statement]]
 kind = "set"
@@ -104723,8 +104723,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:civilstand"
-fields = { "description" = "Personens senast kända civilstånd, datum från vilket civilståndet gäller och civilstånd i folkpensionshänseende." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n4 members read; the cited texts carry the statement.\ncatalog:variable_text:26849:10957:13514\ncatalog:variable_text:26849:16801:17167\ncatalog:variable_text:23942:10957:13514\ncatalog:variable_text:23537:10957:13514\ncatalog:variable_text:23537:16801:17167\ncatalog:variable_text:23538:10957:13514\ncatalog:variable_text:23538:16801:17167"
+fields = { "description" = "Personens senast kända civilstånd, civilstånd för inkomståret, datum från vilket civilståndet gäller och civilstånd i folkpensionshänseende." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n4 members read; the cited texts carry the statement.\ncatalog:variable_text:26849:10957:13514\ncatalog:variable_text:26849:16801:17167\ncatalog:variable_text:23942:10957:13514\ncatalog:variable_text:23537:10957:13514\ncatalog:variable_text:23537:16801:17167\ncatalog:variable_text:23538:10957:13514\ncatalog:variable_text:23538:16801:17167\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
 
 [[statement]]
 kind = "set"
@@ -110927,8 +110927,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:juridisk-form-och-foretagstyp"
-fields = { "description" = "Företagets juridiska form eller typ, till exempel aktiebolag, handelsbolag eller enskild näringsidkare. Anges enligt den juridiska form som Skatteverket tilldelar, som objektsform och som en egen, grövre indelning i företagstyper." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:25116:10957:20089\ncatalog:variable_text:25998:10957:20089\ncatalog:variable_text:27459:10957:13149\ncatalog:variable_text:27459:13149:13514\ncatalog:variable_text:27459:13514:17167\ncatalog:variable_text:27459:17167:17532\ncatalog:variable_text:27459:17532:17897\ncatalog:variable_text:27459:17897:18993\ncatalog:variable_text:27459:18993:20089"
+fields = { "description" = "Företagets juridiska form eller typ, till exempel aktiebolag, handelsbolag eller enskild näringsidkare. Anges enligt den juridiska form som Skatteverket tilldelar, som juridisk form för inkomståret, som objektsform och som en egen, grövre indelning i företagstyper." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:25116:10957:20089\ncatalog:variable_text:25998:10957:20089\ncatalog:variable_text:27459:10957:13149\ncatalog:variable_text:27459:13149:13514\ncatalog:variable_text:27459:13514:17167\ncatalog:variable_text:27459:17167:17532\ncatalog:variable_text:27459:17532:17897\ncatalog:variable_text:27459:17897:18993\ncatalog:variable_text:27459:18993:20089\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
 
 [[statement]]
 kind = "set"
@@ -120851,8 +120851,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:utgiftsranta"
-fields = { "description" = "Personens utgiftsräntor: ränta enligt kontrolluppgift, totalt inbetald ränta när förskottsränta har betalats, avdrag för skuldränta i inkomst av kapital och räntor för boendet." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n4 members read; the cited texts carry the statement.\ncatalog:variable_text:27719:10957:13514\ncatalog:variable_text:27719:16801:17167\ncatalog:variable_text:25128:10957:13514\ncatalog:variable_text:25128:16801:17167\ncatalog:variable_text:23350:10957:13514\ncatalog:variable_text:23350:16801:17167\ncatalog:variable_text:26660:16801:17167"
+fields = { "description" = "Personens utgiftsräntor: ränta enligt kontrolluppgift, betald avdragsgill ränta inklusive ränteförmån, totalt inbetald ränta när förskottsränta har betalats, avdrag för skuldränta i inkomst av kapital och räntor för boendet." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n4 members read; the cited texts carry the statement.\ncatalog:variable_text:27719:10957:13514\ncatalog:variable_text:27719:16801:17167\ncatalog:variable_text:25128:10957:13514\ncatalog:variable_text:25128:16801:17167\ncatalog:variable_text:23350:10957:13514\ncatalog:variable_text:23350:16801:17167\ncatalog:variable_text:26660:16801:17167\nCOS 2026-12-22: members changed with the FRIDA identity fixes.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
 
 [[statement]]
 kind = "set"
@@ -121915,3 +121915,195 @@ kind = "set"
 subject = "var:delagarens-personnummer-borgnr"
 fields = { "description" = "Personnummer för en delägare i handelsbolaget." }
 evidence = "COS 2026-12-22: split the partner's personal identity number in the table Handelsbolag from the company's number; the identifier flag stays on both.\nThe operational definition of BORGNR in Handelsbolag gives the partner's personal identity number in every year but 2002 and 2004, where it gives the company's organisation number."
+
+[[statement]]
+kind = "set"
+subject = "var:ranta"
+fields = { "label" = "Ränta (V8201)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
+
+[[statement]]
+kind = "set"
+subject = "var:ranta-pprerta"
+fields = { "sets" = ["utgiftsranta"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nA person's paid deductible interest.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
+
+[[statement]]
+kind = "set"
+subject = "var:ranta-pprerta"
+fields = { "tags" = ["finance"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nA person's paid deductible interest.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
+
+[[statement]]
+kind = "set"
+subject = "var:ranta-pprerta"
+fields = { "label" = "Ränta (PPRERTA)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:164940\ncatalog:occurrence:189704"
+
+[[statement]]
+kind = "set"
+subject = "var:avsattning-till-reservfond-bavresf"
+fields = { "sets" = ["andamal-med-minskning-av-aktiekapitalet"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nOne of the purposes of a reduction of the share capital.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
+
+[[statement]]
+kind = "set"
+subject = "var:avsattning-till-reservfond-bavresf"
+fields = { "tags" = ["business"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nOne of the purposes of a reduction of the share capital.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
+
+[[statement]]
+kind = "set"
+subject = "var:avsattning-till-reservfond-bavresf"
+fields = { "label" = "Avsättning till reservfond (BAVRESF)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
+
+[[statement]]
+kind = "set"
+subject = "var:omstallningspension"
+fields = { "label" = "Omställningspension, förekomst (BOPFP)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
+
+[[statement]]
+kind = "set"
+subject = "var:omstallningspension-pigrop"
+fields = { "sets" = ["omstallningspension"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe amount of the pension.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
+
+[[statement]]
+kind = "set"
+subject = "var:omstallningspension-pigrop"
+fields = { "tags" = ["transfers"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe amount of the pension.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
+
+[[statement]]
+kind = "set"
+subject = "var:omstallningspension-pigrop"
+fields = { "label" = "Omställningspension, belopp (PIGROP)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu"
+fields = { "label" = "Inkomst av näringsverksamhet i utlandet utanför EU, förekomst (V7024)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu-nrvejeu"
+fields = { "sets" = ["inkomst-och-underskott-av-naringsverksamhet"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nAn amount of passive business income, like the sibling for income inside the EU.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu-nrvejeu"
+fields = { "tags" = ["income"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nAn amount of passive business income, like the sibling for income inside the EU.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu-nrvejeu"
+fields = { "facets" = { "aktiv-passiv" = { "value" = "passiv", "label" = "Passiv näringsverksamhet" }, "inkomst-underskott" = { "value" = "inkomst", "label" = "Inkomst" } } }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe provider's definition places it in passive business activity.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu-nrvejeu"
+fields = { "label" = "Inkomst av näringsverksamhet i utlandet utanför EU, belopp (NRVEJEU)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:storlek-pa-differensvariabel-vindvx"
+fields = { "sets" = ["granskningsresultat"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe size of the difference variable from the review.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "var:storlek-pa-differensvariabel-vindvx"
+fields = { "tags" = ["methods"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe size of the difference variable from the review.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "var:vindvx"
+fields = { "label" = "Storlek på differensvariabel, godkännande (VINDVX)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "var:storlek-pa-differensvariabel-vindvx"
+fields = { "label" = "Storlek på differensvariabel, belopp (VINDVX)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "var:storlek-pa-differensvariabel-vindvx"
+fields = { "description" = "Storlek på differensvariabel: en framräknad variabel som beskriver avvikelsens storlek, i kronor." }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe operational definition states a calculated variable for the size of the deviation; the unit is kronor.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "var:bminmin"
+fields = { "label" = "Minskning med indragning av aktier, kod (BMINMIN)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:165846"
+
+[[statement]]
+kind = "set"
+subject = "var:minskning-med-indragning-av-aktier-bminmin"
+fields = { "sets" = ["belopp-for-minskning-av-aktiekapitalet"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe reduced amount in kronor.\ncatalog:occurrence:165846"
+
+[[statement]]
+kind = "set"
+subject = "var:minskning-med-indragning-av-aktier-bminmin"
+fields = { "tags" = ["business"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe reduced amount in kronor.\ncatalog:occurrence:165846"
+
+[[statement]]
+kind = "set"
+subject = "var:minskning-med-indragning-av-aktier-bminmin"
+fields = { "label" = "Minskning med indragning av aktier, belopp (BMINMIN)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:165846"
+
+[[statement]]
+kind = "set"
+subject = "var:juridisk-form-bciv"
+fields = { "sets" = ["juridisk-form-och-foretagstyp"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe company's legal form.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
+
+[[statement]]
+kind = "set"
+subject = "var:juridisk-form-bciv"
+fields = { "tags" = ["business"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe company's legal form.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
+
+[[statement]]
+kind = "set"
+subject = "var:juridisk-form-bciv"
+fields = { "label" = "Juridisk form för inkomståret (BCIV)" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTwo variables share the provider's label; the column or kind separates them.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
+
+[[statement]]
+kind = "set"
+subject = "var:juridisk-form-bciv"
+fields = { "description" = "Företagets juridiska form för inkomståret, enligt standarden för indelning efter juridisk form." }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe provider's label says civil status, but every code list of the column in the company tables is the legal-form standard.\ncatalog:valueset:2045\ncatalog:valueset:5424\ncatalog:valueset:141"
+
+[[statement]]
+kind = "set"
+subject = "var:ovriga-skattepliktiga-ersattningar"
+fields = { "tags" = ["income"] }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nTaxable remuneration.\ncatalog:occurrence:187800"
+
+[[statement]]
+kind = "set"
+subject = "set:granskningsresultat"
+fields = { "label" = "Granskningsresultat" }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nThe label names what the members measure."
+
+[[statement]]
+kind = "set"
+subject = "set:granskningsresultat"
+fields = { "description" = "Resultat av den interna granskningen i FRIDA: markeringar av underkända och avvikande observationer samt utfall och storlek för framräknade differensvariabler." }
+evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nOne description on the group (maintainer 2026-11-17, #2513).\ncatalog:occurrence:151946\ncatalog:occurrence:160496\ncatalog:occurrence:163172\ncatalog:occurrence:167601\ncatalog:occurrence:181918\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
