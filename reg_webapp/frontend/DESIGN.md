@@ -466,10 +466,12 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   or not at all, never with a provider still loading (#2232). The two column headers
   share one height, so their rules line up. A provider's registers are indented
   `spacing.3` from its name, not a full column (indent maintainer-decided 2026-10-22). A
-  provider's name is a row like any other, in the same size and colour (COS 2026-12-22);
-  the open one heads its registers at the `label` level, weight 500, with no rule under
-  it, and in the side column sticks to the top while they scroll. No row has a triangle. Rows are
-  selectable options, not links. On a variable or group page its
+  provider's name is a row like any other, with one size, weight and row height whether it
+  is closed, current or open, so nothing shifts when it opens (maintainer ruling
+  2026-12-22). The open one shows only as its registers, indented under it, and in the
+  side column its row sticks to the top while they scroll. A current top-level row has the
+  accent bar and surface but keeps its weight. No row has a triangle. Rows are selectable
+  options, not links. On a variable or group page its
   register's row stays selected, and pressing it opens the register. Selection moves
   with arrow keys across columns, and selecting a row opens its page; type-ahead moves
   focus only, and focus arriving in a column from outside it (Tab, →) lands on a row but
@@ -1498,16 +1500,17 @@ grow new visual language meanwhile.
   links to its page with the shared `.link` style: the subject's name to the register's
   or provider's page, "Classifications" to `/catalog/class` (#2324); the list's
   accessible name stays the plain text, then items
-  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600; the
-  column's one bar translates between items); in the first column, the open provider's
+  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600, except a
+  top-level row of the first column (Layout); the column's one bar translates between
+  items); in the first column, the open provider's
   registers under its sticky row. A row's focus ring is drawn inward
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
   `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
   number of rows, the only numbers in the list. That number is `text-muted`, in tabular
   figures, at
-  the heading's right; the heading is the first column's group header with it (new rule,
-  proposed by the implementer). Its filter box is under Layout → Column filter. In the
+  the heading's right (new rule, proposed by the implementer); the heading is at the
+  `label` level, weight 500. Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A register's
   name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates

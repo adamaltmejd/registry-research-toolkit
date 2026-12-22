@@ -48,11 +48,10 @@
   padding-left: calc(var(--tree-level) * var(--space-3));
 }
 
-/* The open provider heads its registers, at the `label` level with no rule under
-   it (maintainer ruling 2026-10-22); a closed one is a row like any other. */
-.row[data-expanded] {
-  font-size: var(--text-micro);
-  font-weight: var(--column-weight);
+/* A top-level row keeps its weight when current, so a provider's name measures
+   the same closed, current and open (maintainer ruling 2026-12-22). */
+.row[data-level="1"][data-selected] {
+  font-weight: normal;
 }
 
 /* The Classifications row sits below the providers under the list's section

@@ -25,7 +25,7 @@
   z-index: 2;
 }
 
-/* The browse tree's group row, with the section rule above it dividing it from
+/* A register's heading row, with the section rule above it dividing it from
    the run before. */
 .heading {
   composes: sectionRule from "./ui/ColumnList.module.css";
