@@ -76,10 +76,7 @@ export function ColumnList(
     () => new Map(rows().map((row) => [row.key, row.item])),
   );
 
-  const list = createVirtualRows<Row>({
-    estimate: () => 29,
-    findable: ({ item }) => item.label ?? item.name,
-  });
+  const list = createVirtualRows<Row>({ estimate: () => 29 });
   const [placed, setPlaced] = createSignal<Placed<Row>[]>([]);
   const [height, setHeight] = createSignal(0);
   function sync(): void {
