@@ -20754,7 +20754,7 @@ evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own 
 kind = "set"
 subject = "panelurval-befolkningen: bemigdat"
 fields = { "date_encoding" = "yyyymmdd" }
-evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. SCB export Operationell definition on BEMIGDAT (a row the catalog text does not carry): \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\" Set on BEMIGDAT only: BEMIGVEC (1991-1992) states no format."
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. SCB export Operationell definition on BEMIGDAT, stated on the rows of the tilläggsurval table (tillaggsurval-utrikesfodda), not on this table's; the same variable from the same source here: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\" Set on BEMIGDAT only: BEMIGVEC (1991-1992) states no format."
 
 [[statement]]
 kind = "set"

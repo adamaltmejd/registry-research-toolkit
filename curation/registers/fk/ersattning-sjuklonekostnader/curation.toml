@@ -59,4 +59,4 @@ evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers
 kind = "set"
 subject = "var:utbetalningsmanad"
 fields = { "date_encoding" = "yyyymm" }
-evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) ersättningen beslutades/betalades ut (lev3 `beslutsmanad`).\""
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) ersättningen beslutades/betalades ut.\""
