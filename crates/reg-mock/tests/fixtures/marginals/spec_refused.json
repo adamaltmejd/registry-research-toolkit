@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "format": "csv",
   "layout": "standard",
   "project": { "name": "Marginals spec guard fixture", "hash": "fixture" },

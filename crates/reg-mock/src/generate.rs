@@ -9,6 +9,7 @@ use reg_core::manifest::{Encoding, Range};
 use reg_core::project::{ColumnType, ExtractFormat};
 
 use crate::Refusal;
+use crate::dates::spell;
 use crate::population::{Demography, Exit, Population, day_in, last_day, year_of};
 use crate::rng::Rng;
 use crate::size::{self, Estimate};
@@ -872,7 +873,7 @@ fn cell<'a>(
             .get(attr_name)
             .ok_or_else(|| not_numeric(at()))?;
         let (value, code) = match instance.values[slot] {
-            PoolValue::Date(day) => (date_cell(day, kind), None),
+            PoolValue::Date(day) => (date_cell(day, kind, column.encoding), None),
             PoolValue::Code(raw) => {
                 let mapped = column.map.get(raw).map_or(raw, String::as_str);
                 (from_text(mapped, kind), Some(mapped))
@@ -901,18 +902,7 @@ fn cell<'a>(
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
     if !keyed && rng.chance(null_rate) {
-        // A spell's end is missing as NULL, an open spell the runner keeps: a missing
-        // code (`19000101`) reads as a day before the request and drops the row.
-        // simplify: no end column's missing codes; draw those the runner keeps if a
-        // pipeline handles them.
-        if pool.sentinels.is_empty() || column.attribute == Some(Attribute::YearEnd) {
-            return Ok((Cell::Null, None));
-        }
-        let code = pool.sentinels[pick(rng, pool.sentinels.len())];
-        return Ok((
-            from_text(code, kind).ok_or_else(|| not_numeric(at()))?,
-            Some(code),
-        ));
+        return missing_cell(column, kind, pool, unit, rng).ok_or_else(|| not_numeric(at()));
     }
     if let Some(attribute) = column.attribute {
         let value =
@@ -940,6 +930,10 @@ fn cell<'a>(
     }
     if let Some(quantiles) = column.quantiles {
         return Ok((draw_quantiles(column, kind, format, quantiles, rng), None));
+    }
+    if column.encoding.is_some() {
+        let value = date_cell(day_in(unit.year, rng), kind, column.encoding);
+        return Ok((value.ok_or_else(|| not_numeric(at()))?, None));
     }
     // The held storage's width is the delivery's; the catalog's otherwise.
     let length = column
@@ -1077,13 +1071,43 @@ fn pick(rng: &mut Rng, n: usize) -> usize {
     usize::try_from(rng.below(n as u64)).expect("below n")
 }
 
+/// A missing value: a date's special value, else one of the column's missing codes,
+/// else NULL. `None` when the storage cannot hold the drawn code.
+fn missing_cell<'a>(
+    column: &SpecColumn,
+    kind: Kind,
+    pool: &Pool<'a>,
+    unit: &Unit_<'a>,
+    rng: &mut Rng,
+) -> Option<(Cell, Option<&'a str>)> {
+    // A spell's end is missing as NULL, an open spell the runner keeps: a missing
+    // code (`19000101`) reads as a day before the request and drops the row.
+    // simplify: no end column's missing codes; draw those the runner keeps if a
+    // pipeline handles them.
+    if column.attribute == Some(Attribute::YearEnd) {
+        return Some((Cell::Null, None));
+    }
+    // A form's known part is drawn in the row's year.
+    if !column.special_values.is_empty() {
+        let code = &column.special_values[pick(rng, column.special_values.len())];
+        let day = day_in(unit.year, rng);
+        let text = crate::dates::special_text(code, day, column.encoding);
+        return Some((from_text(&text, kind)?, None));
+    }
+    if pool.sentinels.is_empty() {
+        return Some((Cell::Null, None));
+    }
+    let code = pool.sentinels[pick(rng, pool.sentinels.len())];
+    Some((from_text(code, kind)?, Some(code)))
+}
+
 /// A calendar day (days since 1970-01-01) written in `kind`: native date/datetime, else
-/// `YYYYMMDD` parsed as `kind`.
-fn date_cell(day: i64, kind: Kind) -> Option<Cell> {
+/// in the column's `encoding` (`YYYYMMDD` without one) parsed as `kind`.
+fn date_cell(day: i64, kind: Kind, encoding: Option<Encoding>) -> Option<Cell> {
     match kind {
         Kind::Date => Some(Cell::Date(day)),
         Kind::DateTime => Some(Cell::DateTime(day * 86_400_000)),
-        _ => from_text(&reg_core::issue::iso_day(day).replace('-', ""), kind),
+        _ => from_text(&spell(day, encoding.unwrap_or(Encoding::Yyyymmdd)), kind),
     }
 }
 
@@ -1103,7 +1127,7 @@ fn attribute_cell(
             .map_or(value, String::as_str)
             .to_owned()
     };
-    let date = |day: i64| date_cell(day, kind);
+    let date = |day: i64| date_cell(day, kind, column.encoding);
     Some(match attribute {
         Attribute::PersonKey => from_int(person?.key, kind)?,
         Attribute::MotherKey => match person?.mother {
@@ -1178,14 +1202,14 @@ fn attribute_cell(
             if let Some(to) = spell_range(&column.spell, unit.year).and_then(|r| r.1) {
                 day = day.min(to);
             }
-            year_cell(column.encoding, kind, year_of(day), day, &mapped)?
+            year_cell(column.encoding, kind, day, &mapped)?
         }
         Attribute::YearEnd => {
             let mut day = last_day(unit.year);
             if let Some(from) = spell_range(&column.spell, unit.year).and_then(|r| r.0) {
                 day = day.max(from);
             }
-            year_cell(column.encoding, kind, year_of(day), day, &mapped)?
+            year_cell(column.encoding, kind, day, &mapped)?
         }
     })
 }
@@ -1205,24 +1229,21 @@ pub(crate) fn spell_range(ranges: &[Range], year: i32) -> Option<(Option<i64>, O
     Some((day(&range.from), day(&range.to)))
 }
 
-/// The row's year in the row filter's encoding: a whole year, or `day` (a day of it)
+/// The row's year in the period column's encoding: a whole year, or `day` (a day of it)
 /// or its month.
 fn year_cell(
     encoding: Option<Encoding>,
     kind: Kind,
-    year: i32,
     day: i64,
     mapped: &dyn Fn(&str) -> String,
 ) -> Option<Cell> {
-    let iso = reg_core::issue::iso_day(day);
-    match (encoding, kind) {
-        (_, Kind::Date) => Some(Cell::Date(day)),
-        (_, Kind::DateTime) => Some(Cell::DateTime(day * 86_400_000)),
-        (Some(Encoding::Yyyymm), _) => from_text(&mapped(&iso[..7].replace('-', "")), kind),
-        (Some(Encoding::Yyyymmdd | Encoding::Date), _) => {
-            from_text(&mapped(&iso.replace('-', "")), kind)
-        }
-        _ => from_text(&mapped(&year.to_string()), kind),
+    match kind {
+        Kind::Date => Some(Cell::Date(day)),
+        Kind::DateTime => Some(Cell::DateTime(day * 86_400_000)),
+        _ => from_text(
+            &mapped(&spell(day, encoding.unwrap_or(Encoding::Year))),
+            kind,
+        ),
     }
 }
 
@@ -1425,8 +1446,8 @@ pub(crate) fn date_quantile_in_bounds(kind: Kind, v: f64) -> bool {
 }
 
 /// Draw one value from `quantiles` (piecewise-linear with extended tails), rounding
-/// integer-scale and date columns to whole numbers, writing non-native date columns as
-/// `YYYYMMDD` via [`date_cell`], and clamping extended tails to the column's storage and
+/// integer-scale and date columns to whole numbers, writing non-native date columns in
+/// their encoding via [`date_cell`], and clamping extended tails to the column's storage and
 /// output format bounds.
 fn draw_quantiles(
     column: &SpecColumn,
@@ -1453,7 +1474,7 @@ fn draw_quantiles(
                 let ms = i64::try_from(rng.below(86_400)).expect("fits") * 1000;
                 Cell::DateTime(day * 86_400_000 + ms)
             }
-            _ => date_cell(day, kind).expect("validated YYYYMMDD date storage"),
+            _ => date_cell(day, kind, column.encoding).expect("validated date storage"),
         };
     }
     let integer_scale = scale == QuantileScale::Integer

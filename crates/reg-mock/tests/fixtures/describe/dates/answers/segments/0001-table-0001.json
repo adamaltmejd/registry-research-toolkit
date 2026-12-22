@@ -1,0 +1,24 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "scb/komvux/personnr",
+        "table": "scb/komvux/kurs",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "identifier": true
+      },
+      {
+        "variable": "scb/komvux/kursslut",
+        "table": "scb/komvux/kurs",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "length": 10,
+        "date_encoding": "date",
+        "special_values": [{ "code": "19000101", "label": "Inget avslutningsdatum" }, { "code": "YYYYMM00" }],
+        "identifier": false
+      }
+    ]
+  },
+  "meta": { "generation": "g1" }
+}

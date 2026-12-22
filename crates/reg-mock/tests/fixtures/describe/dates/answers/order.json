@@ -1,0 +1,26 @@
+{
+  "data": {
+    "project": { "project_hash": "c9ae090fc9a1027269d61b5b90fb73877e1e204f4c45c4e1468f65b4af5f07b3" },
+    "entries": [
+      {
+        "source": "kurs",
+        "binding": 0,
+        "table": "scb/komvux/kurs",
+        "release": null,
+        "variable": "scb/komvux/kursslut",
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "spelling": "KursSlut"
+      }
+    ],
+    "row_keys": [
+      {
+        "source": "kurs",
+        "table": "scb/komvux/kurs",
+        "release": null,
+        "period": { "start": "2021-01-01", "end": "2022-01-01" },
+        "columns": [{ "variable": "scb/komvux/personnr", "spelling": "PersonNr" }]
+      }
+    ]
+  },
+  "meta": { "generation": "g1" }
+}

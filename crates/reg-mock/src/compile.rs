@@ -14,6 +14,7 @@ use reg_core::project::{
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+use crate::dates;
 use crate::generate::{Kind, Zero};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{
@@ -538,7 +539,7 @@ pub fn compile(
         ),
         Order::Delivery(manifest) => (
             Layout::Delivery,
-            ctx.delivery_files(manifest, &mut refusals),
+            ctx.delivery_files(manifest, &mut refusals, &mut warnings),
         ),
     };
     let mut built = built;
@@ -677,6 +678,36 @@ struct Column<'a> {
 }
 
 impl<'a> Context<'a> {
+    /// The name one column is delivered under: its references' `stored.name`, else
+    /// `spelling`. `None`, refused, when they state different ones.
+    fn stored_name(
+        &self,
+        file: &str,
+        spelling: &'a str,
+        refs: &[Column<'a>],
+        refusals: &mut Vec<Refusal>,
+    ) -> Option<&'a str> {
+        let mut stored_names: Vec<&str> = Vec::new();
+        for stored_name in refs
+            .iter()
+            .filter_map(|r| self.binding_stored(r)?.name.as_deref())
+        {
+            if !stored_names.contains(&stored_name) {
+                stored_names.push(stored_name);
+            }
+        }
+        if stored_names.len() > 1 {
+            refusals.push(Refusal::new(
+                "column_names_disagree",
+                format!("{file}/{spelling}"),
+                "the references to this column state different `stored.name` values in \
+                 project_data.json: give them the same",
+            ));
+            return None;
+        }
+        Some(stored_names.first().copied().unwrap_or(spelling))
+    }
+
     /// One file per table and year (or one for a timeless table): the source's
     /// requested columns, then the table's row keys, each name resolved once.
     pub(crate) fn standard_files(
@@ -756,33 +787,26 @@ impl<'a> Context<'a> {
             let mut resolved_columns: Vec<NamedRefs<'a>> = Vec::with_capacity(groups.len());
             for (_, refs) in groups {
                 let spelling = latest_spelling(&refs);
-                let mut stored_names: Vec<&str> = Vec::new();
-                for stored_name in refs
-                    .iter()
-                    .filter_map(|r| self.binding_stored(r)?.name.as_deref())
-                {
-                    if !stored_names.contains(&stored_name) {
-                        stored_names.push(stored_name);
-                    }
-                }
-                if stored_names.len() > 1 {
-                    refusals.push(Refusal::new(
-                        "column_names_disagree",
-                        format!("{}/{spelling}", built.file.name),
-                        "the references to this column state different `stored.name` values in \
-                         project_data.json: give them the same",
-                    ));
+                let Some(resolved_name) =
+                    self.stored_name(&built.file.name, spelling, &refs, refusals)
+                else {
                     continue;
-                }
-                let resolved_name = stored_names.first().copied().unwrap_or(spelling);
+                };
                 resolved_columns.push((resolved_name, refs));
             }
             built.file.code_filter =
                 self.code_filter(&built.file.name, &resolved_columns, refusals);
             for (name, refs) in resolved_columns {
-                if let Some((column, meta)) =
-                    self.resolve(&built.file.name, name, &refs, None, false, false, refusals)
-                {
+                if let Some((column, meta)) = self.resolve(
+                    &built.file.name,
+                    name,
+                    &refs,
+                    None,
+                    false,
+                    false,
+                    refusals,
+                    warnings,
+                ) {
                     built.push_with(column, &refs, meta);
                 }
             }
@@ -859,6 +883,7 @@ impl<'a> Context<'a> {
         &self,
         manifest: &'a Manifest,
         refusals: &mut Vec<Refusal>,
+        warnings: &mut Vec<Warning>,
     ) -> Vec<Built> {
         let mut files = Vec::new();
         for file in &manifest.files {
@@ -960,6 +985,7 @@ impl<'a> Context<'a> {
                                     || column.lopnr,
                                 catalog_type_class: None,
                                 semantic_integer: !column.lopnr && c.dtype == ColumnType::Integer,
+                                ..BuiltColumnMeta::default()
                             };
                             (c, meta)
                         })
@@ -976,6 +1002,7 @@ impl<'a> Context<'a> {
                         column.lopnr,
                         true,
                         refusals,
+                        warnings,
                     )
                     .map(|(c, mut meta)| {
                         meta.protected |= role_key;
@@ -1128,6 +1155,7 @@ impl<'a> Context<'a> {
         lopnr: bool,
         delivery_column: bool,
         refusals: &mut Vec<Refusal>,
+        warnings: &mut Vec<Warning>,
     ) -> Option<(SpecColumn, BuiltColumnMeta)> {
         let at = format!("{file}/{name}");
         // None for an SCB löpnummer, whose `storage` the caller made bigint.
@@ -1294,42 +1322,151 @@ impl<'a> Context<'a> {
         // share), and anything else stays protected.
         let unbound_key = refs.iter().any(|r| r.binding.is_none())
             && !(delivery_column && catalog_type_class == Some(CatalogSemanticClass::Date));
-        let meta = BuiltColumnMeta {
+        let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
             semantic_integer,
+            ..BuiltColumnMeta::default()
         };
-        Some((
-            SpecColumn {
-                name: name.to_owned(),
-                label: stata_name.as_ref().map(|_| name.to_owned()),
-                stata_name,
-                dtype,
-                storage: column_storage,
-                length: primary.length,
-                codes,
-                attribute: None,
-                key: None,
-                key_attribute: None,
-                map: BTreeMap::new(),
-                encoding: None,
-                spell: Vec::new(),
-                years: Vec::new(),
-                identifier: any_identifier_flag,
-                protected: false,
-                lopnr,
-                project_codes: false,
-                null_rate: None,
-                zero_rate: None,
-                weights: None,
-                quantiles: None,
-                quantile_scale: None,
-                packed: None,
-            },
-            meta,
-        ))
+        let mut column = SpecColumn {
+            name: name.to_owned(),
+            label: stata_name.as_ref().map(|_| name.to_owned()),
+            stata_name,
+            dtype,
+            storage: column_storage,
+            length: primary.length,
+            codes,
+            attribute: None,
+            key: None,
+            key_attribute: None,
+            map: BTreeMap::new(),
+            encoding: None,
+            special_values: Vec::new(),
+            spell: Vec::new(),
+            years: Vec::new(),
+            identifier: any_identifier_flag,
+            protected: false,
+            lopnr,
+            project_codes: false,
+            null_rate: None,
+            zero_rate: None,
+            weights: None,
+            quantiles: None,
+            quantile_scale: None,
+            packed: None,
+        };
+        self.date_facts(
+            &mut column,
+            &mut meta,
+            refs,
+            &segments,
+            &at,
+            refusals,
+            warnings,
+        );
+        Some((column, meta))
+    }
+
+    /// A column's date facts (crates/reg-mock/DESIGN.md, "Dates"): the encoding the
+    /// project states (`stored.date_encoding`), else the one the catalog's segments
+    /// state and the storage holds, and the special values. A period column's encoding
+    /// overrides both later.
+    #[allow(clippy::too_many_arguments)]
+    fn date_facts(
+        &self,
+        column: &mut SpecColumn,
+        meta: &mut BuiltColumnMeta,
+        refs: &[Column<'_>],
+        segments: &[&Segment],
+        at: &str,
+        refusals: &mut Vec<Refusal>,
+        warnings: &mut Vec<Warning>,
+    ) {
+        let stored: Vec<&StoredColumn> =
+            refs.iter().filter_map(|r| self.binding_stored(r)).collect();
+        let stated: BTreeSet<Encoding> = stored.iter().filter_map(|s| s.date_encoding).collect();
+        let lists: BTreeSet<BTreeSet<&str>> = stored
+            .iter()
+            .filter_map(|s| s.special_values.as_ref())
+            .map(|values| values.iter().map(|v| v.code.as_str()).collect())
+            .collect();
+        if stated.len() > 1 || lists.len() > 1 {
+            refusals.push(Refusal::new(
+                "column_types_disagree",
+                at,
+                "the variables delivered in this column have different \
+                 `stored.date_encoding` or `stored.special_values` in project_data.json: \
+                 give them the same",
+            ));
+            return;
+        }
+        if let Some(list) = lists.first() {
+            meta.stated_special = true;
+            column.special_values = list.iter().map(|&c| c.to_owned()).collect();
+        } else {
+            let listed: BTreeSet<&str> = segments
+                .iter()
+                .flat_map(|s| &s.special_values)
+                .map(|v| v.code.as_str())
+                .collect();
+            column.special_values = listed.into_iter().map(str::to_owned).collect();
+        }
+        let catalog: BTreeSet<Encoding> = segments.iter().filter_map(|s| s.date_encoding).collect();
+        if stated.is_empty() && (catalog.is_empty() || !column.codes.is_empty() || meta.identifier)
+        {
+            return;
+        }
+        let Ok(kind) = Kind::of(column, self.format) else {
+            return;
+        };
+        // Without a stated storage the catalog's width is the delivery's: the widest of
+        // the segments', since a later year may write a longer date.
+        if column.storage.is_none() {
+            column.length = segments
+                .iter()
+                .try_fold(0, |widest, s| s.length.map(|l| l.max(widest)));
+        }
+        if let Some(&encoding) = stated.first() {
+            meta.stated_encoding = true;
+            if dates::encoding_holds(column, self.format, encoding) {
+                column.encoding = Some(encoding);
+            } else {
+                refusals.push(Refusal::new(
+                    "date_encoding_incompatible",
+                    at,
+                    format!(
+                        "stored.date_encoding `{}` cannot be written to this column: a \
+                         native date states none, and the storage must hold the value. Fix \
+                         stored.date_encoding or state stored.type",
+                        encoding.as_str()
+                    ),
+                ));
+            }
+        } else if !dates::native(kind) {
+            let usable: Vec<Encoding> = catalog
+                .iter()
+                .copied()
+                .filter(|&e| dates::encoding_holds(column, self.format, e))
+                .collect();
+            if let [encoding] = usable[..] {
+                column.encoding = Some(encoding);
+            } else {
+                let names: Vec<&str> = catalog.iter().map(|e| e.as_str()).collect();
+                warnings.push(Warning {
+                    code: "date_encoding_unused",
+                    at: at.to_owned(),
+                    message: format!(
+                        "the catalog's date encoding ({}) is not used: the column's storage \
+                         cannot hold it, or the years it covers differ. It is not drawn or \
+                         described as a date; state the binding's stored.date_encoding (and \
+                         stored.type) if the delivery writes one",
+                        names.join(", ")
+                    ),
+                });
+            }
+        }
     }
 
     /// The project's distinct `stored.type` values for the variables a column delivers.
@@ -1509,6 +1646,7 @@ impl<'a> Context<'a> {
                     identifier: column.identifier || column.dtype == ColumnType::Identifier,
                     catalog_type_class: None,
                     semantic_integer: column.dtype == ColumnType::Integer,
+                    ..BuiltColumnMeta::default()
                 };
                 file.column_sources.push(vec![source.to_owned()]);
                 file.column_refs
@@ -1673,7 +1811,7 @@ impl<'a> Context<'a> {
             .then(|| manifest::stata_name(name))
             .flatten();
         let project_codes = !codes.is_empty();
-        let column = SpecColumn {
+        let mut column = SpecColumn {
             name: name.to_owned(),
             label: stata_name.as_ref().map(|_| name.to_owned()),
             stata_name,
@@ -1686,6 +1824,7 @@ impl<'a> Context<'a> {
             key_attribute: None,
             map: BTreeMap::new(),
             encoding: None,
+            special_values: Vec::new(),
             spell: Vec::new(),
             years: Vec::new(),
             // No segment states it: the stated type does.
@@ -1700,6 +1839,21 @@ impl<'a> Context<'a> {
             quantile_scale: None,
             packed: None,
         };
+        // A native date's code list of missing values alone names its special values, so
+        // the column stays a date rather than a coded one.
+        if matches!(Kind::of(&column, self.format), Ok(kind) if dates::native(kind))
+            && !column.codes.is_empty()
+            && column.codes.iter().all(|c| c.sentinel)
+            && let Some(days) = column
+                .codes
+                .iter()
+                .map(|c| dates::calendar_digits(&c.code))
+                .collect::<Option<BTreeSet<String>>>()
+        {
+            column.special_values = days.into_iter().collect();
+            column.codes.clear();
+            column.project_codes = false;
+        }
         Some(column)
     }
 
@@ -1889,6 +2043,7 @@ fn year_column(
         key_attribute: None,
         map: BTreeMap::new(),
         encoding: filter.map(|f| f.encoding),
+        special_values: Vec::new(),
         spell: filter.map_or_else(Vec::new, spell_ranges),
         years: Vec::new(),
         identifier: false,
@@ -1938,6 +2093,10 @@ pub(crate) struct BuiltColumnMeta {
     /// Semantic integer scale (catalog `integer` across all serving segments, or manual
     /// `integer`), independent of physical storage.
     pub(crate) semantic_integer: bool,
+    /// The project states the column's `stored.date_encoding`.
+    pub(crate) stated_encoding: bool,
+    /// The project states the column's `stored.special_values`.
+    pub(crate) stated_special: bool,
 }
 
 /// What a column's references say it holds, beside its name in the file.
@@ -2680,6 +2839,7 @@ fn apply_rules(
         if !has_row_filter {
             apply_unfiltered_period(
                 &mut file,
+                &column_meta,
                 &column_origins,
                 &names,
                 &orig_name,
@@ -2696,6 +2856,15 @@ fn apply_rules(
             && let Some(column) = file.columns.iter_mut().find(|c| c.name == filter.column)
         {
             admit(column, filter, file_format);
+        }
+        let file_at = file.display_stem();
+        for (column, meta) in file.columns.iter_mut().zip(&column_meta) {
+            let at = format!("{file_at}/{}", column.name);
+            if let Err(refusal) =
+                dates::settle_special_values(column, file_format, meta.stated_special, &at)
+            {
+                refusals.push(refusal);
+            }
         }
         files.push(file);
     }
@@ -3181,11 +3350,13 @@ fn pool_attribute_fits(
     match attr {
         SpecPoolAttribute::Date { .. } => match kind {
             Kind::Date | Kind::DateTime => true,
-            Kind::Int32 | Kind::Int64 | Kind::Text => {
-                crate::generate::holds_exact(column, format, "20201231")
-            }
-            Kind::Decimal(precision, scale) => scale == 0 && precision >= 8,
             Kind::Float32 | Kind::Float64 | Kind::Bool => false,
+            Kind::Decimal(_, scale) if scale != 0 => false,
+            _ => {
+                let day = reg_core::iso_day_number("2020-12-31").expect("an ISO day");
+                let encoding = column.encoding.unwrap_or(Encoding::Yyyymmdd);
+                crate::generate::holds_exact(column, format, &dates::spell(day, encoding))
+            }
         },
         SpecPoolAttribute::Code { codes } => {
             if codes.is_empty() {
@@ -3332,18 +3503,21 @@ pub(crate) fn binding_statistics(
 }
 
 /// Default statistics class `describe_data.R` assigns to a column without an explicit
-/// `statistics` override: derived from catalog semantics and key/packed flags alone,
-/// never from a binding's `type` override or physical storage. Shared by `describe` and
-/// `compile`.
+/// `statistics` override: derived from catalog semantics, the key and packed flags and
+/// the column's winning date `encoding` (a day-level one is a date), never from a
+/// binding's `type` override or physical storage. Shared by `describe` and `compile`.
 pub(crate) fn default_statistics_class(
     meta: BuiltColumnMeta,
     is_protected: bool,
     is_packed: bool,
+    encoding: Option<Encoding>,
 ) -> Option<StatisticsClass> {
     if is_protected || is_packed {
         None
     } else if meta.has_codes {
         Some(StatisticsClass::Code)
+    } else if matches!(encoding, Some(Encoding::Date | Encoding::Yyyymmdd)) {
+        Some(StatisticsClass::Date)
     } else {
         match meta.catalog_type_class {
             Some(CatalogSemanticClass::Number) => Some(StatisticsClass::Number),
@@ -3465,7 +3639,7 @@ fn resolve_column_quantiles(
         }
         return;
     }
-    if let Some(class) = default_statistics_class(meta, false, false) {
+    if let Some(class) = default_statistics_class(meta, false, false, column.encoding) {
         if let Some(scale) = scale_for(class) {
             if !quantile_scale_fits_kind(scale, kind) {
                 refusals.push(Refusal::new(
@@ -3673,15 +3847,18 @@ fn check_quantile_bounds(
     refusals: &mut Vec<Refusal>,
 ) {
     if scale == Some(QuantileScale::Date) {
-        if !matches!(kind, Kind::Date | Kind::DateTime)
-            && !crate::generate::holds_exact(column, format, "99991231")
+        let encoding = column.encoding.unwrap_or(Encoding::Yyyymmdd);
+        let latest = reg_core::iso_day_number("9999-12-31").expect("an ISO day");
+        if !dates::native(kind)
+            && !crate::generate::holds_exact(column, format, &dates::spell(latest, encoding))
         {
             refusals.push(Refusal::new(
                 "quantiles_invalid",
                 at(),
                 format!(
-                    "date quantiles write YYYYMMDD values, which this column's storage cannot \
+                    "date quantiles write `{}` values, which this column's storage cannot \
                      hold accurately in `{}` format",
+                    encoding.as_str(),
                     format.as_str()
                 ),
             ));
@@ -3699,7 +3876,7 @@ fn check_quantile_bounds(
                 at(),
                 format!(
                     "date quantiles must be calendar day numbers since 1970-01-01 ({range}), \
-                     not YYYYMMDD integers"
+                     not YYYYMMDD integers: take them from a new describe_data.R export"
                 ),
             ));
         }
@@ -4240,11 +4417,17 @@ fn check_files(
             {
                 refusals.push(Refusal::new(
                     "rate_invalid",
-                    at,
+                    at.clone(),
                     "a rate is between 0 and 1",
                 ));
             }
             check_draws(file, column, file_format, runner_file, refusals);
+            if !column.special_values.is_empty()
+                && let Err(refusal) =
+                    dates::settle_special_values(&mut column.clone(), file_format, true, &at)
+            {
+                refusals.push(refusal);
+            }
             check_date_precision(
                 file,
                 column,
@@ -4310,6 +4493,7 @@ fn pool_date_on_or_after(pool: &KeyPoolRules, end_attr: &str, start_attr: &str) 
 #[allow(clippy::too_many_arguments)]
 fn apply_unfiltered_period(
     file: &mut SpecFile,
+    column_meta: &[BuiltColumnMeta],
     column_origins: &[Origin],
     names: &ColumnNames,
     orig_name: &str,
@@ -4348,7 +4532,7 @@ fn apply_unfiltered_period(
     let mut start_pool: Option<(String, String)> = None;
     let mut end_pool: Option<(String, String, String)> = None;
     let mut has_start = false;
-    for (column, origin) in file.columns.iter_mut().zip(column_origins) {
+    for ((column, meta), origin) in file.columns.iter_mut().zip(column_meta).zip(column_origins) {
         let is_column = |stated: &str| {
             period_sources
                 .iter()
@@ -4368,6 +4552,9 @@ fn apply_unfiltered_period(
         } else {
             continue;
         };
+        if meta.stated_encoding {
+            refusals.push(period_column_encoding(format!("{file_at}/{}", column.name)));
+        }
         if let Some((pool_name, attr_name)) = pool_date_ref(column, rules_keys) {
             let pair = (pool_name.to_owned(), attr_name.to_owned());
             if target == Attribute::Year {
@@ -4420,6 +4607,16 @@ fn apply_unfiltered_period(
     }
 }
 
+/// `stored.date_encoding` on a column `delivery.period.encoding` states.
+pub(crate) fn period_column_encoding(at: String) -> Refusal {
+    Refusal::new(
+        "date_encoding_period_column",
+        at,
+        "delivery.period.encoding states how the period column is written: remove the \
+         binding's stored.date_encoding",
+    )
+}
+
 /// Whether `key` in a period column's `map` can be produced for any year in `years`
 /// under `encoding`.
 fn period_key_reachable(key: &str, encoding: Option<Encoding>, years: &BTreeSet<i32>) -> bool {
@@ -4431,61 +4628,91 @@ fn period_key_reachable(key: &str, encoding: Option<Encoding>, years: &BTreeSet<
                 && year_ok(&key[..4])
                 && matches!(key[4..6].parse::<u8>(), Ok(1..=12))
         }
-        Some(Encoding::Yyyymmdd | Encoding::Date) => {
+        Some(Encoding::Yyyymmdd) => {
             key.len() == 8
                 && key.bytes().all(|b| b.is_ascii_digit())
                 && year_ok(&key[..4])
                 && reg_core::iso_day_number(&format!("{}-{}-{}", &key[..4], &key[4..6], &key[6..8]))
                     .is_some()
         }
+        Some(Encoding::Date) => reg_core::iso_day_number(key).is_some() && year_ok(&key[..4]),
         Some(Encoding::Year) | None => year_ok(key),
     }
 }
 
-/// Whether `column` in `format` can hold every value of `encoding` across `years`
-/// accurately (independently of `column.map`). When `native_or_yyyymmdd` is true
-/// (`BirthDate`/`DeathDate`, which write native dates on date/datetime storage and
-/// `YYYYMMDD` on numeric/text storage), both native date storage and exact `YYYYMMDD`
-/// storage are accepted.
+/// Whether `column` in `format` can hold the dates of `years` written in `encoding`
+/// accurately (independently of `column.map`); `native_ok`: a native date or datetime
+/// column holds them too.
 fn date_storage_holds(
     column: &SpecColumn,
     kind: Kind,
     years: &[i32],
     format: ExtractFormat,
-    encoding: Option<Encoding>,
-    native_or_yyyymmdd: bool,
+    encoding: Encoding,
+    native_ok: bool,
 ) -> bool {
-    let holds = |raw: &str| crate::generate::holds_exact(column, format, raw);
-    if native_or_yyyymmdd {
-        return match kind {
-            Kind::Date | Kind::DateTime => true,
-            Kind::Bool => false,
-            _ => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
-        };
+    match kind {
+        Kind::Date | Kind::DateTime => native_ok,
+        Kind::Bool => false,
+        _ => {
+            (kind == Kind::Text || encoding != Encoding::Date)
+                && years.iter().all(|&y| {
+                    let last = dates::spell(crate::population::last_day(y), encoding);
+                    crate::generate::holds_exact(column, format, &last)
+                })
+        }
     }
-    match encoding {
-        Some(Encoding::Date) => match kind {
-            Kind::Date | Kind::DateTime => true,
-            Kind::Text => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
-            _ => false,
-        },
-        Some(Encoding::Year) => match kind {
-            Kind::Date | Kind::DateTime | Kind::Bool => false,
-            _ => years.iter().all(|&y| holds(&y.to_string())),
-        },
-        Some(Encoding::Yyyymm) => match kind {
-            Kind::Date | Kind::DateTime | Kind::Bool => false,
-            _ => years.iter().all(|&y| holds(&format!("{y:04}12"))),
-        },
-        Some(Encoding::Yyyymmdd) => match kind {
-            Kind::Date | Kind::DateTime | Kind::Bool => false,
-            _ => years.iter().all(|&y| holds(&format!("{y:04}1231"))),
-        },
-        None => match kind {
-            Kind::Date | Kind::DateTime => true,
-            Kind::Bool => false,
-            _ => years.iter().all(|&y| holds(&y.to_string())),
-        },
+}
+
+/// A period column's encoding, and every mapped value it can reach, against its storage.
+fn check_period_precision(
+    column: &SpecColumn,
+    kind: Kind,
+    years: &[i32],
+    format: ExtractFormat,
+    at: String,
+    refusals: &mut Vec<Refusal>,
+) {
+    let storage_ok = date_storage_holds(
+        column,
+        kind,
+        years,
+        format,
+        column.encoding.unwrap_or(Encoding::Year),
+        matches!(column.encoding, None | Some(Encoding::Date)),
+    );
+    let map_ok =
+        if !storage_ok || matches!(kind, Kind::Date | Kind::DateTime) || column.map.is_empty() {
+            true
+        } else {
+            let mut reachable: BTreeSet<i32> = years.iter().copied().collect();
+            for range in &column.spell {
+                if let Some(y) = range
+                    .from
+                    .as_deref()
+                    .and_then(|s| s.get(..4))
+                    .and_then(|s| s.parse::<i32>().ok())
+                {
+                    reachable.insert(y);
+                }
+            }
+            column
+                .map
+                .iter()
+                .filter(|(k, _)| period_key_reachable(k, column.encoding, &reachable))
+                .all(|(_, v)| crate::generate::holds_exact(column, format, v))
+        };
+    if !storage_ok || !map_ok {
+        let encoding = column.encoding.map_or("year", Encoding::as_str);
+        refusals.push(Refusal::new(
+            "period_encoding_incompatible",
+            at,
+            format!(
+                "period encoding `{encoding}` cannot be held accurately by this column's \
+                 storage type in `{}` format: fix delivery.period.encoding or stored.type",
+                format.as_str()
+            ),
+        ));
     }
 }
 
@@ -4493,10 +4720,11 @@ fn date_storage_holds(
 /// - `Year` / `YearEnd`: checks encoding compatibility against storage independently of
 ///   `column.map`, plus every reachable mapped value (`period_encoding_incompatible`).
 /// - `key_attribute` pointing to a `SpecPoolAttribute::Date` with `column.encoding`:
-///   refuses `year`/`yyyymm` (a date pool draws full calendar days) and checks storage
-///   against `encoding` (`period_encoding_incompatible`).
+///   checks storage against `encoding` (`period_encoding_incompatible`).
 /// - `BirthDate` / `DeathDate`: checks that native date or numeric/text storage holds
-///   `YYYYMMDD` accurately (`date_storage_incompatible`).
+///   `column.encoding` (`YYYYMMDD` without one) accurately (`date_storage_incompatible`).
+/// - A drawn date (an `encoding` and no other source of values): checks that the
+///   storage holds it (`date_encoding_incompatible`).
 fn check_date_precision(
     file: &SpecFile,
     column: &SpecColumn,
@@ -4517,42 +4745,7 @@ fn check_date_precision(
     let at = || format!("{}/{}", file.display_stem(), column.name);
 
     if matches!(column.attribute, Some(Attribute::Year | Attribute::YearEnd)) {
-        let storage_ok = date_storage_holds(column, kind, years, format, column.encoding, false);
-        let map_ok = if !storage_ok
-            || matches!(kind, Kind::Date | Kind::DateTime)
-            || column.map.is_empty()
-        {
-            true
-        } else {
-            let mut reachable: BTreeSet<i32> = years.iter().copied().collect();
-            for range in &column.spell {
-                if let Some(y) = range
-                    .from
-                    .as_deref()
-                    .and_then(|s| s.get(..4))
-                    .and_then(|s| s.parse::<i32>().ok())
-                {
-                    reachable.insert(y);
-                }
-            }
-            column
-                .map
-                .iter()
-                .filter(|(k, _)| period_key_reachable(k, column.encoding, &reachable))
-                .all(|(_, v)| crate::generate::holds_exact(column, format, v))
-        };
-        if !storage_ok || !map_ok {
-            let encoding = column.encoding.map_or("year", Encoding::as_str);
-            refusals.push(Refusal::new(
-                "period_encoding_incompatible",
-                at(),
-                format!(
-                    "period encoding `{encoding}` cannot be held accurately by this column's \
-                     storage type in `{}` format: fix delivery.period.encoding or stored.type",
-                    format.as_str()
-                ),
-            ));
-        }
+        check_period_precision(column, kind, years, format, at(), refusals);
         return;
     }
 
@@ -4560,7 +4753,8 @@ fn check_date_precision(
         column.attribute,
         Some(Attribute::BirthDate | Attribute::DeathDate)
     ) {
-        if !date_storage_holds(column, kind, years, format, Some(Encoding::Yyyymmdd), true) {
+        let encoding = column.encoding.unwrap_or(Encoding::Yyyymmdd);
+        if !date_storage_holds(column, kind, years, format, encoding, true) {
             let fix = if runner_file {
                 "give the binding a compatible `type` override (e.g. `date`, `integer` or \
                  `text`) in project_data.json or choose a different column rule"
@@ -4571,8 +4765,9 @@ fn check_date_precision(
                 "date_storage_incompatible",
                 at(),
                 format!(
-                    "date attribute cannot be held accurately as YYYYMMDD by this column's \
+                    "date attribute cannot be held accurately as `{}` by this column's \
                      storage type in `{}` format: {fix}",
+                    encoding.as_str(),
                     format.as_str()
                 ),
             ));
@@ -4588,21 +4783,41 @@ fn check_date_precision(
             Some(SpecPoolAttribute::Date { .. })
         )
     {
-        let ok = matches!(encoding, Encoding::Date | Encoding::Yyyymmdd)
-            && date_storage_holds(column, kind, years, format, Some(encoding), false);
-        if !ok {
+        let native_ok = encoding == Encoding::Date;
+        if !date_storage_holds(column, kind, years, format, encoding, native_ok) {
             refusals.push(Refusal::new(
                 "period_encoding_incompatible",
                 at(),
                 format!(
-                    "period encoding `{}` cannot be produced or held accurately by key pool \
-                     date attribute {reference:?} in this column's storage and `{}` format: \
-                     fix delivery.period.encoding or stored.type",
+                    "date encoding `{}` cannot be held accurately by key pool date attribute \
+                     {reference:?} in this column's storage and `{}` format: fix \
+                     delivery.period.encoding or stored.type",
                     encoding.as_str(),
                     format.as_str()
                 ),
             ));
         }
+        return;
+    }
+
+    if let Some(encoding) = column.encoding
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.attribute.is_none()
+        && column.codes.is_empty()
+        && !column.identifier
+        && !dates::encoding_holds(column, format, encoding)
+    {
+        refusals.push(Refusal::new(
+            "date_encoding_incompatible",
+            at(),
+            format!(
+                "date encoding `{}` cannot be written to this column's storage in `{}` \
+                 format",
+                encoding.as_str(),
+                format.as_str()
+            ),
+        ));
     }
 }
 

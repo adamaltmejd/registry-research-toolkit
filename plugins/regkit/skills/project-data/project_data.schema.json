@@ -609,11 +609,22 @@
     },
     "ProjectStoredColumn": {
       "type": "object",
-      "description": "Delivered storage facts for a catalog binding (`binding.stored`): the column name\nand/or physical storage type in the delivered file.",
+      "description": "Delivered storage facts for a catalog binding (`binding.stored`): the column name\nand/or physical storage type in the delivered file, and what the delivery says about a\ndate it holds.",
       "properties": {
+        "date_encoding": {
+          "$ref": "#/$defs/Encoding",
+          "description": "How the delivery writes a date it holds as text or a number, over the catalog's\n`date_encoding`. Never on the period column, which `delivery.period.encoding`\nstates, or on a native date."
+        },
         "name": {
           "type": "string",
           "description": "The column name as the delivery spells it."
+        },
+        "special_values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SpecialValue"
+          },
+          "description": "The values the delivery holds in place of a date. They replace the catalog's list;\nan empty list says there are none."
         },
         "type": {
           "$ref": "#/$defs/ProjectStoredType",
@@ -677,6 +688,24 @@
         "person",
         "firm"
       ]
+    },
+    "SpecialValue": {
+      "type": "object",
+      "description": "A value a date variable may hold in place of a date, or a form for dates with an\nunknown part.",
+      "required": [
+        "code"
+      ],
+      "properties": {
+        "code": {
+          "type": "string",
+          "description": "Digits in year-month-day order (`0`, `99999999`, `19000101`), or the form\n`YYYYMM00`, `YYYY0000` (unknown day, or month and day) or `YYYY00` (unknown\nmonth of a `yyyymm` column)."
+        },
+        "label": {
+          "type": "string",
+          "description": "What the value means, when a source says."
+        }
+      },
+      "additionalProperties": false
     }
   }
 }
