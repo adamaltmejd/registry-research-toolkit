@@ -43,6 +43,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.table .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .years {
   flex: none;
@@ -77,10 +81,6 @@ a.pill:focus-visible {
 .table {
   --tone-hue: var(--cat-table);
   --tone-ink: var(--cat-table-ink);
-}
-.table .name {
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .var {
   --tone-hue: var(--cat-var);
