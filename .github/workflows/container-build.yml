@@ -453,7 +453,7 @@ jobs:
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone regkit.se: add regkit.se to the token's Zone Resources" >&2; exit 1; }
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: "0.5.33"
+          version: "0.5.34"
       # Two gates guard a bad image on Fly as well: the container entrypoint probes
       # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
       # bad image exits non-zero), and fly.toml's /healthz HTTP check must
