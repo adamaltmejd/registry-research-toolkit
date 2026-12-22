@@ -185,6 +185,10 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
     let mut seen_id_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_packed_refusals: BTreeSet<(String, usize)> = BTreeSet::new();
     let mut seen_period_refusals: BTreeSet<(String, String)> = BTreeSet::new();
+    // (source, column) → its first binding and whether it is packed; and the columns some
+    // file of the source does read values of.
+    let mut structure_only: BTreeMap<(String, String), (usize, bool)> = BTreeMap::new();
+    let mut read_columns: BTreeSet<(String, String)> = BTreeSet::new();
 
     // Pass 1: apply delivery facts, compute file sources, and run compile's file and
     // physical-column uniqueness checks (including Stata aliases) before rendering.
@@ -339,10 +343,11 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         at: format!("/sources/{src_name}/{}", col.name),
                         message: format!(
                             "column {} of source {src_name} gets structure only because its \
-                             name holds lopnr, löpnr or personnr, and nothing marks it as an \
-                             identifier: its identifier flag looks missing. Report it to the \
-                             catalog maintainer (a column entered by hand: set manual.type to \
-                             identifier)",
+                             name holds lopnr, löpnr or personnr, so it is taken for an \
+                             identifier or a marker about one, and nothing marks it as an \
+                             identifier. If it holds an identifier itself, its identifier \
+                             flag is missing: report that to the catalog maintainer (a column \
+                             entered by hand: set manual.type to identifier)",
                             col.name
                         ),
                     });
@@ -478,14 +483,19 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         DescribeStatistics::None
                     } else {
                         if seen_override_warnings.insert((src_name.clone(), col.name.clone())) {
+                            let exported = match override_class {
+                                StatisticsClass::Code => "its values will appear as labels",
+                                StatisticsClass::Number | StatisticsClass::Date => {
+                                    "statistics and quantiles of its values will appear"
+                                }
+                            };
                             warnings.push(Warning {
                                 code: "statistics_override",
                                 at: format!("/sources/{src_name}/{}", col.name),
                                 message: format!(
-                                    "column {} of source {} overrides statistics to '{}': \
-                                     its values will appear as labels in the export",
+                                    "column {} of source {src_name} overrides statistics to \
+                                     '{}': {exported} in the export",
                                     col.name,
-                                    src_name,
                                     override_class.as_str()
                                 ),
                             });
@@ -496,6 +506,19 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                     default_statistics_class(meta, is_key, col.packed.is_some())
                         .map_or(DescribeStatistics::None, DescribeStatistics::from)
                 };
+
+                // Only a person source with a unit_key gets value statistics at all.
+                if unit == Some(Unit::Person) && unit_key.is_some() && !is_key {
+                    let at = (src_name.clone(), col.name.clone());
+                    if statistics != DescribeStatistics::None || is_period {
+                        read_columns.insert(at);
+                    } else if let Some(b) = column_refs[idx]
+                        .iter()
+                        .find_map(|(s, b)| b.filter(|_| s == src_name))
+                    {
+                        structure_only.entry(at).or_insert((b, false)).1 |= col.packed.is_some();
+                    }
+                }
 
                 columns.push(DescribeColumn {
                     name: col.name.clone(),
@@ -522,6 +545,24 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             year,
             format: ext,
             layout: text_layout,
+        });
+    }
+
+    structure_only.retain(|at, _| !read_columns.contains(at));
+    for ((source, column), (binding, packed)) in structure_only {
+        let why = if packed {
+            "it holds several codes in one cell, which no `statistics` override covers"
+        } else {
+            "it has no code list, and no number or date type in the catalog. Set \
+             `statistics` (\"code\", \"number\" or \"date\") on its binding only if it is \
+             known to hold non-identifying codes, numbers or dates that the user wants \
+             exported. Free text (notes, names, addresses) stays structure only: never set \
+             \"code\" on it"
+        };
+        warnings.push(Warning {
+            code: "structure_only",
+            at: format!("/sources/{source}/bindings/{binding}/statistics"),
+            message: format!("column {column} of source {source} gets structure only: {why}"),
         });
     }
 

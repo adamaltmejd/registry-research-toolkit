@@ -96,7 +96,10 @@ updated with `reg-run update <server>` (see "A human's commands on the laptop"),
 with `brew upgrade regkit`, or the plugin's installer without Homebrew.
 `reg-run local` exits 0 for `awaiting_review` and `finished`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
-(no `.regkit/mock-data/`).
+(no `.regkit/mock-data/`). Its exit status is its own, not the job's code ("Job
+messages" below): a job that exits 20 makes it exit 10, and one that exits 10 and goes on
+to a passing gate makes it exit 0. Read the printed status; a 10-29 job code is on the
+`reg-run: the job exited` line on stderr.
 
 Each mock run starts with an empty `REG_CACHE`. `reg-run local <job> --keep-cache`
 instead keeps it in `.regkit/mock-cache/` for the next `--keep-cache` run, one per cache

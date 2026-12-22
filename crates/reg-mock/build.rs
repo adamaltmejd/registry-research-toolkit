@@ -14,4 +14,27 @@ fn main() {
         .and_then(|l| l.strip_suffix('"'))
         .expect("crates/reg-meta/Cargo.toml has a `version = \"…\"` line");
     println!("cargo:rustc-env=REG_META_VERSION={version}");
+
+    // `--version` of a dev build also names its commit, so two test builds can be told
+    // apart. Joined by a `.`: `reg-run update` reads no `+` in a version.
+    let mut shown = version.to_owned();
+    if version == "0.0.0-dev"
+        && let Some(commit) = git(&["rev-parse", "--short=8", "HEAD"])
+        && let Some(log) = git(&[
+            "rev-parse",
+            "--path-format=absolute",
+            "--git-path",
+            "logs/HEAD",
+        ])
+    {
+        println!("cargo:rerun-if-changed={log}");
+        shown = format!("{version}.{commit}");
+    }
+    println!("cargo:rustc-env=REG_SHOWN_VERSION={shown}");
+}
+
+fn git(args: &[&str]) -> Option<String> {
+    let out = std::process::Command::new("git").args(args).output().ok()?;
+    let text = String::from_utf8(out.stdout).ok()?;
+    out.status.success().then(|| text.trim().to_owned())
 }

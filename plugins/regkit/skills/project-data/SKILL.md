@@ -272,13 +272,18 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    löpnummer, key columns and free text get structure facts only. A binding's
    `statistics` override (`"code"`, `"number"` or `"date"`) is refused on any catalog
    identifier, held löpnummer or `unit_key` (`identifier_statistics`), and otherwise
-   prints a warning on stdout naming each overridden column and stating that its values
-   will appear as labels in the export; show every warning to the user before running.
+   prints a warning on stdout naming each overridden column and stating what of its values
+   the export will hold; show every warning to the user before running. A `structure_only`
+   warning names each other bound column of a person source with a `unit_key` that gets no
+   value statistics, and why (keys and identifiers are not listed). Add an override only
+   for a column the user confirms holds codes, numbers or dates that may be exported;
+   never `"code"` on free text (notes, names, addresses).
    A column whose delivered or catalog name holds `lopnr`, `löpnr` or `personnr` gets structure
    only, whatever its flag, type or override. When nothing else marked it, `describe`
-   warns `identifier_flag_missing`: its identifier flag looks missing, so report it to the
-   catalog (`feedback`). A year in which the catalog marks a column not coded is described
-   by the column's type, even where the catalog lists values for it.
+   warns `identifier_flag_missing`: report it to the catalog (`feedback`) only if it holds
+   an identifier itself, not a marker about one. A year in which the catalog marks a
+   column not coded is described by the column's type, even
+   where the catalog lists values for it.
 2. **Run it on the data server** (a local mock run first: `reg-run local describe` on a
    runner project, or `Rscript describe_data.R` locally on a MONA project with mock
    data). On mock data a failing read or query also prints the DuckDB or R error; on
