@@ -12,6 +12,8 @@ export function FilterInput(props: {
   shown: number | null;
   label: string;
   placeholder: string;
+  /** The reader has come to the field: what it filters may be read now. */
+  onFocus?: () => void;
 }) {
   return (
     <div class={styles.filter}>
@@ -23,6 +25,7 @@ export function FilterInput(props: {
           placeholder={props.placeholder}
           autocomplete="off"
           value={props.value}
+          onFocus={() => props.onFocus?.()}
           onInput={(event) => props.onChange(event.currentTarget.value)}
           onKeyDown={(event) => {
             if (event.key !== "Escape" || props.value === "") return;

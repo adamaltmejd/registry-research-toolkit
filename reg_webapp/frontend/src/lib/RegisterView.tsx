@@ -9,12 +9,13 @@ import {
 } from "solid-js";
 import type { CatalogPeriod, Context, Coverage, RegisterShow } from "./api";
 import styles from "./CatalogNodeView.module.css";
-import { catalogHref, rankVariables, svCollator } from "./catalog";
+import { catalogHref, svCollator } from "./catalog";
 import { coverageRead, registerSubjectNames } from "./catalog_names";
 import { segmentYears } from "./catalog_period";
+import { type BrowseRow, foldRows, matchRows } from "./column_items";
 import { type Space, stewardDatabases } from "./databases";
 import { FilterInput } from "./FilterInput";
-import { Highlight } from "./Highlight";
+import { Highlight, Matched } from "./Highlight";
 import { dataAxis } from "./period";
 import { catalogBindings } from "./project_data";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
@@ -26,12 +27,7 @@ import {
 import { lensKeyId, lensTables, publishRegisterLens } from "./register_lens";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { type PlacedBreak, placeBreaks } from "./series_breaks";
-import {
-  datedYearRuns,
-  studyWindow,
-  variablePeriods,
-  variableYearRuns,
-} from "./study_window";
+import { datedYearRuns, studyWindow, variablePeriods } from "./study_window";
 import { Definitions } from "./ui/Definitions";
 import { EmptyState } from "./ui/EmptyState";
 import { EntityPill } from "./ui/EntityPill";
@@ -43,6 +39,7 @@ import { VariableRow, VariableRowList } from "./ui/VariableRow";
 import { windowBounds } from "./window_bounds";
 
 type Table = RegisterShow["tables"][number];
+type Variable = RegisterShow["variables"][number];
 
 /** A table row of the register page: the table's years in all its databases,
  * and each database's on a steward with several. */
@@ -132,7 +129,7 @@ export function RegisterView(props: {
     return props.node.tables.filter((table) => delivering.has(table.fqid));
   });
   const coverage = createCatalogRead(() => coverageRead(props.node.fqid));
-  const rows = createMemo(() => {
+  const tableList = createMemo(() => {
     const { value } = coverage();
     return (
       value && tableRows(filterTables(), value, stewardDatabases(props.context))
@@ -140,7 +137,7 @@ export function RegisterView(props: {
   });
   const filterable = () =>
     filterTables().length > 1 ||
-    (rows()?.some((row) => row.databases.length > 1) ?? false);
+    (tableList()?.some((row) => row.databases.length > 1) ?? false);
   const [selected, setSelected] = createSignal<ReadonlySet<string>>(
     untrack(() => {
       const all = filterTables().map(({ fqid }) => fqid);
@@ -163,14 +160,22 @@ export function RegisterView(props: {
     return at.state === "on" ? at.variables : props.node.variables;
   });
   // The variable filter (#2403): the variables column's box, on the list the
-  // table filter leaves.
+  // table filter leaves. A group is one row (#2555), over the variables of it
+  // that the table filter leaves.
   const [needle, setNeedle] = createSignal("");
-  const shown = createMemo(() =>
-    rankVariables(
-      [...chosen()].sort((a, b) => svCollator.compare(a.name, b.name)),
-      needle(),
-    ),
+  const every = createMemo(() =>
+    foldRows(props.node.variables, props.node.sets),
   );
+  const rows = createMemo(() =>
+    lens().state === "on" ? foldRows(chosen(), props.node.sets) : every(),
+  );
+  const shown = createMemo(() => matchRows(rows(), needle()));
+  const byFqid = createMemo(
+    () => new Map(props.node.variables.map((v) => [v.fqid, v])),
+  );
+  /** A row's variables: a group's, or its own. */
+  const variablesOf = (row: BrowseRow<Variable>): readonly Variable[] =>
+    row.members ?? [byFqid().get(row.fqid) as Variable];
   // The register's own breaks, then its tables' (and their releases'): the
   // selected tables' with a filter on, else every table's.
   const breaks = createMemo((): PlacedBreak[] => {
@@ -187,15 +192,17 @@ export function RegisterView(props: {
     ];
   });
   /** With a filter on, a bar draws only the selected tables' and databases'
-   * years (#2110, maintainer 2026-11-11). */
-  const variableBar = (variable: RegisterShow["variables"][number]) => {
+   * years (#2110, maintainer 2026-11-11). A group's draws its variables'. */
+  const rowBar = (row: BrowseRow<Variable>) => {
     const at = lens();
-    return at.state === "on"
-      ? bar(at.years.get(variable.fqid) ?? [], bounds())
-      : {
-          coverage: variableYearRuns(variable, props.node.tables, bounds()),
-          years: segmentYears(variablePeriods(variable, props.node.tables)),
-        };
+    return bar(
+      variablesOf(row).flatMap((variable) =>
+        at.state === "on"
+          ? (at.years.get(variable.fqid) ?? [])
+          : variablePeriods(variable, props.node.tables).map((p) => p.period),
+      ),
+      bounds(),
+    );
   };
   const failedTables = () => {
     const at = lens();
@@ -236,6 +243,7 @@ export function RegisterView(props: {
       <Definitions
         kind="register"
         title={props.node.name}
+        titleLang="sv"
         description={props.node.description}
       />
       <SeriesBreaks breaks={breaks()} />
@@ -253,7 +261,7 @@ export function RegisterView(props: {
             <FilterInput
               value={needle()}
               onChange={setNeedle}
-              total={chosen().length}
+              total={rows().length}
               shown={shown().length}
               label="Filter this register's variables"
               placeholder="Filter variables…"
@@ -272,7 +280,7 @@ export function RegisterView(props: {
             }
           >
             <Show
-              when={rows()}
+              when={tableList()}
               fallback={
                 <Show when={filterTables().length > 1}>
                   <StatusRow tone="error">
@@ -375,7 +383,7 @@ export function RegisterView(props: {
             note={
               <span class={styles.note} aria-live="polite">
                 {lens().state === "on"
-                  ? `${chosen().length} of ${props.node.variables.length} variables shown`
+                  ? `${rows().length} of ${every().length} variables shown`
                   : ""}
               </span>
             }
@@ -384,15 +392,20 @@ export function RegisterView(props: {
             <Show
               when={lens().state !== "loading" && lens().state !== "failed"}
             >
-              <For each={shown()} keyed={(variable) => variable.fqid}>
-                {(variable) => (
+              <For each={shown()} keyed={(row) => row.fqid}>
+                {(row) => (
                   <VariableRow
-                    name={
-                      <Highlight text={variable().name} needle={needle()} />
+                    name={<Highlight text={row().name} needle={needle()} />}
+                    matched={
+                      row().matched === undefined ? undefined : (
+                        <Matched name={row().matched ?? ""} needle={needle()} />
+                      )
                     }
-                    href={catalogHref(variable().fqid)}
-                    inProject={bound().has(variable().fqid)}
-                    {...variableBar(variable())}
+                    href={catalogHref(row().fqid)}
+                    inProject={variablesOf(row()).some((variable) =>
+                      bound().has(variable.fqid),
+                    )}
+                    {...rowBar(row())}
                     axis={axis()}
                     window={studyBlock()}
                   />

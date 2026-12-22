@@ -21,6 +21,8 @@
   font-weight: var(--display-weight);
   letter-spacing: var(--h1-tracking);
   line-height: 1.1;
+  /* A long name breaks rather than leaving the pane. */
+  overflow-wrap: anywhere;
 }
 
 .description {

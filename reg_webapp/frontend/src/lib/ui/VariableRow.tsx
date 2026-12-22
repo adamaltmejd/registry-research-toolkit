@@ -29,6 +29,8 @@ export function VariableRow(props: {
   /** The variable's name, or it with a filter's match marked; on a register's
    * table row, its filter pills. */
   name: JSX.Element;
+  /** Under the name: what of a group a filter matched. */
+  matched?: JSX.Element;
   /** The row's own page; the name links there. A table row has none. */
   href?: string;
   /** Something of this row is in the open project: the dot and the wash. */
@@ -60,6 +62,7 @@ export function VariableRow(props: {
             </a>
           )}
         </Show>
+        {props.matched}
         <Show when={props.inProject}>
           <span class="visually-hidden">, in the project</span>
         </Show>

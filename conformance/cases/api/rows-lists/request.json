@@ -1,0 +1,10 @@
+{
+  "note": "Fails if a register's list stops folding each set into one row that holds the set's variables (at the set's first variable, under the set's name and slug), folds a variable that is in no set, drops or repeats a variable, or gives a row a period where no other row shares its name. Fails if a provider's `rows` leaves out one of its registers, or if `show` of a provider with few rows stops sending them with the page or counts variables where `row_count` counts rows: demo/bas serves 15 variables in 9 rows (the sets person, inkomst and yrke of 2, 4 and 3, and 6 variables in none). Fails if a ref that is neither a provider nor a register is answered. Oracle: the webapp-dev curation and frame rows.",
+  "fixture": "webapp-dev",
+  "requests": [
+    {"operation": "rows", "path": "/api/rows/demo/bas"},
+    {"operation": "rows", "path": "/api/rows/demo"},
+    {"operation": "show", "path": "/api/catalog/demo"},
+    {"operation": "rows", "path": "/api/rows/demo/bas/kon"}
+  ]
+}

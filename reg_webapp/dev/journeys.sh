@@ -94,7 +94,7 @@ j_browse() {
 	visit /catalog && [ "$(ab get url)" = "$dev_url/" ] ||
 		fail "/catalog did not become / (maintainer 2026-11-11, #2403)" || return 1
 	press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
-		see listbox "Variables in Demoleverantören" &&
+		see tree "Variables in Demoleverantören" &&
 		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" &&
 		tree 'checkbox "Familjer" \[checked=false' &&

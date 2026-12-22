@@ -13,27 +13,12 @@
           "periods": [{"start": "2019-01-01", "end": "2021-01-01"}],
           "table_count": 2,
           "variable_count": 4,
-          "variables": [
-            {
-              "fqid": "demo/reg2/inkomstbrutto",
-              "name": "Inkomst efter skatt",
-              "period": {"start": "2019-01-01", "end": "2021-01-01"}
-            },
-            {
-              "fqid": "demo/reg2/kon",
-              "name": "Kön",
-              "period": {"start": "2019-01-01", "end": "2021-01-01"}
-            },
-            {
-              "fqid": "demo/reg2/lopnr",
-              "name": "Löpnummer",
-              "period": {"start": "2019-01-01", "end": "2021-01-01"}
-            },
-            {
-              "fqid": "demo/reg2/storlek",
-              "name": "Storlek",
-              "period": {"start": "2020-01-01", "end": "2021-01-01"}
-            }
+          "row_count": 4,
+          "rows": [
+            {"slug": "inkomstbrutto", "name": "Inkomst efter skatt"},
+            {"slug": "kon", "name": "Kön"},
+            {"slug": "lopnr", "name": "Löpnummer"},
+            {"slug": "storlek", "name": "Storlek"}
           ]
         },
         {
@@ -43,13 +28,8 @@
           "periods": [{"start": "2018-01-01", "end": "2021-01-01"}],
           "table_count": 1,
           "variable_count": 1,
-          "variables": [
-            {
-              "fqid": "demo/reg3/kon",
-              "name": "Kön",
-              "period": {"start": "2018-01-01", "end": "2021-01-01"}
-            }
-          ]
+          "row_count": 1,
+          "rows": [{"slug": "kon", "name": "Kön"}]
         }
       ]
     },

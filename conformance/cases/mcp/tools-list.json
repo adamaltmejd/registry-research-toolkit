@@ -457,7 +457,7 @@
   },
   {
     "name": "show",
-    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
     "inputSchema": {
       "properties": {
         "cursor": {
@@ -580,6 +580,50 @@
           "required": [
             "hold",
             "follow_up"
+          ],
+          "type": "object"
+        },
+        "ListRow": {
+          "description": "One row of a register's variable list: a variable, or a set as one row.",
+          "properties": {
+            "members": {
+              "description": "A set's variables, in fqid order; absent on a variable's row.",
+              "items": {
+                "$ref": "#/$defs/ListRowMember"
+              },
+              "type": "array"
+            },
+            "name": {
+              "type": "string"
+            },
+            "period": {
+              "$ref": "#/$defs/Period",
+              "description": "A variable's period, only where another row of the register has its name."
+            },
+            "slug": {
+              "description": "The last segment of the variable's fqid (`<register>/<slug>`), or of the set's\n(`set/<register>/<slug>`, on a row with `members`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "slug",
+            "name"
+          ],
+          "type": "object"
+        },
+        "ListRowMember": {
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "slug": {
+              "description": "The last segment of the variable's fqid.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "slug",
+            "name"
           ],
           "type": "object"
         },
@@ -1123,7 +1167,7 @@
                   "type": "string"
                 },
                 "registers": {
-                  "description": "On a data holder's catalog, the holder's own registers too. Each is whole\nwithout `limit` (the SPA), and brief on a paged request (an agent's).",
+                  "description": "On a data holder's catalog, the holder's own registers too. Each has its\ndescription and counts without `limit` (the SPA), and is brief on a paged\nrequest (an agent's).",
                   "items": {
                     "$ref": "#/$defs/ShowProviderEntry"
                   },
@@ -1775,7 +1819,7 @@
           "type": "object"
         },
         "ShowProviderEntry": {
-          "description": "A register in a provider's list: whole without `limit`, brief with it.",
+          "description": "A register in a provider's list: brief with `limit`.",
           "oneOf": [
             {
               "$ref": "#/$defs/ShowProviderRegister"
@@ -1809,7 +1853,7 @@
           "type": "object"
         },
         "ShowProviderRegister": {
-          "description": "A provider's register with its variables, so the provider alone lists every\nvariable of its registers.",
+          "description": "A provider's register as the provider's page shows it.",
           "properties": {
             "description": {
               "description": "The register's description, as its own `show` carries it.",
@@ -1835,6 +1879,18 @@
               },
               "type": "array"
             },
+            "row_count": {
+              "description": "How many rows its variable list has: a set's variables are one row (`rows`).",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "rows": {
+              "description": "Its list, as `rows` answers it, where the provider's lists are short enough to\nsend with it; else absent.",
+              "items": {
+                "$ref": "#/$defs/ListRow"
+              },
+              "type": "array"
+            },
             "table_count": {
               "description": "How many of its tables deliver a listed variable: the tables its own `show`\noffers as a filter.",
               "minimum": 0,
@@ -1844,12 +1900,6 @@
               "description": "How many variables the register serves.",
               "minimum": 0,
               "type": "integer"
-            },
-            "variables": {
-              "items": {
-                "$ref": "#/$defs/ShowProviderVariable"
-              },
-              "type": "array"
             }
           },
           "required": [
@@ -1858,7 +1908,7 @@
             "periods",
             "table_count",
             "variable_count",
-            "variables"
+            "row_count"
           ],
           "type": "object"
         },
@@ -1895,26 +1945,6 @@
             "period",
             "table_count",
             "variable_count"
-          ],
-          "type": "object"
-        },
-        "ShowProviderVariable": {
-          "description": "A variable in a provider's register list: what the list shows (the name, and the\nyears where two names repeat), not the tables `show` on the register lists.",
-          "properties": {
-            "fqid": {
-              "type": "string"
-            },
-            "name": {
-              "type": "string"
-            },
-            "period": {
-              "$ref": "#/$defs/Period"
-            }
-          },
-          "required": [
-            "fqid",
-            "name",
-            "period"
           ],
           "type": "object"
         },

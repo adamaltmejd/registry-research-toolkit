@@ -88,8 +88,10 @@ params = { ref = "ref?", evidence = "boolean?", limit = "limit?", cursor = "curs
 result = "Show"
 errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref", "invalid_cursor", "stale_cursor"]
 note = """The summary for any ref; no ref is the catalog root. A provider lists its \
-registers each with its variables, as the register's own summary lists them, so the \
-provider alone lists every variable of its registers. A register pages its \
+registers, each with its description and counts: `variable_count`, and `row_count`, \
+the rows its list has once each set's variables are one (`rows`). Where the provider's \
+lists together have at most 200 rows, each register also carries its `rows`. A \
+register pages its \
 variables (#2708): `limit` and `cursor` page them in fqid order, with `variable_count` \
 over every page and `next_cursor`. A classification or a version of it counts the \
 variables that use it (`variable_count`) and lists them only under `limit`, paged the \
@@ -100,8 +102,8 @@ string in the period grammar) and `versions` (those the rows carry), its rows be
 (fqid, name, `period` as one string in the period grammar, `table_count`, \
 `variable_count`, no description or variables). Cursors bind to `show` and decode \
 before the ref resolves, so a cursor of an earlier generation is stale_cursor even when \
-its register is gone. Without `limit` a register and a provider are whole over HTTP, since the SPA filters \
-them client-side; the MCP tool \
+its register is gone. Without `limit` a register is whole over HTTP, since the SPA \
+filters it client-side; the MCP tool \
 sends `limit` 100 unless given (`Param::mcp_default`), the one operation default that \
 differs by transport. `limit` is validated on every kind but bounds only these; a `cursor` on \
 any other kind, the class index included, or on a classification without `limit`, is \
@@ -114,6 +116,19 @@ sets and tags when it has any; the provider's wording is per period on `segments
 paired catalog serves only what the steward holds: any other register, table or \
 variable is not_found, and lists leave it out. `evidence=true` adds provider text history, source keys/spellings, statement locators (file, line, field, value, caveat; a statement's own `evidence` string is build provenance and stays in the build) \
 and linked documents; provenance is absent by default."""
+
+[[operation]]
+name = "rows"
+http = ["GET /api/rows/{ref}"]
+params = { ref = "ref" }
+result = "Rows"
+errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref"]
+note = """The variable lists of a provider's registers, or of one register: one row \
+per variable in no set and one row per set, which holds the set's variables, under the \
+rule a register's `sets` are served by. A provider's page on the site reads a \
+register's list when it is opened and all of them when its filter is first used. A \
+ref of another kind is invalid_ref. No MCP tool: an agent reads a register's \
+variables with `show` and its pages, or finds them with `search`."""
 
 [[operation]]
 name = "segments"
@@ -366,6 +381,9 @@ period_span = "Period | null; the hull of the periods served (steward: the years
 regkit_version = "string; the server's version, which seeds a new project's regkit_version"
 catalog = "string; the catalog served, `global` or the steward id, which seeds a new project's catalog (`validate`, `order` and `materialize_order` refuse a project naming another: `catalog_mismatch`)"
 steward_config = "paired mode only: StewardConfig {presentation: {id, name, long_name?, description?, order_instructions?}, logo (SVG markup), spaces [{id, name}] in the steward's order (one implicit space, the owner id and presentation name, when it declares none), extract_runner (bool: the steward has an extract runner, from inputs.extract_config)}; admission refuses a presentation without string id and name, or a holdings meta extract_runner other than true or false; runtime reads no steward TOML"
+
+[shape.Rows]
+registers = "[{fqid, rows ([ListRow {slug, name, period? (where another row has the name), members? ([{slug, name}], a set's row)}])}]; one register for a register's ref"
 
 [shape.Show]
 note = """A `kind`-tagged summary: root (providers [{fqid, name, registers}], each \

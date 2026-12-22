@@ -5,7 +5,8 @@
 
 use tokio::sync::Semaphore;
 
-/// `show` of a provider or a classification, whose answer grows with the catalog.
+/// `show` of a provider or a classification, and a provider's `rows`, whose answers grow
+/// with the catalog.
 static LARGE: Semaphore = Semaphore::const_new(1);
 /// Every other operation and download.
 pub static QUICK: Semaphore = Semaphore::const_new(4);
@@ -14,11 +15,15 @@ pub static QUICK: Semaphore = Semaphore::const_new(4);
 /// a bare name, which may name a classification, so it takes the large lane whatever it
 /// resolves to; `class`, the short list of classifications, is neither.
 pub fn of(op: &str, query: &[(String, String)]) -> &'static Semaphore {
-    let large = op == "show"
-        && query.iter().any(|(name, value)| {
-            name == "ref"
-                && value != "class"
-                && (!value.contains('/') || value.starts_with("class/"))
-        });
+    let large = query.iter().any(|(name, value)| {
+        name == "ref"
+            && value != "class"
+            && match op {
+                "show" => !value.contains('/') || value.starts_with("class/"),
+                // The lists `show` of a provider leaves out.
+                "rows" => !value.contains('/'),
+                _ => false,
+            }
+    });
     if large { &LARGE } else { &QUICK }
 }
