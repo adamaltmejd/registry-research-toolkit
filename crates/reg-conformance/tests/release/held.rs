@@ -124,6 +124,23 @@ impl Held {
             )),
         }
     }
+
+    /// A register's `rows` answer names its variables by slug: each must be held.
+    fn rows(&self, register: &str, document: &Value) -> Result<(), String> {
+        let rows = document["data"]["registers"][0]["rows"].as_array();
+        for row in rows.into_iter().flatten() {
+            let entries = row["members"]
+                .as_array()
+                .map_or_else(|| vec![row], |members| members.iter().collect());
+            for entry in entries {
+                let variable = format!("{register}/{}", entry["slug"].as_str().unwrap_or_default());
+                if !self.ids.contains(&variable) {
+                    return Err(format!("rows list unheld {variable}"));
+                }
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Every page of `path`, 200 at a time, handed to `check`.
@@ -177,23 +194,7 @@ fn steward_serves_only_held() {
     run_all("held registers", &registers, Clone::clone, |register| {
         let page = get(port, &format!("/api/catalog/{register}"))?;
         held.check("show", &page)?;
-        // `rows` names its variables by slug under the register.
-        let lists = get(port, &format!("/api/rows/{register}"))?;
-        for row in lists["data"]["registers"][0]["rows"]
-            .as_array()
-            .into_iter()
-            .flatten()
-        {
-            for entry in row["members"]
-                .as_array()
-                .map_or_else(|| vec![row], |m| m.iter().collect())
-            {
-                let variable = format!("{register}/{}", entry["slug"].as_str().unwrap_or_default());
-                if !held.ids.contains(&variable) {
-                    return Err(format!("rows list unheld {variable}"));
-                }
-            }
-        }
+        held.rows(register, &get(port, &format!("/api/rows/{register}"))?)?;
         for (list, into) in [("tables", &tables), ("variables", &variables)] {
             into.lock().expect("the list").extend(
                 page["data"][list]
