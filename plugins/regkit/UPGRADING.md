@@ -24,6 +24,8 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again |
 | `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                 |
 | `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0 |
+| a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
+| bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -187,6 +189,60 @@ locked.
    `describe_data.R` export.
 6. A `map` on a period column with encoding `date` takes keys written `YYYY-MM-DD`, not
    `YYYYMMDD`.
-7. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
+7. A manual `date` or `datetime` column with only sentinel dates and no period date
+   encoding is now structure only by default in `describe_data.R`. If the project needs
+   date figures for it, explicitly set `statistics` to `date` on that binding before
+   generating the script.
+8. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
    ([project-data](skills/project-data/references/delivered-data.md), "Delivered data"),
    and have the old copy on MONA replaced too.
+
+## After 0.120.0: check the describe batch memory limit
+
+By default, a new `describe_data.R` uses up to 100 GiB and 16 cores in a MONA batch
+run, still at most half the machine's memory. Before replacing the script, check the job's
+allowance. If it allows less, set `MEMORY_GIB` in `run.R` first (for example, `60` for
+an 80 GB job), and have that copy uploaded with the script. The R process can exceed
+DuckDB's limit. Follow [Delivered data](skills/project-data/references/delivered-data.md),
+"Memory" and "Disk", for the measured overhead and temporary space.
+
+## After 0.120.0: check FRIDA bindings against their columns
+
+FRIDA variable identities changed. For every source using `scb/frida`, compare its
+bindings with the catalog's columns, tables and years before fetching mock answers
+again. A retained id can now cover fewer columns; a successful validation alone does
+not show whether the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/frida/` have been removed. Replace
+them with the remaining id, keeping the source's intended tables and years:
+
+| Removed id | Remaining id |
+| --- | --- |
+| `antal-kontrolluppgifter-per-foretag` | `antal-kontrolluppgifter` |
+| `ataganden-block-a` | `ataganden` |
+| `avsattning-till-reservfond-2` | `avsattning-till-reservfond` |
+| `finns-i-scbtb` | `forekomst-taxeringsinformation` |
+| `fondemission-tillgang` | `fondemission` |
+| `forbattringsutgifter-fastighet-tillgang` | `forbattringsutgifter-pa-annans-fastighet` |
+| `forskott-till-leverantor` | `forskott-till-leverantorer` |
+| `ovriga-skattepliktiga-ers-tjanst` | `ovriga-skattepliktiga-ersattningar` |
+| `taxeringsar-sru` | `taxeringsar` |
+| `underlag-fastighetsskatt-industri-05` | `fastighetsskatt-industri` |
+| `underlag-fastighetsskatt-lokaler-10` | `fastighetsskatt-hyreshus-lokal` |
+
+These retained ids have also been split. Select the new id where the project intended
+these columns, rather than automatically adding both:
+
+| Retained id | Columns moved to the new id | New id |
+| --- | --- | --- |
+| `ranta` | `PPRERTA`, individuals | `ranta-pprerta` |
+| `avsattning-till-reservfond` | `BAVRESF`, reserve fund code | `avsattning-till-reservfond-bavresf` |
+| `omstallningspension` | `PIGROP`, pension marker | `omstallningspension-pigrop` |
+| `inkomst-naringsverksamhet-utanfor-eu` | `NRVEJEU`, income marker | `inkomst-naringsverksamhet-utanfor-eu-nrvejeu` |
+| `vindvx` | `VINDVX`, amount in the sole-trader tables | `storlek-pa-differensvariabel-vindvx` |
+| `bminmin` | `BMINMIN`, amount from 2015 | `minskning-med-indragning-av-aktier-bminmin` |
+| `civilstand-inkomstar` | `BCIV`, legal form in the company tables | `juridisk-form-bciv` |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
