@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { sourceOf } from "@ui-sdk/core";
 import { Checkbox } from "@ui-sdk/solid/checkbox";
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
@@ -859,7 +860,7 @@ function createFocusOnce(
     focusing(true);
     element.focus({
       preventScroll: true,
-      focusVisible: !!holder?.matches(":focus-visible"),
+      focusVisible: sourceOf() === "keyboard",
     });
     focusing(false);
     const release = () => {
