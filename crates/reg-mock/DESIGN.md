@@ -559,7 +559,11 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   `statistics_override` warning on stdout naming the column and stating what of its values
   the export will hold (labels for `code`, statistics and quantiles for `number` and
   `date`). A `structure_only` warning names each bound column of a person source with a
-  `unit_key`, other than keys and identifiers, that gets no value statistics, and why.
+  `unit_key`, other than keys and identifiers, that gets no value statistics, and why. It
+  also names a key column that is no identifier. It says to order it as a variable only for a
+  catalog date, so no unflagged id number is advised into figures, and only where that gives
+  figures: in a steward's order file, with no copy in a projection's file. A global order
+  keeps its row keys however they are ordered.
 - **Name guard (maintainer 2026-12-21).** A column whose delivered or catalog name (or
   variable slug) holds `lopnr`, `löpnr` or `personnr` gets structure only, whatever its flag,
   type or `statistics` override. When nothing else marked it, `describe` warns
@@ -580,7 +584,10 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   number of `columns`, the file is read as headerless, so no column name in DuckDB holds its
   text, and its `describe_files` rows say `header_unconfirmed`. A file the project does not
   list is never confirmed: its column names are lost until someone lists it and states the
-  header. A stated `header: false` stands in a file of text only.
+  header. A stated `header: false` stands in a file of text only. A stated `header: true` is
+  believed, so `describe` warns (`header_stated`) for each source that states it. For a listed
+  file left `unconfirmed` the log says how many expected columns the line named and which it did
+  not, by the project's names alone.
 - **Quoting.** A file whose quoting the project does not state and that only reads unquoted
   (a stray quote mark) keeps the marks in its values. If any field starts with one, the file
   is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two
@@ -706,4 +713,5 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   names it gives no data either. Figures from a source's other files would pass for the
   whole source's, so a source with any such file among those chosen gets none: the others say
   `source_incomplete`, its persons get no record key for it, and the closing warning names
-  it with the reason.
+  it with the reason. A structure-only run chooses no source, so its closing warning names the
+  listed files that could not be read.

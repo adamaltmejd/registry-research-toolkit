@@ -4,15 +4,15 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{Encoding, Manifest};
 use reg_core::project::{ColumnType, DeliveryLayout, Source, StatisticsClass, Unit};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::compile::{
-    Answers, Built, ColumnNames, Context, Order, Origin, apply_file_delivery, binding_statistics,
-    check_answers_hash, check_file_uniqueness, check_project, check_steward_delivery,
-    default_statistics_class,
+    Answers, Built, CatalogSemanticClass, ColumnNames, Context, Order, Origin, apply_file_delivery,
+    binding_statistics, check_answers_hash, check_file_uniqueness, check_project,
+    check_steward_delivery, default_statistics_class,
 };
 use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning};
@@ -203,6 +203,28 @@ fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) ->
         })
 }
 
+/// Whether ordering a date delivered as a key, as a variable of `source`, frees it for
+/// figures. The steward's order file then marks it `ordered` and drops the source's key
+/// reference, and another source's need for the key does not protect a date; a
+/// projection's own copy stays a key. (A global order keeps a row key however it is
+/// ordered.)
+fn ordering_frees(manifest: &Manifest, source: &Source, column: &str) -> bool {
+    let Some(table) = source.catalog().map(|c| c.table.as_str()) else {
+        return false;
+    };
+    manifest.files.iter().all(|file| {
+        file.columns
+            .iter()
+            .filter(|c| reg_core::fold_identity(&c.name) == column)
+            .all(|c| {
+                c.refs
+                    .iter()
+                    .filter(|r| r.source == source.name())
+                    .all(|r| file.projection.is_none() && r.binding.is_none() && r.table == table)
+            })
+    })
+}
+
 /// Build the describe spec and render `describe_data.R` from `project_data.json` and the
 /// saved catalog answers.
 ///
@@ -267,6 +289,8 @@ pub fn describe(
     // file of the source does read values of.
     let mut structure_only: BTreeMap<(String, String), (usize, bool)> = BTreeMap::new();
     let mut read_columns: BTreeSet<(String, String)> = BTreeSet::new();
+    // (source, column) delivered as a key, identifiers aside → whether ordering it helps.
+    let mut key_columns: BTreeMap<(String, String), bool> = BTreeMap::new();
 
     // Pass 1: apply delivery facts, compute file sources, and run compile's file and
     // physical-column uniqueness checks (including Stata aliases) before rendering.
@@ -307,12 +331,14 @@ pub fn describe(
     let mut file_col_protected: Vec<Vec<bool>> = Vec::with_capacity(built.len());
     let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
     let mut named_in_source: BTreeSet<(String, String)> = BTreeSet::new();
+    let mut identifier_in_source: BTreeSet<(String, String)> = BTreeSet::new();
     for (file_idx, b) in built.iter().enumerate() {
         let file_sources = &file_sources_list[file_idx];
         let mut col_prot = vec![false; b.file.columns.len()];
         for (idx, col) in b.file.columns.iter().enumerate() {
             let meta = b.column_meta[idx];
-            let mut is_prot = meta.protected
+            // Identifier evidence, apart from what only a key role says.
+            let mut is_identifier = meta.identifier
                 || col.identifier
                 || col.lopnr
                 || col.dtype == ColumnType::Identifier;
@@ -327,13 +353,20 @@ pub fn describe(
                         .unit_key()
                         .is_some_and(|k| names.is(src_name, k, &col.name, origin))
                 {
-                    is_prot = true;
+                    is_identifier = true;
                 }
             }
+            let is_prot = meta.protected || is_identifier;
             col_prot[idx] = is_prot;
             if named_as_identifier(&col.name, col.stata_name.as_deref(), origin) {
                 for src_name in col_srcs {
                     named_in_source.insert((src_name.clone(), reg_core::fold_identity(&col.name)));
+                }
+            }
+            if is_identifier {
+                for src_name in col_srcs {
+                    identifier_in_source
+                        .insert((src_name.clone(), reg_core::fold_identity(&col.name)));
                 }
             }
             if is_prot {
@@ -597,15 +630,29 @@ pub fn describe(
                 };
 
                 // Only a person source with a unit_key gets value statistics at all.
-                if read && unit == Some(Unit::Person) && unit_key.is_some() && !is_key {
+                if read && unit == Some(Unit::Person) && unit_key.is_some() {
                     let at = (src_name.clone(), col.name.clone());
-                    if statistics != DescribeStatistics::None || is_period {
-                        read_columns.insert(at);
-                    } else if let Some(b) = column_refs[idx]
-                        .iter()
-                        .find_map(|(s, b)| b.filter(|_| s == src_name))
+                    let folded = (src_name.clone(), reg_core::fold_identity(&col.name));
+                    if !is_key {
+                        if statistics != DescribeStatistics::None || is_period {
+                            read_columns.insert(at);
+                        } else if let Some(b) = column_refs[idx]
+                            .iter()
+                            .find_map(|(s, b)| b.filter(|_| s == src_name))
+                        {
+                            structure_only.entry(at).or_insert((b, false)).1 |=
+                                col.packed.is_some();
+                        }
+                    } else if !is_unit_key
+                        && !identifier_in_source.contains(&folded)
+                        && !named_in_source.contains(&folded)
                     {
-                        structure_only.entry(at).or_insert((b, false)).1 |= col.packed.is_some();
+                        // Dates alone: any other key may be an id number nothing flags.
+                        let frees = meta.catalog_type_class == Some(CatalogSemanticClass::Date)
+                            && col.packed.is_none()
+                            && matches!(&answers.order, Order::Delivery(manifest)
+                                if ordering_frees(manifest, src, &folded.1));
+                        *key_columns.entry(at).or_insert(true) &= frees;
                     }
                 }
 
@@ -658,8 +705,35 @@ pub fn describe(
         });
     }
 
+    for ((source, column), frees) in key_columns {
+        let remedy = if frees {
+            ". Order it as a variable to get figures"
+        } else {
+            ""
+        };
+        warnings.push(Warning {
+            code: "structure_only",
+            at: format!("/sources/{source}/{column}"),
+            message: format!(
+                "column {column} of source {source} gets structure only: the order delivers it \
+                 as a key, and a key gets no figures{remedy}"
+            ),
+        });
+    }
+
     for source in &project.sources {
         let name = source.name();
+        // The header line is published in any run, so this holds whatever `figures` chooses.
+        if source.delivery().and_then(|d| d.layout.as_ref()?.header) == Some(true) {
+            warnings.push(Warning {
+                code: "header_stated",
+                at: format!("/sources/{name}/delivery/layout/header"),
+                message: format!(
+                    "source {name} states `header: true`: the first line of every file of this \
+                     source will be published in the export"
+                ),
+            });
+        }
         if source.unit() == Some(Unit::Person) && source.unit_key().is_none() {
             warnings.push(Warning {
                 code: "unit_key_missing",

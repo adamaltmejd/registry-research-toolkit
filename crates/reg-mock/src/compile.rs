@@ -955,6 +955,9 @@ impl<'a> Context<'a> {
                                     || c.dtype == ColumnType::Identifier
                                     || column.lopnr
                                     || role_key,
+                                identifier: c.identifier
+                                    || c.dtype == ColumnType::Identifier
+                                    || column.lopnr,
                                 catalog_type_class: None,
                                 semantic_integer: !column.lopnr && c.dtype == ColumnType::Integer,
                             };
@@ -1294,6 +1297,7 @@ impl<'a> Context<'a> {
         let meta = BuiltColumnMeta {
             has_codes: has_value_set,
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
+            identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
             semantic_integer,
         };
@@ -1502,6 +1506,7 @@ impl<'a> Context<'a> {
                 let meta = BuiltColumnMeta {
                     has_codes: !column.codes.is_empty(),
                     protected: column.identifier || column.dtype == ColumnType::Identifier,
+                    identifier: column.identifier || column.dtype == ColumnType::Identifier,
                     catalog_type_class: None,
                     semantic_integer: column.dtype == ColumnType::Integer,
                 };
@@ -1915,6 +1920,7 @@ pub(crate) enum CatalogSemanticClass {
 }
 
 /// Catalog semantic and key-provenance metadata per physical column, for `describe`.
+#[allow(clippy::struct_excessive_bools)]
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct BuiltColumnMeta {
     /// True when the column has a catalog value set or explicit project codes.
@@ -1924,6 +1930,8 @@ pub(crate) struct BuiltColumnMeta {
     /// without a binding unless the order file's column is a catalog date, `lopnr`) marks
     /// this column as a key or identifier.
     pub(crate) protected: bool,
+    /// The part of `protected` that says identifier or löpnummer, whatever keys say.
+    pub(crate) identifier: bool,
     /// Semantic default statistics class from catalog types alone; `None` for manual,
     /// unsourced, text, unknown or disagreeing catalog types.
     pub(crate) catalog_type_class: Option<CatalogSemanticClass>,

@@ -1570,12 +1570,14 @@ resolve_file_col <- function(col_spec, file_cols, ext) {
   NULL
 }
 
-# Whether the first line of a delimited file names every column the project expects in it.
-# fread takes the first row of a headerless all-text file, a person's record, for a header.
-names_bound_columns <- function(fields, file_spec) {
+# The columns the project expects in a delimited file, by the project's names, and whether
+# its first line names each. A header names them all: fread takes the first row of a
+# headerless all-text file, a person's record, for one.
+bound_columns_named <- function(fields, file_spec) {
   bound <- unlist(lapply(file_spec$sources, function(s) s$columns), recursive = FALSE)
-  length(bound) > 0L &&
-    !any(vapply(bound, function(cs) is.null(resolve_file_col(cs, fields, "csv")), NA))
+  named <- vapply(bound, function(cs) !is.null(resolve_file_col(cs, fields, "csv")), NA)
+  names(named) <- vapply(bound, function(cs) cs$name, "")
+  named[!duplicated(names(named))]
 }
 
 # ---- Pre-gate cap diagnostics (value-free) --------------------------------------
@@ -3038,9 +3040,10 @@ run_describe <- function() {
         # The first line is published, and its fields used as names, only where the project
         # confirms it is a header. Otherwise the file is read as headerless, so DuckDB's
         # column names hold no text of the file.
+        named <- bound_columns_named(parsed_first, sf)
         header_status <- if (!isTRUE(lay$header)) {
           "false"
-        } else if (isTRUE(declared_header) || names_bound_columns(parsed_first, sf)) {
+        } else if (isTRUE(declared_header) || (length(named) && all(named))) {
           "true"
         } else {
           "unconfirmed"
@@ -3187,6 +3190,13 @@ run_describe <- function() {
             "file:", rel, "status: header_unconfirmed",
             "(delivery.layout.header in project_data.json says whether the first line is one)"
           )
+          # The project's names alone: no text of the file goes to the log.
+          if (length(named)) {
+            say(
+              "file:", rel, "expected columns:", sum(named), "of", length(named), "found, missing",
+              paste(names(named)[!named], collapse = ", ")
+            )
+          }
           add_counts(count_row(
             table = "describe_layout",
             group_1 = rel,
@@ -3484,6 +3494,16 @@ run_describe <- function() {
       "==== WARNING: no figures for source(s):",
       paste0(names(no_figures), " (", why, ")", collapse = ", "), "===="
     )
+  }
+  # A structure-only run chooses no source, so the warning above says nothing of its files.
+  chosen <- function(f) any(vapply(f$sources, function(s) isTRUE(s$figures), NA))
+  if (!any(vapply(spec$files, chosen, NA))) {
+    unreadable <- unlist(lapply(file_records, function(rec) {
+      if (identical(rec$status, "read_failed") && !is.null(rec$spec)) rec$rel
+    }))
+    if (length(unreadable)) {
+      say("==== WARNING: unreadable file(s):", paste(unreadable, collapse = ", "), "====")
+    }
   }
 }
 

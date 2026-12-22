@@ -113,9 +113,11 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    prints a warning on stdout naming each overridden column and stating what of its values
    the export will hold; show every warning to the user before running. A `structure_only`
    warning names each other bound column of a person source with a `unit_key` that gets no
-   value statistics, and why (keys and identifiers are not listed). Add an override only
-   for a column the user confirms holds codes, numbers or dates that may be exported;
-   never `"code"` on free text (notes, names, addresses).
+   value statistics, and why. It also names a key column that is not an identifier
+   (identifiers are not listed); where such a warning says to order a date as a variable and
+   the user wants its figures, add its binding, `fetch` and run `describe` again. Add an
+   override only for a column the user confirms holds codes, numbers or dates that may be
+   exported; never `"code"` on free text (notes, names, addresses).
    A column whose delivered or catalog name holds `lopnr`, `löpnr` or `personnr` gets structure
    only, whatever its flag, type or override. When nothing else marked it, `describe`
    warns `identifier_flag_missing`: report it to the catalog (`feedback`) only if it holds
