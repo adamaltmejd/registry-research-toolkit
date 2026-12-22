@@ -32,7 +32,7 @@ between years, one entry covers them all; an entry written exactly wins.
 | `key` | the instance id of a pool | the source's `rows_per_unit.per_key` names that pool |
 | `key_attribute` | `<pool>.<attribute>` | the same |
 | `map` | from a unit attribute's or a `code` pool attribute's value to the delivered code (`male`/`female` for sex) | not on a `date` pool attribute |
-| `null_rate` | share missing, among the rows `zero_rate` did not force to 0 | |
+| `null_rate` | share missing, among the rows `zero_rate` did not force to 0 | on a date column with special values, every missing draw is one of them |
 | `zero_rate` | probability that the row is forced to 0: a count most persons lack (days of unemployment), a rare 0/1 flag | integer or decimal columns only, never an identifier or attribute; a coded column needs a code 0 |
 | `weights` | `{code: share}`, optional `"(other)"` | see below |
 | `quantiles` | `p10`, `p25`, `p50`, `p75`, `p90` | see below |
@@ -56,10 +56,12 @@ Rules for one column must not conflict.
   needs an unlisted code. Never on a missing-value sentinel (use `null_rate`), and never
   on an uncoded, identifier, row or carried key, attribute or pool column.
 - **`quantiles`** draws an uncoded numeric (`integer`, `decimal`) or date (`date`,
-  `datetime`, as day numbers since `1970-01-01`, not `YYYYMMDD`) column piecewise
+  `datetime`, or a `yyyymmdd` or `date` encoding; as day numbers since `1970-01-01`, not
+  `YYYYMMDD`) column piecewise
   linearly between the five quantiles, the outer slopes extended into the tails and the
   tails clamped to the storage bounds. An integer stays integral on float storage, and a
-  date in non-native storage (`int32`, `text`) is written `YYYYMMDD`. `zero_rate` and
+  date in non-native storage (`int32`, `text`) is written in the column's encoding,
+  `YYYYMMDD` without one. `zero_rate` and
   `null_rate` draw first, matching `describe_data.R`'s non-missing, non-zero quantiles.
   The values are finite, non-decreasing and within the column's storage and format range.
   Never on a coded, identifier, row or carried key, attribute, packed or pool column.

@@ -16,7 +16,8 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
 
 ## Scope
 
-- `project_data.json` schema `10.0.0` (2026-12-21, #2597): adds delivery facts to the
+- `project_data.json` schema `10.1.0` (2026-12-22, #2674) adds `stored.date_encoding`
+  and `stored.special_values`. `10.0.0` (2026-12-21, #2597) added delivery facts to the
   project document so `mock_rules.json` holds only mock choices:
   - **`Source.unit`** (`person` or `firm`) and **`Source.unit_key`** (stored column name
     of the unit key; requires `unit`, refused as `unit_key_without_unit`).
@@ -31,9 +32,13 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
     `layout_decimal_separator`), and **`period`** (`{column, end_column?, encoding}`,
     `end_column` distinct from `column` case-insensitively,
     `delivery_period_same_column`).
-  - **`Binding.stored`**: on a catalog binding, optional `{name?, type?}` (`stored_empty`
-    when `{}`); on a manual binding, optional `{type}` (`manual.column` already gives the
-    stored name, so `name` is `unexpected_field`). `type` is a closed `StoredType`
+  - **`Binding.stored`**: on a catalog binding, optional `{name?, type?, date_encoding?,
+    special_values?}` (`stored_empty` when `{}`). `date_encoding` is
+    `manifest::Encoding`; `special_values` is a list of `{code, label?}`, each code once,
+    in the catalog's form (`invalid_special_value`), and `[]` says there are none
+    ([../DESIGN.md](../DESIGN.md), "Date encodings"). On a manual binding, optional
+    `{type}` (`manual.column` already gives the stored name, so `name` is
+    `unexpected_field`). `type` is a closed `StoredType`
     (`int32`, `int64`, `float32`, `float64`, `decimal`, `text`, `boolean`, `date`,
     `datetime`).
   - **`Binding.statistics`**: optional `"code" | "number" | "date"` override for
@@ -162,9 +167,10 @@ never a filename in the order file (a manual source's mock files take its name w
 same table over many years and deliveries), so a `table` names the grain the researcher
 thinks in, and the order check joins it to what is delivered
 ([../DESIGN.md](../DESIGN.md), "The logical order"). Alongside that logical selection,
-schema 10.0.0 (#2597) gives delivered facts one home in `project_data.json` — optional
+schema 10.0.0 (#2597) gave delivered facts one home in `project_data.json` — optional
 `source.unit`, `source.unit_key`, `source.delivery` (`path`, `file`, `files`, `layout`,
-`period`), `binding.stored` (`name`, `type`) and `binding.statistics` — so mock generation
+`period`), `binding.stored` (`name`, `type`, and since 10.1.0 `date_encoding` and
+`special_values`) and `binding.statistics` — so mock generation
 and delivery description read them from one document rather than duplicating them in mock
 rules. On a steward's catalog, where the materialized order file already names every
 catalog source's files, format and stored columns, `CatalogSource::steward_delivery_conflicts`
@@ -269,7 +275,7 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `invalid_root`                         | The root is not an object.                                                                                                                                                                                                                                                                                          |
   | `missing_required_field`               | A required field (top level, source, binding, panel, member) is absent.                                                                                                                                                                                                                                             |
   | `invalid_field_type`                   | A field has the wrong JSON type (`members` not an array, `period` null). An int is a JSON integer that fits `i64`.                                                                                                                                                                                                  |
-  | `invalid_enum_value`                   | A binding `type` or `extract_format` is outside its allowed set.                                                                                                                                                                                                                                                    |
+  | `invalid_enum_value`                   | A binding `type`, `extract_format` or `stored.date_encoding` is outside its allowed set.                                                                                                                                                                                                                            |
   | `unexpected_field`                     | An unknown key on a closed object, whatever its value (`steward`, `register_variant`, `value_set`, `representation`, the 5.x subtype and format fields and a panel's keys are unknown keys in 6.0.0).                                                                                                               |
   | `invalid_fqid`                         | A binding `variable` is not `<provider>/<register>/<slug>`, a `classification` is not `class/<family>/<version>`, or a `table` is not `<provider>/<register>[/<table>]`. Segments are exactly `[A-Za-z0-9_-]+`, so the retired `@version` pin is a stray `@`.                                                       |
   | `fqid_table_mismatch`                  | A binding's provider and register differ from its source's `table`. The table lives once, on the source.                                                                                                                                                                                                            |
@@ -289,7 +295,8 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `file_name_invalid`                    | A stem in `delivery.file` or `delivery.files` fails `safe_file_name`.                                                                                                                                                                                                                                               |
   | `layout_decimal_separator`             | `delivery.layout` combines a `,` decimal mark with a `,` separator.                                                                                                                                                                                                                                                 |
   | `delivery_period_same_column`          | `delivery.period.end_column` names the same column as `column` (case ignored).                                                                                                                                                                                                                                      |
-  | `stored_empty`                         | A catalog binding's `stored` object has neither `name` nor `type`.                                                                                                                                                                                                                                                  |
+  | `stored_empty`                         | A catalog binding's `stored` object has none of `name`, `type`, `date_encoding` and `special_values`.                                                                                                                                                                                                               |
+  | `invalid_special_value`                | A `stored.special_values` code is neither digits nor the form `YYYYMM00`, `YYYY0000` or `YYYY00`.                                                                                                                                                                                                                   |
   | `identifier_statistics`                | A binding sets `statistics` beside `type = "identifier"`.                                                                                                                                                                                                                                                           |
 
 **Codes other layers emit.** The order check adds the catalog rules of project document
