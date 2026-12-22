@@ -189,7 +189,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
 
 /// One headerless year costs `visits` the figures of the year that reads. In 2023 a stray
 /// quote mark leaves the ids quoted: read unquoted, each person would count as another one.
-/// `care` pads its ids with a space in 2022, which would do the same.
+/// `care` pads its ids with a thin space in 2022, which would do the same.
 fn assert_sources_withheld(export_dir: &Path) {
     let mut files: Vec<(String, String)> = Vec::new();
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
@@ -207,8 +207,8 @@ fn assert_sources_withheld(export_dir: &Path) {
     assert_eq!(
         files,
         vec![
-            ("care_2021.csv".to_owned(), "unit_key_spaces".to_owned()),
-            ("care_2022.csv".to_owned(), "unit_key_spaces".to_owned()),
+            ("care_2021.csv".to_owned(), "unit_key_spellings".to_owned()),
+            ("care_2022.csv".to_owned(), "unit_key_spellings".to_owned()),
             ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
             ("visits_2023.csv".to_owned(), "read_failed".to_owned()),
@@ -268,7 +268,7 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
 /// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
-/// kept in the ids, if ids that differ only by a space (`care`) count one person twice, or
+/// kept in the ids, if ids that differ only by a thin space (`care`) count one person twice, or
 /// if `describe_data.R` leaks protected identifiers, unoverridden free
 /// text, or sub-floor codes into the gated Parquet export or review copies, matches column
 /// names by case, mis-sorts codes, or drops discrete quantiles / `discrete_outcome` review flags.

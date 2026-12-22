@@ -291,7 +291,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    is chosen by its source without years. A name or year without a file is refused
    (`figures_source_unknown`, `figures_year_unknown`). Without either option every file is
    read, which on a large delivery takes hours. Codes, quantiles and statistics are pooled
-   over the chosen files only: say which when you use them.
+   over the chosen files only: say which when you use them. Two packages with different choices
+   from one source overlap (`lisa=2019`, then `lisa=2019,2020`), so their difference says
+   something about the files only one of them covers. Ask the user to review the second beside
+   the first, above all where such a file is small.
 
    Only catalog-typed code, number and date columns get value statistics; identifiers,
    löpnummer, key columns and free text get structure facts only. A binding's
@@ -378,9 +381,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      - `unit_key_quotes`: a person id starts with a quote mark, so the same person would
        count twice. The log names the files. Check `delivery.layout.quote` with the user; if it
        is right, the file has to be delivered again.
-     - `unit_key_spaces`: two person ids differ only by the spaces around them, so the same
-       person may count twice. The log names the files with the spaces. Ask the data holder
-       to deliver them with one spelling. A pipeline that joins on the id has the same problem.
+     - `unit_key_spellings`: two person ids differ only by white space or quote marks around
+       them, so the same person may count twice. The log names the files that have them. Ask
+       the data holder to deliver the ids with one spelling. A pipeline that joins on the id has
+       the same problem.
 
      The run's log names the source's files, the column and the kind of error, never a
      value. Ask the user about any file or column the catalog does not explain; never guess.
@@ -390,7 +394,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `not_digits`, `repeated`).
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
-     `mock_rules.json` (`mock-data` skill).
+     `mock_rules.json` (`mock-data` skill). A column missing from one chosen year's file does
+     not withhold the source: its pooled figures then cover the other years only. Check each
+     column's years in `describe_columns` and `describe_present` before you use them.
 
    The gate rounds statistics to four significant digits, and a date is a day number
    since 1970-01-01, so a date quantile from 1997 on is to the nearest 10 days. A

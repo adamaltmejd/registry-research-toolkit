@@ -585,12 +585,15 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (a stray quote mark) keeps the marks in its values. If any field starts with one, the file
   is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two
   persons, and a group under the floor could pass it. A mark inside a field passes. The
-  full-column scan carries the check, so it reads no file a further time. A stated
+  first 50 rows and the full-column scan carry the check, so it reads no file a further time;
+  a file not chosen for figures has the 50 rows alone. A stated
   `quote: none` is believed, except of person ids (next).
 - **One person, two ids.** Two spellings of an id are two persons, and can lift a group over
-  the floor. So a source gets no figures where a person id starts with a quote mark, also after
-  `=` or white space (`unit_key_quotes`), or where two of its ids differ only by the spaces
-  around them (`unit_key_spaces`); ids padded alike everywhere pass. No id is trimmed: the gate
+  the floor. So a source gets no figures where a person id starts with a double quote mark, also
+  after `=` or white space (`unit_key_quotes`), or where two of its ids differ only by white
+  space, single or double quote marks or a leading `=` around them (`unit_key_spellings`); ids
+  padded alike everywhere pass. White space is any Unicode separator, control or format
+  character. An id of nothing else is no person, as an empty one. No id is changed: the gate
   keys ids as stored. The check reads the collected distinct ids, not the files, unless it
   finds one.
 - **Column matching.** A delivered column matches a spec column whatever its case, as in

@@ -916,8 +916,12 @@ configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   say("DuckDB memory limit:", round(gib, 1), "GiB")
 }
 
+# White space in a text id, as a regex class: every Unicode space and separator, control and
+# format character (a no-break or thin space, a tab, a byte order mark).
+ID_SPACE <- "\\p{Z}\\p{C}"
+
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
-# ck_id_text(): non-null, non-empty text, or integer, or finite whole double/decimal
+# ck_id_text(): non-null, non-blank text, or integer, or finite whole double/decimal
 # strictly below 2^53. Unkeyable rows are excluded from every count (Behaviour 4).
 unit_key_sql <- function(col_name, duck_type) {
   col <- q_id(col_name)
@@ -928,8 +932,12 @@ unit_key_sql <- function(col_name, duck_type) {
     return(NULL)
   }
   if (cls == "text") {
+    # Only an id that does not start with a visible ASCII character takes the regex, which
+    # is slow over a billion rows.
     return(list(
-      where = paste0(col, " IS NOT NULL AND ", col, " <> ''"),
+      where = paste0(
+        "((", col, " >= '!' AND ", col, " < chr(127)) OR REGEXP_MATCHES(", col, ", '[^", ID_SPACE, "]'))"
+      ),
       expr = col
     ))
   }
@@ -1339,6 +1347,10 @@ detect_text_layout <- function(
     header = header,
     decimal = dec,
     quote = chosen_quote,
+    # Whether a field of these rows starts with a quote mark that the reading kept.
+    marks = any(vapply(
+      dt_auto, function(v) is.character(v) && any(grepl("^[[:space:]]*\"", v, useBytes = TRUE)), NA
+    )),
     names = if (header) names(dt_auto) else character(),
     first_line = first_line
   )
@@ -2395,7 +2407,8 @@ describe_source <- function(
 
 # The sources whose text ids would count one person as two, by name: the failure that
 # withholds each. An id either kept a quote mark ("1" beside 1), or two ids differ only by
-# the spaces around them. The export gate keys ids as stored, so none is trimmed here.
+# the spaces or quote marks around them. The export gate keys ids as stored, so none is
+# changed here.
 # `_unit_ids` holds every source's ids once each: only where some are doubtful are the
 # sources' rows read, to see whose they are.
 doubled_persons <- function(con, sources) {
@@ -2403,8 +2416,9 @@ doubled_persons <- function(con, sources) {
     con,
     paste0(
       "CREATE OR REPLACE TEMP TABLE _doubtful_ids AS WITH ids AS (SELECT unit_id, ",
-      "TRIM(unit_id, ' ' || chr(9) || chr(10) || chr(13) || chr(160)) AS bare FROM _unit_ids) ",
-      "SELECT unit_id, bare, REGEXP_MATCHES(unit_id, '^\\s*=?\"') AS quoted FROM ids WHERE quoted ",
+      "REGEXP_REPLACE(unit_id, '^[", ID_SPACE, "=\"'']+|[", ID_SPACE, "\"'']+$', '', 'g') AS bare ",
+      "FROM _unit_ids) SELECT unit_id, bare, ",
+      "REGEXP_MATCHES(unit_id, '^[", ID_SPACE, "]*=?[", ID_SPACE, "]*\"') AS quoted FROM ids WHERE quoted ",
       "OR bare IN (SELECT bare FROM ids GROUP BY bare HAVING COUNT(*) > 1)"
     ),
     "table=doubtful_ids"
@@ -2442,7 +2456,7 @@ doubled_persons <- function(con, sources) {
           ctx
         )
         quoted <- files_where("quoted")
-        spaced <- files_where(paste0(
+        spelled <- files_where(paste0(
           "unit_id <> bare AND bare IN ",
           "(SELECT bare FROM _source_ids GROUP BY bare HAVING COUNT(DISTINCT unit_id) > 1)"
         ))
@@ -2451,13 +2465,13 @@ doubled_persons <- function(con, sources) {
             paste("person ids start with a quote mark in", paste(quoted, collapse = ", ")),
             "unit_key_quotes"
           )
-        } else if (length(spaced)) {
+        } else if (length(spelled)) {
           describe_failure(
             paste(
-              "person ids differ only by the spaces around them, which are in",
-              paste(spaced, collapse = ", ")
+              "person ids differ only by the spaces or quote marks around them, which are in",
+              paste(spelled, collapse = ", ")
             ),
-            "unit_key_spaces"
+            "unit_key_spellings"
           )
         }
       },
@@ -2996,7 +3010,7 @@ run_describe <- function() {
       # A file whose quoting nobody stated and that only reads unquoted: a field that starts
       # with a quote mark says it is quoted after all. Read on, 1 and "1" would be two persons.
       quote_unsure <- !is.null(lay) && is.null(declared_quote) && identical(lay$quote, "")
-      quote_marks <- quote_unsure && any(startsWith(trimws(parsed_first), "\""))
+      quote_marks <- quote_unsure && (lay$marks || any(startsWith(trimws(parsed_first), "\"")))
       if (!is.null(lay)) {
         # The first line is published, and its fields used as names, only where the project
         # confirms it is a header. Otherwise the file is read as headerless, so DuckDB's
