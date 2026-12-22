@@ -1,9 +1,9 @@
 [
   {"status":200,"json":{"/data/kind":"class_family","/data/versions/*/used":[true,true],"/data/variables":[],"/data/variable_count":2,"/data/next_cursor":null}},
   {"status":200,"json":{"/data/kind":"class_version","/data/family/fqid":"class/kind","/data/variables":[],"/data/variable_count":2}},
-  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/edition"],"/data/variable_count":2,"/data/variables/*/segments/*/classification":[["class/kind/old"]]}},
-  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/local"],"/data/variable_count":2,"/data/variables/*/segments/*/classification":[["class/kind/old"]],"/data/next_cursor":null}},
-  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/edition"],"/data/variable_count":2}},
-  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/local"],"/data/variable_count":2,"/data/versions/*/used":[true,true],"/data/next_cursor":null}},
+  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/edition"],"/data/variables/*/period":["2018"],"/data/variables/*/versions":[["class/kind/old"]],"/data/variable_count":2}},
+  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/local"],"/data/variables/*/period":["2018"],"/data/variables/*/versions":[["class/kind/old"]],"/data/variable_count":2,"/data/next_cursor":null}},
+  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/edition"],"/data/variables/*/period":["2018..2019"],"/data/variables/*/versions":[["class/kind/new","class/kind/old"]],"/data/variable_count":2}},
+  {"status":200,"json":{"/data/variables/*/fqid":["demo/domains/local"],"/data/variables/*/period":["2018..2019"],"/data/variables/*/versions":[["class/kind/new","class/kind/old"]],"/data/variable_count":2,"/data/versions/*/used":[true,true],"/data/next_cursor":null}},
   {"status":422,"json":{"/error/code":"invalid_parameter"}}
 ]

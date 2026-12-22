@@ -4158,8 +4158,9 @@ only those the holder's variables use. `show` at `class/<family>` adds the publi
 and each version there, like `show` at `class/<family>/<version>`, carries its value
 set, its `part` and `succeeds`: the versions it directly succeeds by a curated edge, in
 id order. Both also count the variables that use the classification (`variable_count`) and,
-under `limit` only, list a page of them with their rows. Listing them all made one answer
-of many megabytes, which no reader of the page used.
+under `limit` only, list a page of them, each as its fqid, name, years and the versions it
+uses; its rows are its `segments`. With their rows, one page of 100 was still about a
+million tokens to an agent, and no reader of the page used them.
 
 The catalog has no code correspondence tables between versions (#795). What a reader can
 see is the difference of two code lists: `values` with `classification` and `compare`

@@ -31,8 +31,9 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         (`class/<family>`) or one of its versions lists its versions, each with its part \
         and the versions it succeeds, and counts the variables that use them \
         (`variable_count`). With `limit` it lists those variables in fqid order, `limit` \
-        at a time from `cursor` (`next_cursor`), each with its rows that carry the \
-        classification; without `limit` it lists none. `class` lists the classifications \
+        at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it \
+        uses the classification (`period`) and the versions it uses (`versions`); its \
+        rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications \
         with their versions. No `ref` lists the providers, each with its registers. A register lists its \
         variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
         `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
@@ -373,14 +374,16 @@ pub struct ShowClassVersion {
     used: bool,
 }
 
-/// A variable that uses the classification, with its rows that carry it.
+/// A variable that uses the classification, briefly: its rows are on its `segments`.
 #[derive(Serialize, ToSchema)]
 pub struct ShowClassUser {
     fqid: String,
     name: String,
-    /// Its rows, as `segments` serves them, whose `classification` is the family's (or
-    /// the version's).
-    segments: Vec<Segment>,
+    /// The days its rows carry the classification (or the version), in the period
+    /// grammar, comma-joined (`2002..2003,2010`), an open end left blank (`2019..`).
+    period: String,
+    /// The versions those rows carry, in fqid order; on a version, that one.
+    versions: Vec<String>,
 }
 
 /// A root provider, with its registers as its provider summary lists them, so the
@@ -1567,9 +1570,9 @@ struct ClassUsers {
 }
 
 /// The served variables whose rows carry one of `versions`. `limit` pages them in fqid
-/// order, each with those rows; without it none is listed. Candidates come from both
-/// origins by version pid (row ids are per origin); the rows are the scoped `segments`
-/// list, so steward mode keeps only held placements over held years.
+/// order; without it none is listed. Candidates come from both origins by version pid
+/// (row ids are per origin). A steward's rows are those of the scoped `segments` list,
+/// so only held placements over held years count.
 fn class_users(
     server: &Server,
     params: &Params,
@@ -1578,49 +1581,60 @@ fn class_users(
 ) -> Result<ClassUsers, Error> {
     let origins = segments::origins(server, server.catalog.connect()?)?;
     let wanted = serde_json::Value::from(versions.iter().cloned().collect::<Vec<_>>()).to_string();
-    // Each candidate variable with the versions its segments carry.
-    let mut users: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    // Each candidate variable with its rows' versions and days.
+    let mut users: BTreeMap<String, Vec<(String, i64, i64)>> = BTreeMap::new();
     for conn in &origins {
-        for (variable, version) in rows(
+        for (variable, row) in rows(
             conn,
-            "SELECT DISTINCT v.pid, c.pid FROM json_each(?1) x
+            "SELECT v.pid, c.pid, s.start, s.end FROM json_each(?1) x
                  JOIN class_version c ON c.pid = x.value
                  JOIN segment s ON s.class_version_id = c.id
                  JOIN variable v ON v.id = s.variable_id",
             [&wanted],
-            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    (row.get(1)?, row.get(2)?, row.get(3)?),
+                ))
+            },
         )? {
-            users.entry(variable).or_default().insert(version);
+            users.entry(variable).or_default().push(row);
         }
     }
     users.retain(|fqid, _| server.catalog.serves("variable", fqid));
     // A steward's rows are its held ones, which may carry fewer of a variable's
-    // versions, or none of them.
+    // versions and years, or none.
     // simplify: one list per candidate; batch by variable if steward `show` times it.
     if server.catalog.steward().is_some() {
         for (fqid, carried) in &mut users {
-            *carried = segments::classifications(&origins, fqid)?;
-            carried.retain(|version| versions.contains(version));
+            *carried = segments::classified(&origins, fqid)?;
+            carried.retain(|(version, ..)| versions.contains(version));
         }
         users.retain(|_, carried| !carried.is_empty());
     }
-    let used = users.values().flatten().cloned().collect();
+    let used = users
+        .values()
+        .flatten()
+        .map(|(version, ..)| version.clone())
+        .collect();
     let variable_count = users.len();
     let (page, next_cursor) = if paging.limit.is_some() {
-        paging.page(server, params, users.into_keys().collect())
+        paging.page(server, params, users.into_iter().collect())
     } else {
         (vec![], None)
     };
-    let names = refs::names_in(&origins, page.iter().map(String::as_str))?;
+    let names = refs::names_in(&origins, page.iter().map(|(fqid, _)| fqid.as_str()))?;
     let variables = page
         .into_iter()
-        .map(|fqid| {
-            let mut segments = segments::all(server, &origins, &fqid)?;
-            segments.retain(|s| s.classification().is_some_and(|c| versions.contains(c)));
+        .map(|(fqid, carried)| {
+            let days = carried.iter().map(|&(_, start, end)| (start, end));
+            let period = server.period_text(&reg_core::days::merge(days.collect()));
+            let versions: BTreeSet<String> = carried.into_iter().map(|row| row.0).collect();
             Ok(ShowClassUser {
                 name: names.of(refs::Named::Variable, &fqid)?,
                 fqid,
-                segments,
+                period,
+                versions: versions.into_iter().collect(),
             })
         })
         .collect::<Result<_, Error>>()?;

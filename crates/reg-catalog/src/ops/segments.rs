@@ -1,7 +1,7 @@
 //! `segments`: a variable's segments, the reader's main row (schema §1.2), with each
 //! segment's occurrences when `evidence` is asked for.
 
-use std::collections::{BTreeSet, HashSet};
+use std::collections::HashSet;
 
 use reg_core::SpecialValue;
 use reg_core::manifest::Encoding;
@@ -172,12 +172,6 @@ pub struct StatementLocation {
     pub(super) line: i64,
 }
 
-impl Segment {
-    pub(super) fn classification(&self) -> Option<&str> {
-        self.classification.as_deref()
-    }
-}
-
 fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
     let conn = server.catalog.connect_for_shown_ref(params["ref"])?;
     let given = params["ref"];
@@ -268,14 +262,15 @@ pub(super) fn all(
     served(server, origins, rows, false)
 }
 
-/// The classification versions the rows of `variable`'s list carry.
-pub(super) fn classifications(
+/// The rows of `variable`'s list that carry a classification version, each as that
+/// version and its `[start, end)` days.
+pub(super) fn classified(
     origins: &[Connection],
     variable: &str,
-) -> Result<BTreeSet<String>, Error> {
+) -> Result<Vec<(String, i64, i64)>, Error> {
     Ok(listed(origins, variable, None, None)?
         .into_iter()
-        .filter_map(|row| row.segment.classification)
+        .filter_map(|row| Some((row.segment.classification?, row.start, row.end)))
         .collect())
 }
 

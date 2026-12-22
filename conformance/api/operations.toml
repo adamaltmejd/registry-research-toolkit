@@ -93,7 +93,9 @@ provider alone lists every variable of its registers. A register pages its \
 variables (#2708): `limit` and `cursor` page them in fqid order, with `variable_count` \
 over every page and `next_cursor`. A classification or a version of it counts the \
 variables that use it (`variable_count`) and lists them only under `limit`, paged the \
-same way; without `limit` its `variables` is empty, which is what the SPA reads. With \
+same way, each as fqid, name, `period` (the days its rows carry the classification, one \
+string in the period grammar) and `versions` (those the rows carry), its rows being \
+`segments`'; without `limit` its `variables` is empty, which is what the SPA reads. With \
 `limit` a provider lists each register briefly \
 (fqid, name, `period` as one string in the period grammar, `table_count`, \
 `variable_count`, no description or variables). Cursors bind to `show` and decode \
