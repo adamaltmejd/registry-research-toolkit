@@ -2,10 +2,9 @@
 
 A runner server is a private research server that holds register data and runs the
 toolkit's runner, `reg-run serve`. The agent never reaches the server itself: it works
-in the project folder, in its box, and talks to the runner only through the agent
-route, which carries git and the runner's agent API. A human on the laptop reviews and
-approves through the runner's own page. The runner's design is
-`crates/reg-run/DESIGN.md` in the toolkit repository.
+in the project folder, on the researcher's machine or in a sandbox, and talks to the
+runner only through the agent route, which carries git and the runner's agent API. A
+human on the laptop reviews and approves through the runner's own page.
 
 ## What the runner does with a run
 
@@ -46,14 +45,17 @@ prints a human's note on it, if any.
 
 The agent route's address is `$REG_RUN_URL`; the project's repository on the runner is
 `$REG_RUN_URL/git/<project>.git`. `reg-run submit`, `wait` and `cancel` read the address
-from it alone. In the box the route sets it. On a researcher's laptop it is the agent
+from it alone. In a sandbox its route sets it. On a researcher's laptop it is the agent
 address of `reg-run connect <server>`, `http://127.0.0.1:7651` unless `--agent <address>`
 changes it (the researcher keeps `connect` running), and each collaborator sets it on their
 own machine, never in the committed `.claude/settings.json`. When `printenv REG_RUN_URL` is
 empty, merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
-`.claude/settings.local.json`, which must be in `.gitignore`, and have the user restart the
-agent before `git remote add` or `reg-run submit`, `wait` or `cancel`. Keep an address
-already set, and never read reg-run's folder for it. The agent address needs no token.
+`.claude/settings.local.json`, which must be in `.gitignore`. Codex: tell the user to put
+`[shell_environment_policy]` with `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in
+their own Codex config (`~/.codex/config.toml`). Either way have the user restart the
+agent before `git remote add` or `reg-run submit`, `wait` or `cancel`: the running session
+does not have a newly set variable. Keep an address already set, and never read reg-run's
+folder for it. The agent address needs no token.
 Never use the human address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks
 for a password. Once per project folder:
 
@@ -89,10 +91,10 @@ project, folder overlap with another run, CPU/memory budget, a package hold, or 
 environment still building).
 The agent route needs the runner protocol's headers, which `submit`, `wait` and `cancel` send: a
 plain `curl` to `$REG_RUN_URL` is refused `version_mismatch`. Use the commands.
-`submit`, `wait` and `cancel` stop at once with `version_mismatch` when the box's `reg-run` and the
+`submit`, `wait` and `cancel` stop at once with `version_mismatch` when the local `reg-run` and the
 server's speak different runner protocols (different releases with the same protocol
 work); the message says which side to update. Tell the researcher: the server is
-updated with `reg-run update <server>` (see "A human's commands on the laptop"), the box
+updated with `reg-run update <server>` (see "A human's commands"), the local one
 with `brew upgrade regkit`, or the plugin's installer without Homebrew.
 `reg-run local` exits 0 for `awaiting_review` and `finished`, 10 for any other status (printed as its
 last line; a pin that differs is `gate_config_mismatch`) and 2 when it cannot start
@@ -120,66 +122,17 @@ and the locale of yours, and a scratch `HOME`, so your R user library, `R_LIBS` 
   hold a tenth of the real combinations, so the real file may be refused `too_large`.
   Split the file, or ask the researcher about raising the cap in the project's policy.
 
-## A human's commands on the laptop
+## A human's commands
 
-For the researcher, never the agent. `reg-run connect <server>` keeps one plain ssh
-session to the server (one login a session) running `reg-run tunnel` there, and relays
-the two local addresses through it; no master and no socket another process could use
-for a shell. `~/.config/reg-run/` holds the token, the address files and `connect`'s
-lock, not a connection. It names the token's file, never prints the token, and opens
-the UI logged in (`--no-open` does not). The login must be one ssh completes without
-typing: a key in the ssh agent, a security key, or a Secure Enclave / Touch ID agent
-key. A server that asks for a password
-or code is refused: "<server> asks for a password or code; reg-run connect needs a login
-ssh can complete without typing: a key in your ssh agent, a security key, or a Secure
-Enclave / Touch ID agent key". A key waiting for a confirmation on the laptop is
-announced ("confirm the login to <server> on your laptop"); one that does not sign
-within 60 s leaves `connect` "waiting for your key", and Enter there tries again.
-A login that needs no human (a plain key in the ssh agent, a key file without a
-passphrase, a Kerberos ticket) gives any process of the user a shell on the server,
-whatever reg-run does. For a data server, use a login that asks on each use: a security
-key, a Secure Enclave / Touch ID agent (Secretive, 1Password's SSH agent) set to ask on
-every use, or `ssh-add -c`; and set no `ControlPersist` or `ForwardAgent` for it.
-`reg-run packages <server> <project> <ref>` shows its preview through `connect` when it
-runs, then opens its own session for the install (one login after the yes); without
-`connect` it opens that session first (`submit`, `wait` and `cancel` need `connect` running).
-If no run is running, it holds the queue until the sync finishes; if runs are running, it
-lists them and asks whether to **continue now** (no queue hold: live runs keep running and
-queued runs start as usual, while a run needing the environment being built waits for the
-sync), **wait** until they finish, or **stop** (a non-interactive call waits).
-Once per project folder, `reg-run remote <server> <project>` adds the human's git
-remote, named after the server, whose credential comes from reg-run. A push to it needs
-`connect` running: without it git says `Failed to connect to 127.0.0.1 port 7650`.
+The researcher runs these at a terminal, never the agent. Name them when they are needed;
+[runner-human.md](runner-human.md) has what each does, the ssh login to use and the git
+dependencies.
 
-**Git dependencies.** A package the lockfile pins to a git commit
-(`source = { git = ..., sha = ... }` in `rv.lock`) is never fetched from its URL on the
-server: the sync reads it from the runner's own repository of that URL, which the
-server's admin names in the server config (`[git_dependencies.<name>]` with the URL as
-`rv.lock` writes it). `reg-run packages` lists each git source (package, URL, commit)
-with the package changes and checks that the server holds each commit before it asks. A
-commit the server lacks is pushed from a local clone that holds it, after a y/N: the one
-`--git-source <package>=<path>` names, or a folder beside the project named after the
-package or the repository. Without one it stops with the command to run. A URL the
-server config does not name stops it too: the server's admin adds it.
-
-A dated package-manager snapshot (a repository URL with a date, such as
-`.../cran/2025-06-01`) makes `rv upgrade` change nothing until that date in
-`rproject.toml` moves.
-
-`reg-run update <server>` moves the server's reg-run and gate to the latest release, after
-one y/N at a terminal (an agent cannot run it). It pins the new gate on the server and
-restarts or reloads the runner, checks which reg-run runs, then prints the undo command
-(`reg-run update <server> --rollback`, which puts back the reg-run and gate that update
-replaced) and `connect`. A run awaiting review under the old gate can then not be
-approved (`gate_changed`): resubmit it. The server's gate is pinned by
-`reg-run gate pin <binary>` on the server, never in its config; `reg-run gate` there
-prints the pin. A server human who installs a gate by hand uses the same command.
-
-**A server on reg-run 0.107 or older** has the gate in a `[gate]` table in its config,
-which the new runner refuses. Once, before its first `update`, the human deletes
-`[gate]` from the server config; `update` then pins the gate. A server updated by hand
-instead runs `reg-run gate pin <path to reg-export-gate>` once after installing the new
-reg-run, before starting it.
+- `reg-run connect <server>`: the session that `submit`, `wait`, `cancel` and git need
+  running.
+- `reg-run packages <server> <project> <ref>`: builds the lockfile's packages on the
+  server (after `env_missing`, or a commit that adds or changes `rv.lock`).
+- `reg-run update <server>`: moves the server's reg-run and gate to the latest release.
 
 **Update the server before connecting.** `connect`, `packages` and `submit` stop with
 `version_mismatch` while the server's reg-run speaks an older runner protocol than the
@@ -249,11 +202,17 @@ that ends in such a tool must turn its failure into 1: `rsync ... || exit 1`.
 
 ## Start approval
 
-A server approves each start by default, whoever submits it, in the web app (`start_approval` in its config). Turn it
-off when nobody reads the code before a start: what still guards the data is the gate,
-the human review of every export before it leaves, logs that are never released and, on
-the next server, a VM per run. Keep it on for a server shared with others, or a project
-whose code a steward checks.
+By default a human approves each start in the web app, whoever submits it. The server's
+admin may turn that off per project (`start_approval` in the server config).
+
+- **On:** every run waits for a person, who can read the commit before its code runs on
+  the server.
+- **Off:** runs start without that wait, so code nobody has read can run on the server.
+  What still guards the data is the export gate, a human's review of every export before
+  it leaves, and logs that are never released. The runner does not isolate a job (it runs
+  as the runner's account), so these stop mistakes, not code written to get around them.
+
+The admin decides. An agent never proposes turning it off and never changes it.
 
 ## Status codes
 

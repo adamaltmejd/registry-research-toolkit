@@ -87,8 +87,10 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    the project runs:
    - **MONA:** [template/run.R](template/run.R) and `src/review.R`. Set `DATA_DIR` in
      `run.R` to the absolute folder from question 4, with forward slashes (never a
-     relative path), or leave it empty until the data is delivered. Later only
-     `PACKAGES` changes, when the project adds a package.
+     relative path), or leave it empty until the data is delivered. Later edits are only
+     `DATA_DIR` once the data is delivered, `PACKAGES` when the project adds a package,
+     and `MEMORY_GIB` or `TEMP_DIR` for a large `describe_data.R` run (`project-data`
+     skill).
    - **A runner server:** [template/runner.toml](template/runner.toml) and
      `src/make.R`, the job. No `run.R`, no `src/review.R`, no `export_gate.R` and no
      `src/approved.txt`: the runner runs the gate itself and keeps the approvals.
@@ -153,24 +155,11 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.
-8. **The runner session stays with the human** (a runner project only). Each `reg-run
-   connect` run holds one session with the server, minted at its ssh login and ended
-   when it stops; while it runs, its tokens sit in reg-run's folder: one opens the
-   human socket (the pages and logs, and a browser's login), the other the human git
-   remote. An agent never reads or sends them; `submit`, `wait` and git use the agent
-   address with no token. Approvals take a logged-in browser only. The folder holds
-   those tokens (while `connect` runs), the laptop's id, the address file and
-   `connect`'s locks, not a connection to the server; tell the human not to sync it to
-   another machine. `connect` needs a login ssh
-   completes without typing; tell the human that one needing no human at all (a plain
-   key in the ssh agent, a key file without a passphrase) gives any of their processes
-   a shell on the server, so a data server is better reached with a login that asks on
-   each use: a security key, a Secure Enclave / Touch ID agent key set to ask every
-   time, or `ssh-add -c`. If an `sk-ecdsa` key held in the macOS Secure Enclave is not
-   offered over IAP, adding `SecurityKeyProvider /usr/lib/ssh-keychain.dylib` and
-   `IdentityAgent none` to that host's `~/.ssh/config` block worked in one tested setup;
-   `IdentityAgent none` stops ssh using any agent key for that host. The folder is what
-   `reg-run config-dir` prints:
+8. **The runner session stays with the human** (a runner project only). While `reg-run
+   connect` runs, reg-run's folder holds the session's tokens: one opens the human socket
+   (the pages and logs, and a browser's login), the other the human git remote. An agent
+   never reads, lists or sends anything in that folder; `submit`, `wait` and git use the
+   agent address with no token. The folder is what `reg-run config-dir` prints:
    `$XDG_CONFIG_HOME/reg-run` when that is set to an absolute folder, else
    `~/.config/reg-run`. Write `.claude/settings.json` (merge into an existing one) so
    Claude Code refuses the default folder, for every collaborator on it:
@@ -186,19 +175,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    }
    ```
 
-   `reg-run submit`, `wait`, `cancel` and git's `runner` remote take the runner's address
-   from `REG_RUN_URL` alone: never from reg-run's folder, which the deny rules above close to
-   the agent. The address belongs to a machine, not to the project, so it never goes in
-   the committed file, and each collaborator does this step on their own machine. Run
-   `printenv REG_RUN_URL`. If it prints an address, keep it (a sandbox's route sets it) and
-   write nothing. If it is empty, merge
-   `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into `.claude/settings.local.json`,
-   which must be in `.gitignore`. That is the agent address of `reg-run connect`, which
-   needs no token; a user who runs `connect --agent <address>` gets that address instead.
-   Codex: when `printenv` is empty, tell its user to put `[shell_environment_policy]` with
-   `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in their own Codex config
-   (`~/.codex/config.toml`). The running session does not have a newly set variable: have
-   the user restart the agent before `git remote add` or `reg-run submit`, `wait` or `cancel`.
+   Then set `REG_RUN_URL` on this machine, never in the committed file, as the `research`
+   skill's `references/runner.md`, "Setting up the remote", says.
 
    Your own environment may differ from the shell the human runs `connect` in, so do
    not resolve the folder yourself: ask the human to run `reg-run config-dir` in that
@@ -223,15 +201,11 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    `requirements.toml`, not in the project, so say so to a Codex user and tell them not
    to give the agent that folder.
 
-   Tell the human, too, to approve in a browser profile of its own for the runner, with
-   no extension that reads all sites and no AI agent mode: such an extension reads the
-   review pages and could approve while the human browses. `connect` opens the default
-   browser, so for that profile run `reg-run connect <server> --no-open`, then
-   `reg-run open <server> --no-open`, and open the login page it prints in that profile,
-   within a minute. An agent outside a sandbox runs as the human and reaches
-   what the human does while `connect` runs (the folder, both local ports, the
-   browser): these rules stop accidents, not a determined agent; the sandbox is the
-   boundary.
+   Tell the human which ssh login to use and to approve in a browser profile of its own
+   (the `research` skill's `references/runner-human.md`, "Connecting" and "The browser").
+   An agent outside a sandbox runs as the human and reaches what the human does while
+   `connect` runs (the folder, both local ports, the browser): these rules stop accidents,
+   not a determined agent; the sandbox is the boundary.
 
 ### A project whose product is row-level files
 

@@ -98,57 +98,24 @@ every run checks `run.R` and the R files in `src/` and stops, naming file and li
 non-ASCII character outside a comment. Write a runner project's code the same way,
 though nothing checks it there.
 
-### Regression terms and a binary outcome
+### Regression terms, a binary outcome and other designs
 
 A coefficient rests on cells of persons, which the pipeline declares for each staged
-term (`term_counts()`), and a 0/1 outcome is staged as counts, never a share. The
-shapes, the estimation rows and the rules are in
-[regression.md](references/regression.md).
-
-### Designs the schema fits
-
-- **An F test with G − 1 degrees of freedom.** Publish `wald_chi2`, `restrictions` and
-  `clusters` on the test row. The reporting helper
-  ([scripts/derived.R](scripts/derived.R)) rebuilds F(q, G − 1) after release (`wald_f`,
-  `wald_f_p_value`); stage no F or p-value yourself.
-- **More than five keys.** Join the extra key values in `group_5` with a stated
-  separator, named in the table's comment (`"<field k>|<institution>"`).
-- **A binned plot of a 0/1 outcome.** Stage each bin's ones and zeros as two counts
-  (`cell_counts()`); the gate adds the noise and applies the floor. The share is derived
-  after release from the noisy counts, so the plotted share is noisy.
-- **A profile demeaned within cutoff.** The coefficients of bin dummies in a regression
-  with cutoff fixed effects: a `coefficients.parquet` model, one term per bin. With the
-  cutoff effects absorbed, a bin's coefficient draws on every cutoff-by-bin cell its
-  cutoffs link it to (a bin shared by two cutoffs carries one cutoff's persons into the
-  other's bins), so each bin's term declares one cell per cutoff-by-bin cell of the
-  model, or of its connected cutoffs where the design splits into parts, and
-  `outcome = y` splits each into its ones and zeros (declare no split cells yourself). With many sparse cutoffs most bins are suppressed; the plain share from
-  counts is the figure that remains.
-- **A scatter of individual points** is never published, demeaned or not.
-- **Counts of other units** (schools, firms, cutoffs). `cell_counts(rows, by, keys,
-  unit = "school", unit_id = "school_id")` adds the unit's true count and key beside the
-  persons, from keys `prepare_keys()` made for that unit (`prepare_keys(lisa_ids, school
-  = school_ids)`); the gate writes `n_units`, floored on its units and on the persons,
-  and every statistic on the row rests on both. Person-years are a unit of their own
-  (`unit = "person_year", unit_rows = TRUE`: one row per person and year, each keyed by
-  its person). A unit needs one of the two; neither or both stops the step. A count of rows that divides back to its persons (a balanced panel) is
-  flagged `balanced_panel` by the gate.
-- **A magnitude of a variable that is non-negative by definition** (a turnover, a gross
-  wage) carries its dominance shares from `dominance_shares(rows, by, value, id, weight)`,
-  merged on the statistic's rows: the gate flags `dominance` where one unit holds half
-  the total or two hold 70%. Pass what the statistic uses: its weight column, and as
-  `id` the protected unit's id where that is not the person (a firm's). A negative
-  value stops the helper. A variable that can be negative (disposable income, a change,
-  profits and losses) gets no shares: where a few units may dominate it, set
-  `dominance` yourself. A statistic that is not a magnitude leaves both columns out.
+term (`term_counts()`), and a 0/1 outcome is staged as counts, never a share. Read
+[regression.md](references/regression.md) for the shapes, the estimation rows and the
+rules, and before an F test with G - 1 degrees of freedom, more than five keys, a binned
+plot of a 0/1 outcome, a profile demeaned within cutoff, a count of other units (schools,
+firms, cutoffs, person-years) or a magnitude's dominance shares. A scatter of individual
+points is never published, demeaned or not.
 
 ## Files
 
 `src/` is flat and holds only text files that run on the server: no subfolders, no
 tests, no notes. `src/staging.R` and the pinned files (`cell_key.R`, the schema, the
 policy, and on MONA `export_gate.R`) are not edited; on MONA neither are `run.R` (but
-for `PACKAGES`) and `src/review.R`, and `src/approved.txt` changes only at import
-("Results"). The export is the schema's Parquet files and `receipt.json`; tables and
+for `DATA_DIR`, `PACKAGES` and the `MEMORY_GIB` or `TEMP_DIR` a large `describe_data.R`
+run needs, `project-data` skill) and `src/review.R`, and `src/approved.txt` changes only
+at import ("Results"). The export is the schema's Parquet files and `receipt.json`; tables and
 figures are made locally from them.
 
 - **One file per question.** Steps several questions share (reading, cleaning, a
@@ -218,14 +185,16 @@ pass. The project's first mock run is also its first check of the tooling: a fai
 before the pipeline starts (packages, pins, the mock folder) is a setup fault, fixed
 there.
 
+An analysis is ready for a real run when a mock run from the clean commit passes the
+gate and the ticket states the population, the estimand and the assumptions.
+
 Tests in `tests/` run locally only, on small hand-written fixtures, never on mock data
 or real data. Add one for a named failure an assertion cannot catch. Do not test that
 the gate refuses a bad file: the gate's own cases cover it.
 
 ## Spending real runs
 
-A real run can take hours (one took 5 h 40 min, mostly matching), and a human starts
-each one. Spend them with care:
+A real run can take hours, and a human starts each one. Spend them with care:
 
 - The real run's cache stays on the server, so a run rebuilds only what changed.
   Changing a function reruns every target that calls it and everything after them, and
@@ -254,7 +223,7 @@ A batch is the committed `src/` and `data/` at one commit.
    ([mona.md](references/mona.md)).
 
 `run.R` is uploaded once. Tell the researcher when a batch needs it again (a changed
-data folder, package list, schema, policy or pin). After a re-pin they upload `run.R` and
+data folder, package list, `MEMORY_GIB` or `TEMP_DIR`, schema, policy or pin). After a re-pin they upload `run.R` and
 every file in `src/`: `run.R`'s `PINS` must match the files beside it.
 
 ## A batch on a runner server
@@ -329,8 +298,8 @@ deliberate re-pin in each project: [export-gate.md](references/export-gate.md),
 "What changed", says per version which files to replace unchanged, which project
 functions change and what the first review after it shows. A gate reads one version of the
 schema and drops the old one: a project pinned to a dropped version is refused at setup,
-with a line naming both versions, and moves by "Schema migrations" in the same file.
-Everything else a release changes in a project's files, and the re-pin steps, are in
+with a line naming both versions ("Schema migrations" in the same file). Everything else
+a release changes in a project's files, and the re-pin steps, are in
 [UPGRADING.md](../../UPGRADING.md).
 
 ## Toolkit problems
@@ -341,11 +310,13 @@ says.
 
 ## References
 
-- [contracts.md](references/contracts.md): tickets, source contracts, runs, results and
-  disclosure.
-- [execution.md](references/execution.md): local and server work, incremental builds.
+- [contracts.md](references/contracts.md): tickets, source contracts, server boundaries,
+  runs, results and disclosure.
 - [export-gate.md](references/export-gate.md): the gate, its pins, the disclosure
   policy, cell keys, importing, the derived figures, what changed per version.
 - [mona.md](references/mona.md): a project on MONA.
 - [runner.md](references/runner.md): a project on a runner server.
-- [regression.md](references/regression.md): staging regression terms and a 0/1 outcome.
+- [runner-human.md](references/runner-human.md): what the researcher and the server's
+  human do for a runner project, to relay, never to run.
+- [regression.md](references/regression.md): staging regression terms, a 0/1 outcome and
+  the other designs the schema fits.

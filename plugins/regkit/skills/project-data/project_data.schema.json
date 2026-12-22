@@ -94,7 +94,7 @@
         },
         "filter": {
           "$ref": "#/$defs/ProjectCodeFilter",
-          "description": "Keep only rows whose value is one of these codes (crates/DESIGN.md, \"Row filters\nby code\"); at most one binding of a source has one."
+          "description": "Keep only rows whose value is one of these codes; at most one binding of a\nsource has one."
         },
         "follow_successor": {
           "type": "boolean",

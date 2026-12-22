@@ -34,22 +34,11 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
 - `reg-mock fetch` calls the catalog itself; it does not use the agent's MCP servers.
-  For a steward behind a sign-in it needs a credential, and a steward uses one of two
-  routes (`catalog-search` skill, `references/data-stewards.md`, which says how to tell
-  them apart: `401` "Password required" is a password, a redirect to
-  `cloudflareaccess.com` or `403` is Cloudflare Access):
-  - **a password**: `password` in the steward host's table of the user's credentials file
-    `~/.config/regkit/credentials` (mode 600, which `reg-mock` refuses if others can
-    read it), or `STEWARD_PASSWORD` and `STEWARD_HOST` in the environment;
-  - **Cloudflare Access**: `cf_access_client_id` and `cf_access_client_secret` in that
-    table, or `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` and `STEWARD_HOST`.
-
-  The file works however the agent was started, so prefer it: the desktop app loads no
-  `.envrc`. The environment overrides the file. Both send the credential only to that
-  host, only over https. The user creates the file; never ask for its contents or write
-  a secret yourself. Without a credential such a steward is refused as `access_required`
-  (the message says which route); a half-set, doubled or unsendable credential, or a
-  file others can read, as `access_credentials`.
+  For a steward behind a sign-in it needs a credential, which the user sets up as the
+  `catalog-search` skill's `references/data-stewards.md` says, "Stewards behind a sign-in"
+  (without one, `fetch` refuses as `access_required` or `access_credentials`). The
+  credential is the user's secret: never read the file that holds it, ask for its value or
+  write it yourself.
 - The project must validate first (`project-data` skill).
 
 ## 1. Save the answers
@@ -95,7 +84,7 @@ choices in `.regkit/mock/mock_rules.json` (version 3), one entry per project sou
 give the reason for each choice so the researcher can judge it. Delivery facts (delivered
 file names and subfolders, delimited text layout, stored column names and types, period
 columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
-`mock_rules.json` (rules of an older version: [UPGRADING.md](../../UPGRADING.md)):
+`mock_rules.json`; `compile` refuses a source without a `unit`:
 
 ```json
 {
@@ -122,133 +111,23 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
 }
 ```
 
-- `unit` and `unit_key` live on the source in `project_data.json` (`unit`: `"person"` or
-  `"firm"`, required at compile — omitting it is refused as `unit_missing`; `unit_key`
-  marks the file's `person_key`/`firm_key` column so `mock_rules.json` needs no
-  `person_key`/`firm_key` column rule). `population`: `age_min`, `age_max`, and
-  `include_departed` for registers that keep the dead and emigrated (cause of death).
-- `rows_per_unit`: `mean` (below 1, the share with a row; above 1, the mean count) and
-  `reason`. Set `per_key` to a pool name from `keys` to draw `mean` rows per pool
-  instance instead of per unit and year.
-- Project-wide `keys` (key pools) model simulated event entities below the unit (such as
-  a hospital stay or prescription) that join tables across sources and registers:
+Four choices need judgment:
 
-  ```json
-  "keys": {
-    "stays": {
-      "unit": "person",
-      "mean": 0.12,
-      "reason": "about one inpatient stay per eight persons a year",
-      "attributes": {
-        "admission_date": { "type": "date" },
-        "discharge_date": { "type": "date", "after": "admission_date" },
-        "ward": { "type": "code", "codes": [{ "code": "101" }, { "code": "201" }] }
-      }
-    }
-  }
-  ```
+- **`population`**: `age_min`, `age_max`, and `include_departed` for registers that keep
+  the dead and emigrated (cause of death).
+- **`rows_per_unit`**: `mean` (below 1, the share with a row; above 1, the mean count) and
+  `reason`.
+- **Key columns**: mark the row's own person or firm id `person_key` or `firm_key` in
+  every file it should join across, unless the source's `unit_key` in `project_data.json`
+  already names it; a parent's id is `mother_key` or `father_key`. Any other identifier is
+  random.
+- **`null_rate` and `zero_rate`**: `null_rate` (default 0.02, settable for the whole spec)
+  is the share missing; `zero_rate` forces 0, for a count most persons lack or a rare 0/1
+  flag, and draws before `null_rate`.
 
-  Each pool draws instances once per resident unit and year, and draws each attribute once
-  per instance (`date` within the instance's year, optionally `after` another date
-  attribute of the same pool; or `code`, from inline `codes`, `codes_from`, or—when
-  neither is set—the catalog or project codes of the columns referencing it). A source
-  whose rows belong to the entity sets `"rows_per_unit": { "per_key": "stays", "mean": 1,
-  "reason": "..." }`, and any column in any source's file references the instance id with
-  `"key": "stays"` (never missing; synthetic ids from 100M, disjoint from persons, firms,
-  random ids and other pools) or an attribute with `"key_attribute":
-  "stays.admission_date"`. So the same stay shows the same id and admission date in the
-  visits file, a diagnosis file, and another register's file. Pool instances are scoped to
-  one year (a stay crossing New Year is two). Compile refuses an unknown pool
-  (`key_unknown`), an unknown or malformed attribute (`key_attribute_unknown`), a `key` or
-  `key_attribute` without matching `per_key` (`key_without_rows`), a unit mismatch
-  (`key_unit`), a pool key in Parquet `real` storage (`key_inexact`), a pool key that
-  does not cover every emitted file year (`key_years_incomplete`), an attribute whose
-  type or codes do not fit the column's storage precision (`key_attribute_type`), a `map`
-  on a date pool attribute (`key_attribute_map`), an empty or `.`/`/`-containing
-  pool/attribute name (`key_name_invalid`), an invalid or cyclic `after`
-  (`key_attribute_after_invalid`), a `code` attribute with no codes
-  (`key_attribute_no_codes`), an identifier or held löpnummer referencing a `code` pool
-  attribute (`identifier_codes`), a manual column with project-declared codes taking pool
-  codes outside them (`codes_in_project`), and conflicting column rules
-  (`key_column_conflict`).
-- `columns`, by the column's name in the compiled file (its `stored.name` when set in
-  `project_data.json`, or the manifest column name on a steward, never the shorter
-  `stata_name` a `.dta` file shows; where a variable's spelling changes case between
-  years, one entry covers them all, and an entry written exactly wins): `attribute`
-  (`person_key`, `mother_key`, `father_key`, `firm_key`, `sex`, `birth_year`,
-  `birth_date`, `age`, `county`, `municipality`, `death_date`, `year`), `key` (pool id),
-  `key_attribute` (`<pool>.<attribute>`), `map` from a unit attribute's or a `code`
-  `key_attribute`'s value to the delivered code (`male`/`female` for sex; refused on a
-  `date` `key_attribute` as `key_attribute_map`), `null_rate`,
-  `zero_rate`, `weights`, `quantiles`, `codes` replacing the catalog's, or `codes_from` reading them from a
-  project CSV lookup file (`{ "file": "lookup/sjukhus.csv", "column": "kod", "label":
-  "namn" }`, `label` optional; mutually exclusive with `codes`, refused as
-  `codes_both`). `codes_from.file` is a UTF-8 CSV with a header, relative to
-  `mock_rules.json` and inside its folder (so under `.regkit/mock/`; no absolute path or
-  `..`, refused as `codes_file_outside`). Codes keep file order; an empty list, blank,
-  duplicate or malformed/quoted code, unterminated quoting, or missing column is refused
-  (`codes_file_invalid`), and `codes_from` on an identifier or key column is refused
-  (`identifier_codes`). `compile` copies
-  the codes into `mock_spec.json`, so `generate` reads no lookup file and nothing leaves
-  the project. Mark the row's own person or firm id
-  `person_key` or `firm_key` in every file it should join across; a parent's id
-  (Flergenerationsregistret's mother and father columns) `mother_key` or `father_key`,
-  which hold a woman and a man of the population 15–45 years older; any other
-  identifier is random. `zero_rate` is the probability that a row of an integer or decimal
-  column is forced to 0, for a count most persons lack (days of unemployment) or a rare
-  0/1 flag; `null_rate` applies to the other rows, which draw as usual and may also be 0.
-  For `AterPNr` with codes 0 and 1, 0.998 leaves 0.2% drawn from both codes: about
-  0.1% ones. Compile refuses it on an identifier, an attribute or another type, and on a
-  coded column without a code 0.
-- `weights` (`{code: share}`, optional `"(other)"`) reweights a coded column's existing
-  non-sentinel codes (from the catalog, `codes`, `codes_from` or `manual.codes`) and adds
-  none: `"(other)"`'s share is spread evenly over unlisted non-sentinel codes, and
-  omitted codes get weight 0 without `"(other)"`. Non-negative finite weights are
-  normalized by their sum. Compile refuses `weights` on an uncoded, identifier, row/carried
-  key, attribute or key-pool column (`weights_not_coded`), on a code the column's codes
-  lack (`weights_code_unknown` — add the code to `codes` or `manual.codes` first), on a
-  missing-value sentinel including sentinel-only lists (`weights_code_sentinel` — control
-  missingness with `null_rate`), and when empty, negative, summing to zero, or giving
-  `"(other)"` positive weight with no unlisted non-sentinel codes (`weights_invalid`).
-- `quantiles` (`{"p10": ..., "p25": ..., "p50": ..., "p75": ..., "p90": ...}`) draws an
-  uncoded numeric (`integer`, `decimal`) or date (`date`, `datetime`, as day numbers
-  since `1970-01-01`) column piecewise-linearly between the five quantiles with the
-  outer slopes extended into the tails, preserving semantic integer scale on float
-  storage, writing non-native date storage (such as `int32` or `text`) as `YYYYMMDD`,
-  and clamping tails to storage bounds. `zero_rate` and `null_rate` still draw first,
-  matching `describe_data.R`'s non-missing, non-zero quantiles. Compile refuses
-  `quantiles` on a non-numeric/non-date, coded, identifier, row/carried key, attribute,
-  packed or key-pool column (`quantiles_not_numeric`), when non-monotone
-  (`quantiles_non_monotone`), or when non-finite, outside the column's storage/format
-  range, or on date storage that cannot hold `YYYYMMDD` accurately (`quantiles_invalid`,
-  including `YYYYMMDD` integers passed in place of day numbers).
-- Optional: `null_rate` for the whole spec (default 0.02). Delivered file names,
-  subfolder paths, delimited text layouts, period columns and stored column names/types
-  are recorded on the source and bindings in `project_data.json` (`project-data` skill,
-  "Recording delivery facts"); `mock_rules.json` version 3 has no `rename` or `layout`.
-  Compile reads `delivery` and `stored` from `project_data.json` (refusing
-  `delivery_in_manifest` on a steward's catalog sources where the order file already gives
-  them, `delivery_disagrees` / `layout_disagrees` / `delivery_period_disagrees` /
-  `column_names_disagree` when sources sharing a file differ, `column_name_collision` when
-  distinct columns resolve to the same name, `period_encoding_incompatible` when the
-  column's storage and format cannot hold `delivery.period.encoding` accurately,
-  `delivery_file_unknown` / `delivery_period_column_unknown` / `unit_key_unknown` for
-  unmatched names, `file_path_conflict` for folder-case or file/folder/manifest
-  collisions, and `layout_decimal_separator` for `,` decimal with `,` separator). Under `delivery.layout` with `quote: needed`, a text value equal
-  to `missing` is quoted so it stays distinct from NULL; `generate` validates every text
-  file before writing and refuses a character `windows-1252` cannot encode, or under
-  `quote: none` a value equal to `missing` or holding the separator, a quote or a line
-  break (`code_invalid`).
-- Columns and sources entered by hand (`manual` in `project_data.json`) need no answers:
-  compile reads their name, type, optional `stored.type` and codes from the project. A
-  manual column joins its source's files (from a materialize answer, the files the order
-  file puts it in, under the file's spelling of its name); a manual source gets files
-  named `<source>_<year>` unless `delivery.file`/`delivery.files` renames them. Give a
-  manual source its `population` and `rows_per_unit` under `sources` like any other
-  (stating `unit` on the source in `project_data.json`), and key its columns by their
-  `manual.column`. A rule's `codes` on a manual column is refused (`codes_in_project`):
-  edit the project's. `codes_from` on a manual column is allowed only when
-  `project_data.json` states no `manual.codes` for it (otherwise `codes_in_project`).
+Read [mock-rules.md](references/mock-rules.md) before writing key pools (events such as a
+hospital stay that join across files), `weights`, `quantiles`, `codes_from` lookups,
+`map`, or columns entered by hand.
 
 ```bash
 reg-mock compile --project project_data.json --rules .regkit/mock/mock_rules.json \
@@ -301,7 +180,7 @@ every written file (with its extension) and row count.
 ## 4. Calibrating from delivered data (`reg-mock describe`)
 
 On **each delivery** (when data first arrives, and again on every new delivery), prompt
-the user to run `describe_data.R` on the server (`project-data` skill, "Delivered data"). For
+the user to run `describe_data.R` on the server (`project-data` skill, `references/delivered-data.md`). For
 calibration, choose the sources the mock needs and few years of each:
 
 ```bash
@@ -362,6 +241,12 @@ approved and brought back to the laptop:
    `reg-run local describe` (or `Rscript describe_data.R` locally in MONA mode) and
    compare the mock package's `quantiles.parquet`, `statistics.parquet` (mean and SD) and
    `counts.parquet` against the real approved package.
+
+## Done
+
+The mock data is done when `compile` and `generate` exit 0 and the pipeline's mock run
+(`Rscript run.R` locally on MONA's template, `reg-run local pipeline` on a runner's) reads
+every file.
 
 ## Limits
 

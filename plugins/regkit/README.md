@@ -101,10 +101,10 @@ has the steps it follows:
    `steward-catalog` with URL `https://<steward-host>/mcp` in the project's `.mcp.json`
    (Claude Code) or `.codex/config.toml` (Codex), committed with the project. The
    plugin's own `catalog` server stays on the global catalog, so your other projects
-   are unaffected. The project's `CLAUDE.md` or `AGENTS.md` records that the agent uses
-   `steward-catalog` for every catalog question.
+   are unaffected. The project's `CLAUDE.md` or `AGENTS.md` records when the agent uses
+   `steward-catalog` (what the steward holds) and when `catalog` (anything else).
 3. Restart the agent in the project and confirm: a `steward-catalog` tool's
-   `meta.catalog_version` matches the release `/api/context` reported, and
+   `meta.steward.owner` matches the `data.catalog` that `/api/context` reported, and
    `materialize_order` does not answer `holdings_unavailable`.
 
 A steward runs the toolkit release it pins, which can be older than the global

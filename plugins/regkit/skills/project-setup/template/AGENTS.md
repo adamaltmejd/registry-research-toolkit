@@ -62,11 +62,11 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
    prints the status the server would give; `awaiting_review` is a pass (`finished` for
    a job with `export = false`).
 2. Commit, push to the runner: `git push runner HEAD:agent/<name>` (the remote is
-   `$REG_RUN_URL/git/<project>.git`); `submit` and `wait` read `REG_RUN_URL` too. A
-   sandbox sets it. When `printenv REG_RUN_URL` is empty, set it on this machine: merge
-   `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` (`reg-run connect`'s agent address)
-   into `.claude/settings.local.json` and have the user restart the agent before these
-   commands. Never port 7650.
+   `$REG_RUN_URL/git/<project>.git`); `submit` and `wait` read `REG_RUN_URL` too. When
+   `printenv REG_RUN_URL` is empty, set it on this machine to `reg-run connect`'s agent
+   address, `http://127.0.0.1:7651`, never in a committed file (`research` skill,
+   `references/runner.md`, "Setting up the remote", for Claude Code and Codex). Never
+   port 7650.
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id;
    `reg-run wait <id>` waits. A human approves the start and later the release. On
    `approved` the package is in `results/<id>/` and the run in `results/manifest.json`
@@ -77,7 +77,8 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 
 ## Pins
 
-- Catalog: <global | steward host>, release `v<X.Y.Z>`; `reg-mock` the same.
+- Catalog: <global | steward host>, release `<X.Y.Z>` (`regkit_version`). `reg-mock`,
+  `reg-run` and `reg-export-gate` run at the latest release.
 - Export gate 0.15.0, schema `aggregates` (version 5), policy `aggregates-min10`
   (version 7), cell key 0.8.0, as the `regkit` plugin ships them. Their hashes are `PINS`
   in `run.R` or `[gate]` in `runner.toml`; a run stops on a file that differs.

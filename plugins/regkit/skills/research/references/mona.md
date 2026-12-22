@@ -41,7 +41,7 @@ Everything the project writes on MONA stays inside it.
 
 ```text
 <project>\
-  run.R                 uploaded once; submitted to the batch runner
+  run.R                 uploaded once, and again when it changes; submitted to the batch runner
   run.Rout              the batch log; stays on MONA
   src\                  every file from the local src/, replaced by each batch
   data\                 every file from the local data/, uploaded when it changes
@@ -65,13 +65,13 @@ Everything the project writes on MONA stays inside it.
    MONA through the export gate, reviews and exports the package, and the agent matches it
    to the catalog. Tell the researcher first how much free disk a register of more than
    100 million rows needs, and how to point the temporary files elsewhere
-   ([project-data](../../project-data/SKILL.md), "Delivered data", "Disk").
+   ([project-data](../../project-data/references/delivered-data.md), "Delivered data", "Disk").
 2. **Mock data** (`mock-data` skill). Files shaped like the delivery, in the project's
    `.regkit/mock-data/`. The pipeline is written and run on them first.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit
    that ends in a gate pass and prints a source id. The researcher uploads every file
    in `src/`, empties the project's `src\` on MONA and moves the uploaded files from the
-   inbox into it (and `run.R` beside it, the first time and after a re-pin; a new or changed file from
+   inbox into it (and `run.R` beside it, the first time and whenever it changed; a new or changed file from
    `data/` into `data\`, and a file removed from `data/` deleted from `data\`), then
    submits `run.R`. Emptying first matters: a run stops on a file in `src\` that
    `SRC_FILES` in `src/pipeline.R` does not list, a removed one included. The source id
@@ -107,10 +107,10 @@ Everything the project writes on MONA stays inside it.
      leaves. The archive in `.regkit\exports\` stays.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`
    ([export-gate.md](export-gate.md), "Importing an export"). The agent sees the files
-   only after the researcher has approved them for model access. With the
-   baseline-aware `run.R` ([export-gate.md](export-gate.md), "The review"), the
+   only after the researcher has approved them for model access. The
    receipt's SHA-256 goes on a new line of `src/approved.txt`, which the next batch
-   uploads with `src/`: that run reviews against this export.
+   uploads with `src/`: that run reviews against this export
+   ([export-gate.md](export-gate.md), "The review on MONA").
 
 ## A steward's delivery
 
