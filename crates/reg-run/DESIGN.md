@@ -780,7 +780,7 @@ Review, approval and release all refer to it.
 
 ## Review
 
-A static HTML UI on the human socket (plain HTML for the trial; a React app, a second
+A static HTML UI on the human socket (plain HTML for the trial; a Solid app, a second
 app in `reg_webapp/frontend` built at release and embedded, after it).
 
 - **It shows** the gate's rewritten tables (what would be released, perturbed and
@@ -862,7 +862,7 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   file is at most the gate's ceiling, 64 MiB).
 - **Rejection** may carry a note.
 - **Rule in the docs:** never point a browser-driving agent at the review UI.
-- **Later:** the full review UI (the React app) on the same table list and open table,
+- **Later:** the full review UI (the Solid app) on the same table list and open table,
   with the keyboard (`n`: the next item) (maintainer, 2026-12-11).
 
 ### The gate changed
@@ -1996,7 +1996,7 @@ thousands of runs).
    `aggregates` version 3, truths and cell keys from the runner's key store with the
    gate's noise, staging as a target, `runner.toml`, its git dependency pushed to the
    runner, no committed results.
-3. **After the trial:** the React review UI, hints, the multi-user scheduler features,
+3. **After the trial:** the Solid review UI, hints, the multi-user scheduler features,
    cache adoption, the archive action, and the container backend once a Mac server
    exists.
 

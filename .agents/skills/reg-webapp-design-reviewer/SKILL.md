@@ -3,8 +3,8 @@ name: reg-webapp-design-reviewer
 description: >-
   Register Research Toolkit `reg_webapp` design review skill. Use to judge a frontend
   candidate against the design language in `reg_webapp/frontend/DESIGN.md`: a source
-  review any reader of the diff can perform (token discipline, primitive reuse, React
-  and React Aria correctness, ARIA and focus, copy, responsive rules, error/empty
+  review any reader of the diff can perform (token discipline, primitive reuse, Solid
+  and UI SDK correctness, ARIA and focus, copy, responsive rules, error/empty
   affordances) and, with a checkout, a four-width rendered review. This is the
   post-implementation counterpart to `reg-webapp-frontend-design`.
 ---
@@ -72,43 +72,36 @@ verdict, failed load or warning drawn as a hand-styled coloured line instead of 
 `ui/StatusRow`, or a classed anchor that does not take the shared `.link` class, is a
 `P2`.
 
-### Behavior layer and React correctness
+### Behavior layer and Solid correctness
 
-Accessibility-critical widgets come from React Aria Components (RAC), styled by the
+Accessibility-critical widgets come from UI SDK, styled by the
 component's CSS Module reading roles. The rules are stated once, in
 `reg-webapp-frontend-design` → "Behavior layer", "Swedish text", "Tree and sticky-list
-gotchas" and "React 19 rules"; a breach visible in the diff is a finding:
+gotchas" and "Solid 2 rules", and in `solid-ui-sdk`; a breach visible in the diff is a finding:
 
-- `P2`: a hand-rolled widget RAC covers; RAC styled with one-off values or a global
-  `.react-aria-*` selector; any breach of the collection, `dependencies`,
-  controlled-state, filtering, labelling, pinning, Swedish-text or Tree rules; an effect
-  that derives state; an effect without cleanup or not idempotent under StrictMode; an
-  ad-hoc fetch in an effect, or one not aborted on unmount or deps change, instead of
-  the shared async-resource hook; a component defined inside another; a new state
-  library. `P1` where it causes user-visible breakage.
-- `P3`: a native `<button>`/`<a>` with `onClick` where RAC `Button`/`Link` fits (`P2` if
-  keyboard operation breaks); `useMemo`/`useCallback` with no measured reason;
-  `forwardRef` or `.Provider` in new code.
+- `P2`: a hand-rolled widget UI SDK covers; UI SDK styled with one-off values or a global
+  `[data-slot]` selector; any breach of the values, items, controlled-state, filtering,
+  labelling, pinning, Swedish-text or Tree rules; an effect that derives state, or one
+  without cleanup; a prop or signal read once where it changes; an ad-hoc fetch in an
+  effect; a column or pane outside `ui/Boundary`; a workaround with no comment or no row
+  in `reg_webapp/DESIGN.md` → "Workarounds"; a new state library. `P1` where it causes user-visible breakage.
+- `P3`: `keyed={false}` over rows that hold state of their own; a dev warning
+  (`[CODE]`) neither fixed nor explained.
 
 A new component test (a render of a component asserting its markup, classes, props or
 internal state) is a `P2` defect: behavior is pinned only through the `flows` driver and
-pure-TS unit tests. Rules of hooks, the compiler-backed rules and jsx-a11y are Oxlint
-rules: don't re-report what lint fails.
+pure-TS unit tests. The Solid rules and jsx-a11y are Oxlint rules: don't
+re-report what lint fails.
 
 ### ARIA and focus semantics
 
-- Focus follows DESIGN.md: `[data-focus-visible]` on RAC parts or `:focus-visible` on
-  plain elements, with `var(--focus-ring)`, in the component's **own** CSS Module; no
+- Focus follows DESIGN.md: `:focus-visible` with `var(--focus-ring)`, in the component's **own** CSS Module; no
   global stylesheet owns focus. Inside a scroll container with sticky rows the ring is
   inset.
-- An `aria-label` on a part RAC already labels (the tree chevron) duplicates its name;
+- An `aria-label` on a part that already has its name from its label duplicates it;
   `text-transform` on a labelling element changes the accessible name.
 - Every interactive element is reachable and operable from the keyboard — a click-only
   handler on a non-interactive element is a finding.
-- `DataTable`'s settled decisions are not re-litigated: explicit unconditional ARIA
-  roles; ARIA-grid selection (per-row tab stops, not roving tabindex); `framed` tables
-  never wrapped in a `Panel`; the first column primary by position; `mono`/`numeric`
-  column flags for identifiers and measures.
 - Screen-reader-only content uses the `.visually-hidden` utility, never `display: none`;
   `display: contents` strips roles from the accessibility tree.
 
@@ -121,8 +114,8 @@ an action keeps its name through the whole flow ("Add to project", not "Submit")
 
 The widths and breakpoint are in DESIGN.md → "Layout". Source-visible violations: a new
 breakpoint; a fixed px width that cannot fit 375 px; a padded 100 %-width element
-without `box-sizing: border-box`; an identifier column with no wrap or scroll rule; a
-bespoke media-query stack where `DataTable`'s stacked-card behavior exists. Whether a
+without `box-sizing: border-box`; an identifier column with no wrap or scroll rule.
+Whether a
 page actually overflows is a rendered question — the CSS rule is a source one.
 
 ### Error, empty and loading affordances
@@ -174,7 +167,7 @@ viewport each was captured at. Read each capture's `.snapshot.txt`, `.a11y.txt` 
 printed console output alongside it.
 
 - Render health: no blank screens, no stuck `aria-busy="true"`, no JS errors or
-  React/RAC dev warnings, no missing assets, no capture taken before content settled.
+  Solid (`[CODE]`) or UI SDK dev warnings, no missing assets, no capture taken before content settled.
 - Layout at each width: no horizontal page overflow, overlap, clipping, unstable
   wrapping or clipped table/card content.
 - Density: the app reads as a dense research tool — no hero sections, decorative

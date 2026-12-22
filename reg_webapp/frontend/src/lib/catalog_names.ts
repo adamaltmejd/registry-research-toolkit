@@ -312,7 +312,7 @@ function sharedDaysRead(ref: string): Read<SharedDays> {
   });
 }
 
-/** `sharedDaysRead` for each of `refs`, by ref: the argument of a `useCatalogRead`. */
+/** `sharedDaysRead` for each of `refs`, by ref: the argument of a `createCatalogRead`. */
 export function sharedDaysReads(
   refs: readonly string[],
 ): Record<string, Read<SharedDays>> {

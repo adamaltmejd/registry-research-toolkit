@@ -1,133 +1,42 @@
+import type { JSX } from "@solidjs/web";
+import { Checkbox } from "@ui-sdk/solid/checkbox";
+import { Radio, RadioGroup } from "@ui-sdk/solid/radio";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import {
-  type CSSProperties,
-  Fragment,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
-import {
-  Button as AriaButton,
-  Checkbox,
-  Focusable,
-  Radio,
-  RadioGroup,
-  Tooltip,
-  TooltipTrigger,
-} from "react-aria-components";
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  onSettled,
+  Show,
+  untrack,
+} from "solid-js";
 import findingStyles from "./Finding.module.css";
 import styles from "./LaneGraph.module.css";
 import {
   COVERAGE_HEIGHT,
   type LaneGeometry,
-  type LaneRow,
-  type LaneSegment,
-  type LaneSpanGeometryInput,
   labelWidth,
   laneGeometry,
   type PlacedSpan,
   SPAN_HEIGHT,
 } from "./lane_graph";
+import {
+  breakMarks,
+  joinParts,
+  type LaneBreak,
+  type LaneCoverage,
+  type LaneEdgeModel,
+  type LaneModel,
+  type LaneSpanModel,
+} from "./lane_model";
 import { coverageMarks } from "./period";
 import type { ProjectStudyWindow } from "./project_data";
-import { repeatKeys } from "./series_breaks";
 import { EntityPill } from "./ui/EntityPill";
-import type { ColumnState } from "./ui/Pill";
 
-export interface LaneModel {
-  id: string;
-  name: string;
-  /** The line under the name: what tells this lane from its neighbours. */
-  sub?: { text: string; mono?: boolean } | null;
-  /** The variable's own page; the name links there. */
-  href?: string | null;
-  /** A table row's delivered years, beside its pill where the lanes stack
-   * (variant C, #2408). */
-  years?: string;
-  /** A group member's heading row (no track), or a table's row, its name
-   * drawn as the table pill (#2399); a plain lane when absent. */
-  row?: LaneRow;
-  /** A row under another lane's heading row: a group member's table. */
-  nested?: boolean;
-  /** More about the lane under its name and line, in the name column: a
-   * group member's type, facts and description. The lane grows to hold it. */
-  detail?: ReactNode;
-  /** The name and its line wrap and the lane grows to hold them, as with a
-   * `detail`: a long name rather than an ellipsis (a classification's
-   * lanes, named by its parts or its own long name). */
-  wrap?: boolean;
-  /** Its relations as sentences, for a screen reader: the edges are drawn
-   * only. */
-  relations?: string[];
-  /** Columns the catalog knows but that were never delivered: no years to
-   * place, so they sit under the name. */
-  undelivered?: string[];
-  /** A control beside the name that acts on this lane alone (the /project
-   * source timeline's per-column remove). */
-  action?: ReactNode;
-  /** Set directly under the lane's spans, across the whole lane: a /project
-   * column's findings (#1906). The lane grows to hold it. */
-  below?: ReactNode;
-}
-
-/** A part of a span: one column's run, drawn in its own state, and marked
- * when the staged change takes it in or out. */
-export interface LaneSpanSegment extends LaneSegment {
-  state?: ColumnState;
-  staged?: boolean;
-}
-
-export interface LaneSpanModel extends LaneSpanGeometryInput {
-  segments?: LaneSpanSegment[];
-  /** "2015–2019", "2020–", or "year-independent". */
-  years: string;
-  /** A span over several columns: each one's name and years, for its
-   * tooltip, in place of `name` and `years`. */
-  columns?: { name: string; years: string }[];
-  state: ColumnState;
-  /** A pending change to the project, shown until committed: the "+" of an
-   * add, the "−" of a removal (#2408). */
-  staged?: "add" | "remove" | null;
-  /** In the project through a source the study window has moved off. */
-  blocked?: boolean;
-  /** A checkbox when true; a mark to read otherwise. */
-  selectable: boolean;
-  isSelected?: boolean;
-  /** The table's fqid: which span of a variable a relation anchors on. */
-  tableRef?: string;
-  /** Starts with the column name, then the variable, the years and the
-   * state. */
-  accessibleName: string;
-  /** What a span with no column name stands for (a classification
-   * version), its tooltip in the UI face in place of its years: the caller
-   * adds the years where the label lacks them. */
-  label?: string;
-}
-
-export interface LaneEdgeModel {
-  id: string;
-  from: string;
-  to: string;
-  /** The year the succession takes effect: where an overlap's arrow drops. */
-  year?: number | null;
-}
-
-/** The variable page's coverage row (DESIGN.md → Time → Timeline), drawn
- * between the axis and the lanes. */
-interface LaneCoverage {
-  /** The coverage edges, open ends resolved; null when unknown. */
-  covered: ProjectStudyWindow | null;
-  /** The delivered years, or null to draw coverage as one bar. */
-  years: readonly number[] | null;
-  /** The band's years outside coverage, in `info-bg` on this row. */
-  outside: readonly ProjectStudyWindow[];
-  /** What the row is the coverage of, in place of "Years": the variable on
-   * its own page, which heads the drawing. Stacked, it sits over the drawing. */
-  caption?: string;
-}
+type Axis = [number, number];
 
 interface Props {
   label: string;
@@ -135,419 +44,404 @@ interface Props {
   spans: LaneSpanModel[];
   edges: LaneEdgeModel[];
   /** Inclusive first and last year. */
-  axis: [number, number];
-  /** The window drawn as the band (its bounds and the light shade), the
-   * study window on a variable or group page; null draws none. */
-  window: [number, number] | null;
-  /** An add window that differs from `window`, drawn as the stronger band
-   * between the thumbs (#1910); it may reach past `window`. */
-  addWindow?: [number, number] | null;
+  axis: Axis;
+  /** The study window, drawn as the band; null draws none. */
+  window: Axis | null;
+  /** An add window that differs from `window`, drawn as the stronger band. */
+  addWindow?: Axis | null;
   coverage?: LaneCoverage;
   /** Laid over the coverage row's track (the period slider), on `axis`. */
-  overlay?: ReactNode;
-  isDisabled?: boolean;
+  overlay?: JSX.Element;
+  disabled?: boolean;
   onToggle?: (spanId: string) => void;
-  /** The lane whose name takes focus, scrolled into view, once it is first
-   * drawn: a group page opened at one member's address, when nothing else
+  /** The lane whose name takes focus once it is first drawn, when nothing else
    * holds focus. */
   focus?: string | null;
-  /** The selectable span that takes focus the same way: a classification
-   * opened at one version's address. */
+  /** The selectable span that takes focus the same way. */
   focusSpan?: string | null;
   /** Under the graph while any span is selectable; null for none. */
   hint?: string | null;
-  /** One span is picked at a time (a classification's version): the spans are
-   * one radio group, a single tab stop with arrow keys between them (#2310). */
+  /** One span is picked at a time: the spans are one radio group, a single tab
+   * stop with arrow keys between them. */
   single?: boolean;
   /** The provider's dated series breaks, a marker each on the axis. */
   breaks?: readonly LaneBreak[];
+  /** Draws a lane's `action`, by its id. */
+  action?: (lane: string) => JSX.Element;
+  /** Draws a lane's `below`, by its id. */
+  below?: (lane: string) => JSX.Element;
 }
 
-/** A dated series break: its first day (ISO) and what it says, in words. */
-export interface LaneBreak {
-  day: string;
-  label: string;
+const SHADE_PAD = 8;
+
+/** Whether the primary pointer is a finger. */
+function createCoarsePointer(): Accessor<boolean> {
+  const query = window.matchMedia("(pointer: coarse)");
+  const [coarse, setCoarse] = createSignal(query.matches);
+  onSettled(() => {
+    const onChange = () => setCoarse(query.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  });
+  return coarse;
 }
 
-/** A span whose abutting parts share a name, state and staging, as one part:
- * a column delivered in a file a year (SCB's yearly releases) is one run, so
- * its name sits once across the run, not cut in every year. */
-function joinParts(span: LaneSpanModel): LaneSpanModel {
-  if (!span.segments || span.segments.length < 2) return span;
-  const parts: LaneSpanSegment[] = [];
-  for (const segment of span.segments) {
-    const last = parts.at(-1);
-    if (
-      last &&
-      Math.abs(last.to - segment.from) < 1e-6 &&
-      (last.name ?? span.name) === (segment.name ?? span.name) &&
-      last.state === segment.state &&
-      last.staged === segment.staged
-    ) {
-      parts[parts.length - 1] = { ...last, to: segment.to };
-    } else {
-      parts.push(segment);
-    }
-  }
-  return parts.length < span.segments.length
-    ? { ...span, segments: parts }
-    : span;
-}
-
-/** A day on the axis's scale of years: 1 July 2018 is about 2018.5. */
-function dayYear(day: string): number {
-  const year = Number(day.slice(0, 4));
-  const start = Date.UTC(year, 0, 1);
-  const length = Date.UTC(year + 1, 0, 1) - start;
-  return year + (Date.parse(`${day}T00:00:00Z`) - start) / length;
-}
-
-/** The breaks on the axis, one mark per day with every label it has. */
-function breakMarks(
-  breaks: readonly LaneBreak[],
-  axis: [number, number],
-): { day: string; at: number; labels: string[] }[] {
-  const byDay = new Map<string, string[]>();
-  for (const b of breaks) {
-    const at = dayYear(b.day);
-    if (at < axis[0] || at >= axis[1] + 1) continue;
-    byDay.set(b.day, [...(byDay.get(b.day) ?? []), b.label]);
-  }
-  return [...byDay].sort().map(([day, labels]) => ({
-    day,
-    at: dayYear(day),
-    labels,
-  }));
-}
-
-/** Measured heights by lane id, and the callback a measured block reports
- * to; zero gives the room back. */
-function useHeights() {
-  const [heights, setHeights] = useState<ReadonlyMap<string, number>>(
-    () => new Map(),
+/** Measured heights by lane id, and the callback a measured block reports to;
+ * zero gives the room back. */
+function createHeights() {
+  // A block reports zero as it is disposed, inside its owner.
+  const [heights, setHeights] = createSignal<ReadonlyMap<string, number>>(
+    new Map(),
+    { ownedWrite: true },
   );
-  const onHeight = useCallback((id: string, height: number) => {
+  const onHeight = (id: string, height: number) =>
     setHeights((current) => {
-      if (current.get(id) === height) return current;
+      if ((current.get(id) ?? 0) === height) return current;
       const next = new Map(current);
       if (height > 0) next.set(id, height);
       else next.delete(id);
       return next;
     });
-  }, []);
   return [heights, onHeight] as const;
+}
+
+/** Report `element`'s border-box height while `on` says so. */
+function createHeightObserver(
+  element: () => HTMLElement,
+  on: () => boolean,
+  report: (height: number) => void,
+): void {
+  const active = createMemo(on);
+  createEffect(active, (measuring) => {
+    if (!measuring) return;
+    const observer = new ResizeObserver(([entry]) =>
+      report(Math.ceil(entry.borderBoxSize[0]?.blockSize ?? 0)),
+    );
+    observer.observe(element());
+    return () => {
+      observer.disconnect();
+      // Outside tracking: `report` names its lane by the props.
+      untrack(() => report(0));
+    };
+  });
 }
 
 /**
  * Lanes over time (DESIGN.md → Time → LaneGraph): one lane per variable, each
- * column a span, the column pill stretched over its years, on one shared
- * axis, successions between lanes as arrows (a rename inside one lane has no
- * mark: its spans share the lane), the study window as a light `accent-soft` shade 8 px past its bounds and an
- * add window as a stronger `accent-bg` over it (#2399). The marks are one decorative SVG; the lanes and spans
- * are HTML over it, so every span is a real checkbox in reading order, named with
- * its column, variable and years. Tab walks the spans lane by lane and Space
- * toggles one. On a variable page a coverage row heads the lanes, so the
- * Timeline and the columns are one drawing on one axis (#1833). There is no
- * legend: the span names its column, a tooltip adds only what the span cuts
- * (#2321), and the relations are sentences in each lane (maintainer
- * 2026-11-04).
+ * column a span on one shared axis. The marks are one decorative SVG; the lanes and
+ * spans are HTML over it, so every span is a real checkbox in reading order, named
+ * with its column, variable and years.
  */
-export function LaneGraph({
-  label,
-  lanes,
-  spans: given,
-  edges,
-  axis,
-  window,
-  addWindow = null,
-  coverage,
-  overlay,
-  isDisabled = false,
-  onToggle,
-  focus = null,
-  focusSpan = null,
-  hint = "Click a column to add or remove its variable.",
-  single = false,
-  breaks = [],
-}: Props) {
-  const spans = given.map(joinParts);
-  const [width, setWidth] = useState(0);
-  const [hovered, setHovered] = useState<string | null>(null);
-  // The measured height of each lane's `below` block and of each name block
-  // with a `detail`, so the lanes under them move down instead of being
-  // covered.
-  const [below, onBelowHeight] = useHeights();
-  const [nameHeights, onNameHeight] = useHeights();
-  const markerId = useId();
-  // The one DOM measurement: the graph's width, which the layout needs to
-  // place labels and pack rows.
-  const measure = useCallback((node: HTMLDivElement | null) => {
-    if (!node) return;
-    const observer = new ResizeObserver(([entry]) => {
-      setWidth(Math.floor(entry.contentRect.width));
-    });
-    observer.observe(node);
+export function LaneGraph(props: Props) {
+  let graph!: HTMLDivElement;
+  const [width, setWidth] = createSignal(0);
+  // The span under the pointer or the focus, whose succession edges stand out.
+  const [active, setActive] = createSignal<string | null>(null);
+  const [below, onBelowHeight] = createHeights();
+  const [nameHeights, onNameHeight] = createHeights();
+  const touch = createCoarsePointer();
+  onSettled(() => {
+    const observer = new ResizeObserver(([entry]) =>
+      setWidth(Math.floor(entry.contentRect.width)),
+    );
+    observer.observe(graph);
     return () => observer.disconnect();
-  }, []);
+  });
 
-  const touch = useCoarsePointer();
-  const geometry =
-    width > 0
-      ? laneGeometry({
-          lanes,
-          spans,
-          edges,
-          axis,
-          // The axis labels the add window's bounds when one is drawn; the
-          // study window's keep their rules. Labelling both needs
-          // `laneGeometry` to take both windows.
-          window: addWindow ?? window,
-          width,
-          coverageRow: coverage !== undefined,
-          below,
-          nameHeights,
-          touch,
-          actions: lanes.some((lane) => lane.action !== undefined),
-        })
-      : null;
-  const picked = spans.filter((span) => span.isSelected);
-  const pickable = !!onToggle && spans.some((span) => span.selectable);
-  const marked = breakMarks(breaks, axis);
-  const spansByLane = new Map<string, LaneSpanModel[]>();
-  for (const span of spans) {
-    spansByLane.set(span.lane, [...(spansByLane.get(span.lane) ?? []), span]);
-  }
+  const spans = createMemo(() => props.spans.map(joinParts));
+  const laneById = createMemo(
+    () => new Map(props.lanes.map((lane) => [lane.id, lane])),
+  );
+  const geometry = createMemo(() =>
+    width() === 0
+      ? null
+      : laneGeometry({
+          lanes: props.lanes,
+          spans: spans(),
+          edges: props.edges,
+          axis: props.axis,
+          window: props.addWindow ?? props.window,
+          width: width(),
+          coverageRow: props.coverage !== undefined,
+          below: below(),
+          nameHeights: nameHeights(),
+          touch: touch(),
+          actions: props.lanes.some((lane) => lane.action),
+        }),
+  );
+  const spansByLane = createMemo(() => {
+    const byLane = new Map<string, LaneSpanModel[]>();
+    for (const span of spans())
+      byLane.set(span.lane, [...(byLane.get(span.lane) ?? []), span]);
+    return byLane;
+  });
+  const pickable = () =>
+    !!props.onToggle && props.spans.some((span) => span.selectable);
+  const breaks = createMemo(() => breakMarks(props.breaks ?? [], props.axis));
+  const at = (g: LaneGeometry, year: number) =>
+    g.trackX +
+    ((year - props.axis[0]) / (props.axis[1] + 1 - props.axis[0])) *
+      g.trackWidth;
+
+  const lanes = (g: Accessor<LaneGeometry>) => (
+    <ol
+      class={styles.lanes}
+      aria-label={props.single ? undefined : props.label}
+    >
+      <For each={g().lanes} keyed={(lane) => lane.id}>
+        {(placed) => (
+          <Show when={laneById().get(placed().id)}>
+            {(lane) => (
+              <li
+                class={styles.lane}
+                data-row={lane().row}
+                style={{
+                  top: `${placed().y}px`,
+                  height: `${placed().height}px`,
+                  width: `${width()}px`,
+                  "--lane-guide": `${placed().height}px`,
+                }}
+              >
+                <LaneName
+                  lane={lane()}
+                  width={g().stacked ? width() : g().nameWidth}
+                  // Stacked, every lane's spans start under its measured name;
+                  // beside the track only a name that wraps grows the lane.
+                  measured={
+                    !!lane().description || !!lane().wrap || !!g().stacked
+                  }
+                  onHeight={(height) => onNameHeight(placed().id, height)}
+                  focus={placed().id === props.focus}
+                  top={placed().y}
+                  action={props.action}
+                />
+                <ul class={styles.spans}>
+                  <For
+                    each={spansByLane().get(placed().id) ?? []}
+                    keyed={(span) => span.id}
+                  >
+                    {(span) => (
+                      <Show when={g().spans.get(span().id)}>
+                        {(place) => (
+                          <li
+                            class={styles.slot}
+                            style={{
+                              left: `${place().x}px`,
+                              top: `${place().y - placed().y}px`,
+                              width: `${place().width}px`,
+                              height: `${SPAN_HEIGHT}px`,
+                            }}
+                          >
+                            <Span
+                              span={span()}
+                              at={place()}
+                              disabled={!!props.disabled}
+                              onToggle={props.onToggle}
+                              onActive={setActive}
+                              focus={span().id === props.focusSpan}
+                              single={!!props.single}
+                            />
+                          </li>
+                        )}
+                      </Show>
+                    )}
+                  </For>
+                </ul>
+                <Show when={lane().below}>
+                  <LaneBelow
+                    top={placed().height - (below().get(placed().id) ?? 0)}
+                    onHeight={(height) => onBelowHeight(placed().id, height)}
+                  >
+                    {props.below?.(placed().id)}
+                  </LaneBelow>
+                </Show>
+              </li>
+            )}
+          </Show>
+        )}
+      </For>
+    </ol>
+  );
 
   return (
-    <div className={styles.frame}>
-      {geometry?.stacked && coverage?.caption && (
-        <p className={styles.stackedCaption} aria-hidden="true">
-          {coverage.caption}
+    <div class={styles.frame}>
+      <Show when={geometry()?.stacked && props.coverage?.caption}>
+        <p class={styles.stackedCaption} aria-hidden="true">
+          {props.coverage?.caption}
         </p>
-      )}
+      </Show>
       <div
-        ref={measure}
-        className={styles.graph}
-        data-stacked={geometry?.stacked || undefined}
+        ref={graph}
+        class={styles.graph}
+        data-stacked={geometry()?.stacked ? "" : undefined}
       >
-        {geometry && (
-          <>
-            {/* The lanes are placed absolutely: this holds their height. */}
-            <div aria-hidden="true" style={{ height: geometry.height }} />
-            <Marks
-              geometry={geometry}
-              lanes={lanes}
-              axis={axis}
-              window={window}
-              addWindow={addWindow}
-              coverage={coverage}
-              width={width}
-              hovered={hovered}
-              markerId={markerId}
-              breaks={marked.map((mark) => mark.at)}
-            />
-            {marked.map((mark) => (
-              <BreakMark
-                key={mark.day}
-                labels={mark.labels}
-                left={
-                  geometry.trackX +
-                  ((mark.at - axis[0]) / (axis[1] + 1 - axis[0])) *
-                    geometry.trackWidth
-                }
-                top={geometry.axisY}
+        <Show when={geometry()}>
+          {(g) => (
+            <>
+              {/* The lanes are placed absolutely: this holds their height. */}
+              <div aria-hidden="true" style={{ height: `${g().height}px` }} />
+              <Marks
+                geometry={g()}
+                lanes={props.lanes}
+                axis={props.axis}
+                window={props.window}
+                addWindow={props.addWindow ?? null}
+                coverage={props.coverage}
+                width={width()}
+                active={active()}
+                breaks={breaks().map((mark) => mark.at)}
               />
-            ))}
-            {overlay && geometry.coverageY !== null && (
-              <div
-                className={styles.overlay}
-                style={{
-                  left: geometry.trackX,
-                  top: geometry.coverageY,
-                  width: geometry.trackWidth,
-                  height: COVERAGE_HEIGHT,
-                }}
-              >
-                {overlay}
-              </div>
-            )}
-            {!geometry.stacked && geometry.coverageY !== null && (
-              <span
-                className={styles.coverageCaption}
-                style={{
-                  top: geometry.coverageY,
-                  height: COVERAGE_HEIGHT,
-                  width: geometry.nameWidth,
-                }}
-                aria-hidden="true"
-              >
-                {coverage?.caption ? (
-                  <span className={styles.named} title={coverage.caption}>
-                    {coverage.caption}
-                  </span>
-                ) : (
-                  "Years"
+              <For each={breaks()} keyed={(mark) => mark.day}>
+                {(mark) => (
+                  <BreakMark
+                    labels={mark().labels}
+                    left={at(g(), mark().at)}
+                    top={g().axisY}
+                  />
                 )}
-              </span>
-            )}
-            <Picker
-              single={single}
-              label={label}
-              value={picked[0]?.id ?? null}
-              isDisabled={isDisabled}
-              onChange={onToggle}
-            >
-              <ol
-                className={styles.lanes}
-                aria-label={single ? undefined : label}
-              >
-                {geometry.lanes.map((placed) => {
-                  const lane = lanes.find((l) => l.id === placed.id);
-                  if (!lane) return null;
-                  return (
-                    <li
-                      key={lane.id}
-                      className={styles.lane}
-                      data-row={lane.row}
-                      style={
-                        {
-                          top: placed.y,
-                          height: placed.height,
-                          width,
-                          // A stacked table row's guide line runs its height.
-                          "--lane-guide": `${placed.height}px`,
-                        } as CSSProperties
-                      }
+              </For>
+              {/* Two conditions: a read of the overlay with the geometry would build
+                  the slider again on every step. */}
+              <Show when={g().coverageY !== null}>
+                <Show when={props.overlay}>
+                  {(overlay) => (
+                    <div
+                      class={styles.overlay}
+                      style={{
+                        left: `${g().trackX}px`,
+                        top: `${g().coverageY}px`,
+                        width: `${g().trackWidth}px`,
+                        height: `${COVERAGE_HEIGHT}px`,
+                      }}
                     >
-                      <LaneName
-                        lane={lane}
-                        width={geometry.stacked ? width : geometry.nameWidth}
-                        // Stacked, every lane's spans start under its measured
-                        // name; beside the track only a detail grows the lane.
-                        onHeight={
-                          lane.detail || lane.wrap || geometry.stacked
-                            ? onNameHeight
-                            : undefined
-                        }
-                        focus={lane.id === focus}
-                        top={placed.y}
-                      />
-                      <ul className={styles.spans}>
-                        {(spansByLane.get(lane.id) ?? []).map((span) => {
-                          const at = geometry.spans.get(span.id);
-                          return at ? (
-                            <li
-                              key={span.id}
-                              className={styles.slot}
-                              style={{
-                                left: at.x,
-                                top: at.y - placed.y,
-                                width: at.width,
-                                height: SPAN_HEIGHT,
-                              }}
-                            >
-                              <Span
-                                span={span}
-                                at={at}
-                                isDisabled={isDisabled}
-                                onToggle={onToggle}
-                                onActive={setHovered}
-                                focus={span.id === focusSpan}
-                                single={single}
-                              />
-                            </li>
-                          ) : null;
-                        })}
-                      </ul>
-                      {lane.below && (
-                        <LaneBelow
-                          id={lane.id}
-                          top={placed.height - (below.get(lane.id) ?? 0)}
-                          onHeight={onBelowHeight}
-                        >
-                          {lane.below}
-                        </LaneBelow>
-                      )}
-                    </li>
-                  );
-                })}
-              </ol>
-            </Picker>
-          </>
-        )}
+                      {overlay()}
+                    </div>
+                  )}
+                </Show>
+              </Show>
+              <Show when={!g().stacked && g().coverageY !== null}>
+                <span
+                  class={styles.coverageCaption}
+                  style={{
+                    top: `${g().coverageY}px`,
+                    height: `${COVERAGE_HEIGHT}px`,
+                    width: `${g().nameWidth}px`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <Show when={props.coverage?.caption} fallback="Years">
+                    <span class={styles.named} title={props.coverage?.caption}>
+                      {props.coverage?.caption}
+                    </span>
+                  </Show>
+                </span>
+              </Show>
+              <Show when={props.single} fallback={lanes(g)}>
+                <RadioGroup
+                  aria-label={props.label}
+                  value={spans().find((span) => span.isSelected)?.id ?? null}
+                  disabled={props.disabled}
+                  onValueChange={(id) => {
+                    if (id !== null) props.onToggle?.(id);
+                  }}
+                >
+                  {lanes(g)}
+                </RadioGroup>
+              </Show>
+            </>
+          )}
+        </Show>
       </div>
-      {hint && pickable && <p className={styles.hint}>{hint}</p>}
+      <Show when={props.hint !== null && pickable()}>
+        <p class={styles.hint}>
+          {props.hint ?? "Click a column to add or remove its variable."}
+        </p>
+      </Show>
     </div>
   );
 }
 
-function Marks({
-  geometry,
-  lanes,
-  axis,
-  window,
-  addWindow,
-  coverage,
-  width,
-  hovered,
-  markerId,
-  breaks,
-}: {
+function Marks(props: {
   geometry: LaneGeometry;
   lanes: LaneModel[];
-  axis: [number, number];
-  window: [number, number] | null;
-  addWindow: [number, number] | null;
+  axis: Axis;
+  window: Axis | null;
+  addWindow: Axis | null;
   coverage: LaneCoverage | undefined;
   width: number;
-  hovered: string | null;
-  markerId: string;
+  active: string | null;
   /** The series breaks' places on the axis, in years. */
   breaks: readonly number[];
 }) {
-  const marker = `${markerId}-arrow`;
+  const marker = `${createUniqueId()}-arrow`;
   // A break's line ends at the last lane, not past it.
-  const lanesEnd = Math.max(
-    geometry.axisY,
-    ...geometry.lanes.map((lane) => lane.y + lane.height),
-  );
-  const bottom = geometry.height;
+  const lanesEnd = () =>
+    Math.max(
+      props.geometry.axisY,
+      ...props.geometry.lanes.map((lane) => lane.y + lane.height),
+    );
   const x = (year: number) =>
-    geometry.trackX +
-    ((year - axis[0]) / (axis[1] + 1 - axis[0])) * geometry.trackWidth;
+    props.geometry.trackX +
+    ((year - props.axis[0]) / (props.axis[1] + 1 - props.axis[0])) *
+      props.geometry.trackWidth;
   const run = (r: ProjectStudyWindow) => ({
     x: x(r.from),
     width: x(r.to + 1) - x(r.from),
   });
-  // A window as drawn: its part on the axis, or null when wholly off it.
-  const onAxis = (w: [number, number] | null) =>
-    w && w[1] >= axis[0] && w[0] <= axis[1]
-      ? run({ from: Math.max(w[0], axis[0]), to: Math.min(w[1], axis[1]) })
-      : null;
-  // A window's shade runs 8 px past its bounds, so it never sits tight on the
-  // spans' ends (maintainer, #2399, 2026-11-11), and stays on the drawing.
-  const shade = (w: [number, number] | null) => {
-    const r = onAxis(w);
-    if (!r) return null;
+  /** A window's shade: its part on the axis, 8 px past its bounds, or null when
+   * wholly off it. */
+  const shade = (w: Axis | null) => {
+    if (!w || w[1] < props.axis[0] || w[0] > props.axis[1]) return null;
+    const r = run({
+      from: Math.max(w[0], props.axis[0]),
+      to: Math.min(w[1], props.axis[1]),
+    });
     const from = Math.max(r.x - SHADE_PAD, 0);
     return {
       x: from,
-      width: Math.min(r.x + r.width + SHADE_PAD, width) - from,
+      width: Math.min(r.x + r.width + SHADE_PAD, props.width) - from,
     };
   };
-  const study = shade(window);
-  const add = shade(addWindow);
-  const rowOf = (id: string) => lanes.find((l) => l.id === id)?.row ?? "lane";
-  const cy = geometry.coverageY;
-  const marks =
-    coverage && cy !== null
-      ? coverageMarks(coverage.covered, coverage.years)
+  const marks = createMemo(() => {
+    const { coverage, geometry } = props;
+    return coverage && geometry.coverageY !== null
+      ? {
+          ...coverageMarks(coverage.covered, coverage.years),
+          outside: coverage.outside,
+          y: geometry.coverageY,
+        }
       : null;
+  });
+  /** A divider between variables only, never between a variable's tables: a
+   * heading row's above it, a plain lane's above and below. */
+  const rules = createMemo(() =>
+    props.geometry.lanes.flatMap((lane) => {
+      const row = props.lanes.find((l) => l.id === lane.id)?.row ?? "lane";
+      if (row === "table") return [];
+      return row === "heading" ? [lane.y] : [lane.y, lane.y + lane.height];
+    }),
+  );
+  const band = (w: () => Axis | null, name: string) => (
+    <Show when={shade(w())}>
+      {(r) => (
+        <rect
+          class={name}
+          x={r().x}
+          y={props.geometry.axisY}
+          width={r().width}
+          height={props.geometry.height - props.geometry.axisY}
+        />
+      )}
+    </Show>
+  );
+  const rule = (y: () => number) => (
+    <line class={styles.rule} x1={0} x2={props.width} y1={y()} y2={y()} />
+  );
   return (
     <svg
-      className={styles.marks}
-      width={width}
-      height={bottom}
+      class={styles.marks}
+      width={props.width}
+      height={props.geometry.height}
       aria-hidden="true"
     >
       <defs>
@@ -560,427 +454,405 @@ function Marks({
           markerHeight="6"
           orient="auto"
         >
-          <path d="M0,0 L8,4 L0,8 z" className={styles.arrowhead} />
+          <path d="M0,0 L8,4 L0,8 z" class={styles.arrowhead} />
         </marker>
       </defs>
-      {/* The study window's shade and the add window's stronger band over it,
-          so the study window reads wherever an add window narrows or
-          overreaches it (#1910). The thumbs mark the bounds; there are no
-          bound lines (maintainer, 2026-11-11). */}
-      {study && (
-        <rect
-          className={styles.band}
-          x={study.x}
-          y={geometry.axisY}
-          width={study.width}
-          height={bottom - geometry.axisY}
-        />
-      )}
-      {add && (
-        <rect
-          className={styles.addBand}
-          x={add.x}
-          y={geometry.axisY}
-          width={add.width}
-          height={bottom - geometry.axisY}
-        />
-      )}
-      {coverage && cy !== null && marks && (
-        <g>
-          {/* Where the band leaves coverage, its wash gives way to info-bg on
-              this row; the lanes below keep the band whole. */}
-          {coverage.outside.map((r) => (
-            <rect
-              key={`u${r.from}`}
-              className={styles.uncovered}
-              y={cy}
-              height={COVERAGE_HEIGHT}
-              {...run(r)}
-            />
-          ))}
-          {marks.delivered.map((r) => (
-            <rect
-              key={`d${r.from}`}
-              className={styles.coverage}
-              y={cy + 14}
-              height={12}
-              rx={1}
-              x={run(r).x}
-              width={Math.max(run(r).width, 2)}
-            />
-          ))}
-          {marks.ticks.map((year) => (
-            <line
-              key={`t${year}`}
-              className={styles.edition}
-              x1={x(year)}
-              x2={x(year)}
-              y1={cy + 14}
-              y2={cy + 26}
-            />
-          ))}
-          <line
-            className={styles.rule}
-            x1={0}
-            x2={width}
-            y1={cy + COVERAGE_HEIGHT}
-            y2={cy + COVERAGE_HEIGHT}
-          />
-        </g>
-      )}
-      {/* A divider between variables only, never between a variable's tables
-          (#2399): a heading row's above it, a plain lane's above and below. */}
-      {geometry.lanes.flatMap((lane) => {
-        const row = rowOf(lane.id);
-        const ys =
-          row === "table"
-            ? []
-            : row === "heading"
-              ? [lane.y]
-              : [lane.y, lane.y + lane.height];
-        return ys.map((y) => (
-          <line
-            key={`${lane.id}@${y}`}
-            className={styles.rule}
-            x1={0}
-            x2={width}
-            y1={y}
-            y2={y}
-          />
-        ));
-      })}
+      {band(() => props.window, styles.band)}
+      {band(() => props.addWindow, styles.addBand)}
+      <Show when={marks()}>
+        {(m) => (
+          <g>
+            {/* Where the band leaves coverage, its wash gives way to info-bg on
+                this row; the lanes below keep the band whole. */}
+            <For each={m().outside} keyed={false}>
+              {(r) => (
+                <rect
+                  class={styles.uncovered}
+                  y={m().y}
+                  height={COVERAGE_HEIGHT}
+                  x={run(r()).x}
+                  width={run(r()).width}
+                />
+              )}
+            </For>
+            <For each={m().delivered} keyed={false}>
+              {(r) => (
+                <rect
+                  class={styles.coverage}
+                  y={m().y + 14}
+                  height={12}
+                  rx={1}
+                  x={run(r()).x}
+                  width={Math.max(run(r()).width, 2)}
+                />
+              )}
+            </For>
+            <For each={m().ticks} keyed={false}>
+              {(year) => (
+                <line
+                  class={styles.edition}
+                  x1={x(year())}
+                  x2={x(year())}
+                  y1={m().y + 14}
+                  y2={m().y + 26}
+                />
+              )}
+            </For>
+            {rule(() => m().y + COVERAGE_HEIGHT)}
+          </g>
+        )}
+      </Show>
+      <For each={rules()} keyed={false}>
+        {(y) => rule(() => y())}
+      </For>
       <line
-        className={styles.axis}
+        class={styles.axis}
         x1={0}
-        x2={width}
-        y1={geometry.axisY}
-        y2={geometry.axisY}
+        x2={props.width}
+        y1={props.geometry.axisY}
+        y2={props.geometry.axisY}
       />
-      {geometry.ticks.map((tick) => (
-        <text
-          key={`${tick.year}:${tick.inWindow}`}
-          className={tick.inWindow ? styles.tickWindow : styles.tick}
-          x={tick.x}
-          y={geometry.axisY - 10}
-          // A year at either end of the track is anchored inward, not clipped.
-          textAnchor={
-            tick.anchor ??
-            (tick.x - geometry.trackX < 16
-              ? "start"
-              : width - tick.x < 16
-                ? "end"
-                : "middle")
-          }
-        >
-          {tick.label ?? tick.year}
-        </text>
-      ))}
-      {breaks.map((at) => (
-        <line
-          key={`b${at}`}
-          className={styles.breakLine}
-          x1={x(at)}
-          x2={x(at)}
-          y1={geometry.axisY}
-          y2={lanesEnd}
-        />
-      ))}
-      {geometry.edges.map((edge) => (
-        <path
-          key={edge.id}
-          className={`${styles.edge} ${
-            hovered !== null && (edge.from === hovered || edge.to === hovered)
-              ? styles.edgeActive
-              : ""
-          }`}
-          d={edge.d}
-          markerEnd={`url(#${marker})`}
-        />
-      ))}
+      <For each={props.geometry.ticks} keyed={false}>
+        {(tick) => (
+          <text
+            class={tick().inWindow ? styles.tickWindow : styles.tick}
+            x={tick().x}
+            y={props.geometry.axisY - 10}
+            // A year at either end of the track is anchored inward, not clipped.
+            text-anchor={
+              tick().anchor ??
+              (tick().x - props.geometry.trackX < 16
+                ? "start"
+                : props.width - tick().x < 16
+                  ? "end"
+                  : "middle")
+            }
+          >
+            {tick().label ?? tick().year}
+          </text>
+        )}
+      </For>
+      <For each={props.breaks} keyed={false}>
+        {(year) => (
+          <line
+            class={styles.breakLine}
+            x1={x(year())}
+            x2={x(year())}
+            y1={props.geometry.axisY}
+            y2={lanesEnd()}
+          />
+        )}
+      </For>
+      <For each={props.geometry.edges} keyed={(edge) => edge.id}>
+        {(edge) => (
+          <path
+            class={[
+              styles.edge,
+              {
+                [styles.edgeActive]:
+                  props.active !== null &&
+                  (edge().from === props.active || edge().to === props.active),
+              },
+            ]}
+            d={edge().d}
+            marker-end={`url(#${marker})`}
+          />
+        )}
+      </For>
     </svg>
   );
 }
 
-/** A series break's marker on the axis: its text on hover and focus, and as
- * its accessible name. A tab stop, so a keyboard reaches the text. */
-function BreakMark({
-  labels,
-  left,
-  top,
-}: {
+/** The tooltip's box, shared by the breaks and the spans. */
+function Tip(props: { side?: "top" | "bottom"; children: JSX.Element }) {
+  return (
+    <TooltipContent
+      side={props.side ?? "top"}
+      sideOffset={6}
+      class={(state) => [
+        findingStyles.tooltip,
+        state.open ? "motion-rise-in" : "motion-rise-out",
+      ]}
+    >
+      {props.children}
+    </TooltipContent>
+  );
+}
+
+/** A series break's marker on the axis: its text on hover and focus, and as its
+ * accessible name. A tab stop, so a keyboard reaches the text. */
+function BreakMark(props: {
   labels: readonly string[];
   left: number;
   top: number;
 }) {
-  const keys = repeatKeys(labels);
   return (
-    <TooltipTrigger delay={0} closeDelay={0}>
-      {/* A button only so the marker is a tab stop that opens its tooltip;
-          pressing it does nothing. */}
-      <AriaButton
-        aria-label={labels.join(" ")}
-        className={styles.breakMark}
-        style={{ left, top }}
+    <Tooltip delay={0} closeDelay={0}>
+      <TooltipTrigger
+        aria-label={props.labels.join(" ")}
+        class={styles.breakMark}
+        style={{ left: `${props.left}px`, top: `${props.top}px` }}
       />
-      <Tooltip
-        className={({ isEntering, isExiting }) =>
-          `${findingStyles.tooltip} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
-        }
-        offset={6}
-        style={{ zIndex: "var(--z-popover)" }}
-      >
-        {labels.map((label, index) => (
-          <span key={keys[index]}>{label}</span>
-        ))}
-      </Tooltip>
-    </TooltipTrigger>
+      <Tip>
+        <For each={props.labels} keyed={false}>
+          {(label) => <span>{label()}</span>}
+        </For>
+      </Tip>
+    </Tooltip>
   );
 }
 
-/** A lane's `below` block, reporting its height so the lane grows to hold it.
- * Unmounting reports zero, which gives the room back. */
-function LaneBelow({
-  id,
-  top,
-  onHeight,
-  children,
-}: {
-  id: string;
-  top: number;
-  onHeight: (id: string, height: number) => void;
-  children: ReactNode;
-}) {
-  const measure = useMeasuredHeight(id, onHeight);
+/** The lanes as a plain list, where there are no years to draw: each lane's name,
+ * its action and what it holds below. */
+export function LaneList(
+  props: Pick<Props, "label" | "action" | "below"> & {
+    lanes: readonly LaneModel[];
+  },
+) {
   return (
-    <div ref={measure} className={styles.below} style={{ top }}>
-      {children}
-    </div>
-  );
-}
-
-/**
- * The lanes' names and actions without the drawing, one plain row each: for a
- * /project source whose period draws no lanes (a token period), so its columns
- * keep their per-column action.
- */
-export function LaneList({
-  label,
-  lanes,
-}: {
-  label: string;
-  lanes: LaneModel[];
-}) {
-  return (
-    <ol className={styles.laneList} aria-label={label}>
-      {lanes.map((lane) => (
-        <li key={lane.id}>
-          <LaneName lane={lane} />
-          {lane.below && <div className={styles.listBelow}>{lane.below}</div>}
-        </li>
-      ))}
+    <ol class={styles.laneList} aria-label={props.label}>
+      <For each={props.lanes} keyed={(lane) => lane.id}>
+        {(lane) => (
+          <li>
+            <LaneName lane={lane()} action={props.action} />
+            <Show when={lane().below}>
+              <div class={styles.listBelow}>{props.below?.(lane().id)}</div>
+            </Show>
+          </li>
+        )}
+      </For>
     </ol>
   );
 }
 
-function LaneName({
-  lane,
-  width,
-  onHeight,
-  focus = false,
-  top,
-}: {
-  lane: LaneModel;
-  width?: number;
-  onHeight?: (id: string, height: number) => void;
-  focus?: boolean;
-  top?: number;
+/** A lane's `below` block, reporting its height so the lane grows to hold it. */
+function LaneBelow(props: {
+  top: number;
+  onHeight: (height: number) => void;
+  children: JSX.Element;
 }) {
-  const measure = useMeasuredHeight(lane.id, onHeight);
-  // The action is a sibling of the text block, not inside it: the block's
-  // `overflow: hidden` (the ellipsis) would clip the action's focus ring.
-  if (lane.action) {
-    return (
-      <div
-        ref={measure}
-        className={styles.nameRow}
-        style={width ? { width } : undefined}
-      >
-        <LaneText lane={lane} />
-        <span className={styles.action}>{lane.action}</span>
-      </div>
-    );
-  }
-  return (
-    <LaneText
-      lane={lane}
-      width={width}
-      measure={measure}
-      focus={focus}
-      top={top}
-    />
+  let element!: HTMLDivElement;
+  createHeightObserver(
+    () => element,
+    () => true,
+    (height) => props.onHeight(height),
   );
-}
-
-/** A ref that reports its node's border-box height under `id`, and zero
- * when the node goes, so the room is given back. */
-function useMeasuredHeight(
-  id: string,
-  onHeight?: (id: string, height: number) => void,
-) {
-  return useCallback(
-    (node: HTMLDivElement | null) => {
-      if (!node || !onHeight) return;
-      const observer = new ResizeObserver(([entry]) => {
-        onHeight(id, Math.ceil(entry.borderBoxSize[0]?.blockSize ?? 0));
-      });
-      observer.observe(node);
-      return () => {
-        observer.disconnect();
-        onHeight(id, 0);
-      };
-    },
-    [id, onHeight],
-  );
-}
-
-function LaneText({
-  lane,
-  width,
-  measure,
-  focus = false,
-  top,
-}: {
-  lane: LaneModel;
-  width?: number;
-  measure?: (node: HTMLDivElement | null) => void;
-  focus?: boolean;
-  /** The lane's place in the drawing, which moves while the lanes above
-   * measure their names. */
-  top?: number;
-}) {
-  const subId = useId();
-  const focusName = useFocusOnce(focus, top);
-  const name =
-    lane.row === "table" ? (
-      // The table's name inside its pill, which cuts it with an ellipsis and
-      // the whole name as hover text (#2399); stacked, its years beside it
-      // (variant C, #2408).
-      <span className={styles.tableHead}>
-        <EntityPill entity="table" name={lane.name} />
-        {lane.years && (
-          <span className={styles.laneYears} aria-hidden="true">
-            {lane.years.split(", ").map((run, i) => (
-              // oxlint-disable-next-line react/no-array-index-key
-              <Fragment key={i}>
-                {i > 0 && ", "}
-                <span className={styles.run}>{run}</span>
-              </Fragment>
-            ))}
-          </span>
-        )}
-      </span>
-    ) : lane.href ? (
-      <a
-        className={`link ${styles.nameText}`}
-        href={lane.href}
-        // Tab reads links only: the line under the name tells lanes of one
-        // name apart, so it describes the link.
-        aria-describedby={lane.sub ? subId : undefined}
-        // The name and its line truncate; two lanes can then read alike
-        // (SyssStat11, SyssStat19), so the whole of each is the hover text.
-        title={lane.name}
-      >
-        {lane.name}
-      </a>
-    ) : (
-      <span
-        ref={focusName}
-        className={styles.nameText}
-        title={lane.name}
-        // The focus target of a member's address, said in words.
-        tabIndex={focus ? -1 : undefined}
-        aria-current={focus ? "true" : undefined}
-      >
-        {lane.name}
-      </span>
-    );
   return (
-    <div
-      ref={measure}
-      className={`${styles.name} ${lane.detail || lane.wrap ? styles.detailed : ""} ${lane.nested ? styles.nested : ""}`}
-      data-row={lane.row}
-      style={width ? { width } : undefined}
-    >
-      {name}
-      {lane.sub && (
-        <span
-          id={subId}
-          className={`${styles.sub} ${lane.sub.mono ? styles.mono : ""}`}
-          title={lane.sub.text}
-        >
-          {lane.sub.text}
-        </span>
-      )}
-      {lane.undelivered && lane.undelivered.length > 0 && (
-        <span className={styles.undelivered}>
-          {lane.undelivered.map((column) => (
-            <EntityPill
-              key={column}
-              entity="column"
-              name={column}
-              state="out"
-            />
-          ))}
-          <span className={styles.sub}>never delivered</span>
-        </span>
-      )}
-      {lane.detail}
-      {lane.relations && lane.relations.length > 0 && (
-        <span className="visually-hidden">{lane.relations.join(". ")}.</span>
-      )}
+    <div ref={element} class={styles.below} style={{ top: `${props.top}px` }}>
+      {props.children}
     </div>
   );
 }
 
-/** A ref that focuses its node once, when it is first drawn (the lanes mount
- * only after the graph is measured), and keeps it in view while the lanes
- * above grow to their measured names, until focus moves on. Only when nothing
- * holds focus (a fresh load or a deep link): a member opened from a browse
- * column keeps focus on that column's row, which owns it. `top` is the node's
- * place in the drawing, which moves while the lanes above measure. */
-function useFocusOnce(focus: boolean, top: number | undefined) {
-  const focused = useRef<HTMLElement | null>(null);
-  const focusNode = useCallback(
-    (node: HTMLElement | null) => {
-      if (!node || !focus) return;
-      const active = document.activeElement;
-      if (active && active !== document.body) return;
-      focused.current = node;
-      node.focus({ preventScroll: true });
-    },
-    [focus],
+function LaneName(props: {
+  lane: LaneModel;
+  /** The name column's; as wide as it can be when absent. */
+  width?: number;
+  measured?: boolean;
+  onHeight?: (height: number) => void;
+  action?: (lane: string) => JSX.Element;
+  focus?: boolean;
+  /** The lane's place in the drawing, which moves while the lanes above measure
+   * their names. */
+  top?: number;
+}) {
+  let element!: HTMLElement;
+  createHeightObserver(
+    () => element,
+    () => !!props.measured,
+    (height) => props.onHeight?.(height),
   );
-  useEffect(() => {
-    const node = focused.current;
-    if (top === undefined || !node || document.activeElement !== node) return;
-    // Only a lane out of view scrolls: centring one already in view pushed the
-    // page's head (kind mark, title) half under the sticky top bar.
-    const bar =
-      Number.parseFloat(
-        getComputedStyle(document.documentElement).getPropertyValue(
-          "--top-bar-height",
-        ),
-      ) || 0;
-    const { top: y, bottom } = node.getBoundingClientRect();
-    if (y < bar || bottom > window.innerHeight)
-      node.scrollIntoView({ block: "center" });
-  }, [top]);
-  // The reader's own scroll or key ends that: a later resize must not pull
-  // the page back.
-  useEffect(() => {
-    if (!focus) return;
+  const setElement = (node: HTMLElement) => {
+    element = node;
+  };
+  const width = () =>
+    props.width === undefined ? undefined : { width: `${props.width}px` };
+  // The action is a sibling of the text block, not inside it: the block's
+  // `overflow: hidden` (the ellipsis) would clip the action's focus ring.
+  return (
+    <Show
+      when={props.lane.action}
+      fallback={
+        <LaneText
+          ref={setElement}
+          lane={props.lane}
+          style={width()}
+          focus={props.focus}
+          top={props.top}
+        />
+      }
+    >
+      <div ref={setElement} class={styles.nameRow} style={width()}>
+        <LaneText lane={props.lane} />
+        <span class={styles.action}>{props.action?.(props.lane.id)}</span>
+      </div>
+    </Show>
+  );
+}
+
+function LaneText(props: {
+  ref?: (element: HTMLElement) => void;
+  lane: LaneModel;
+  style?: JSX.CSSProperties;
+  focus?: boolean;
+  top?: number;
+}) {
+  const subId = createUniqueId();
+  let name: HTMLElement | undefined;
+  createFocusOnce(
+    () => name,
+    () => !!props.focus,
+    () => props.top ?? 0,
+  );
+  return (
+    <div
+      ref={(node) => props.ref?.(node)}
+      class={[
+        styles.name,
+        {
+          [styles.detailed]: !!props.lane.description || !!props.lane.wrap,
+          [styles.nested]: !!props.lane.nested,
+        },
+      ]}
+      data-row={props.lane.row}
+      style={props.style}
+    >
+      <Show
+        when={props.lane.row === "table"}
+        fallback={
+          <Show
+            when={props.lane.href}
+            fallback={
+              <span
+                ref={(node) => {
+                  name = node;
+                }}
+                class={styles.nameText}
+                title={props.lane.name}
+                // The focus target of a member's address, said in words.
+                tabindex={props.focus ? -1 : undefined}
+                aria-current={props.focus ? "true" : undefined}
+              >
+                {props.lane.name}
+              </span>
+            }
+          >
+            {(href) => (
+              <a
+                class={["link", styles.nameText]}
+                href={href()}
+                // The line under the name tells lanes of one name apart.
+                aria-describedby={props.lane.sub ? subId : undefined}
+                title={props.lane.name}
+              >
+                {props.lane.name}
+              </a>
+            )}
+          </Show>
+        }
+      >
+        <span class={styles.tableHead}>
+          <EntityPill entity="table" name={props.lane.name} />
+          <Show when={props.lane.years}>
+            {(years) => (
+              <span class={styles.laneYears} aria-hidden="true">
+                <For each={years().split(", ")} keyed={false}>
+                  {(run, i) => (
+                    <>
+                      {i > 0 ? ", " : ""}
+                      <span class={styles.run}>{run()}</span>
+                    </>
+                  )}
+                </For>
+              </span>
+            )}
+          </Show>
+        </span>
+      </Show>
+      <Show when={props.lane.sub}>
+        {(sub) => (
+          <span
+            id={subId}
+            class={[styles.sub, { [styles.mono]: !!sub().mono }]}
+            title={sub().text}
+          >
+            {sub().text}
+          </span>
+        )}
+      </Show>
+      <Show when={props.lane.undelivered?.length}>
+        <span class={styles.undelivered}>
+          <For each={props.lane.undelivered}>
+            {(column) => (
+              <EntityPill entity="column" name={column} state="out" />
+            )}
+          </For>
+          <span class={styles.sub}>never delivered</span>
+        </span>
+      </Show>
+      <Show when={props.lane.description}>
+        {(text) => <Description text={text()} />}
+      </Show>
+      <Show when={props.lane.relations?.length}>
+        <span class="visually-hidden">
+          {`${props.lane.relations?.join(". ")}.`}
+        </span>
+      </Show>
+    </div>
+  );
+}
+
+// simplify: a longer description is cut to two lines with "More"; measure the
+// overflow instead if short texts start to hide behind it.
+const LONG = 90;
+
+function Description(props: { text: string }) {
+  const [open, setOpen] = createSignal(false);
+  const long = () => props.text.length > LONG;
+  return (
+    <>
+      <p
+        class={styles.description}
+        data-open={open() || !long() ? "" : undefined}
+      >
+        {props.text}
+      </p>
+      <Show when={long()}>
+        <button
+          type="button"
+          class={["link", styles.more]}
+          aria-expanded={open() ? "true" : "false"}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {open() ? "Less" : "More"}
+        </button>
+      </Show>
+    </>
+  );
+}
+
+/** Focus a node once, when it is first drawn, and keep it in view while the lanes
+ * above grow to their measured names, until focus or the reader moves on. Only when
+ * nothing holds focus (a fresh load or a deep link). */
+function createFocusOnce(
+  node: () => HTMLElement | undefined,
+  wanted: () => boolean,
+  top: () => number,
+  focusing: (on: boolean) => void = () => {},
+): void {
+  let focused: HTMLElement | null = null;
+  const want = createMemo(wanted);
+  createEffect(want, (on) => {
+    const element = node();
+    if (!on || !element) return;
+    const holder = document.activeElement;
+    if (holder && holder !== document.body) return;
+    focused = element;
+    focusing(true);
+    element.focus({ preventScroll: true });
+    focusing(false);
     const release = () => {
-      focused.current = null;
+      focused = null;
     };
     const events = ["wheel", "touchmove", "keydown", "pointerdown"] as const;
     for (const event of events)
@@ -988,280 +860,217 @@ function useFocusOnce(focus: boolean, top: number | undefined) {
     return () => {
       for (const event of events) window.removeEventListener(event, release);
     };
-  }, [focus]);
-  return focusNode;
+  });
+  const place = createMemo(top);
+  createEffect(place, () => {
+    if (!focused || document.activeElement !== focused) return;
+    // Only a lane out of view scrolls: centring one already in view pushed the
+    // page's head half under the sticky top bar.
+    const bar =
+      Number.parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue(
+          "--top-bar-height",
+        ),
+      ) || 0;
+    const { top: y, bottom } = focused.getBoundingClientRect();
+    if (y < bar || bottom > window.innerHeight)
+      focused.scrollIntoView({ block: "center" });
+  });
 }
 
-function Span({
-  span,
-  at,
-  isDisabled,
-  onToggle,
-  onActive,
-  focus,
-  single,
-}: {
+function Span(props: {
   span: LaneSpanModel;
   at: PlacedSpan;
-  isDisabled: boolean;
+  disabled: boolean;
   onToggle?: (id: string) => void;
   onActive: (id: string | null) => void;
   focus: boolean;
   single: boolean;
 }) {
-  const face = useRef<HTMLLabelElement & HTMLSpanElement>(null);
-  const focusInput = useFocusOnce(focus, at.y);
-  // Set while the page moves focus here itself (a version address): that
-  // focus opens no tooltip, which would cover the lane's name.
-  const quiet = useRef(false);
-  // The checkbox's or radio's root is its label; focus lands on its input.
-  const pickRef = useCallback(
-    (node: HTMLLabelElement | null) => {
-      face.current = node;
-      quiet.current = true;
-      focusInput(node?.querySelector("input") ?? null);
-      quiet.current = false;
+  let face!: HTMLElement;
+  // Set while the page moves focus here itself (a version address): that focus
+  // opens no tooltip, which would cover the lane's name.
+  let quiet = false;
+  createFocusOnce(
+    () => face,
+    () => props.focus,
+    () => props.at.y,
+    (on) => {
+      quiet = on;
     },
-    [focusInput],
   );
-  const [open, setOpen] = useState(false);
-  // The part under the pointer, by index, so hovering a part opens only its
-  // own name's tooltip, and only where that part cuts it; null under focus,
-  // which gives every cut name.
-  const [hovered, setHovered] = useState<number | null>(null);
-  const under = hovered === null ? undefined : at.segments[hovered];
-  const part = under ? (under.name ?? span.name) : null;
+  const [wanted, setWanted] = createSignal(false);
+  // The part under the pointer, by index: hovering a part opens only its own
+  // name's tooltip; null under focus, which gives every cut name.
+  const [hovered, setHovered] = createSignal<number | null>(null);
   // A span with no column name (a classification version) carries its years
-  // where they fit, so the bar is not an empty box; a column span shows its
-  // name only (#2399).
-  const showYears =
-    !span.name &&
-    at.segments.length === 1 &&
-    labelWidth(span.years) <= at.width;
-  const faces = at.segments.map((segment, i) => {
-    // Placed by `laneGeometry`: every part names its column where it fits.
-    const name = segment.label;
-    return (
-      // The column pill stretched over its years: the name only, since the
-      // axis gives the years (maintainer, #2399, 2026-11-11).
-      <EntityPill
-        // Positional: the segments are rebuilt whole from the span.
-        // oxlint-disable-next-line react/no-array-index-key
-        key={i}
-        entity="column"
-        name={name}
-        years={showYears ? span.years : undefined}
-        state={span.segments?.[i]?.state ?? span.state}
-        glyph={segment.glyph}
-        className={styles.face}
-        // The span's own tooltip gives a cut name; no second, native one.
-        cutTitle={false}
-      />
+  // where they fit; a column span shows its name only.
+  const showYears = () =>
+    !props.span.name &&
+    props.at.segments.length === 1 &&
+    labelWidth(props.span.years) <= props.at.width;
+  // The tooltip opens only where the span's own text is cut off: a column name
+  // the pill cuts, with the years the span never shows.
+  const tip = createMemo(() => {
+    const { span, at } = props;
+    const i = hovered();
+    const under = i === null ? undefined : at.segments[i];
+    const cut = new Set(
+      at.segments.flatMap((segment) =>
+        segment.cut ? [segment.name ?? span.name] : [],
+      ),
     );
+    const cuttable = span.name
+      ? cut.size > 0
+      : (!!span.label || !!span.years) && !showYears();
+    return {
+      cuttable,
+      shown: span.name && under ? under.cut : cuttable,
+      lines: (span.columns ?? [{ name: span.name, years: span.years }]).filter(
+        (column) =>
+          under
+            ? column.name === (under.name ?? span.name)
+            : cut.has(column.name),
+      ),
+    };
   });
-  // The parts the staged change takes in or out are marked, not the span's
-  // other columns; its glyph leads the span (#2408).
-  const marked = at.segments.map(
-    (_, i) => !!span.staged && (span.segments?.[i]?.staged ?? true),
-  );
-  const body = (
+  const body = () => (
     <>
-      {at.segments.map((segment, i) => (
-        <span
-          // oxlint-disable-next-line react/no-array-index-key
-          key={i}
-          className={styles.segment}
-          data-staged={marked[i] ? (span.staged ?? undefined) : undefined}
-          style={{ left: segment.x, width: segment.width }}
-          onPointerEnter={() => setHovered(i)}
-          onPointerLeave={() => setHovered(null)}
-        >
-          {faces[i]}
+      <For each={props.at.segments} keyed={false}>
+        {(segment, i) => (
+          <span
+            class={styles.segment}
+            data-staged={
+              props.span.staged && (props.span.segments?.[i]?.staged ?? true)
+                ? props.span.staged
+                : undefined
+            }
+            style={{
+              left: `${segment().x}px`,
+              width: `${segment().width}px`,
+            }}
+            onPointerEnter={() => setHovered(i)}
+            onPointerLeave={() => setHovered(null)}
+          >
+            {/* The column pill stretched over its years: the name only, since
+                the axis gives the years. */}
+            <EntityPill
+              entity="column"
+              name={segment().label}
+              years={showYears() ? props.span.years : undefined}
+              state={props.span.segments?.[i]?.state ?? props.span.state}
+              glyph={segment().glyph}
+              class={styles.face}
+              cutTitle={false}
+            />
+          </span>
+        )}
+      </For>
+      <Show when={props.span.staged || props.span.blocked}>
+        <span class={styles.glyph} aria-hidden="true">
+          {props.span.staged === "add"
+            ? "+"
+            : props.span.staged === "remove"
+              ? "−"
+              : "✕"}
         </span>
-      ))}
-      {span.staged && (
-        <span className={styles.glyph} aria-hidden="true">
-          {span.staged === "add" ? "+" : "−"}
-        </span>
-      )}
-      {span.blocked && !span.staged && (
-        <span className={styles.glyph} aria-hidden="true">
-          ✕
-        </span>
-      )}
+      </Show>
     </>
   );
-  const attributes = {
-    "data-state": span.state,
-    "data-staged": span.staged ?? undefined,
-    "data-blocked": span.blocked || undefined,
+  /** What every face carries, over the trigger's own attributes. */
+  const faceProps = (trigger: Record<string, unknown>) => ({
+    ...trigger,
+    ref: [
+      trigger.ref as (node: HTMLElement) => void,
+      (node: HTMLElement) => {
+        face = node;
+      },
+    ],
+    "aria-label": props.span.accessibleName,
+    "data-state": props.span.state,
+    "data-staged": props.span.staged ?? undefined,
+    "data-blocked": props.span.blocked ? "" : undefined,
+  });
+  const activity = {
+    onPointerEnter: () => props.onActive(props.span.id),
+    onPointerLeave: () => props.onActive(null),
+    onFocusIn: () => props.onActive(props.span.id),
+    onFocusOut: () => props.onActive(null),
   };
-  // The tooltip opens only where the span's own text is cut off (maintainer,
-  // 2026-11-10, #2321): a column name the pill cuts, with the years the span
-  // never shows (#2399); a whole name with only its years adds nothing the
-  // axis lacks. Under the pointer, only on a part whose own name is cut. A
-  // span with no column name (a classification version) opens where its
-  // years do not fit.
-  const cutNames = new Set(
-    at.segments.flatMap((segment) =>
-      segment.cut ? [segment.name ?? span.name] : [],
-    ),
-  );
-  const cuttable = span.name
-    ? cutNames.size > 0
-    : (!!span.label || !!span.years) && !showYears;
-  const tipped = span.name && under ? under.cut : cuttable;
-  const lines = (
-    span.columns ?? [{ name: span.name, years: span.years }]
-  ).filter((column) =>
-    part !== null ? column.name === part : cutNames.has(column.name),
-  );
-  const tip = tipped && (
+  return (
     <Tooltip
-      triggerRef={face}
-      className={({ isEntering, isExiting }) =>
-        `${findingStyles.tooltip} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
-      }
-      offset={6}
-      // A single-pick graph's arrow keys open it on each step: under the span,
-      // it leaves the lane's name readable.
-      placement={single ? "bottom" : "top"}
-      style={{ zIndex: "var(--z-popover)" }}
+      type="description"
+      delay={0}
+      closeDelay={0}
+      open={wanted() && tip().shown}
+      onOpenChange={(open, details) => {
+        if (open && quiet) details.cancel();
+        else setWanted(open);
+      }}
     >
-      {/* A span without a column name (a classification version) says its
-          label, or else its years, in the UI face. */}
-      <span>
-        {span.name
-          ? lines.map((column) => (
-              <span key={column.name} className={styles.tipLine}>
-                <code>{column.name}</code>
-                {column.years && `, ${column.years}`}
-              </span>
-            ))
-          : (span.label ?? span.years)}
-      </span>
-    </Tooltip>
-  );
-  const show = (on: boolean) => {
-    if (on && quiet.current) return;
-    setOpen(on);
-    onActive(on ? span.id : null);
-  };
-  if (!span.selectable || !onToggle) {
-    return (
-      // Focusable hands a read-only span the trigger's hover, focus and
-      // Escape handling, and its role and name carry the column. It is a tab
-      // stop only where it cuts a name, so a keyboard reaches that name's
-      // tooltip; a whole name has nothing to add.
       <TooltipTrigger
-        isOpen={open}
-        onOpenChange={setOpen}
-        delay={0}
-        closeDelay={0}
-      >
-        <Focusable ref={face} excludeFromTabOrder={!cuttable}>
-          <span
-            // Focusable needs a named role; an <img> cannot hold the drawing.
-            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
-            role="img"
-            aria-label={span.accessibleName}
-            className={styles.span}
-            {...attributes}
+        {...activity}
+        render={(trigger) => (
+          <Show
+            when={props.span.selectable && props.onToggle}
+            fallback={
+              // A tab stop only where it cuts a name, so a keyboard reaches that
+              // name's tooltip; a whole name has nothing to add.
+              <span
+                {...faceProps(trigger)}
+                // An <img> cannot hold the drawing.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
+                role="img"
+                class={styles.span}
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+                tabindex={tip().cuttable ? 0 : undefined}
+              >
+                {body()}
+              </span>
+            }
           >
-            {body}
-          </span>
-        </Focusable>
-        {tip}
-      </TooltipTrigger>
-    );
-  }
-  return (
-    // The trigger's focus props land on the checkbox's input, so focus opens
-    // the tooltip through onOpenChange; hover is the face's own, since the
-    // input is visually hidden. The tooltip is placed on the visible face.
-    <TooltipTrigger isOpen={open} onOpenChange={show} delay={0} closeDelay={0}>
-      {single ? (
-        // The group owns the value and the disabled state.
-        <Radio
-          ref={pickRef}
-          value={span.id}
-          className={`${styles.span} ${styles.pick}`}
-          style={{ height: SPAN_HEIGHT }}
-          aria-label={span.accessibleName}
-          onHoverStart={() => show(true)}
-          onHoverEnd={() => show(false)}
-          onFocus={() => show(true)}
-          onBlur={() => show(false)}
-          {...attributes}
-        >
-          {body}
-        </Radio>
-      ) : (
-        <Checkbox
-          ref={pickRef}
-          className={`${styles.span} ${styles.pick}`}
-          style={{ height: SPAN_HEIGHT }}
-          aria-label={span.accessibleName}
-          isSelected={span.isSelected ?? false}
-          isDisabled={isDisabled}
-          onChange={() => onToggle(span.id)}
-          onHoverStart={() => show(true)}
-          onHoverEnd={() => show(false)}
-          onFocus={() => show(true)}
-          onBlur={() => show(false)}
-          {...attributes}
-        >
-          {body}
-        </Checkbox>
-      )}
-      {tip}
-    </TooltipTrigger>
-  );
-}
-
-/** The lanes as one radio group where one span is picked at a time; as
- * they are otherwise, each span its own checkbox. */
-function Picker({
-  single,
-  label,
-  value,
-  isDisabled,
-  onChange,
-  children,
-}: {
-  single: boolean;
-  label: string;
-  value: string | null;
-  isDisabled: boolean;
-  onChange?: (id: string) => void;
-  children: ReactNode;
-}) {
-  if (!single) return children;
-  return (
-    <RadioGroup
-      aria-label={label}
-      value={value}
-      isDisabled={isDisabled}
-      onChange={onChange}
-    >
-      {children}
-    </RadioGroup>
-  );
-}
-
-const SHADE_PAD = 8;
-
-const COARSE = "(pointer: coarse)";
-
-/** Whether the primary pointer is a finger: a touch screen of any width gets
- * the spans' 24 px least width (#2310). */
-function useCoarsePointer(): boolean {
-  return useSyncExternalStore(
-    (onChange) => {
-      const query = window.matchMedia(COARSE);
-      query.addEventListener("change", onChange);
-      return () => query.removeEventListener("change", onChange);
-    },
-    () => window.matchMedia(COARSE).matches,
+            <Show
+              when={props.single}
+              fallback={
+                <Checkbox
+                  {...faceProps(trigger)}
+                  class={[styles.span, styles.pick]}
+                  checked={props.span.isSelected ?? false}
+                  disabled={props.disabled}
+                  onCheckedChange={() => props.onToggle?.(props.span.id)}
+                >
+                  {body()}
+                </Checkbox>
+              }
+            >
+              <Radio
+                {...faceProps(trigger)}
+                class={[styles.span, styles.pick]}
+                value={props.span.id}
+              >
+                {body()}
+              </Radio>
+            </Show>
+          </Show>
+        )}
+      />
+      <Tip side={props.single ? "bottom" : "top"}>
+        <span>
+          <Show
+            when={props.span.name}
+            fallback={props.span.label ?? props.span.years}
+          >
+            <For each={tip().lines} keyed={false}>
+              {(column) => (
+                <span class={styles.tipLine}>
+                  <code>{column().name}</code>
+                  {column().years ? `, ${column().years}` : ""}
+                </span>
+              )}
+            </For>
+          </Show>
+        </span>
+      </Tip>
+    </Tooltip>
   );
 }

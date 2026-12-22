@@ -16,11 +16,11 @@ import type {
   LaneModel,
   LaneSpanModel,
   LaneSpanSegment,
-} from "./LaneGraph";
+} from "./lane_model";
 import { periodCoverageUnion, periodWindowRelation } from "./period";
 import type { ProjectData, ProjectStudyWindow } from "./project_data";
 import { columnDateRuns, columnYearRuns, studyWindow } from "./study_window";
-import type { ColumnState } from "./ui/Pill";
+import type { ColumnState } from "./ui/types";
 
 const RANK: Record<ColumnState, number> = { out: 0, default: 1, in: 2 };
 

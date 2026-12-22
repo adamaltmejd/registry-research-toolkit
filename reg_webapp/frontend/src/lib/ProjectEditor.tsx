@@ -1,5 +1,4 @@
-import { useRef, useState } from "react";
-import { FileTrigger, Input, Label, TextField } from "react-aria-components";
+import { createMemo, createSignal, createUniqueId, For, Show } from "solid-js";
 import {
   type CatalogSegment,
   type Context,
@@ -22,261 +21,235 @@ import { ManualSourceCard } from "./ManualSource";
 import styles from "./ProjectEditor.module.css";
 import { dataAxis, sourcePeriodYearWindows } from "./period";
 import {
+  DATABASE_CODES,
+  type ProjectCheck,
+  projectVerdict,
+  VERDICT_WORDS,
+  type Verdict,
+} from "./project_check";
+import {
   catalogBindings,
   isCatalogSource,
+  type ProjectCatalogSource,
   type ProjectData,
 } from "./project_data";
 import { type ProjectSnapshot, projectStore } from "./project_store";
+import {
+  createCatalogNames,
+  createCatalogRead,
+  createProject,
+  distinct,
+} from "./reactive";
 import { SourceCard } from "./SourceCard";
 import { tableYears } from "./study_window";
 import { Button } from "./ui/Button";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { EmptyState } from "./ui/EmptyState";
+import { FileButton } from "./ui/FileButton";
 import { Select } from "./ui/Select";
 import { StatusRow } from "./ui/StatusRow";
-import { useCatalogNames } from "./use_catalog_names";
-import {
-  DATABASE_CODES,
-  type ProjectCheck,
-  projectVerdict,
-  useProject,
-  VERDICT_WORDS,
-  type Verdict,
-} from "./use_project";
-import { useCatalogRead, useDistinct } from "./use_store_read";
 import { issueId, type ValidationIssue } from "./validation";
-import { createProject, openProjectFile } from "./window";
+import { openProjectFile, createProject as startProject } from "./window";
 import { windowBounds } from "./window_bounds";
 
-export function ProjectEditor({
-  context,
-  validation,
-}: {
+export function ProjectEditor(props: {
   context: Context | null;
   validation: ProjectCheck;
 }) {
-  const project = useProject();
-  const [discarding, setDiscarding] = useState(false);
-  const raw = project.raw;
-  const draft = project.draft;
+  const project = createProject();
+  const [discarding, setDiscarding] = createSignal(false);
+  const nameId = createUniqueId();
+  const raw = () => project().raw;
+  const draft = () => project().draft;
   // While a check is in flight the page keeps the previous one, marked busy.
-  const busy = validation.loading && validation.previous !== null;
-  const shown: ProjectCheck = busy
-    ? { ...validation, ...validation.previous, loading: false }
-    : validation;
-  const config = stewardConfig(context);
-  const instructions = config?.presentation.order_instructions ?? null;
+  const busy = () =>
+    props.validation.loading && props.validation.previous !== null;
+  const shown = createMemo(
+    (): ProjectCheck =>
+      busy()
+        ? {
+            ...props.validation,
+            data: props.validation.previous,
+            error: null,
+            loading: false,
+          }
+        : props.validation,
+  );
+  const config = () => stewardConfig(props.context);
   // A steward with several databases, each with its own person key: an order
   // draws from one, so the project names it (`linkage.database`). With one
   // database there is nothing to choose and nothing is shown.
-  const databases = stewardDatabases(context);
-  const database = draft?.linkage?.database ?? null;
+  const databases = createMemo(() => stewardDatabases(props.context));
+  const database = () => draft()?.linkage?.database ?? null;
   // The client gate, from `/api/context` with no round trip: the server's
   // check may stop before it reaches the database. An id the steward does
   // not have counts as no choice (the server names it `database_unknown`).
-  const needsDatabase =
-    draft !== null &&
-    databases !== null &&
-    !databases.some((space) => space.id === database);
+  const needsDatabase = () =>
+    draft() !== null &&
+    databases() !== null &&
+    !databases()?.some((space) => space.id === database());
   // A new project has no name, and both files need one: project_data.json
   // names the project, and the order file is named after it.
-  const needsName = draft !== null && draft.name.trim() === "";
-  const reasons =
-    [needsName && NAME_REASON, needsDatabase && DATABASE_REASON]
-      .filter(Boolean)
-      .join(" ") || undefined;
-  // A steward with an extract runner makes the order file it reads (#2679): the
-  // same server answer as `materialize_order`, its `data` saved as a file. A
-  // project the check has not cleared does not offer it, and says why beside
-  // the button, which sits at the end of the page, far from the rows above. A
-  // project with no catalog table is left to the server's refusal, shown above it.
-  const verdict = projectVerdict(project, shown, databases !== null);
-  const orderReason = needsName
-    ? "Name the project first."
-    : needsDatabase || verdict === "database"
-      ? "Choose a database first."
-      : ORDER_REASONS[verdict];
-  const orderable = orderReason === null;
-  const [orderFile, setOrderFile] = useState<OrderFileState>(null);
-  const generateOrder = () => {
-    if (!draft || !orderable || orderFile === "busy") return;
-    setOrderFile("busy");
-    materializeOrder(draft).then(
-      (answer) => {
-        // The project changed while the order was made: this file is not its
-        // order, so nothing downloads and nothing is shown.
-        if (projectStore.raw !== raw) {
-          setOrderFile(null);
-          return;
-        }
-        if (answer.file === null) {
-          setOrderFile({ issues: answer.issues, error: null, raw });
-          return;
-        }
-        triggerDownload(
-          new Blob([`${JSON.stringify(answer.file, null, 2)}\n`], {
-            type: "application/json",
-          }),
-          orderFileName(draft.name),
-        );
-        setOrderFile(null);
-      },
-      (error: unknown) =>
-        setOrderFile({ issues: null, error: errMessage(error), raw }),
-    );
+  const needsName = () => draft()?.name.trim() === "";
+  const verdict = () =>
+    projectVerdict(project(), shown(), databases() !== null);
+  const deliverable = () => {
+    const order = shown().data?.order;
+    return order && (verdict() === "ready" || verdict() === "warnings")
+      ? order
+      : null;
   };
   return (
-    <article className={styles.editor}>
-      <h1 className={styles.title}>Project</h1>
-      {project.storageError && (
+    <article class={styles.editor}>
+      <h1 class={styles.title}>Project</h1>
+      <Show when={project().storageError}>
         <StatusRow tone="error" live="alert">
-          {project.storageError}
+          {project().storageError}
         </StatusRow>
-      )}
-      {project.openError && (
+      </Show>
+      <Show when={project().openError}>
         <StatusRow tone="error" live="alert">
-          {project.openError}
+          {project().openError}
         </StatusRow>
-      )}
-      {raw === null ? (
-        <EmptyState
-          title="No project yet"
-          description="Create one, or open a project_data.json."
-          action={
-            <div className={styles.toolbar}>
-              <Button
-                isInert={!context}
-                onPress={() => {
-                  if (context) createProject(context);
-                }}
-              >
-                Create a project
-              </Button>
-              {/* Only here: to open another, the reader discards this one first. */}
-              <FileTrigger
-                acceptedFileTypes={["application/json", ".json"]}
-                onSelect={(files) => {
-                  const file = files?.[0];
-                  if (!file) return;
-                  void openProjectFile(file, context);
-                }}
-              >
-                <Button onPress={() => {}}>Open project_data.json…</Button>
-              </FileTrigger>
-            </div>
-          }
-        />
-      ) : (
-        <>
-          {draft && (
-            <TextField
-              className={styles.field}
-              value={draft.name}
-              isRequired
-              onChange={(name) => projectStore.updateField("name", name)}
-            >
-              {/* The shared form-field label, as `ui/Select` draws it (#2341). */}
-              <Label className="micro-label">Project name</Label>
-              <Input />
-            </TextField>
-          )}
-          {draft && (
-            <div className={styles.fields}>
-              {databases && (
-                <div className={styles.field}>
-                  <Select
-                    label="Database"
-                    placeholder="Choose a database"
-                    value={needsDatabase ? null : database}
-                    options={databases}
-                    onChange={(id) =>
-                      projectStore.updateField("linkage", { database: id })
-                    }
-                  />
-                </div>
-              )}
-              {/* The format of the delivered files, and of the mock data. */}
-              <div className={styles.field}>
-                <Select
-                  label="Data format"
-                  value={draft.extract_format}
-                  options={EXTRACT_FORMATS}
-                  onChange={(format) =>
-                    projectStore.updateField(
-                      "extract_format",
-                      format as ProjectData["extract_format"],
-                    )
+      </Show>
+      <Show
+        when={raw() !== null}
+        fallback={
+          <EmptyState
+            title="No project yet"
+            description="Create one, or open a project_data.json."
+            action={
+              <div class={styles.toolbar}>
+                <Button
+                  inert={!props.context}
+                  onPress={() => {
+                    if (props.context) startProject(props.context);
+                  }}
+                >
+                  Create a project
+                </Button>
+                {/* Only here: to open another, the reader discards this one first. */}
+                <FileButton
+                  onFile={(file) => void openProjectFile(file, props.context)}
+                >
+                  Open project_data.json…
+                </FileButton>
+              </div>
+            }
+          />
+        }
+      >
+        <Show when={draft()}>
+          {(current) => (
+            <>
+              <div class={styles.field}>
+                <label class="micro-label" for={nameId}>
+                  Project name
+                </label>
+                <input
+                  id={nameId}
+                  type="text"
+                  required
+                  value={current().name}
+                  onInput={(event) =>
+                    projectStore.updateField("name", event.currentTarget.value)
                   }
                 />
               </div>
-            </div>
+              <div class={styles.fields}>
+                <Show when={databases()}>
+                  {(options) => (
+                    <div class={styles.field}>
+                      <Select
+                        label="Database"
+                        placeholder="Choose a database"
+                        value={needsDatabase() ? null : database()}
+                        options={options()}
+                        onChange={(id) =>
+                          projectStore.updateField("linkage", { database: id })
+                        }
+                      />
+                    </div>
+                  )}
+                </Show>
+                {/* The format of the delivered files, and of the mock data. */}
+                <div class={styles.field}>
+                  <Select
+                    label="Data format"
+                    value={current().extract_format}
+                    options={EXTRACT_FORMATS}
+                    onChange={(format) =>
+                      projectStore.updateField(
+                        "extract_format",
+                        format as ProjectData["extract_format"],
+                      )
+                    }
+                  />
+                </div>
+              </div>
+            </>
           )}
-          <div className={styles.toolbar}>
-            <Button
-              isInert={needsName || needsDatabase}
-              aria-describedby={reasons}
-              onPress={() => {
-                if (!needsName && !needsDatabase) projectStore.download();
-              }}
-            >
-              Download project_data.json
-            </Button>
-            <Button variant="ghost" onPress={() => setDiscarding(true)}>
-              Discard
-            </Button>
-          </div>
-          {instructions && (
-            <p className={styles.instructions}>{instructions}</p>
+        </Show>
+        <div class={styles.toolbar}>
+          <Button
+            inert={needsName() || needsDatabase()}
+            aria-describedby={
+              [needsName() && NAME_REASON, needsDatabase() && DATABASE_REASON]
+                .filter(Boolean)
+                .join(" ") || undefined
+            }
+            onPress={() => projectStore.download()}
+          >
+            Download project_data.json
+          </Button>
+          <Button variant="ghost" onPress={() => setDiscarding(true)}>
+            Discard
+          </Button>
+        </div>
+        <Show when={config()?.presentation.order_instructions}>
+          {(instructions) => (
+            <p class={styles.instructions}>{instructions()}</p>
           )}
-          <Check
-            project={project}
-            validation={shown}
-            busy={busy}
-            databaseShown={draft !== null && databases !== null}
-            needsDatabase={needsDatabase}
-            needsName={needsName}
-          />
-          {draft && (
+        </Show>
+        <Check
+          project={project()}
+          validation={shown()}
+          busy={busy()}
+          databaseShown={draft() !== null && databases() !== null}
+          needsDatabase={needsDatabase()}
+          needsName={needsName()}
+        />
+        <Show when={draft()}>
+          {(current) => (
             <Sources
-              context={context}
-              draft={draft}
-              issues={shown.data?.issues ?? []}
-              raw={raw}
+              context={props.context}
+              draft={current()}
+              issues={shown().data?.issues ?? []}
+              raw={raw()}
             />
           )}
-          {draft &&
-            shown.data?.order &&
-            ["ready", "warnings"].includes(
-              projectVerdict(project, shown, databases !== null),
-            ) && <DeliverySummary order={shown.data.order} busy={busy} />}
-          {draft && config?.extract_runner && (
-            <div className={styles.order}>
-              {orderFile !== null &&
-                orderFile !== "busy" &&
-                orderFile.raw === raw && (
-                  <OrderFileRefusal refusal={orderFile} raw={raw} />
-                )}
-              {orderReason && (
-                <p id={ORDER_REASON} className={styles.orderReason}>
-                  {orderReason}
-                </p>
-              )}
-              <Button
-                isInert={!orderable}
-                isBusy={orderFile === "busy"}
-                aria-describedby={orderable ? undefined : ORDER_REASON}
-                onPress={generateOrder}
-              >
-                {orderFile === "busy"
-                  ? "Generating the order…"
-                  : "Generate order"}
-              </Button>
-            </div>
+        </Show>
+        <Show when={deliverable()}>
+          {(order) => <DeliverySummary order={order()} busy={busy()} />}
+        </Show>
+        <Show when={config()?.extract_runner ? draft() : null}>
+          {(current) => (
+            <OrderFile
+              draft={current()}
+              raw={raw()}
+              waiting={
+                needsName()
+                  ? "Name the project first."
+                  : needsDatabase()
+                    ? ORDER_REASONS.database
+                    : ORDER_REASONS[verdict()]
+              }
+            />
           )}
-        </>
-      )}
+        </Show>
+      </Show>
       <ConfirmDialog
-        isOpen={discarding}
+        open={discarding()}
         onOpenChange={setDiscarding}
         title="Discard the working project?"
         actions={
@@ -294,9 +267,7 @@ export function ProjectEditor({
           </>
         }
       >
-        {needsName ? "Name the project and download" : "Download"}{" "}
-        project_data.json first if you want to keep the current project.
-        Discarding it removes the browser's saved working copy.
+        {`${needsName() ? "Name the project and download" : "Download"} project_data.json first if you want to keep the current project. Discarding it removes the browser's saved working copy.`}
       </ConfirmDialog>
     </article>
   );
@@ -358,35 +329,102 @@ type OrderFileState =
   | { issues: ValidationIssue[]; error: null; raw: string | null }
   | { issues: null; error: string; raw: string | null };
 
+/** A steward with an extract runner makes the order file it reads (#2679): the
+ * same server answer as `materialize_order`, its `data` saved as a file. A
+ * project the check has not cleared does not offer it, and says why beside
+ * the button, which sits at the end of the page, far from the rows above. A
+ * project with no catalog table is left to the server's refusal, shown above it. */
+function OrderFile(props: {
+  draft: ProjectData;
+  raw: string | null;
+  /** Why the order cannot be made yet, or null. */
+  waiting: string | null;
+}) {
+  const [state, setState] = createSignal<OrderFileState>(null);
+  const busy = () => state() === "busy";
+  const refusal = () => {
+    const at = state();
+    return at !== null && at !== "busy" && at.raw === props.raw ? at : null;
+  };
+  const generate = () => {
+    if (busy()) return;
+    const { draft, raw } = props;
+    setState("busy");
+    materializeOrder(draft).then(
+      (answer) => {
+        // The project changed while the order was made: this file is not its
+        // order, so nothing downloads and nothing is shown.
+        if (projectStore.raw !== raw) {
+          setState(null);
+          return;
+        }
+        if (answer.file === null) {
+          setState({ issues: answer.issues, error: null, raw });
+          return;
+        }
+        triggerDownload(
+          new Blob([`${JSON.stringify(answer.file, null, 2)}\n`], {
+            type: "application/json",
+          }),
+          orderFileName(draft.name),
+        );
+        setState(null);
+      },
+      (error: unknown) =>
+        setState({ issues: null, error: errMessage(error), raw }),
+    );
+  };
+  return (
+    <div class={styles.order}>
+      <Show when={refusal()}>
+        {(at) => <OrderFileRefusal refusal={at()} raw={props.raw} />}
+      </Show>
+      <Show when={props.waiting}>
+        <p id={ORDER_REASON} class={styles.orderReason}>
+          {props.waiting}
+        </p>
+      </Show>
+      <Button
+        inert={props.waiting !== null}
+        busy={busy()}
+        aria-describedby={props.waiting === null ? undefined : ORDER_REASON}
+        onPress={generate}
+      >
+        {busy() ? "Generating the order…" : "Generate order"}
+      </Button>
+    </div>
+  );
+}
+
 /** Why the order was not generated, above "Generate order". A finding the check
  * did not have (the order changed since, or holdings it does not reach) is
  * listed in full, located as under the verdict. */
-function OrderFileRefusal({
-  refusal,
-  raw,
-}: {
+function OrderFileRefusal(props: {
   refusal: Exclude<OrderFileState, null | "busy">;
   raw: string | null;
 }) {
-  if (refusal.issues === null)
-    return (
-      <StatusRow tone="error" live="alert">
-        The order was not generated. {refusal.error}
-      </StatusRow>
-    );
-  const problems = refusal.issues.filter((issue) => issue.level === "error");
+  const problems = () =>
+    props.refusal.issues?.filter((issue) => issue.level === "error") ?? [];
   return (
-    <div className={styles.check}>
-      <StatusRow tone="error" live="alert">
-        The order was not generated: {count(problems.length, "problem")}. Fix{" "}
-        {problems.length === 1 ? "it" : "them"}, then generate the order again.
-      </StatusRow>
-      <ul className={styles.issues} aria-label="Problems with the order">
-        {problems.map((issue) => (
-          <LocatedIssue key={issueId(issue)} issue={issue} raw={raw} />
-        ))}
-      </ul>
-    </div>
+    <Show
+      when={props.refusal.issues}
+      fallback={
+        <StatusRow tone="error" live="alert">
+          {`The order was not generated. ${props.refusal.error}`}
+        </StatusRow>
+      }
+    >
+      <div class={styles.check}>
+        <StatusRow tone="error" live="alert">
+          {`The order was not generated: ${count(problems().length, "problem")}. Fix ${problems().length === 1 ? "it" : "them"}, then generate the order again.`}
+        </StatusRow>
+        <ul class={styles.issues} aria-label="Problems with the order">
+          <For each={problems()} keyed={issueId}>
+            {(issue) => <LocatedIssue issue={issue()} raw={props.raw} />}
+          </For>
+        </ul>
+      </div>
+    </Show>
   );
 }
 
@@ -395,14 +433,7 @@ const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 /** The verdict in the banner's words, then the findings no table card holds in
  * full and a plain link to each one a card holds. The banner's verdict link
  * lands here (`#project-checks`). */
-function Check({
-  project,
-  validation,
-  busy,
-  databaseShown,
-  needsDatabase,
-  needsName,
-}: {
+function Check(props: {
   project: ProjectSnapshot;
   validation: ProjectCheck;
   busy: boolean;
@@ -411,309 +442,356 @@ function Check({
   needsDatabase: boolean;
   needsName: boolean;
 }) {
-  const checked = projectVerdict(project, validation, databaseShown);
   // A database not yet chosen: with the select on the page, the info row above
   // is the whole answer (a choice to make, not an error, #2345); once one is
   // chosen, the previous check still says it until the next arrives, so the
   // page says Checking. A chosen database the server still refuses, or no
   // select (no `/api/context`), lists the finding as a problem.
-  const verdict: Verdict =
-    checked !== "database"
-      ? checked
-      : needsDatabase
-        ? "database"
-        : busy
-          ? "checking"
-          : "blocked";
-  const structural = project.draft === null;
+  const verdict = createMemo((): Verdict => {
+    const checked = projectVerdict(
+      props.project,
+      props.validation,
+      props.databaseShown,
+    );
+    if (checked !== "database") return checked;
+    if (props.needsDatabase) return "database";
+    return props.busy ? "checking" : "blocked";
+  });
+  const structural = () => props.project.draft === null;
   // While the select and the row above the verdict say what `database_required`
   // and `database_unknown` say, in the page's words, neither finding is listed
   // nor counted again; so too while the check after a choice runs, since the
   // previous check, kept on screen, still carries it.
-  const hideDatabase = databaseShown && (needsDatabase || busy);
-  const issues: ValidationIssue[] = (
-    structural ? project.issues : (validation.data?.issues ?? [])
-  ).filter((issue) => !hideDatabase || !DATABASE_CODES.includes(issue.code));
+  const issues = createMemo(() => {
+    const hideDatabase =
+      props.databaseShown && (props.needsDatabase || props.busy);
+    const all: readonly ValidationIssue[] = structural()
+      ? props.project.issues
+      : (props.validation.data?.issues ?? []);
+    return all.filter(
+      (issue) => !hideDatabase || !DATABASE_CODES.includes(issue.code),
+    );
+  });
   const onCard = (issue: ValidationIssue) =>
-    !structural && issue.path.startsWith("/sources/");
+    !structural() && issue.path.startsWith("/sources/");
   // A note on a card (level info) needs no link here: it changes no verdict.
-  const listed = issues.filter(
-    (issue) => !onCard(issue) || issue.level !== "info",
+  const listed = createMemo(() =>
+    issues().filter((issue) => !onCard(issue) || issue.level !== "info"),
   );
-  const problems = issues.filter((issue) => issue.level === "error").length;
-  const warnings = issues.filter((issue) => issue.level === "warning").length;
-  // An empty project has no verdict, but the downloads still need their reasons.
-  if (verdict === "empty" && !needsDatabase && !needsName) return null;
+  const level = (name: ValidationIssue["level"]) =>
+    issues().filter((issue) => issue.level === name).length;
   // A ready project with nothing listed shows nothing here (#2417): the
   // section stays for its live region but is no named landmark and takes no
   // space in the editor's column.
-  const silent =
-    verdict === "ready" && !needsDatabase && !needsName && listed.length === 0;
+  const silent = () =>
+    verdict() === "ready" &&
+    !props.needsDatabase &&
+    !props.needsName &&
+    listed().length === 0;
+  /** The verdict's row in words; null where another row, or none, says it. */
+  const words = () => {
+    const at = verdict();
+    if (at === "warnings")
+      return `${VERDICT_WORDS[at]}: ${count(level("warning"), "warning")}. Review ${level("warning") === 1 ? "it" : "them"} before you download.`;
+    if (at !== "problems" && at !== "blocked" && at !== "unchecked")
+      return null;
+    const problems = level("error");
+    if (structural())
+      return `${VERDICT_WORDS[at]}: this file is not a project_data.json the site can read. Fix the ${count(problems, "problem")} below and open it again.`;
+    return problems === 0
+      ? `${VERDICT_WORDS[at]}.`
+      : `${VERDICT_WORDS[at]}: ${count(problems, "problem")}. Fix ${problems === 1 ? "it" : "them"} below.`;
+  };
+  const failed = () => (structural() ? null : props.validation.error);
+  const settled = () => verdict() !== "empty" && verdict() !== "checking";
+  // Without a database the row above is the whole answer.
+  const answered = () => settled() && verdict() !== "database";
   return (
-    <section
-      id="project-checks"
-      tabIndex={-1}
-      aria-label={silent ? undefined : "Check"}
-      aria-busy={busy || verdict === "checking" || undefined}
-      className={`${styles.check}${silent ? ` ${styles.silent}` : ""}`}
+    // An empty project has no verdict, but the downloads still need their reasons.
+    <Show
+      when={verdict() !== "empty" || props.needsDatabase || props.needsName}
     >
-      {needsName && (
-        <StatusRow tone="info" id={NAME_REASON}>
-          Name the project.
-        </StatusRow>
-      )}
-      {needsDatabase && (
-        <StatusRow tone="info" id={DATABASE_REASON}>
-          Choose the database your data comes from.
-        </StatusRow>
-      )}
-      {verdict === "empty" ? null : verdict === "checking" ? (
-        // The verdict word, plain as in the banner: no glyph, no tone.
-        <p id={VERDICT_ROW} className={styles.checking}>
-          {VERDICT_WORDS.checking}
-        </p>
-      ) : validation.error && !structural ? (
-        <StatusRow
-          id={VERDICT_ROW}
-          tone="error"
-          live="alert"
-          action={<Button onPress={validation.retry}>Retry</Button>}
-        >
-          The check did not run ({validation.error}). Retry, or reload the page.
-        </StatusRow>
-      ) : verdict === "database" ? null : verdict === "ready" ? (
-        // A ready project shows no verdict (#2417): the row stays as an empty
-        // live region, so a later verdict lands in a region the page had.
-        <StatusRow tone={null} live="status" />
-      ) : (
-        <StatusRow
-          id={VERDICT_ROW}
-          tone={verdict === "warnings" ? "warn" : "error"}
-          live="status"
-        >
-          {verdict === "warnings"
-            ? `${VERDICT_WORDS[verdict]}: ${count(warnings, "warning")}. Review ${warnings === 1 ? "it" : "them"} before you download.`
-            : structural
-              ? `${VERDICT_WORDS[verdict]}: this file is not a project_data.json the site can read. Fix the ${count(problems, "problem")} below and open it again.`
-              : problems === 0
-                ? `${VERDICT_WORDS[verdict]}.`
-                : `${VERDICT_WORDS[verdict]}: ${count(problems, "problem")}. Fix ${problems === 1 ? "it" : "them"} below.`}
-        </StatusRow>
-      )}
-      {listed.length > 0 && !["checking", "empty"].includes(verdict) && (
-        <ul className={styles.issues} aria-label="Problems and warnings">
-          {listed.map((issue) =>
-            onCard(issue) ? (
-              <IssueLink key={issueId(issue)} issue={issue} raw={project.raw} />
-            ) : (
-              <LocatedIssue
-                key={issueId(issue)}
-                issue={issue}
-                raw={project.raw}
-              />
-            ),
-          )}
-        </ul>
-      )}
-    </section>
+      <section
+        id="project-checks"
+        tabindex={-1}
+        aria-label={silent() ? undefined : "Check"}
+        aria-busy={props.busy || verdict() === "checking" ? "true" : undefined}
+        class={[styles.check, { [styles.silent]: silent() }]}
+      >
+        <Show when={props.needsName}>
+          <StatusRow tone="info" id={NAME_REASON}>
+            Name the project.
+          </StatusRow>
+        </Show>
+        <Show when={props.needsDatabase}>
+          <StatusRow tone="info" id={DATABASE_REASON}>
+            Choose the database your data comes from.
+          </StatusRow>
+        </Show>
+        <Show when={verdict() === "checking"}>
+          {/* The verdict word, plain as in the banner: no glyph, no tone. */}
+          <p id={VERDICT_ROW} class={styles.checking}>
+            {VERDICT_WORDS.checking}
+          </p>
+        </Show>
+        <Show when={answered()}>
+          <Show
+            when={failed()}
+            fallback={
+              // A ready project shows no verdict (#2417): the row stays as an
+              // empty live region, so a later verdict lands in a region the page
+              // had.
+              <StatusRow
+                id={words() === null ? undefined : VERDICT_ROW}
+                tone={
+                  words() === null
+                    ? null
+                    : verdict() === "warnings"
+                      ? "warn"
+                      : "error"
+                }
+                live="status"
+              >
+                {words()}
+              </StatusRow>
+            }
+          >
+            <StatusRow
+              id={VERDICT_ROW}
+              tone="error"
+              live="alert"
+              action={
+                <Button onPress={() => props.validation.retry()}>Retry</Button>
+              }
+            >
+              {`The check did not run (${failed()}). Retry, or reload the page.`}
+            </StatusRow>
+          </Show>
+        </Show>
+        <Show when={settled() && listed().length > 0}>
+          <ul class={styles.issues} aria-label="Problems and warnings">
+            <For each={listed()} keyed={issueId}>
+              {(issue) => (
+                <Show
+                  when={onCard(issue())}
+                  fallback={
+                    <LocatedIssue issue={issue()} raw={props.project.raw} />
+                  }
+                >
+                  <IssueLink issue={issue()} raw={props.project.raw} />
+                </Show>
+              )}
+            </For>
+          </ul>
+        </Show>
+      </section>
+    </Show>
   );
 }
 
-const readRegisters = (refs: readonly string[]) =>
-  Object.fromEntries(refs.map((ref) => [ref, registerRead(ref)]));
+const registerOf = (table: string) => table.split("/").slice(0, 2).join("/");
 const columnKey = (table: string, variable: string) =>
   JSON.stringify([table, variable]);
-/** Every source's columns' rows in its table, keyed by `columnKey`. */
-const readSegments = (columns: readonly string[]) => {
-  const byTable = new Map<string, string[]>();
-  for (const column of columns) {
-    const [table, variable] = JSON.parse(column) as [string, string];
-    byTable.set(table, [...(byTable.get(table) ?? []), variable]);
-  }
-  return Object.fromEntries(
-    [...byTable].flatMap(([table, variables]) =>
-      Object.entries(tableSegmentsReads(table, variables)).map(
-        ([variable, read]) => [columnKey(table, variable), read],
-      ),
-    ),
-  );
-};
 
-function Sources({
-  draft,
-  issues,
-  raw,
-  context,
-}: {
-  draft: ProjectData;
-  issues: ValidationIssue[];
-  raw: string | null;
-  context: Context | null;
-}) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  // Everything read from the catalog below comes from these: a source entered
-  // by hand names no table, and a column entered by hand names no variable.
-  const catalogSources = draft.sources.filter(isCatalogSource);
-  const registers = useCatalogRead(
-    readRegisters,
-    useDistinct(
-      catalogSources.map((source) =>
-        source.table.split("/").slice(0, 2).join("/"),
+/** What the cards of the catalog sources read, together: the tables, their
+ * columns' rows and names. A source entered by hand names no table, and a column
+ * entered by hand names no variable, so nothing is read for them. */
+function createSourceReads(sources: () => readonly ProjectCatalogSource[]) {
+  const registers = createCatalogRead(() =>
+    Object.fromEntries(
+      distinct(sources().map((source) => registerOf(source.table))).map(
+        (ref) => [ref, registerRead(ref)],
       ),
     ),
   );
-  const variables = useDistinct(
-    catalogSources.flatMap((source) =>
-      catalogBindings(source).map((binding) => binding.variable),
-    ),
-  );
-  const segmentReads = useCatalogRead(
-    readSegments,
-    useDistinct(
-      catalogSources.flatMap((source) =>
-        catalogBindings(source).map((binding) =>
-          columnKey(source.table, binding.variable),
+  const segmentReads = createCatalogRead(() => {
+    const byTable = new Map<string, Set<string>>();
+    for (const source of sources()) {
+      const variables = byTable.get(source.table) ?? new Set();
+      byTable.set(source.table, variables);
+      for (const { variable } of catalogBindings(source))
+        variables.add(variable);
+    }
+    return Object.fromEntries(
+      [...byTable].flatMap(([table, variables]) =>
+        Object.entries(tableSegmentsReads(table, [...variables])).map(
+          ([variable, read]) => [columnKey(table, variable), read],
         ),
       ),
-    ),
-  );
-  // By variable, over every table it is a column of: each card keeps its own
-  // table's rows.
-  const segments = new Map<string, CatalogSegment[]>();
-  for (const read of Object.values(segmentReads)) {
-    for (const row of read.value ?? [])
-      segments.set(row.variable, [...(segments.get(row.variable) ?? []), row]);
-  }
+    );
+  });
   // Each source table is read whole for the years its releases share: only
   // the table says so, since a source can bind only releaseless rows of a
   // table whose releases share years.
-  const sharedDays = useCatalogRead(
-    sharedDaysReads,
-    useDistinct(catalogSources.map((source) => source.table)),
+  const sharedDays = createCatalogRead(() =>
+    sharedDaysReads(distinct(sources().map((source) => source.table))),
   );
-  const columnRead = (table: string, variable: string) =>
-    segmentReads[columnKey(table, variable)];
-  const names = useCatalogNames([
-    ...catalogSources.map((source) => source.table),
-    ...variables,
-    ...[...segments.values()].flatMap((items) =>
-      items.flatMap((segment) =>
-        segment.classification ? [segment.classification] : [],
-      ),
-    ),
-    ...catalogSources.flatMap((source) =>
-      catalogBindings(source).flatMap((binding) =>
-        binding.classification ? [binding.classification] : [],
-      ),
+  // By variable, over every table it is a column of: each card keeps its own
+  // table's rows.
+  const segments = createMemo(() => {
+    const rows = new Map<string, CatalogSegment[]>();
+    for (const read of Object.values(segmentReads()))
+      for (const row of read.value ?? [])
+        rows.set(row.variable, [...(rows.get(row.variable) ?? []), row]);
+    return rows;
+  });
+  const names = createCatalogNames(() => [
+    ...sources().flatMap((source) => [
+      source.table,
+      ...catalogBindings(source).flatMap((binding) => [
+        binding.variable,
+        binding.classification ?? "",
+      ]),
+    ]),
+    ...[...segments().values()].flatMap((rows) =>
+      rows.map((row) => row.classification ?? ""),
     ),
   ]);
-  const catalog = windowBounds(context);
-  const bounds: [number, number] = [catalog.min, catalog.max];
-  const tables = Object.values(registers).flatMap(
-    (read) => read.value?.tables ?? [],
+  const tables = createMemo(() =>
+    Object.values(registers()).flatMap((read) => read.value?.tables ?? []),
   );
-  const axis = dataAxis(
-    [
-      ...tables
-        .filter((table) =>
-          catalogSources.some((source) => source.table === table.fqid),
-        )
-        .flatMap((table) => {
-          const years = tableYears(table, bounds);
-          return years ? [years.from, years.to] : [];
-        }),
-      ...catalogSources.flatMap(
-        (source) =>
-          sourcePeriodYearWindows(source.period)?.flatMap(({ from, to }) => [
-            from,
-            to,
-          ]) ?? [],
-      ),
-    ],
-    draft.window ?? null,
-    bounds,
+  return {
+    segments,
+    names,
+    tables,
+    sharedDays: (table: string) => sharedDays()[table],
+    /** Every read of one source's card. */
+    of: (source: ProjectCatalogSource) => {
+      const register = registers()[registerOf(source.table)];
+      const columns = catalogBindings(source).flatMap(
+        ({ variable }) =>
+          segmentReads()[columnKey(source.table, variable)] ?? [],
+      );
+      const missed = (read: { loading: boolean; value: unknown }) =>
+        !read.loading && !read.value;
+      return {
+        loading:
+          !!register?.loading ||
+          !!sharedDays()[source.table]?.loading ||
+          columns.some((read) => read.loading),
+        failed: columns.some(missed) || (!!register && missed(register)),
+      };
+    },
+  };
+}
+
+function Sources(props: {
+  draft: ProjectData;
+  issues: readonly ValidationIssue[];
+  raw: string | null;
+  context: Context | null;
+}) {
+  let heading: HTMLHeadingElement | undefined;
+  const catalogSources = createMemo(() =>
+    props.draft.sources.filter(isCatalogSource),
   );
+  const reads = createSourceReads(catalogSources);
+  const bounds = createMemo((): [number, number] => {
+    const { min, max } = windowBounds(props.context);
+    return [min, max];
+  });
+  const axis = createMemo(() =>
+    dataAxis(
+      catalogSources().flatMap((source) => {
+        const years = tableYears(
+          reads.tables().find((table) => table.fqid === source.table),
+          bounds(),
+        );
+        return [
+          ...(years ? [years] : []),
+          ...(sourcePeriodYearWindows(source.period) ?? []),
+        ].flatMap(({ from, to }) => [from, to]);
+      }),
+      props.draft.window ?? null,
+      bounds(),
+    ),
+  );
+  const toHeading = () => focusAfterRemoval([() => heading]);
   return (
-    <section aria-labelledby="project-tables" className={styles.sources}>
+    <section aria-labelledby="project-tables" class={styles.sources}>
       <h2
         id="project-tables"
-        ref={heading}
-        tabIndex={-1}
-        className={styles.sourcesHeading}
+        ref={(node) => {
+          heading = node;
+        }}
+        tabindex={-1}
+        class={styles.sourcesHeading}
       >
         Tables
       </h2>
-      {draft.sources.length === 0 ? (
-        <EmptyState
-          title="No tables in this project"
-          description="Browse the registers and add columns from a variable's page."
-        />
-      ) : (
-        draft.sources.map((source, sourceIndex) => {
-          if (!isCatalogSource(source))
-            return (
-              <ManualSourceCard
-                key={source.name}
-                draft={draft}
-                source={source}
-                sourceIndex={sourceIndex}
-                issues={issues}
-                raw={raw}
-                onRemoved={() => focusAfterRemoval([() => heading.current])}
-              />
-            );
-          const registerOf = (table: string) =>
-            table.split("/").slice(0, 2).join("/");
-          const register = registers[registerOf(source.table)];
+      <For
+        each={props.draft.sources}
+        keyed={(source) => source.name}
+        fallback={
+          <EmptyState
+            title="No tables in this project"
+            description="Browse the registers and add columns from a variable's page."
+          />
+        }
+      >
+        {(source, index) => {
+          const catalogSource = () => {
+            const at = source();
+            return isCatalogSource(at) ? at : null;
+          };
+          const manualSource = () => {
+            const at = source();
+            return isCatalogSource(at) ? null : at;
+          };
           return (
-            <SourceCard
-              key={source.name}
-              draft={draft}
-              source={source}
-              sourceIndex={sourceIndex}
-              issues={issues}
-              raw={raw}
-              names={names}
-              segments={segments}
-              sharedDays={sharedDays[source.table]?.value ?? []}
-              sharedDaysError={
-                !!sharedDays[source.table] &&
-                !sharedDays[source.table].loading &&
-                !sharedDays[source.table].value
+            <Show
+              when={catalogSource()}
+              fallback={
+                <Show when={manualSource()}>
+                  {(at) => (
+                    <ManualSourceCard
+                      draft={props.draft}
+                      source={at()}
+                      sourceIndex={index()}
+                      issues={props.issues}
+                      raw={props.raw}
+                      onRemoved={toHeading}
+                    />
+                  )}
+                </Show>
               }
-              onRetrySharedDays={() => retrySharedDaysRead(source.table)}
-              table={tables.find((table) => table.fqid === source.table)}
-              sharedHeading={catalogSources.some(
-                (other) =>
-                  other.table !== source.table &&
-                  registerOf(other.table) === registerOf(source.table),
-              )}
-              axis={axis}
-              bounds={bounds}
-              loading={
-                !!register?.loading ||
-                !!sharedDays[source.table]?.loading ||
-                catalogBindings(source).some(
-                  (binding) =>
-                    columnRead(source.table, binding.variable)?.loading,
-                )
-              }
-              loadError={
-                (catalogBindings(source).some((binding) => {
-                  const read = columnRead(source.table, binding.variable);
-                  return read && !read.loading && read.value === null;
-                })
-                  ? "Column years are unavailable"
-                  : null) ??
-                (register && !register.loading && !register.value
-                  ? "Table availability is unavailable"
-                  : null)
-              }
-              onRemoved={() => focusAfterRemoval([() => heading.current])}
-            />
+            >
+              {(at) => {
+                const table = () => at().table;
+                const sharedDays = () => reads.sharedDays(table());
+                return (
+                  <SourceCard
+                    draft={props.draft}
+                    source={at()}
+                    sourceIndex={index()}
+                    issues={props.issues}
+                    raw={props.raw}
+                    names={reads.names()}
+                    segments={reads.segments()}
+                    sharedDays={sharedDays()?.value ?? []}
+                    sharedDaysError={
+                      !!sharedDays() &&
+                      !sharedDays().loading &&
+                      !sharedDays().value
+                    }
+                    onRetrySharedDays={() => retrySharedDaysRead(table())}
+                    table={reads.tables().find(({ fqid }) => fqid === table())}
+                    sharedHeading={catalogSources().some(
+                      (other) =>
+                        other.table !== table() &&
+                        registerOf(other.table) === registerOf(table()),
+                    )}
+                    axis={axis()}
+                    bounds={bounds()}
+                    {...reads.of(at())}
+                    onRemoved={toHeading}
+                  />
+                );
+              }}
+            </Show>
           );
-        })
-      )}
+        }}
+      </For>
     </section>
   );
 }

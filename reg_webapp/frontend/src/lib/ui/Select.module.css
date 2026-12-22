@@ -24,11 +24,13 @@
   cursor: pointer;
 }
 
-.trigger[data-hovered] {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .trigger:hover {
+    background: var(--surface-hover);
+  }
 }
 
-.trigger[data-focus-visible] {
+.trigger:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -43,7 +45,7 @@
 .popover {
   z-index: var(--z-popover);
   box-sizing: border-box;
-  min-width: var(--trigger-width);
+  min-width: var(--anchor-width);
   max-width: calc(100vw - var(--space-4) * 2);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
@@ -74,12 +76,11 @@
   font-weight: 600;
 }
 
-.option[data-focused],
-.option[data-hovered] {
+.option[data-highlighted] {
   background: var(--surface-hover);
 }
 
-.option[data-focus-visible] {
+.option:focus-visible {
   box-shadow: var(--focus-ring-inset);
 }
 

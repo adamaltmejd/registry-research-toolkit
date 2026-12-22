@@ -29,7 +29,9 @@ together, reading actual files rather than a saved version list:
   toolchain (`rust-toolchain.toml`, equal to the Dockerfile's `rust:` image) and
   `Cargo.toml`/`Cargo.lock` dependencies.
 - The SPA: `reg_webapp/frontend/package.json` and `bun.lock` (exact pins, including
-  `agent-browser` and React Aria), the wrangler pin (`bunx wrangler@<pin> deploy`) in
+  `agent-browser`, `solid-js` with `@solidjs/web`, and `@ui-sdk/core` with
+  `@ui-sdk/solid`; the two of a pair move together, and a move checks each row of
+  `reg_webapp/DESIGN.md` → "Workarounds"), the wrangler pin (`bunx wrangler@<pin> deploy`) in
   `.github/workflows/container-build.yml` and `.github/workflows/steward-deploy.yml`,
   which must stay equal (one Renovate regex manager moves both), and the `wasm-bindgen`
   CLI pin in `.github/workflows/ci.yml`, which must equal the exact `wasm-bindgen`

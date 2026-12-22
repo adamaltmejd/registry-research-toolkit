@@ -19,15 +19,13 @@
   color: var(--text);
   white-space: nowrap;
 }
-.banner button {
+/* The study-years button (a child: its popover is in this box too). It reaches
+   into the box's padding, so a one-line box is the button's height and its words
+   keep the box's end inset; a line it has wrapped off keeps the box's padding. */
+.banner > button {
   padding: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
   text-decoration: none;
-}
-/* The study-years button reaches into the box's padding, so a one-line box is
-   the button's height and its words keep the box's end inset; a line it has
-   wrapped off keeps the box's padding. */
-.banner > button {
   margin: calc(-1 * var(--space-1)) calc(-1 * var(--space-2))
     calc(-1 * var(--space-1)) 0;
 }
@@ -51,10 +49,12 @@
 .nameText {
   border-bottom: 1.5px solid var(--accent);
 }
-.name[data-hovered] .nameText {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .name:hover .nameText {
+    background: var(--surface-hover);
+  }
 }
-.name[data-focus-visible] {
+.name:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
@@ -148,15 +148,20 @@ a.verdict {
   color: var(--text-muted);
 }
 .popover {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--space-4));
+  padding: var(--space-3);
+  color: var(--text);
   z-index: var(--z-popover);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: var(--elevation-float);
 }
-.dialog {
-  padding: var(--space-3);
+/* It takes focus itself on opening. */
+.popover:focus-visible {
   outline: none;
+  box-shadow: var(--focus-ring), var(--elevation-float);
 }
 
 .window {
@@ -202,9 +207,6 @@ a.verdict {
   position: absolute;
   top: 0;
   bottom: 0;
-}
-.thumb {
-  top: 2px;
 }
 
 /* Where the header's side column is short, the rest gives way before the

@@ -76,8 +76,8 @@ export function parseRoute(pathname: string): Route {
   return { name: "not-found", path };
 }
 
-/** The current location as a vanilla store: React reads it with
- * `useSyncExternalStore` (`use_router.ts`). A module-level singleton: one router per SPA. */
+/** The current location as a vanilla store, read with `createRoute`
+ * (`reactive.ts`). A module-level singleton: one router per SPA. */
 class Router {
   /** The location this router is showing, in two halves. `route` moves only when
    * the PATHNAME does: `parseRoute` is pure in the pathname, so a query-only
@@ -110,7 +110,7 @@ class Router {
   }
 
   /** Register a change listener; returns its removal. An arrow property, so it
-   * can be handed to `useSyncExternalStore` or `createSubscriber` unbound. */
+   * can be handed on unbound. */
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
@@ -142,7 +142,7 @@ class Router {
   /** Navigate to `url` (path + optional `?query`/`#hash`) via pushState (no
    * reload). A no-op when already at the full `url` (path + query + hash) — so a
    * same-path/new-query navigation is correctly NOT a no-op. An arrow property,
-   * so it can be handed to RAC's `RouterProvider` unbound. `replace` swaps the
+   * so it can be handed on unbound. `replace` swaps the
    * current entry instead, for a control that commits on every step (a slider
    * key press) and must not leave one Back entry per step. A push to another
    * page opens it at the top, as a page load would, unless a `#hash` names
@@ -181,8 +181,7 @@ export const router = new Router();
  * `<a>` dispatches a native `click`, so it's intercepted too.
  *
  * App.tsx listens on the document, so a link anywhere, including one in a portalled
- * dialog, routes. A RAC `Link` routes itself through the
- * `RouterProvider` and prevents the default, which the first check below honours.
+ * dialog, routes.
  */
 export function onNavClick(event: MouseEvent): void {
   // Respect modifier-clicks / non-primary buttons (open-in-new-tab etc.).

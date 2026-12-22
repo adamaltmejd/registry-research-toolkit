@@ -1,300 +1,304 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import type { JSX } from "@solidjs/web";
 import {
-  Disclosure,
-  Button as DisclosureButton,
-  DisclosurePanel,
-} from "react-aria-components";
+  type Accessor,
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Show,
+} from "solid-js";
 import {
   getValues,
   type ValueItem,
-  type ValueItemsPage,
   type ValueSetRef,
   type ValuesSubject,
 } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { SMALL_VALUE_SET } from "./catalog";
 import { FilterInput } from "./FilterInput";
+import { createResource } from "./reactive";
 import { Button } from "./ui/Button";
+import { Disclosure } from "./ui/Disclosure";
 import { EmptyState } from "./ui/EmptyState";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
-import { TreeChevron } from "./ui/TreeChevron";
-import { useAsyncResource } from "./use_async_resource";
 import styles from "./ValueSetCodes.module.css";
 
 /** Codes per page past `SMALL_VALUE_SET` (maintainer, 2026-11-10, #2320). */
 const PAGE_SIZE = 50;
 
-interface Props {
+/** Shared by a variable's or group's value set and a classification version. */
+export function ValueSetCodes(props: {
   subject: ValuesSubject;
   valueSet: ValueSetRef;
-}
-
-/** Shared by a variable's or group's value set and a classification version. */
-export function ValueSetCodes({ subject, valueSet }: Props) {
-  const [filter, setFilter] = useState("");
-  const [query, setQuery] = useState("");
-  const [matches, setMatches] = useState<{
+}) {
+  const [filter, setFilter] = createSignal("");
+  const [query, setQuery] = createSignal("");
+  const [matches, setMatches] = createSignal<{
     query: string;
     total: number;
   } | null>(null);
-  const showTotal = (total: number) => setMatches({ query, total });
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(filter.trim()), 200);
+  createEffect(filter, (text) => {
+    const timer = setTimeout(() => setQuery(text.trim()), 200);
     return () => clearTimeout(timer);
-  }, [filter]);
+  });
+  const shown = () => {
+    const found = matches();
+    return filter().trim() === query() && found?.query === query()
+      ? found.total
+      : null;
+  };
+  /** The matches of the query, or without one every code. Keyed: a new query's
+   * list starts over, with no page of the old one. */
+  const List = (own: { queries: string[] }) => (
+    <For each={own.queries}>
+      {(asked) => (
+        <CodePage
+          subject={props.subject}
+          hierarchical={props.valueSet.hierarchical}
+          query={asked}
+          onTotal={(total) => setMatches({ query: asked, total })}
+        />
+      )}
+    </For>
+  );
   return (
-    <div className={styles.panel}>
-      {valueSet.n_items > SMALL_VALUE_SET && (
+    <div class={styles.panel}>
+      <Show when={props.valueSet.n_items > SMALL_VALUE_SET}>
         <FilterInput
-          value={filter}
+          value={filter()}
           onChange={setFilter}
-          total={valueSet.n_items}
-          shown={
-            filter.trim() === query && matches?.query === query
-              ? matches.total
-              : null
-          }
+          total={props.valueSet.n_items}
+          shown={shown()}
           label="Search codes"
           placeholder="Search codes…"
         />
-      )}
-      {valueSet.hierarchical ? (
-        <>
-          {/* Keep the reader's expanded branches while search shows flat matches. */}
-          <div hidden={query !== ""}>
-            <CodePage subject={subject} hierarchical query="" />
-          </div>
-          {query !== "" && (
-            <CodePage
-              key={query}
-              subject={subject}
-              hierarchical
-              query={query}
-              onTotal={showTotal}
-            />
-          )}
-        </>
-      ) : (
-        <CodePage
-          key={query}
-          subject={subject}
-          hierarchical={false}
-          query={query}
-          onTotal={showTotal}
-        />
-      )}
+      </Show>
+      <Show
+        when={props.valueSet.hierarchical}
+        fallback={<List queries={[query()]} />}
+      >
+        {/* Keep the reader's expanded branches while search shows flat matches. */}
+        <div hidden={query() !== ""}>
+          <CodePage subject={props.subject} hierarchical query="" />
+        </div>
+        <List queries={query() ? [query()] : []} />
+      </Show>
     </div>
   );
 }
 
-function CodeText({
-  item,
-  showLevel = false,
-}: {
-  item: ValueItem;
-  showLevel?: boolean;
-}) {
+function CodeText(props: { item: ValueItem; showLevel?: boolean }) {
   return (
     <>
-      <code className={styles.code}>{item.code === "" ? '""' : item.code}</code>
-      <span className={styles.label}>
-        <span>{item.label ?? "Not stated"}</span>
-        {showLevel && <span className={styles.note}>Level {item.level}</span>}
-        {item.sentinel && <span className={styles.note}>Special code</span>}
+      <code class={styles.code}>
+        {props.item.code === "" ? '""' : props.item.code}
+      </code>
+      <span class={styles.label}>
+        <span>{props.item.label ?? "Not stated"}</span>
+        <Show when={props.showLevel}>
+          <span class={styles.note}>{`Level ${props.item.level}`}</span>
+        </Show>
+        <Show when={props.item.sentinel}>
+          <span class={styles.note}>Special code</span>
+        </Show>
       </span>
     </>
   );
 }
 
-function Branch({
-  item,
-  subject,
-}: {
-  item: ValueItem;
-  subject: ValuesSubject;
-}) {
-  const [requested, setRequested] = useState(false);
+function Branch(props: { item: ValueItem; subject: ValuesSubject }) {
   return (
     <Disclosure
-      className={styles.branch}
-      onExpandedChange={(expanded) => {
-        if (expanded) setRequested(true);
-      }}
+      class={styles.branch}
+      buttonClass={styles.trigger}
+      label={<CodeText item={props.item} />}
     >
-      {({ isExpanded }) => (
-        <>
-          <DisclosureButton slot="trigger" className={styles.trigger}>
-            <TreeChevron />
-            <CodeText item={item} />
-          </DisclosureButton>
-          <DisclosurePanel
-            className={`motion-disclose ${isExpanded ? "open" : ""}`}
-          >
-            <div className={styles.children}>
-              {requested && (
-                <CodePage
-                  subject={subject}
-                  hierarchical
-                  query=""
-                  parent={item.code}
-                />
-              )}
-            </div>
-          </DisclosurePanel>
-        </>
+      {(opened) => (
+        <div class={styles.children}>
+          <Show when={opened()}>
+            <CodePage
+              subject={props.subject}
+              hierarchical
+              query=""
+              parent={props.item.code}
+            />
+          </Show>
+        </div>
       )}
     </Disclosure>
   );
 }
 
-/** A list read page by page through the server's cursor: the pages read so
- * far and the list and "Show more" refs. The owner remounts it to start over. */
-function usePages<
-  Item,
-  Page extends { items: Item[]; next_cursor: string | null },
->(
-  key: string,
-  load: (cursor: string | undefined, signal: AbortSignal) => Promise<Page>,
+/** A list read page by page through the server's cursor. The owner makes a new one
+ * to start over. */
+function createPages<Item>(
+  load: (
+    cursor: string | undefined,
+    signal: AbortSignal,
+  ) => Promise<{ items: Item[]; next_cursor: string | null }>,
 ) {
-  const list = useRef<HTMLUListElement>(null);
-  const moreButton = useRef<HTMLButtonElement>(null);
-  const [carried, setCarried] = useState<{ items: Item[]; cursor?: string }>({
-    items: [],
-  });
-  const [attempt, setAttempt] = useState(0);
-  const resource = useAsyncResource(
-    JSON.stringify([key, carried.cursor, attempt]),
+  let list: HTMLUListElement | undefined;
+  let moreButton: HTMLButtonElement | undefined;
+  const [carried, setCarried] = createSignal<{
+    items: Item[];
+    cursor?: string;
+  }>({ items: [] });
+  const [attempt, setAttempt] = createSignal(0);
+  const page = createResource(
+    () => JSON.stringify([carried().cursor, attempt()]),
     async (signal) => {
-      const page = await load(carried.cursor, signal);
+      const { cursor } = carried();
+      const answer = await load(cursor, signal);
       // The last page removes its button. Move focus only if the reader is still on it.
       if (
         !signal.aborted &&
-        carried.cursor &&
-        page.next_cursor === null &&
-        moreButton.current &&
-        document.activeElement === moreButton.current
+        cursor &&
+        answer.next_cursor === null &&
+        moreButton &&
+        document.activeElement === moreButton
       )
-        list.current?.focus({ preventScroll: true });
-      return page;
+        list?.focus({ preventScroll: true });
+      return answer;
     },
   );
-  const items = [...carried.items, ...(resource.data?.items ?? [])];
-  const cursor = resource.data?.next_cursor;
+  const items = createMemo(() => [
+    ...carried().items,
+    ...(page().data?.items ?? []),
+  ]);
+  const next = () => page().data?.next_cursor;
   return {
     items,
-    loading: resource.loading,
-    error: resource.error,
-    listRef: list,
+    page,
+    listRef: (element: HTMLUListElement) => {
+      list = element;
+    },
+    moreRef: (element: HTMLButtonElement) => {
+      moreButton = element;
+    },
+    /** More pages remain, or the next one is on its way. */
+    more: () => !!next() || (page().loading && !!carried().cursor),
+    readMore: () => {
+      const cursor = next();
+      if (cursor) setCarried({ items: items(), cursor });
+    },
     retry: () => setAttempt((n) => n + 1),
-    more:
-      cursor || (resource.loading && carried.cursor) ? (
-        <Button
-          ref={moreButton}
-          isBusy={resource.loading}
-          onPress={() => {
-            if (!resource.loading && cursor) setCarried({ items, cursor });
-          }}
-        >
-          Show more
-        </Button>
-      ) : null,
   };
 }
 
 /** Under a paged list: loading, a failed page with Retry, or the empty state;
  * then "Show more" while pages remain. */
-function PagesFoot({
-  pages,
-  what,
-  empty,
-}: {
-  pages: ReturnType<typeof usePages>;
-  /** What did not load, capitalised: "Codes", "Code changes". */
+function PagesFoot(props: {
+  pages: ReturnType<typeof createPages>;
+  /** What did not load, capitalised: "Codes". */
   what: string;
-  empty: ReactNode;
+  empty: JSX.Element;
 }) {
+  const page: Accessor<{ loading: boolean; error: string | null }> = () =>
+    props.pages.page();
   return (
     <>
-      {pages.loading ? (
-        <div aria-busy="true">
-          <Skeleton count={pages.items.length ? 1 : 3} />
-        </div>
-      ) : pages.error ? (
-        <StatusRow tone="error" live="alert">
-          {what} did not load ({pages.error}).{" "}
-          <Button onPress={pages.retry}>Retry</Button>
-        </StatusRow>
-      ) : (
-        !pages.items.length && empty
-      )}
-      {pages.more}
+      <Show
+        when={!page().loading}
+        fallback={
+          <div aria-busy="true">
+            <Skeleton count={props.pages.items().length ? 1 : 3} />
+          </div>
+        }
+      >
+        <Show
+          when={page().error}
+          fallback={
+            <Show when={props.pages.items().length === 0}>{props.empty}</Show>
+          }
+        >
+          <StatusRow tone="error" live="alert">
+            {`${props.what} did not load (${page().error}). `}
+            <Button onPress={() => props.pages.retry()}>Retry</Button>
+          </StatusRow>
+        </Show>
+      </Show>
+      <Show when={props.pages.more()}>
+        <Button
+          ref={(element) => props.pages.moreRef(element)}
+          busy={page().loading}
+          onPress={() => props.pages.readMore()}
+        >
+          Show more
+        </Button>
+      </Show>
     </>
   );
 }
 
-/** Each sibling list owns its cursor. A new query remounts the list and drops old pages. */
-function CodePage({
-  subject,
-  hierarchical,
-  query,
-  parent,
-  onTotal,
-}: {
+/** Each sibling list owns its cursor. */
+function CodePage(props: {
   subject: ValuesSubject;
   hierarchical: boolean;
+  /** Fixed for the list's life. */
   query: string;
   parent?: string;
   onTotal?: (total: number) => void;
 }) {
-  const pages = usePages<ValueItem, ValueItemsPage>(
-    JSON.stringify([subject, query, parent]),
-    async (cursor, signal) => {
-      const page = await getValues(
-        subject,
-        {
-          limit: PAGE_SIZE,
-          q: query || undefined,
-          parent,
-          level: hierarchical && !query && parent === undefined ? 1 : undefined,
-          cursor,
-        },
-        { signal },
-      );
-      if (!signal.aborted) onTotal?.(page.total);
-      return page;
-    },
-  );
-  const { items, listRef } = pages;
+  const pages = createPages<ValueItem>(async (cursor, signal) => {
+    const { subject, hierarchical, query, parent } = props;
+    const page = await getValues(
+      subject,
+      {
+        limit: PAGE_SIZE,
+        q: query || undefined,
+        parent,
+        level: hierarchical && !query && parent === undefined ? 1 : undefined,
+        cursor,
+      },
+      { signal },
+    );
+    if (!signal.aborted) props.onTotal?.(page.total);
+    return page;
+  });
   return (
-    <div className={styles.panel}>
-      {items.length > 0 && (
+    <div class={styles.panel}>
+      <Show when={pages.items().length > 0}>
         <ul
-          ref={listRef}
-          tabIndex={-1}
+          ref={pages.listRef}
+          tabindex={-1}
           aria-label="Codes"
-          className={`${pageStyles.plainList} ${styles.list}`}
+          class={[pageStyles.plainList, styles.list]}
         >
-          {items.map((item) => (
-            <li key={item.code}>
-              {hierarchical && !query && (item.child_count ?? 0) > 0 ? (
-                <Branch item={item} subject={subject} />
-              ) : (
-                <div className={styles.row}>
-                  <CodeText item={item} showLevel={hierarchical && !!query} />
-                </div>
-              )}
-            </li>
-          ))}
+          <For each={pages.items()}>
+            {(item) => (
+              <li>
+                <Show
+                  when={
+                    props.hierarchical &&
+                    !props.query &&
+                    (item.child_count ?? 0) > 0
+                  }
+                  fallback={
+                    <div class={styles.row}>
+                      <CodeText
+                        item={item}
+                        showLevel={props.hierarchical && !!props.query}
+                      />
+                    </div>
+                  }
+                >
+                  <Branch item={item} subject={props.subject} />
+                </Show>
+              </li>
+            )}
+          </For>
         </ul>
-      )}
+      </Show>
       <PagesFoot
         pages={pages}
         what="Codes"
         empty={
           <EmptyState
-            title={query ? "No matching codes." : "No codes recorded."}
-            description={query ? "Try a different code or label." : undefined}
+            title={props.query ? "No matching codes." : "No codes recorded."}
+            description={
+              props.query ? "Try a different code or label." : undefined
+            }
           />
         }
       />

@@ -30,10 +30,12 @@
   overflow-wrap: anywhere;
   outline: none;
 }
-.link[data-hovered] {
-  background: var(--surface-hover);
-  color: var(--text);
+@media (hover: hover) {
+  .link:hover {
+    background: var(--surface-hover);
+    color: var(--text);
+  }
 }
-.link[data-focus-visible] {
+.link:focus-visible {
   box-shadow: var(--focus-ring);
 }

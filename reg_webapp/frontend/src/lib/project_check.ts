@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore } from "react";
+import { type Accessor, createMemo, createSignal } from "solid-js";
 import { checkProjectOrder, type OrderCheck } from "./api";
 import {
   isCatalogBinding,
@@ -6,21 +6,17 @@ import {
   type ProjectData,
 } from "./project_data";
 import { type ProjectSnapshot, projectStore } from "./project_store";
-import { type AsyncResource, useAsyncResource } from "./use_async_resource";
+import { createProject, createResource, type Resource } from "./reactive";
 
-export function useProject(): ProjectSnapshot {
-  return useSyncExternalStore(projectStore.subscribe, projectStore.getSnapshot);
-}
-
-export interface ProjectCheck extends AsyncResource<OrderCheck> {
+export interface ProjectCheck extends Resource<OrderCheck> {
   /** Run the check again after a refused request; edits re-run it anyway. */
-  retry: () => void;
+  readonly retry: () => void;
   /** While a check is in flight, the last answer, so /project keeps
    * its verdict, findings and delivery on screen instead of a skeleton on every
    * keystroke. Findings and the order are located by index
    * (`/sources/0/bindings/1`), so it is `null` once a table or column was added,
    * removed or moved since: those indices would point at the wrong card. */
-  previous: Pick<AsyncResource<OrderCheck>, "data" | "error"> | null;
+  readonly previous: OrderCheck | null;
 }
 
 /** Where each finding's index points: the tables and their columns, in order.
@@ -38,18 +34,25 @@ const layoutOf = (draft: ProjectData) =>
 
 /** The project's one catalog check, shared by the page and the banner across
  * route changes: `order`, 350 ms after the last edit WASM accepted. */
-export function useProjectCheck(served: string | null): ProjectCheck {
-  const { draft, raw } = useProject();
-  const [attempt, setAttempt] = useState(0);
-  const resource = useAsyncResource(
-    // A draft with no tables is "Empty": the catalog would refuse to order it.
-    // One drafted on another catalog is still checked, so the page names that.
-    draft &&
-      (draft.sources.length > 0 ||
-        (served !== null && draft.catalog !== served))
-      ? `${raw}:${attempt}`
-      : null,
+export function createProjectCheck(
+  served: Accessor<string | null>,
+): Accessor<ProjectCheck> {
+  const project = createProject();
+  const [attempt, setAttempt] = createSignal(0);
+  const resource = createResource(
+    () => {
+      const { draft, raw } = project();
+      // A draft with no tables is "Empty": the catalog would refuse to order it.
+      // One drafted on another catalog is still checked, so the page names that.
+      return draft &&
+        (draft.sources.length > 0 ||
+          (served() !== null && draft.catalog !== served()))
+        ? `${raw}:${attempt()}`
+        : null;
+    },
     async (signal) => {
+      // The draft the key names, before the wait lets another in.
+      const { draft } = projectStore.getSnapshot();
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(resolve, 350);
         signal.addEventListener(
@@ -65,31 +68,28 @@ export function useProjectCheck(served: string | null): ProjectCheck {
       return checkProjectOrder(draft, { signal });
     },
   );
-  const layout = draft ? layoutOf(draft) : null;
-  const [last, setLast] = useState<{
-    layout: string;
-    data: OrderCheck | null;
-    error: string | null;
-  } | null>(null);
-  // Remember each settled check during render (state derived from the previous
-  // render, so no effect); the guard stops after one update per result.
-  if (
-    layout !== null &&
-    !resource.loading &&
-    (resource.data !== last?.data || resource.error !== last?.error)
-  )
-    setLast({ layout, data: resource.data, error: resource.error });
-  // Only an answer is kept: after a check that did not run, Retry shows the
-  // Skeleton, not the same error row as if nothing happened.
-  const previous =
-    resource.loading && last?.data && last.layout === layout
-      ? { data: last.data, error: null }
-      : null;
-  return {
-    ...resource,
-    previous,
-    retry: () => setAttempt((value) => value + 1),
-  };
+  const layout = createMemo(() => {
+    const { draft } = project();
+    return draft && layoutOf(draft);
+  });
+  // The last settled check. Only an answer is kept: after a check that did not
+  // run, Retry shows the Skeleton, not the same error row as if nothing happened.
+  const last = createMemo<{ layout: string; data: OrderCheck | null } | null>(
+    (kept) => {
+      const at = layout();
+      const { loading, data } = resource();
+      return at === null || loading ? (kept ?? null) : { layout: at, data };
+    },
+  );
+  const retry = () => setAttempt((n) => n + 1);
+  return createMemo(() => ({
+    ...resource(),
+    previous:
+      resource().loading && last()?.layout === layout()
+        ? (last()?.data ?? null)
+        : null,
+    retry,
+  }));
 }
 
 /** The findings the project page's Database select answers. */
@@ -120,7 +120,7 @@ export function projectVerdict(
   select: boolean,
 ): Verdict {
   if (!draft) return "problems";
-  // An empty draft is checked only when it names another catalog (useProjectCheck);
+  // An empty draft is checked only when it names another catalog (createProjectCheck);
   // a check of it that did not run says so, with Retry.
   if (
     draft.sources.length === 0 &&

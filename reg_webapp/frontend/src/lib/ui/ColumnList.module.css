@@ -54,7 +54,7 @@
 }
 
 /* The column's scroll box, positioned, so the selection bar and each row's
-   `offsetTop` share it. The RAC list inside it is not positioned. */
+   place share it. */
 .scroller {
   position: relative;
   flex: 1;
@@ -65,18 +65,9 @@
   outline: none;
 }
 
-/* Over VIRTUALIZE_OVER rows RAC's Virtualizer renders only the rows in view and
-   the list itself scrolls (it measures its own box), so the scroll box becomes a
-   flex column that hands the list its height. */
-.virtualScroller {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-.virtual {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
+/* A row scrolled to stops clear of the sticky section header. */
+.headed {
+  scroll-padding-top: 2.5rem;
 }
 
 .row {
@@ -92,8 +83,18 @@
   cursor: pointer;
   transition: background var(--duration-quick) var(--ease-standard);
 }
-.row[data-hovered] {
-  background: var(--surface-hover);
+/* In the variables list the virtualizer places every row, in its section's box. After
+   `.row`, whose position it replaces. */
+.placed,
+.group {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+@media (hover: hover) {
+  .row:hover {
+    background: var(--surface-hover);
+  }
 }
 
 /* The selected row (the current page's): surface-sunken at 600, with the 2px
@@ -134,15 +135,17 @@
 
 /* The focus ring, drawn inward so the scroll box and a sticky row above never
    clip it. */
-.row[data-focus-visible] {
+/* A tree item takes the focus, and its label is the row. */
+.row:is(:focus-visible, [role="treeitem"]:focus-visible > *) {
   box-shadow: var(--focus-ring-inset);
 }
-.row[data-selected][data-focus-visible] {
+.row[data-selected]:is(:focus-visible, [role="treeitem"]:focus-visible > *) {
   box-shadow:
     inset 2px 0 0 var(--accent),
     var(--focus-ring-inset);
 }
-[data-selection-bar] .row[data-selected][data-focus-visible] {
+[data-selection-bar]
+  .row[data-selected]:is(:focus-visible, [role="treeitem"]:focus-visible > *) {
   box-shadow: var(--focus-ring-inset);
 }
 
@@ -181,26 +184,6 @@
 /* The first section has no run above it to divide from. */
 .register[data-first] {
   border-top-color: transparent;
-}
-
-/* The in-project mark: a 6px accent dot and the count in accent-ink mono, the
-   only number in the list. */
-.inProject {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent-ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-column);
-  font-weight: var(--column-weight);
-  font-variant-numeric: tabular-nums;
-}
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
 }
 
 /* The header's link (#2324): the link truncates itself, so its box, and the

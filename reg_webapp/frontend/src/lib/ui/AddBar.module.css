@@ -14,6 +14,7 @@
 /* What a removal takes with it, beside the buttons. */
 .note {
   flex: 1;
+  min-width: 0;
   align-self: center;
   margin: 0;
   color: var(--text-muted);

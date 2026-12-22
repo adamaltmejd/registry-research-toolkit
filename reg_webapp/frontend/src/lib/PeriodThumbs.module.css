@@ -8,6 +8,7 @@
 .track {
   position: relative;
   height: 100%;
+  container-type: inline-size;
 }
 /* The band's bounds as thumbs (ui/WindowBand), centred on the coverage bar.
    Two thumbs closer than 16px (a short window on a long axis) are pushed apart
@@ -18,28 +19,32 @@
    other face has no room left before its end of the coverage row, and never
    more than its own room, so a window at either axis end stays inside the
    row. A face's room is its thumb's distance to the row's end, less its 4px
-   half-face. The `--thumb-*` shares are set inline by PeriodThumbs.tsx; a
-   margin % reads the track's width, so nothing is measured. */
+   half-face. The `--thumb-*` shares are set inline by PeriodThumbs.tsx, and
+   100cqi is the track's width, so nothing is measured. A transform, because UI
+   SDK centres the thumb with an inline margin. */
 .thumb {
   composes: thumb from "./ui/WindowBand.module.css";
-  --thumb-push: max(0px, 16px - var(--thumb-span) * 100%);
-  --thumb-room-before: max(0px, var(--thumb-before) * 100% - 4px);
-  --thumb-room-after: max(0px, var(--thumb-after) * 100% - 4px);
-  top: 12px;
+  --thumb-push: max(0px, 16px - var(--thumb-span) * 100cqi);
+  --thumb-room-before: max(0px, var(--thumb-before) * 100cqi - 4px);
+  --thumb-room-after: max(0px, var(--thumb-after) * 100cqi - 4px);
 }
 .from {
-  margin-inline-start: calc(
-    -1 *
-    min(
-      var(--thumb-room-before),
-      max(var(--thumb-push) / 2, var(--thumb-push) - var(--thumb-room-after))
+  transform: translateX(
+    calc(
+      -1 *
+      min(
+        var(--thumb-room-before),
+        max(var(--thumb-push) / 2, var(--thumb-push) - var(--thumb-room-after))
+      )
     )
   );
 }
 .to {
-  margin-inline-start: min(
-    var(--thumb-room-after),
-    max(var(--thumb-push) / 2, var(--thumb-push) - var(--thumb-room-before))
+  transform: translateX(
+    min(
+      var(--thumb-room-after),
+      max(var(--thumb-push) / 2, var(--thumb-push) - var(--thumb-room-before))
+    )
   );
 }
 .slider[data-disabled] .thumb {

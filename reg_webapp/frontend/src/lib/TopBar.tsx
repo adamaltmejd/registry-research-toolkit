@@ -1,60 +1,80 @@
-import { type Ref, useEffect, useEffectEvent, useRef, useState } from "react";
-import { Autocomplete, Input, SearchField } from "react-aria-components";
+import {
+  Autocomplete,
+  AutocompleteContent,
+  AutocompleteGroup,
+  AutocompleteGroupLabel,
+  AutocompleteInput,
+  AutocompleteItem,
+  AutocompleteList,
+  type ListAnnouncement,
+} from "@ui-sdk/solid/autocomplete";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+} from "solid-js";
 import {
   brandName,
   type Context,
   SEARCH_MIN_QUERY_LENGTH,
+  search,
   stewardConfig,
 } from "./api";
-import { CommandPalette } from "./CommandPalette";
+import paletteStyles from "./CommandPalette.module.css";
+import { rankFilter } from "./catalog";
 import { ProjectBanner } from "./ProjectBanner";
+import {
+  ACTIONS,
+  ARM_HEADERS,
+  ARM_LIMIT,
+  ARMS,
+  DEBOUNCE_MS,
+  hitRows,
+  type PaletteRow,
+} from "./palette_rows";
 import { commandShortcutHint, isMacPlatform } from "./platform";
+import type { ProjectCheck } from "./project_check";
+import { createResource } from "./reactive";
 import { REGKIT_SITE } from "./site";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
-import type { ProjectCheck } from "./use_project";
+import { EntityPill } from "./ui/EntityPill";
+import { StatusRow } from "./ui/StatusRow";
 import { Wordmark } from "./Wordmark";
 
 const mac = isMacPlatform();
 
-/** The top bar (DESIGN.md → Layout): the brand (regkit.se's wordmark, or the
- * deployment's name, or its logo where the name does not fit), the one search
- * bar on the window's axis, the project banner
- * and, below the narrow breakpoint, the button that shows the register
- * browser (#2403). There are no "Search" or "Project" nav items; the bar and the banner
- * are those. It sticks to the top of the page, and publishes its height
- * as `--top-bar-height` so the browse columns can fill the viewport below it (the
- * bar wraps, so its height is measured, not fixed). */
-export function TopBar({
-  context,
-  validation,
-  browser,
-  browserButtonRef,
-}: {
+export const svgHref = (svg: string) =>
+  `data:image/svg+xml,${encodeURIComponent(svg)}`;
+
+/** The narrow register browser's button, wired by the shell that owns the
+ * browser. */
+export interface RegisterBrowserButton {
+  open: boolean;
+  /** The register column's id. */
+  controls: string;
+  onToggle: () => void;
+  /** A search result was chosen: the browser closes. */
+  onSearchChoose: () => void;
+  ref: (button: HTMLButtonElement) => void;
+}
+
+/** The top bar (DESIGN.md → Layout): the brand, the one search bar on the
+ * window's axis and, below the narrow breakpoint, the button that shows the
+ * register browser. It publishes its height as `--top-bar-height`. */
+export function TopBar(props: {
   context: Context | null;
   validation: ProjectCheck;
   browser: RegisterBrowserButton;
-  browserButtonRef: Ref<HTMLButtonElement>;
 }) {
-  const config = stewardConfig(context);
-  const brand = brandName(context);
-  const ref = useRef<HTMLElement>(null);
-  const input = useRef<HTMLInputElement>(null);
-  const field = useRef<HTMLDivElement>(null);
-  const popover = useRef<HTMLElement>(null);
-  // The field's text: it searches, and filters nothing (#2398).
-  const [text, setText] = useState("");
-  const [palette, setPalette] = useState(false);
-  // Typing opens the results once the text is long enough to search (#2398);
-  // a keystroke after Escape closed them opens them again.
-  const onInputChange = (next: string) => {
-    setText(next);
-    if (next.trim().length >= SEARCH_MIN_QUERY_LENGTH) setPalette(true);
-  };
+  let header!: HTMLElement;
+  const brand = () => brandName(props.context);
+  const config = () => stewardConfig(props.context);
 
-  useEffect(() => {
-    const header = ref.current;
-    if (!header) return;
+  onSettled(() => {
     const root = document.documentElement;
     const observer = new ResizeObserver(() => {
       root.style.setProperty(
@@ -67,176 +87,269 @@ export function TopBar({
       observer.disconnect();
       root.style.removeProperty("--top-bar-height");
     };
-  }, []);
-
-  // ⌘K on macOS, Ctrl+K elsewhere, opens the palette from anywhere, seeded with
-  // the bar's text; Shift+⌘K is a different chord. Focus moves to the bar first,
-  // so closing the palette returns it there.
-  const onCommandK = useEffectEvent(() => {
-    input.current?.focus();
-    setPalette(true);
   });
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) {
-        return;
-      }
-      if ((event.metaKey && mac) || (event.ctrlKey && !mac)) {
-        event.preventDefault();
-        onCommandK();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
 
   return (
-    <header ref={ref} className={styles.topBar}>
-      <div className={styles.inner}>
-        {REGKIT_SITE ? (
-          <div className={styles.brand}>
-            <a href="/" className={styles.brandLink}>
-              <Wordmark className={styles.wordmark} />
-              <span className="visually-hidden">Register Research Toolkit</span>
+    <header ref={header} class={styles.topBar}>
+      <div class={styles.inner}>
+        <Show when={REGKIT_SITE || brand()}>
+          <div class={styles.brand}>
+            <a href="/" class={styles.brandLink}>
+              <Show
+                when={REGKIT_SITE}
+                fallback={
+                  <>
+                    <span class={styles.brandName}>{brand()}</span>
+                    <Show when={config()}>
+                      {(steward) => (
+                        <img
+                          class={styles.brandLogo}
+                          alt={brand() ?? ""}
+                          src={svgHref(steward().logo)}
+                        />
+                      )}
+                    </Show>
+                  </>
+                }
+              >
+                <Wordmark class={styles.wordmark} />
+                <span class="visually-hidden">Register Research Toolkit</span>
+              </Show>
             </a>
           </div>
-        ) : (
-          brand !== null && (
-            <div className={styles.brand}>
-              <a href="/" className={styles.brandLink}>
-                <span className={styles.brandName}>{brand}</span>
-                {config && (
-                  <img
-                    className={styles.brandLogo}
-                    alt={brand}
-                    src={`data:image/svg+xml,${encodeURIComponent(config.logo)}`}
-                  />
-                )}
-              </a>
-            </div>
-          )
-        )}
-        {/* The field searches and filters nothing (#2398): its results, the
-          palette, open under it as the text reaches the search minimum, and
-          on Enter or ⌘K, for registers, variables and the app's places; the
-          field is the palette's one input. Escape closes the palette first,
-          then clears the text. It is shown at every width (#2403). */}
-        <Autocomplete
-          inputValue={text}
-          onInputChange={onInputChange}
-          // No row is active until the arrow keys reach one: the results open
-          // as you type, and Enter on an auto-focused first row opened a
-          // place ranked before the catalog's hits had landed.
-          disableAutoFocusFirst
-        >
-          <SearchField
-            ref={field}
-            aria-label="Search registers, variables"
-            className={styles.search}
-            onSubmit={() => setPalette(true)}
-            onBlur={(event) => {
-              // simplify: focus inside the popover is not handled, because the
-              // RAC Autocomplete menu uses virtual focus and is never tabbable;
-              // revisit if the menu ever becomes tabbable.
-              // The rows take virtual focus, so focus landing in the popover is
-              // still the palette's. A blur to nothing (a press on the page) is
-              // left to the palette's outside-press handler.
-              const next = event.relatedTarget;
-              if (next instanceof Node && popover.current?.contains(next)) {
-                return;
-              }
-              if (palette && next !== null) setPalette(false);
-            }}
-          >
-            <Input
-              ref={input}
-              className={styles.searchInput}
-              placeholder="Search registers, variables…"
-              autoComplete="off"
-              // No aria-expanded: ARIA does not allow it on a searchbox (axe
-              // aria-allowed-attr); it would take role="combobox".
-              aria-haspopup="menu"
-              // RAC's Autocomplete sets "list" whether or not the palette is
-              // mounted, and an undefined here does not override it; "none"
-              // says there is no list while it is closed.
-              aria-autocomplete={palette ? "list" : "none"}
-              // Capture: ahead of the field's own Escape, which clears the
-              // text, and of the Autocomplete's, which hands it to the list.
-              onKeyDownCapture={(event) => {
-                if (
-                  event.key === "Escape" &&
-                  !event.nativeEvent.isComposing &&
-                  palette
-                ) {
-                  event.preventDefault();
-                  event.stopPropagation();
-                  setPalette(false);
-                }
-              }}
-            />
-            {/* A touch device has neither key: CSS hides it there. */}
-            <kbd className={styles.hint} aria-hidden="true">
-              {text === "" ? commandShortcutHint(mac) : "Esc"}
-            </kbd>
-          </SearchField>
-          <CommandPalette
-            isOpen={palette}
-            onOpenChange={setPalette}
-            triggerRef={field}
-            popoverRef={popover}
-            text={text}
-            onChoose={() => {
-              // A row navigates and ends the search: the text clears, and the
-              // narrow register browser closes, also on a result for the page
-              // already open (#2403).
-              setPalette(false);
-              setText("");
-              browser.onSearchChoose();
-            }}
-          />
-        </Autocomplete>
-        {/* Below the breakpoint only (CSS): it shows the register column in
-          place of the page, and hides it again (#2403). */}
-        <span className={styles.menu}>
+        </Show>
+        <Search onChoose={() => props.browser.onSearchChoose()} />
+        <span class={styles.menu}>
           <Button
-            ref={browserButtonRef}
+            ref={props.browser.ref}
             aria-label="Browse registers"
             title="Browse registers"
-            aria-expanded={browser.open}
-            aria-controls={browser.controls}
-            onPress={browser.onToggle}
+            aria-expanded={props.browser.open ? "true" : "false"}
+            aria-controls={props.browser.controls}
+            onPress={() => props.browser.onToggle()}
           >
-            <MenuIcon />
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <path
+                d="M2 4h12M2 8h12M2 12h12"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.6"
+              />
+            </svg>
           </Button>
         </span>
-        <ProjectBanner context={context} validation={validation} />
+        <ProjectBanner context={props.context} validation={props.validation} />
       </div>
     </header>
   );
 }
 
-/** The narrow register browser's button, wired by the shell that owns the
- * browser (App.tsx). */
-export interface RegisterBrowserButton {
-  open: boolean;
-  /** The register column's id. */
-  controls: string;
-  onToggle: () => void;
-  /** A search result was chosen: the browser closes; focus stays in the
-   * field, as the palette leaves it. */
-  onSearchChoose: () => void;
+/** What a screen reader hears as results land. The palette's own status line says
+ * that it is searching and that nothing matches, so only a count is added. */
+function resultsAnnouncement(change: ListAnnouncement): string | null {
+  if (change.type !== "results" || change.loading || change.count === 0)
+    return null;
+  return `${change.count} ${change.count === 1 ? "result" : "results"}`;
 }
 
-/** Three lines: the register browser's button. */
-function MenuIcon() {
+/** The search field and the palette under it (DESIGN.md → Layout → Top bar): for
+ * registers, variables and the app's places. The palette opens as the text reaches
+ * the search minimum, and on Enter or ⌘K. Focus stays in the field and the arrow
+ * keys move a highlight through the rows; none is highlighted before that, so
+ * Enter never opens a row the reader did not reach. Escape closes the palette
+ * first, then clears the text. */
+function Search(props: { onChoose: () => void }) {
+  let input!: HTMLInputElement;
+  const [field, setField] = createSignal<HTMLDivElement | null>(null);
+  const [text, setText] = createSignal("");
+  const [open, setOpen] = createSignal(false);
+  /** Raised when the palette opens on a failed search, which then runs again. */
+  const [attempt, setAttempt] = createSignal(0);
+  const show = () => {
+    if (!open() && results().error) setAttempt((n) => n + 1);
+    setOpen(true);
+  };
+
+  onSettled(() => {
+    // ⌘K on macOS, Ctrl+K elsewhere; Shift+⌘K is a different chord.
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey)
+        return;
+      if ((event.metaKey && mac) || (event.ctrlKey && !mac)) {
+        event.preventDefault();
+        input.focus();
+        show();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
+  const typed = createMemo(() => text().trim());
+  // The query the server sees, `DEBOUNCE_MS` after the last keystroke.
+  const [query, setQuery] = createSignal("");
+  createEffect(typed, (value) => {
+    const timer = setTimeout(() => setQuery(value), DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  });
+  const results = createResource(
+    () =>
+      query().length >= SEARCH_MIN_QUERY_LENGTH
+        ? `${attempt()}:${query()}`
+        : null,
+    (signal) =>
+      Promise.all(
+        ARMS.map((type) => search(query(), { signal, type, limit: ARM_LIMIT })),
+      ),
+  );
+  const groups = createMemo(() =>
+    [
+      {
+        id: "action",
+        label: "Go to",
+        rows: rankFilter([...ACTIONS], typed(), (a) => [a.label, a.detail]),
+      },
+      ...ARMS.map((type, i) => {
+        const page = results().data?.[i];
+        return {
+          id: type,
+          label: ARM_HEADERS[type],
+          rows: page ? hitRows(page) : [],
+        };
+      }),
+    ].filter((group) => group.rows.length > 0),
+  );
+  const pending = () =>
+    typed().length >= SEARCH_MIN_QUERY_LENGTH &&
+    (typed() !== query() || results().loading);
+  const status = () => {
+    if (pending()) return "Searching…";
+    if (typed() !== "" && typed().length < SEARCH_MIN_QUERY_LENGTH)
+      return `Type ${SEARCH_MIN_QUERY_LENGTH} characters to search.`;
+    if (query() !== "" && groups().every((group) => group.id === "action"))
+      return `Nothing matches “${query()}”.`;
+    return "";
+  };
+
   return (
-    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-      <path
-        d="M2 4h12M2 8h12M2 12h12"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.6"
-      />
-    </svg>
+    <Autocomplete
+      value={text()}
+      onValueChange={(next, details) => {
+        // A chosen row is a place to go, not text for the field.
+        if (details.reason === "item-press") {
+          details.cancel();
+          setText("");
+          setOpen(false);
+          props.onChoose();
+          return;
+        }
+        setText(next);
+        if (next.trim().length >= SEARCH_MIN_QUERY_LENGTH) show();
+      }}
+      open={open()}
+      onOpenChange={(next, details) => {
+        // Typing opens it above, at the search minimum, and Enter keeps it open
+        // (`onSubmit`); leaving the window leaves it as it is.
+        if (
+          details.reason === "input-change" ||
+          details.reason === "input-commit" ||
+          details.reason === "window-blur"
+        )
+          details.cancel();
+        else if (next) show();
+        else setOpen(false);
+      }}
+      onSubmit={show}
+      filter={false}
+      status={results().error ? "error" : pending() ? "loading" : "idle"}
+      announcement={resultsAnnouncement}
+    >
+      <div ref={setField} class={styles.search}>
+        <AutocompleteInput
+          ref={(node: HTMLInputElement) => {
+            input = node;
+          }}
+          type="search"
+          aria-label="Search registers, variables"
+          class={styles.searchInput}
+          placeholder="Search registers, variables…"
+          autocomplete="off"
+          // The library's Escape only closes the palette; the next one clears.
+          onKeyDown={(event: KeyboardEvent) => {
+            if (event.key === "Escape" && !event.isComposing && !open())
+              setText("");
+          }}
+        />
+        <kbd class={styles.hint} aria-hidden="true">
+          {text() === "" ? commandShortcutHint(mac) : "Esc"}
+        </kbd>
+      </div>
+      <AutocompleteContent
+        anchor={field()}
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        class={(state) => [
+          paletteStyles.popover,
+          state.open ? "motion-rise-in" : "motion-rise-out",
+        ]}
+      >
+        <div class={paletteStyles.body}>
+          <output
+            class={paletteStyles.status}
+            aria-busy={pending() ? "true" : undefined}
+          >
+            <Show when={results().error} fallback={status()}>
+              {(error) => (
+                <StatusRow tone="error">Search failed: {error()}</StatusRow>
+              )}
+            </Show>
+          </output>
+          <AutocompleteList
+            aria-label="Registers, variables and places"
+            class={paletteStyles.menu}
+          >
+            <For each={groups()} keyed={(group) => group.id}>
+              {(group) => (
+                <AutocompleteGroup class={paletteStyles.section}>
+                  <AutocompleteGroupLabel
+                    class={["micro-label", paletteStyles.header]}
+                  >
+                    {group().label}
+                  </AutocompleteGroupLabel>
+                  <For each={group().rows} keyed={(row) => row.id}>
+                    {(row) => <PaletteItem row={row()} />}
+                  </For>
+                </AutocompleteGroup>
+              )}
+            </For>
+          </AutocompleteList>
+        </div>
+      </AutocompleteContent>
+    </Autocomplete>
+  );
+}
+
+/** A row, a link: a click and Enter follow it through the app's own link
+ * handling. */
+function PaletteItem(props: { row: PaletteRow }) {
+  return (
+    <AutocompleteItem
+      value={props.row.id}
+      label={props.row.label}
+      class={paletteStyles.item}
+      // The item's children arrive in the attributes.
+      // oxlint-disable-next-line jsx-a11y/anchor-has-content
+      render={(attributes) => <a {...attributes} href={props.row.href} />}
+    >
+      <span class={paletteStyles.label}>
+        <Show when={props.row.type} fallback={props.row.label}>
+          {(type) => <EntityPill entity={type()} name={props.row.label} />}
+        </Show>
+      </span>
+      <Show when={props.row.detail}>
+        <span class={paletteStyles.detail}>{props.row.detail}</span>
+      </Show>
+    </AutocompleteItem>
   );
 }

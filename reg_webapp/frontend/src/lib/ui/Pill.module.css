@@ -121,7 +121,7 @@ a.pill:focus-visible {
   color: var(--accent-fg);
 }
 .column[data-state="in"] .years {
-  color: var(--accent-bg);
+  color: var(--accent-fg);
 }
 .column[data-state="out"] {
   border-color: var(--viz-span-out);

@@ -43,13 +43,15 @@
 .disclosureButton svg {
   flex-shrink: 0;
 }
-.disclosure[data-expanded] > .disclosureHeading .disclosureButton svg {
+.disclosure[data-open] > .disclosureHeading .disclosureButton svg {
   transform: rotate(90deg);
 }
-.disclosureButton[data-hovered] {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .disclosureButton:hover {
+    background: var(--surface-hover);
+  }
 }
-.disclosureButton[data-focus-visible] {
+.disclosureButton:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

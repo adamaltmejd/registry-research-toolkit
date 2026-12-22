@@ -91,19 +91,21 @@
 /* ── State changes in place ─────────────────────────────────────────────── */
 
 /* A disclosure opening or closing: animate the box's height through a grid
-   track, so content needs no measured height. The host toggles `.open`. */
+   track, so content needs no measured height. UI SDK marks the closed frame. */
 .motion-disclose {
   display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--duration-base) var(--ease-in);
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-base) var(--ease-out);
 }
 .motion-disclose > * {
   overflow: hidden;
   min-height: 0;
 }
-.motion-disclose.open {
-  grid-template-rows: 1fr;
-  transition-timing-function: var(--ease-out);
+.motion-disclose:is([data-starting-style], [data-ending-style]) {
+  grid-template-rows: 0fr;
+}
+.motion-disclose[data-ending-style] {
+  transition-timing-function: var(--ease-in);
 }
 
 /* The in-place colour/position transitions a control makes on hover, toggle or

@@ -1,5 +1,4 @@
-import optimizeLocales from "@react-aria/optimize-locales-plugin";
-import react from "@vitejs/plugin-react";
+import solid from "@solidjs/vite-plugin";
 // defineConfig from vitest/config (not vite): it natively types the `test` block.
 // Vitest 4 dropped the module augmentation that let a `/// <reference types="vitest/config" />`
 // add `test` to vite's own UserConfig, so import the vitest-aware defineConfig directly.
@@ -99,16 +98,12 @@ function regkitSite(): Plugin {
 
 export default defineConfig(({ mode }) => ({
   plugins: [
-    react(),
-    // React Aria ships its strings for ~35 locales; keep the UI language and the
-    // data's. `enforce: "pre"` runs it before Vite's own transforms (a CJS plugin,
-    // so the Vite flavour is `.vite`).
-    {
-      ...optimizeLocales.vite({ locales: ["en-US", "sv-SE"] }),
-      enforce: "pre",
-    },
+    // Recording every memo run took seconds on a group of 66 lanes.
+    solid({ performanceTracks: false }),
     ...(isRegkit(mode) ? [regkitSite()] : []),
   ],
+  // UI SDK's Solid notes: the app and the parts share one copy of the core.
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: {
     // Dev proxy: the Rust server answers every /api route.
     proxy: {

@@ -36,7 +36,7 @@
   text-align: left;
   cursor: help;
 }
-.titleButton[data-focus-visible] {
+.titleButton:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
@@ -49,6 +49,7 @@
 }
 
 .tooltip {
+  z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

@@ -2,7 +2,7 @@
 name: reg-webapp-frontend-design
 description: >-
   Register Research Toolkit `reg_webapp` UI-authoring design skill. Use before building
-  new or substantially reworked React views, components, app-shell surfaces,
+  new or substantially reworked SPA views, components, app-shell surfaces,
   catalog/project-authoring flows, responsive layouts, or any rendered change under
   reg_webapp/frontend/. Load it together with `frontend-design:frontend-design`. This is
   the pre-implementation counterpart to `reg-webapp-design-reviewer`.
@@ -12,8 +12,9 @@ description: >-
 
 Shape new or substantially reworked `reg_webapp` UI **before implementation**: write a
 design brief that composes the committed design language, check it against the closest
-existing view, then build to it. The stack is React 19, React Aria Components (RAC) for
-behavior, and CSS Modules reading the roles in `src/tokens.css`. The post-implementation
+existing view, then build to it. The stack is Solid 2, UI SDK
+for behavior, and CSS Modules reading the roles in `src/tokens.css`; load the
+`solid-ui-sdk` skill with this one for the library rules. The post-implementation
 pass is `reg-webapp-design-reviewer`.
 
 ## Consistency is the design
@@ -58,11 +59,9 @@ user action, no SaaS card kit, sentence case, errors say how to fix it.
 5. The closest existing view: the pattern you extend.
 6. If the change touches a server response shape: `crates/reg-meta/openapi.json` and the
    generated `reg_webapp/frontend/src/lib/api-types-rust.ts` before proposing UI.
-7. The RAC page for each component you use: `https://react-aria.adobe.com/<Name>.md`
-   (index at `https://react-aria.adobe.com/llms.txt`). Read the docs for the pinned
-   version, not memory; the official RAC skill
-   (`npx skills add https://react-aria.adobe.com`) is an optional local install, not
-   vendored here.
+7. The UI SDK page for each component you use:
+   `reg_webapp/frontend/node_modules/@ui-sdk/solid/docs/components/<name>.md`. The
+   installed docs match the pin; do not write from memory.
 
 ## Composition ladder (reuse first)
 
@@ -72,44 +71,42 @@ Name in the brief which rung you stopped at:
    data.
 2. **A shared primitive** from `src/lib/ui/`, imported by its file (DESIGN.md →
    "Components").
-3. **A RAC component** for behavior no primitive covers.
+3. **A UI SDK component** for behavior no primitive covers.
 4. **A new CSS Module on semantic roles**, as small as possible. A reusable new unit
    belongs in `lib/ui/` and is a fork to surface first.
 
 A new dependency stops the work until it is justified against the repo ladder.
 
-## Behavior layer: React Aria Components, always
+## Behavior layer: UI SDK, always
 
-**Never hand-roll a widget RAC covers:** Button, Link, Dialog/Modal, Popover, Tooltip,
-Menu, ListBox, ComboBox, Autocomplete, Select, Slider, Tabs, Disclosure, Tree, GridList,
-SearchField, Checkbox, ToggleButton. `DataTable` stays a plain `<table>` with explicit
-roles. No Tailwind, shadcn or a second token system.
+**Never hand-roll a widget UI SDK covers:** Dialog, Popover, Tooltip, Menu, Listbox,
+Combobox, Autocomplete, Select, Slider, Tabs, Collapsible, Tree, Checkbox, Radio, Toggle.
+A plain `<button>`, `<a>` or `<input>` that needs no more behavior stays plain. No
+Tailwind, shadcn or a second token system.
 
-- **Props, not DOM habits.** `onPress`, not `onClick`; `isDisabled`, `isOpen`,
-  `isSelected`, not `disabled`/`open`. A `Popover` or `Modal` holds a `<Dialog>`.
-- **Collections.** Dynamic lists use `items` plus a render function. Every item has a
-  stable domain `id` (FQID, slug), unique across the whole collection including
-  sections, never an array index. With `array.map`, set both `key` and `id`. Never mix
-  static children with `items`, and never wrap items in a fragment or `div`. Give
-  `textValue` to any item whose children are not plain text.
-- **`dependencies`.** An item render that reads state outside the item passes it in
-  `dependencies={[...]}`, or RAC serves cached rows.
-- **Controlled state.** `selectedKeys`/`expandedKeys` are Sets of ids owned by the app.
-  Route every change, header buttons included, through one `onSelectionChange` or
-  `onExpandedChange` handler.
-- **Filter by changing `items`**, never by hiding rows with CSS.
-- **Labels.** Don't add `aria-label` to a part RAC already labels (the tree chevron, the
-  slider thumb). Don't hand-write `onKeyDown` on a RAC widget.
-- **Customization.** Prefer slots and contexts to a wrapper. A wrapper composes
-  `className`, `style` and `children` with `composeRenderProps`. A `render` prop renders
-  the same element type, one root, and spreads the given DOM props.
-- **Routing.** The app root wraps `RouterProvider` (`navigate`, `useHref`) over the
-  vanilla router, so `href` on Link, MenuItem, ListBoxItem, TreeItem and GridListItem
-  routes client-side. Import from the package root, never a private path.
-- **Locale.** One `I18nProvider locale="en-US"` at the root: RAC's own strings follow
-  the UI language. Swedish data follows the next section, not this locale.
-- **Pinning.** RAC is pinned exactly. An alpha API (`TreeSection`) is used only under
-  that pin and named in the brief.
+- **Values.** `onValueChange`, `onExpandedChange` and `onOpenChange` take `(value,
+  details)`. A controlled change is either applied or refused with `details.cancel()`;
+  dropping it silently warns in dev and leaves the two out of step.
+- **Items** have a stable domain `value` (FQID, slug), unique across the whole list,
+  sections included, never an array index. Give `label` to an item whose children are not
+  plain text: type-ahead and announcements read it.
+- **Lists.** `<For each keyed={(item) => item.id}>` for rows with an identity;
+  `keyed={false}` only for rows without state of their own.
+- **Controlled state** is owned by the app. Route every change, header buttons included,
+  through one handler.
+- **Filter by changing the items**, never by hiding rows with CSS.
+- **Listbox** wraps at its ends by default: our lists pass `loop={false}`.
+- **Labels.** The library announces in English, as the app does: replace an announcement
+  only where ours says more. A slider thumb needs its own `aria-label`, with the group's
+  name in it where a page has several sliders.
+- **Keys.** The parts own the keyboard. A handler of ours runs before the library's, for a
+  key the library does not have (← to the other column); it stops the event it takes.
+- **Element.** A `render` prop changes the element (a palette row is an `<a>`): spread the
+  given attributes, one root.
+- **Routing.** An `href` is followed by the app's one click listener over the vanilla
+  router (`onNavClick`); rows that are not links call `router.navigate`.
+- **Virtual lists** use `createVirtualizer` with every row placed by it, and keep the
+  selected, the highlighted and the focused row, or a long jump drops focus to the page.
 
 ## Required primitives and classes
 
@@ -117,81 +114,78 @@ roles. No Tailwind, shadcn or a second token system.
   `live` for an alert or status). Never a hand-styled coloured `<p>` or a bare glyph; a
   data warning, a failed load and a refusal all render as one.
 - **A classed anchor takes the shared `.link` class** (`utilities.css`), so it gets the
-  ink-with-accent-underline look; a plain `<a>` with no class already has it. RAC `Link`
-  inside a styled row keeps its own module class.
+  ink-with-accent-underline look; a plain `<a>` with no class already has it. A row that
+  is itself a link keeps its own module class.
 
 ## Swedish text: filtering and sorting
 
 - **Filtering** goes through the existing `rankFilter`/`foldSearch` in
   `src/lib/catalog.ts`, a JS fold close to the server search's. It drops diacritics:
-  "alderspension" finds "ålderspension". Never filter with RAC's `useFilter` or
-  Autocomplete's default filter: they collate in the provider's en-US locale and
-  disagree with the server.
+  "alderspension" finds "ålderspension". Never filter with
+  Autocomplete's default filter (pass `filter={false}`): it disagrees with the server.
 - **Sorting** Swedish labels uses one shared
   `Intl.Collator('sv', { sensitivity: 'base' })`, never bare `localeCompare`, so å, ä
   and ö sort after z.
 
-## Tree and sticky-list gotchas (RAC)
+## Tree and sticky-list gotchas
 
-- The `Tree` DOM is flat: every row is a sibling. Style depth with `[data-level]` and
-  `var(--tree-item-level)`, never `parent > child`.
-- Flat sticky rows cover rather than push. Push-sticky group headers need the alpha
-  `TreeSection` (see Pinning).
-- `hasChildItems` is ignored on a parent with zero children: give it a
-  `<TreeLoadMoreItem isLoading>` child while its children are unknown.
-- RAC has no controlled focused key. Before a collapse that hides the focused row, call
-  `state.selectionManager.setFocusedKey(parentKey)` (state read from the `className`
-  render prop into a ref) inside the one `onExpandedChange`, or Tab skips the tree.
+- Our `Tree` rows are flat: `items` gives the library the hierarchy, a group's children
+  follow its row, and no `TreeGroup` is used (reg_webapp/DESIGN.md → "The SPA's stack").
+  The item takes the focus, its label (`TreeItemLabel`) is the row you style. Indent by
+  `var(--tree-level)`.
+- A `role="none"` box around each group and its children gives push-sticky group headers
+  with plain `position: sticky`. In a virtual list each section is its own positioned box.
+- A Space on the selected row asks to clear the selection (`value` is null): refuse it.
+- `current` opens the row's ancestors by itself. Our tree sets `aria-current` instead, so
+  "Collapse all" holds.
+- The library's tab stop does not follow the open page. Tab enters at the open page's row,
+  or at the collapsed group that hides it (`onFocusIn` in `BrowseTree`).
 - Selection does not follow ←-to-parent, type-ahead or collapse. Selection drives the
   detail pane, so the brief states what collapse does to it.
 - Inside a scroll container with sticky rows, focus rings are inset
   (`box-shadow: inset …`), or the sticky row covers them.
 - `text-transform` on a labelling element leaks into the accessible name.
 
-## React 19 rules
+## Solid 2 rules
 
-- **No effect for derived data.** Compute during render; reset on an identity change
-  with `key`; event logic goes in the handler. An effect only syncs with an external
-  system (DOM measurement, a listener, a fetch) and returns a cleanup.
-- **StrictMode runs effects twice in dev.** A lifecycle starter is idempotent and
-  returns a cleanup.
-- **Fetches** go through the one shared async-resource hook (`useAsyncResource`): an
-  `AbortController` per request, aborted on unmount or deps change, stale responses
-  dropped. No ad-hoc fetch in an effect; never `setState` after an abort.
-- **State** lives in plain-TS stores read with `useSyncExternalStore`; the URL owns
-  route state. No new state library. Updates that read previous state use functional
-  `setState`.
-- **Components at module scope**, never defined inside another component. Hooks at top
-  level only.
-- **React 19 idioms:** `ref` is a plain prop (no `forwardRef`); `<Ctx value>` (no
-  `.Provider`); ref callbacks may return a cleanup; `useEffectEvent` for non-reactive
-  reads inside an effect.
-- **No Suspense for data.** Loading is an explicit `Skeleton` with `aria-busy`.
-- **Memoization.** The React Compiler is lint-only (no compiler transform). Memoize only
-  a measured hot path, a value an effect depends on, or a value in RAC `dependencies`.
-- **No virtualization by default.** Lists of a few thousand rows render whole
-  (find-in-page works); measure before changing that.
+The installed Solid docs say how (`solid-ui-sdk` → "Read first"); these are ours:
 
-Further reading, not vendored: Vercel's `react-best-practices`
-(`vercel-labs/agent-skills`) for its client re-render rules only; skip its `server-*`,
-hydration, `next/dynamic` and SWR rules, which do not apply to this SPA. Don't load
-`webapp-testing`: `dev.sh` and agent-browser cover it.
+- **Props are never destructured**, and a value read from them outside JSX, a memo or an
+  effect's compute half is read once and goes stale.
+- **No effect for derived data**: a memo. An effect only syncs with an external system
+  (DOM measurement, a listener) and returns its cleanup from the apply half.
+- **Fetches** go through `createResource`, `createCatalogRead` or a store in
+  `src/lib/reactive.ts`: aborted when the key changes, stale answers dropped. Not an
+  async memo under `<Loading>`: that holds the old page on screen instead of the skeleton.
+- **State** lives in the plain-TS stores; the URL owns route state. No new state library.
+- **Loading** is an explicit `Skeleton` with `aria-busy`.
+- **Every column and pane renders inside `ui/Boundary`.** Without one, an error in any
+  computation stops every later update on the page.
+- **A JSX prop read twice builds its nodes twice**: read it once, or through a `Show`
+  function child.
+- **A store reader compares by entry** (`same_snapshot.ts`), so a store hands out a new
+  object only when something in it changed.
+- **ARIA booleans are strings** (`aria-expanded={open() ? "true" : "false"}`): a boolean
+  `false` removes the attribute.
+- **Virtualize only over the 1,500-row threshold** in `ColumnList`: shorter lists keep
+  every row, so find-in-page works.
+
+Don't load `webapp-testing`: `dev.sh` and agent-browser cover it.
 
 ## Visual rules DESIGN.md does not state
 
-- Style in the component's CSS Module through module classes and RAC state attributes
-  (`[data-selected]`, `[data-hovered]`, `[data-pressed]`, `[data-disabled]`,
-  `[data-expanded]`). Passing `className` replaces RAC's default class; never target
-  `.react-aria-*` globally.
-- Focus: `[data-focus-visible]` on RAC parts, `:focus-visible` on plain elements, both
-  with `var(--focus-ring)`.
-- Overlay motion maps `[data-entering]`/`[data-exiting]` to the `motion.css` classes, so
-  the reduced-motion collapse applies.
-- Use RAC's CSS variables (`--trigger-width`, `--tree-item-level`) rather than measuring
-  in JS.
+- Style in the component's CSS Module through module classes, `:hover` and UI SDK's state
+  attributes (`[data-selected]`, `[data-highlighted]`, `[data-checked]`,
+  `[data-disabled]`). Never target `[data-slot]` globally, and never import
+  `@ui-sdk/core/web.css`.
+- Focus: `:focus-visible` with `var(--focus-ring)`. A slider focuses the input inside its
+  thumb: `:has(:focus-visible)`.
+- A popup is a native popover: reset the browser's own padding on it.
+- Overlay motion maps the popup's open state to the `motion.css` classes, so the
+  reduced-motion collapse applies.
+- Use UI SDK's CSS variables (`--anchor-width`, `--tree-level`) rather than measuring in
+  JS.
 - Accent-coloured **text** on a tint or surface uses `--accent-ink`, never `--accent`.
-- `DataTable` selection is ARIA-grid with per-row tab stops. Below the narrow breakpoint
-  it stacks with label prefixes; prefer that to a bespoke media query.
 - Screen-reader-only content uses `.visually-hidden`, never `display: none`.
 - 375 px horizontal overflow is usually a padded 100 %-width element missing
   `box-sizing: border-box`, or a flex child missing `min-width: 0`.
@@ -204,7 +198,7 @@ Before coding, write a short brief in the working message or the PR description:
 Design brief:
 - Surface: <route/component/flow>
 - User task: <what the researcher/steward is trying to do>
-- Pattern: <existing view + lib/ui primitives + RAC components; ladder rung>
+- Pattern: <existing view + lib/ui primitives + UI SDK components; ladder rung>
 - Layout: <desktop and below-breakpoint structure>
 - States: <loading/empty/error/selected/focus/disabled>
 - State owner: <store / URL / local>
@@ -231,7 +225,7 @@ smallest coherent change that satisfies the brief.
 Write no component tests. Behavior is pinned black-box by the `flows` driver and the
 existing pure-TS unit tests (AGENTS.md → "Testing policy").
 
-1. `bash scripts/gate.sh frontend`: types, lint (Biome, Oxlint with the React rules and
+1. `bash scripts/gate.sh frontend`: types, lint (Biome, Oxlint with the Solid rules and
    jsx-a11y, `lint:tokens`), unit tests, build and codegen drift check; none of it is
    visual. Narrower loop: that step's package scripts.
 
@@ -243,7 +237,7 @@ existing pure-TS unit tests (AGENTS.md → "Testing policy").
 
    `dev.sh` prints its output directory on the first line. **Open** each PNG and read
    its `.snapshot.txt` (accessibility tree) and `.a11y.txt` (axe). Fix console errors
-   and React or RAC dev warnings. `smoke` is the desktop catalog flow only. Use
+   and Solid (`[CODE]`) or UI SDK dev warnings. `smoke` is the desktop catalog flow only. Use
    `--db <db_dir>` instead of `--fixture-db` when content matters.
 
 3. Run `bash reg_webapp/dev/dev.sh --fixture-db flows <out-dir>`; every journey must

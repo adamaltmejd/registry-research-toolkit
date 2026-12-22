@@ -1,4 +1,5 @@
-import { type ReactNode, useId } from "react";
+import type { JSX } from "@solidjs/web";
+import { createUniqueId, For, Show } from "solid-js";
 import type { YearRun } from "../study_window";
 import { type Entity, EntityPill } from "./EntityPill";
 import styles from "./VariableRow.module.css";
@@ -12,10 +13,22 @@ export interface RowCount {
   word: string;
 }
 
-interface Props {
+/**
+ * One row of a pane's list (DESIGN.md → Time → VariableRow): a variable in a
+ * register's list, or a register in a provider's. The in-project dot, the
+ * name in the text face (no FQID: the page already says where the rows live),
+ * and a thin `YearTrack` on the pane's axis with the study window as an
+ * `accent-bg` block, so a row that does not cover the window shows before it
+ * is added. A provider's register row adds the register's description under
+ * the name and its counts as pills (#2404). A register's table row carries its
+ * filter pills for a name, no link and no project mark (#2110). Never a table
+ * row in the HTML sense: the list's one header is its axis, with the counts'
+ * headings where the rows carry counts.
+ */
+export function VariableRow(props: {
   /** The variable's name, or it with a filter's match marked; on a register's
    * table row, its filter pills. */
-  name: ReactNode;
+  name: JSX.Element;
   /** The row's own page; the name links there. A table row has none. */
   href?: string;
   /** Something of this row is in the open project: the dot and the wash. */
@@ -34,70 +47,56 @@ interface Props {
   description?: string | null;
   /** One per heading in the list's `counts`, in its order. */
   counts?: readonly RowCount[];
-}
-
-/**
- * One row of a pane's list (DESIGN.md → Time → VariableRow): a variable in a
- * register's list, or a register in a provider's. The in-project dot, the
- * name in the text face (no FQID: the page already says where the rows live),
- * and a thin `YearTrack` on the pane's axis with the study window as an
- * `accent-bg` block, so a row that does not cover the window shows before it
- * is added. A provider's register row adds the register's description under
- * the name and its counts as pills (#2404). A register's table row carries its
- * filter pills for a name, no link and no project mark (#2110). Never a table
- * row in the HTML sense: the list's one header is its axis, with the counts'
- * headings where the rows carry counts.
- */
-export function VariableRow({
-  name,
-  href,
-  inProject = false,
-  indent = false,
-  coverage,
-  years,
-  axis,
-  window,
-  description,
-  counts,
-}: Props) {
+}) {
+  const marked = () => (props.inProject ? "" : undefined);
   return (
-    <li className={styles.row} data-in-project={inProject || undefined}>
-      <InProjectDot inProject={inProject} />
-      <div className={styles.head} data-indent={indent || undefined}>
-        {href === undefined ? (
-          name
-        ) : (
-          <a className={`link ${styles.name}`} href={href}>
-            {name}
-          </a>
-        )}
-        {inProject && <span className="visually-hidden">, in the project</span>}
-        {description && <p className={styles.description}>{description}</p>}
+    <li class={styles.row} data-in-project={marked()}>
+      <span class={styles.dot} data-in-project={marked()} aria-hidden="true" />
+      <div class={styles.head} data-indent={props.indent ? "" : undefined}>
+        <Show when={props.href} fallback={props.name}>
+          {(href) => (
+            <a class={["link", styles.name]} href={href()}>
+              {props.name}
+            </a>
+          )}
+        </Show>
+        <Show when={props.inProject}>
+          <span class="visually-hidden">, in the project</span>
+        </Show>
+        <Show when={props.description}>
+          <p class={styles.description}>{props.description}</p>
+        </Show>
       </div>
-      {counts && (
-        <div className={styles.counts}>
-          {counts.map(({ entity, count, word }) => (
-            <span key={entity} className={styles.count}>
-              <EntityPill
-                entity={entity}
-                name={
-                  <>
-                    {count}
-                    <span className={styles.countWord}> {word}</span>
-                  </>
-                }
-              />
-            </span>
-          ))}
-        </div>
-      )}
-      <span className={styles.bar}>
+      <Show when={props.counts}>
+        {(counts) => (
+          <div class={styles.counts}>
+            <For each={counts()} keyed={(count) => count.entity}>
+              {(count) => (
+                <span class={styles.count}>
+                  <EntityPill
+                    entity={count().entity}
+                    name={
+                      <>
+                        {count().count}
+                        <span class={styles.countWord}>
+                          {` ${count().word}`}
+                        </span>
+                      </>
+                    }
+                  />
+                </span>
+              )}
+            </For>
+          </div>
+        )}
+      </Show>
+      <span class={styles.bar}>
         <YearTrack
-          coverage={coverage}
-          years={years}
-          axis={axis}
-          window={window}
-          inProject={inProject}
+          coverage={props.coverage}
+          years={props.years}
+          axis={props.axis}
+          window={props.window}
+          inProject={props.inProject}
         />
       </span>
     </li>
@@ -108,60 +107,43 @@ export function VariableRow({
  * its first and last year over the bars' column, beside `label` as the
  * section's heading over the names (DESIGN.md → Time; #2316), and a heading per
  * count between them (#2404). */
-export function VariableRowList({
-  label,
-  note,
-  axis,
-  counts,
-  children,
-}: {
+export function VariableRowList(props: {
   label: string;
   /** Muted words after the heading: a hint, or a filter's live count. */
-  note?: ReactNode;
+  note?: JSX.Element;
   axis: YearSpan;
   /** A column heading per count the rows carry, between the names and the
    * bars on wide screens. Decorative: each count's pill names its word. */
   counts?: readonly string[];
-  children: ReactNode;
+  children: JSX.Element;
 }) {
-  const labelId = useId();
+  const labelId = createUniqueId();
   return (
-    <div className={`${styles.rows} ${counts ? styles.withCounts : ""}`}>
-      <div className={styles.axisRow}>
-        <div className={styles.label}>
-          <h2 id={labelId} className="micro-label">
-            {label}
+    <div class={[styles.rows, { [styles.withCounts]: !!props.counts }]}>
+      <div class={styles.axisRow}>
+        <div class={styles.label}>
+          <h2 id={labelId} class="micro-label">
+            {props.label}
           </h2>
-          {note}
+          {props.note}
         </div>
-        {counts && (
-          <div
-            className={`${styles.counts} ${styles.countHeadings}`}
-            aria-hidden="true"
-          >
-            {counts.map((heading) => (
-              <span key={heading} className="micro-label">
-                {heading}
-              </span>
-            ))}
-          </div>
-        )}
-        <YearAxis axis={axis} className={styles.bar} />
+        <Show when={props.counts}>
+          {(counts) => (
+            <div
+              class={[styles.counts, styles.countHeadings]}
+              aria-hidden="true"
+            >
+              <For each={counts()}>
+                {(heading) => <span class="micro-label">{heading}</span>}
+              </For>
+            </div>
+          )}
+        </Show>
+        <YearAxis axis={props.axis} class={styles.bar} />
       </div>
-      <ul className={styles.list} aria-labelledby={labelId}>
-        {children}
+      <ul class={styles.list} aria-labelledby={labelId}>
+        {props.children}
       </ul>
     </div>
-  );
-}
-
-/** The shared read-only project mark on register and group member rows. */
-function InProjectDot({ inProject }: { inProject: boolean }) {
-  return (
-    <span
-      className={styles.dot}
-      data-in-project={inProject || undefined}
-      aria-hidden="true"
-    />
   );
 }

@@ -1,16 +1,11 @@
-import { useState } from "react";
-import {
-  Button as AriaButton,
-  Link,
-  Tooltip,
-  TooltipTrigger,
-} from "react-aria-components";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
+import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
 import { catalogHref } from "./catalog";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
+import { createCatalogName, createCatalogNames } from "./reactive";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
-import { useCatalogName, useCatalogNames } from "./use_catalog_names";
 import {
   issueId,
   issueNames,
@@ -28,178 +23,225 @@ import {
 /** The finding's title. Its stable code, the identifier people cite, is in a
  * tooltip that opens on hover after a delay or at once on focus; pressing the
  * title copies the code. */
-function FindingTitle({ title, code }: { title: string; code: string | null }) {
-  const [copied, setCopied] = useState(false);
-  if (code === null) {
-    return <strong className={styles.title}>{title}</strong>;
-  }
+function FindingTitle(props: { title: string; code: string | null }) {
+  const [copied, setCopied] = createSignal(false);
   return (
-    <>
-      {/* The tooltip opens on neither touch nor a screen reader's press, so the
-        copy is confirmed here too. */}
-      <span className="visually-hidden" aria-live="polite">
-        {copied ? `Code ${code} copied` : ""}
-      </span>
-      {/* Kept open on press, so the tooltip can say "Copied"; it resets only
-        once the tooltip closes. */}
-      <TooltipTrigger
-        delay={600}
-        shouldCloseOnPress={false}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) setCopied(false);
-        }}
-      >
-        <AriaButton
-          className={styles.titleButton}
-          onPress={() => {
-            // A refused clipboard leaves the code in the tooltip to select.
-            void navigator.clipboard?.writeText(code).then(
-              () => setCopied(true),
-              () => {},
-            );
-          }}
-        >
-          {title}
-        </AriaButton>
-        <Tooltip
-          className={({ isEntering, isExiting }) =>
-            `${styles.tooltip} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
-          }
-          offset={6}
-          style={{ zIndex: "var(--z-popover)" }}
-        >
-          <code className={styles.code}>{code}</code>
-          <span className={styles.copyHint}>
-            {copied ? "Copied" : "Press to copy"}
+    <Show
+      when={props.code}
+      fallback={<strong class={styles.title}>{props.title}</strong>}
+    >
+      {(code) => (
+        <>
+          {/* The tooltip opens on neither touch nor a screen reader's press, so
+            the copy is confirmed here too. */}
+          <span class="visually-hidden" aria-live="polite">
+            {copied() ? `Code ${code()} copied` : ""}
           </span>
-        </Tooltip>
-      </TooltipTrigger>
-    </>
+          {/* Kept open on press, so the tooltip can say "Copied"; it resets only
+            once the tooltip closes. */}
+          <Tooltip
+            type="description"
+            delay={600}
+            closeOnPress={false}
+            onOpenChangeComplete={(open) => {
+              if (!open) setCopied(false);
+            }}
+          >
+            <TooltipTrigger
+              class={styles.titleButton}
+              onClick={() => {
+                // A refused clipboard leaves the code in the tooltip to select.
+                void navigator.clipboard?.writeText(code()).then(
+                  () => setCopied(true),
+                  () => {},
+                );
+              }}
+            >
+              {props.title}
+            </TooltipTrigger>
+            <TooltipContent
+              sideOffset={6}
+              class={(state) => [
+                styles.tooltip,
+                state.open ? "motion-rise-in" : "motion-rise-out",
+              ]}
+            >
+              <code class={styles.code}>{code()}</code>
+              <span class={styles.copyHint}>
+                {copied() ? "Copied" : "Press to copy"}
+              </span>
+            </TooltipContent>
+          </Tooltip>
+        </>
+      )}
+    </Show>
   );
 }
 
-/** The catalog's names for a finding's ids, with the server's where the
- * catalog has none to give. */
-function useFindingNames(
-  issue: ValidationIssue,
-  refs: readonly string[],
-): ReadonlyMap<string, string> {
-  return new Map([...issueNames(issue), ...useCatalogNames(refs)]);
+/** A finding's place and words, with the catalog's names for its ids and the
+ * server's where the catalog has none to give. */
+function createFindingText(
+  issue: Accessor<ValidationIssue>,
+  raw: Accessor<string | null>,
+) {
+  const place = createMemo(() => issuePlace(issue(), raw()));
+  const refs = createMemo(() => issueRefs(issue(), raw()));
+  const catalog = createCatalogNames(refs);
+  const names = createMemo(
+    () => new Map([...issueNames(issue()), ...catalog()]),
+  );
+  const variable = createCatalogName(() => place().variable);
+  return {
+    place,
+    variable,
+    /** The variable's name: the catalog's, else the server's. */
+    variableName: () =>
+      variable().value ?? names().get(place().variable ?? "") ?? null,
+    table: createCatalogName(() => place().table),
+    plain: (text: string) => plainIssueText(text, refs(), names(), raw()),
+  };
 }
 
 /** A plain link to a finding that sits on a table card: it scrolls to the
  * finding and focuses it. */
-export function IssueLink({
-  issue,
-  raw,
-}: {
+export function IssueLink(props: {
   issue: ValidationIssue;
   raw: string | null;
 }) {
-  const place = issuePlace(issue, raw);
-  const refs = issueRefs(issue, raw);
-  const names = useFindingNames(issue, refs);
-  const variable = useCatalogName(place.variable);
-  const table = useCatalogName(place.table);
+  const { place, table, variableName, plain } = createFindingText(
+    () => props.issue,
+    () => props.raw,
+  );
   return (
     <li>
-      <Link
-        className="link"
-        href={`#${encodeURIComponent(issueId(issue))}`}
-        onPress={() => document.getElementById(issueId(issue))?.focus()}
+      <a
+        class="link"
+        href={`#${encodeURIComponent(issueId(props.issue))}`}
+        onClick={() => document.getElementById(issueId(props.issue))?.focus()}
       >
         {/* The table's catalog name, as on its card; nothing while it loads,
           rather than the join key flashing first. */}
         {[
-          table.loading ? null : (table.value ?? place.source),
-          place.variable ? (variable.value ?? names.get(place.variable)) : null,
+          table().loading ? null : (table().value ?? place().source),
+          place().variable ? variableName() : null,
         ]
           .filter(Boolean)
           .map((part) => `${part}: `)
-          .join("")}
-        {plainIssueText(issueTitle(issue), refs, names, raw)}
-      </Link>
+          .join("") + plain(issueTitle(props.issue))}
+      </a>
     </li>
   );
 }
 
 /** A finding in full, naming its place in the project and the catalog except
  * where the surrounding card already says it (`omitPlace`). */
-export function LocatedIssue({
-  issue,
-  raw,
-  omitPlace = [],
-}: {
+export function LocatedIssue(props: {
   issue: ValidationIssue;
   raw: string | null;
   omitPlace?: readonly ("variable" | "table" | "period")[];
 }) {
-  const place = issuePlace(issue, raw);
-  const refs = issueRefs(issue, raw);
-  const names = useFindingNames(issue, refs);
-  const variable = useCatalogName(place.variable);
-  const table = useCatalogName(place.table);
-  const successor = useCatalogName(issue.successor_fqid);
-  const period = issue.period
-    ? catalogPeriodLabel(issue.period)
-    : place.period === undefined || omitPlace.includes("period")
-      ? null
-      : sourcePeriodLabel(place.period);
+  const { place, variable, variableName, table, plain } = createFindingText(
+    () => props.issue,
+    () => props.raw,
+  );
+  const successor = createCatalogName(() => props.issue.successor_fqid ?? null);
+  const says = (part: "variable" | "table" | "period") =>
+    !props.omitPlace?.includes(part);
+  const period = () => {
+    if (props.issue.period) return catalogPeriodLabel(props.issue.period);
+    const at = place().period;
+    return at === undefined || !says("period") ? null : sourcePeriodLabel(at);
+  };
   return (
     // A jump link lands here: a focus target, not a tab stop.
-    <li id={issueId(issue)} className={styles.item} tabIndex={-1}>
-      <StatusRow tone={issue.level === "warning" ? "warn" : issue.level}>
-        <div className={styles.body}>
+    <li id={issueId(props.issue)} class={styles.item} tabindex={-1}>
+      <StatusRow
+        tone={props.issue.level === "warning" ? "warn" : props.issue.level}
+      >
+        <div class={styles.body}>
           <FindingTitle
-            title={plainIssueText(issueTitle(issue), refs, names, raw)}
-            code={issue.code}
+            title={plain(issueTitle(props.issue))}
+            code={props.issue.code}
           />
           {/* A project table is named by the catalog table it reads, as on
             its card; the project's own name for it is the file's join key and
             stands in only where the catalog has no name. */}
-          {!omitPlace.includes("table") &&
-            !table.loading &&
-            (table.value || place.source) && (
-              <span>Table: {table.value ?? place.source}</span>
-            )}
-          {place.panel && <span>{place.panel}</span>}
-          {place.variable &&
-            !omitPlace.includes("variable") &&
-            !variable.loading && (
-              <span>
-                Variable:{" "}
-                {variable.value ??
-                  names.get(place.variable) ??
-                  "Name unavailable"}
-              </span>
-            )}
-          {((variable.loading && !omitPlace.includes("variable")) ||
-            (table.loading && !omitPlace.includes("table"))) && (
+          <Show
+            when={
+              says("table") &&
+              !table().loading &&
+              (table().value || place().source)
+            }
+          >
+            {(name) => <span>{`Table: ${name()}`}</span>}
+          </Show>
+          <Show when={place().panel}>
+            <span>{place().panel}</span>
+          </Show>
+          <Show
+            when={place().variable && says("variable") && !variable().loading}
+          >
+            <span>{`Variable: ${variableName() ?? "Name unavailable"}`}</span>
+          </Show>
+          <Show
+            when={
+              (variable().loading && says("variable")) ||
+              (table().loading && says("table"))
+            }
+          >
             <div aria-label="Catalog names" aria-busy="true">
               <Skeleton />
             </div>
-          )}
-          {period && (
+          </Show>
+          <Show when={period()}>
             <span>
-              Years: <code>{period}</code>
+              {"Years: "}
+              <code>{period()}</code>
             </span>
-          )}
-          <span className={styles.message}>
-            {plainIssueText(issue.message, refs, names, raw)}
-          </span>
-          {issue.successor_fqid &&
-            (successor.loading ? (
-              <div aria-label="Successor name" aria-busy="true">
-                <Skeleton />
-              </div>
-            ) : (
-              <a className="link" href={catalogHref(issue.successor_fqid)}>
-                Successor:{" "}
-                {successor.value ?? issue.successor_name ?? "Name unavailable"}
-              </a>
-            ))}
+          </Show>
+          <span class={styles.message}>{plain(props.issue.message)}</span>
+          <Show when={props.issue.successor_fqid}>
+            {(fqid) => (
+              <Show
+                when={!successor().loading}
+                fallback={
+                  <div aria-label="Successor name" aria-busy="true">
+                    <Skeleton />
+                  </div>
+                }
+              >
+                <a class="link" href={catalogHref(fqid())}>
+                  {`Successor: ${successor().value ?? props.issue.successor_name ?? "Name unavailable"}`}
+                </a>
+              </Show>
+            )}
+          </Show>
         </div>
       </StatusRow>
     </li>
+  );
+}
+
+/** The findings of one table card or column, which already says its place. */
+export function CardFindings(props: {
+  issues: readonly ValidationIssue[];
+  raw: string | null;
+  omitPlace: readonly ("variable" | "table" | "period")[];
+  class?: string;
+}) {
+  return (
+    <Show when={props.issues.length > 0}>
+      <ul class={props.class}>
+        <For each={props.issues} keyed={issueId}>
+          {(issue) => (
+            <LocatedIssue
+              issue={issue()}
+              raw={props.raw}
+              omitPlace={props.omitPlace}
+            />
+          )}
+        </For>
+      </ul>
+    </Show>
   );
 }

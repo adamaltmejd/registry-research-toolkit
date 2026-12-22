@@ -1,9 +1,8 @@
-import { type FormEvent, useId, useState } from "react";
-import { Input, Label, TextArea, TextField } from "react-aria-components";
+import { createSignal, createUniqueId, Show } from "solid-js";
 import { ApiError, sendFeedback } from "./api";
 import styles from "./ReportProblem.module.css";
 import { Button } from "./ui/Button";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
+import { FormDialog } from "./ui/ConfirmDialog";
 import { StatusRow } from "./ui/StatusRow";
 
 /** The server's cap on one report (crates/reg-meta/src/feedback.rs). */
@@ -60,50 +59,55 @@ function failure(e: unknown): Failure {
  * a dialog that mails the toolkit's maintainer the text, the page and the
  * catalog version, both shown before sending, and an optional reply address.
  * A GitHub issue with the same text is the public alternative. */
-export function ReportProblem({
-  catalogVersion,
-  at = "page",
-}: {
+export function ReportProblem(props: {
   catalogVersion: string;
   /** `page`: the row under the routed page; `footer`: the button alone. */
   at?: "page" | "footer";
 }) {
-  const [isOpen, setOpen] = useState(false);
+  const [open, setOpen] = createSignal(false);
   // The page is the one the dialog was opened on.
-  const [page, setPage] = useState("");
-  const [message, setMessage] = useState("");
-  const [replyTo, setReplyTo] = useState("");
-  const [sending, setSending] = useState<Sending>("idle");
-  const countId = useId();
-  const failedId = useId();
-  const failed = typeof sending === "object" ? sending.failed : null;
+  const [page, setPage] = createSignal("");
+  const [message, setMessage] = createSignal("");
+  const [replyTo, setReplyTo] = createSignal("");
+  const [sending, setSending] = createSignal<Sending>("idle");
+  const id = createUniqueId();
+  const messageId = `${id}-message`;
+  const countId = `${id}-count`;
+  const replyId = `${id}-reply`;
+  const failedId = `${id}-failed`;
+  const failed = () => {
+    const at = sending();
+    return typeof at === "object" ? at.failed : null;
+  };
+  const refusedReply = () => failed()?.replyTo === true;
   /** An edit answers a failure: its row goes until the next send. */
   const edited = () => {
-    if (failed) setSending("idle");
+    if (failed()) setSending("idle");
   };
+  const footer = () => props.at === "footer";
 
-  const open = () => {
+  const start = () => {
     setOpen(true);
     // A send in flight keeps its page and its state; its answer lands here.
-    if (sending === "busy") return;
+    if (sending() === "busy") return;
     setPage(window.location.pathname);
     // A report sent before starts over; an unsent draft is kept.
-    if (sending === "sent") {
+    if (sending() === "sent") {
       setMessage("");
       setReplyTo("");
     }
     setSending("idle");
   };
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: SubmitEvent) => {
     event.preventDefault();
-    if (sending === "busy" || !message.trim()) return;
+    if (sending() === "busy" || !message().trim()) return;
     setSending("busy");
     try {
-      const reply_to = replyTo.trim();
+      const reply_to = replyTo().trim();
       await sendFeedback({
-        message,
-        page,
+        message: message(),
+        page: page(),
         ...(reply_to ? { reply_to } : {}),
       });
       setSending("sent");
@@ -112,128 +116,136 @@ export function ReportProblem({
     }
   };
 
-  const pageUrl = `${window.location.origin}${page}`;
-  const issue = new URL(NEW_ISSUE);
-  issue.searchParams.set("title", "Problem in the catalog");
-  const text = message.trim();
-  const quoted =
-    text.length > ISSUE_CHARS ? `${text.slice(0, ISSUE_CHARS)}…` : text;
-  issue.searchParams.set(
-    "body",
-    `${quoted}\n\n---\nPage: ${pageUrl}\nCatalog version: ${catalogVersion}`,
-  );
+  const pageUrl = () => `${window.location.origin}${page()}`;
+  const issueUrl = () => {
+    const text = message().trim();
+    const quoted =
+      text.length > ISSUE_CHARS ? `${text.slice(0, ISSUE_CHARS)}…` : text;
+    const url = new URL(NEW_ISSUE);
+    url.searchParams.set("title", "Problem in the catalog");
+    url.searchParams.set(
+      "body",
+      `${quoted}\n\n---\nPage: ${pageUrl()}\nCatalog version: ${props.catalogVersion}`,
+    );
+    return url.href;
+  };
 
   return (
-    <div className={at === "page" ? styles.foot : undefined}>
-      {at === "page" && <span>Something wrong or missing on this page?</span>}
-      <Button variant="ghost" onPress={open}>
+    <div class={footer() ? undefined : styles.foot}>
+      <Show when={!footer()}>
+        <span>Something wrong or missing on this page?</span>
+      </Show>
+      <Button variant="ghost" onPress={start}>
         Report a problem
       </Button>
-      <ConfirmDialog
-        isForm
-        isOpen={isOpen}
-        onOpenChange={setOpen}
-        title="Report a problem"
-      >
-        {sending === "sent" ? (
-          <div className={styles.form}>
-            <StatusRow tone="ok" live="status">
-              Sent.
-            </StatusRow>
-            <div className={styles.actions}>
-              <Button variant="primary" onPress={() => setOpen(false)}>
-                Close
-              </Button>
+      <FormDialog open={open()} onOpenChange={setOpen} title="Report a problem">
+        <Show
+          when={sending() !== "sent"}
+          fallback={
+            <div class={styles.form}>
+              <StatusRow tone="ok" live="status">
+                Sent.
+              </StatusRow>
+              <div class={styles.actions}>
+                <Button variant="primary" onPress={() => setOpen(false)}>
+                  Close
+                </Button>
+              </div>
             </div>
-          </div>
-        ) : (
+          }
+        >
           <form
-            className={styles.form}
+            class={styles.form}
             onSubmit={submit}
             // The server judges the reply address: its refusal is the
             // StatusRow below, not a browser bubble.
-            noValidate
+            novalidate
           >
-            <p className={styles.note}>
+            <p class={styles.note}>
               Your report is sent with this page and the catalog version. Leave
               out personal data and anything about a person.
             </p>
-            <dl className={styles.context}>
+            <dl class={styles.context}>
               <div>
-                <dt className="micro-label">Page</dt>
-                <dd className={styles.mono}>{pageUrl}</dd>
+                <dt class="micro-label">Page</dt>
+                <dd class={styles.mono}>{pageUrl()}</dd>
               </div>
               <div>
-                <dt className="micro-label">Catalog version</dt>
-                <dd className={styles.mono}>{catalogVersion}</dd>
+                <dt class="micro-label">Catalog version</dt>
+                <dd class={styles.mono}>{props.catalogVersion}</dd>
               </div>
             </dl>
-            <TextField
-              className={styles.field}
-              value={message}
-              onChange={(text) => {
-                setMessage(text);
-                edited();
-              }}
-              maxLength={MAX_CHARS}
-              isRequired
-            >
-              <Label className="micro-label">What is wrong or missing?</Label>
-              <TextArea rows={6} aria-describedby={countId} />
-            </TextField>
-            <p id={countId} className={styles.count}>
-              {message.length.toLocaleString("en-US")} of{" "}
-              {MAX_CHARS.toLocaleString("en-US")} characters
-            </p>
-            <TextField
-              className={styles.field}
-              type="email"
-              value={replyTo}
-              onChange={(text) => {
-                setReplyTo(text);
-                edited();
-              }}
-              // The server judges it; a refusal marks it (`aria-invalid`).
-              validationBehavior="aria"
-              isInvalid={failed?.replyTo === true}
-            >
-              <Label className="micro-label">
-                Your email, if you want a reply (optional)
-              </Label>
-              <Input
-                autoComplete="email"
-                aria-describedby={failed?.replyTo ? failedId : undefined}
+            <div class={styles.field}>
+              <label class="micro-label" for={messageId}>
+                What is wrong or missing?
+              </label>
+              <textarea
+                id={messageId}
+                rows={6}
+                maxlength={MAX_CHARS}
+                required
+                aria-describedby={countId}
+                value={message()}
+                onInput={(event) => {
+                  setMessage(event.currentTarget.value);
+                  edited();
+                }}
               />
-            </TextField>
-            {failed && (
-              <StatusRow id={failedId} tone="error" live="alert">
-                {failed.text}
-              </StatusRow>
-            )}
-            <div className={styles.actions}>
+            </div>
+            <p id={countId} class={styles.count}>
+              {`${message().length.toLocaleString("en-US")} of ${MAX_CHARS.toLocaleString("en-US")} characters`}
+            </p>
+            <div
+              class={styles.field}
+              data-invalid={refusedReply() ? "" : undefined}
+            >
+              <label class="micro-label" for={replyId}>
+                Your email, if you want a reply (optional)
+              </label>
+              <input
+                id={replyId}
+                type="email"
+                autocomplete="email"
+                aria-invalid={refusedReply() ? "true" : undefined}
+                aria-describedby={refusedReply() ? failedId : undefined}
+                value={replyTo()}
+                onInput={(event) => {
+                  setReplyTo(event.currentTarget.value);
+                  edited();
+                }}
+              />
+            </div>
+            <Show when={failed()}>
+              {(at) => (
+                <StatusRow id={failedId} tone="error" live="alert">
+                  {at().text}
+                </StatusRow>
+              )}
+            </Show>
+            <div class={styles.actions}>
               <a
-                className={`link ${styles.issue}`}
-                href={issue.href}
+                class={["link", styles.issue]}
+                href={issueUrl()}
                 target="_blank"
                 rel="noreferrer"
               >
                 Open a public GitHub issue instead
               </a>
-              <div className={styles.buttons}>
+              <div class={styles.buttons}>
                 <Button onPress={() => setOpen(false)}>Cancel</Button>
                 <Button
                   variant="primary"
                   type="submit"
-                  isInert={!message.trim()}
-                  isBusy={sending === "busy"}
+                  inert={!message().trim()}
+                  busy={sending() === "busy"}
                 >
                   Send report
                 </Button>
               </div>
             </div>
           </form>
-        )}
-      </ConfirmDialog>
+        </Show>
+      </FormDialog>
     </div>
   );
 }

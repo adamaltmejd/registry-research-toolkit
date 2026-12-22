@@ -1,19 +1,27 @@
+import { For, Match, Switch } from "solid-js";
 import { parseInlineMarkdown } from "./inline_markdown";
 
-/** Inline Markdown text as React nodes: emphasis and https links, never HTML. */
-/* oxlint-disable react/no-array-index-key -- Segments of an immutable string have no independent ids. */
-export function InlineMarkdown({ text }: { text: string }) {
-  return parseInlineMarkdown(text).map((segment, index) =>
-    segment.href ? (
-      <a key={index} className="link" href={segment.href}>
-        {segment.text}
-      </a>
-    ) : segment.emphasis === "strong" ? (
-      <strong key={index}>{segment.text}</strong>
-    ) : segment.emphasis === "em" ? (
-      <em key={index}>{segment.text}</em>
-    ) : (
-      segment.text
-    ),
+/** Inline Markdown text as nodes: emphasis and https links, never HTML. */
+export function InlineMarkdown(props: { text: string }) {
+  return (
+    <For each={parseInlineMarkdown(props.text)} keyed={false}>
+      {(segment) => (
+        <Switch fallback={segment().text}>
+          <Match when={segment().href}>
+            {(href) => (
+              <a class="link" href={href()}>
+                {segment().text}
+              </a>
+            )}
+          </Match>
+          <Match when={segment().emphasis === "strong"}>
+            <strong>{segment().text}</strong>
+          </Match>
+          <Match when={segment().emphasis === "em"}>
+            <em>{segment().text}</em>
+          </Match>
+        </Switch>
+      )}
+    </For>
   );
 }

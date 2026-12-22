@@ -39,14 +39,16 @@
 .trigger svg {
   flex-shrink: 0;
 }
-.trigger[data-hovered] {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .trigger:hover {
+    background: var(--surface-hover);
+  }
 }
-.trigger[data-focus-visible] {
+.trigger:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.branch[data-expanded] > .trigger svg {
+.branch[data-open] > .trigger svg {
   transform: rotate(90deg);
 }
 .children {

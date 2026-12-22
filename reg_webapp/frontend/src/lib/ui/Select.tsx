@@ -1,113 +1,95 @@
-import { useState } from "react";
 import {
-  Select as AriaSelect,
-  Button,
-  Label,
-  ListBox,
-  ListBoxItem,
-  Popover,
+  SelectContent,
+  SelectItem,
+  SelectLabel,
+  Select as SelectRoot,
+  SelectTrigger,
   SelectValue,
-} from "react-aria-components";
+} from "@ui-sdk/solid/select";
+import { createSignal, For } from "solid-js";
 import styles from "./Select.module.css";
 
 interface Common {
   label: string;
-  labelHidden?: boolean;
+  /** More than `label` says, where it repeats down a page. */
   "aria-label"?: string;
   placeholder?: string;
-  options: { id: string; name: string }[];
+  options: readonly { id: string; name: string }[];
 }
-
-type Props = Common &
-  (
-    | {
-        selectionMode?: "single";
-        /** `null` is no choice yet: the trigger shows `placeholder`. */
-        value: string | null;
-        onChange: (value: string) => void;
-      }
-    | {
-        /** Several choices; none chosen shows `placeholder`. */
-        selectionMode: "multiple";
-        value: readonly string[];
-        onChange: (value: string[]) => void;
-      }
-  );
 
 /** One choice, or several, named in plain words; long option sets scroll in
  * the popover. */
-export function Select(props: Props) {
-  const {
-    label,
-    labelHidden = false,
-    "aria-label": ariaLabel,
-    placeholder,
-    options,
-  } = props;
-  const [open, setOpen] = useState(false);
-  const parts = (
-    <>
-      <Label className={labelHidden ? "visually-hidden" : "micro-label"}>
-        {label}
-      </Label>
-      <Button className={styles.trigger}>
-        <SelectValue className={styles.value} />
-        <span aria-hidden="true">▾</span>
-      </Button>
-      <Popover
-        className={({ isEntering, isExiting }) =>
-          `${styles.popover} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
+export function Select(
+  props: Common &
+    (
+      | {
+          multiple?: false;
+          /** `null` is no choice yet: the trigger shows `placeholder`. */
+          value: string | null;
+          onChange: (value: string) => void;
         }
-      >
-        <ListBox className={styles.list} items={options}>
-          {(option) => (
-            <ListBoxItem
-              id={option.id}
-              textValue={option.name}
-              className={styles.option}
-            >
-              {option.name}
-            </ListBoxItem>
-          )}
-        </ListBox>
-      </Popover>
-    </>
-  );
-  if (props.selectionMode === "multiple") {
-    const { onChange } = props;
-    return (
-      <AriaSelect
-        className={styles.select}
-        aria-label={ariaLabel}
-        selectionMode="multiple"
-        value={[...props.value]}
-        placeholder={placeholder}
-        // Each pick closes, as a single choice does: a pick can change the
-        // page above the trigger (a finding it clears), and the popover
-        // would stay where the trigger was.
-        isOpen={open}
-        onOpenChange={setOpen}
-        onChange={(keys) => {
-          setOpen(false);
-          onChange(keys.map(String));
-        }}
-      >
-        {parts}
-      </AriaSelect>
-    );
-  }
-  const { onChange } = props;
+      | {
+          /** Several choices; none chosen shows `placeholder`. */
+          multiple: true;
+          value: readonly string[];
+          onChange: (value: string[]) => void;
+        }
+    ),
+) {
+  const [open, setOpen] = createSignal(false);
+  const items = () =>
+    props.options.map((option) => ({ value: option.id, label: option.name }));
+  // Several choices close on each pick too, as one does: a pick can change the
+  // page above the trigger (a finding it clears), and the popover would stay where
+  // the trigger was.
+  const choice = () =>
+    props.multiple
+      ? {
+          multiple: true as const,
+          value: [...props.value],
+          onValueChange: (value: string[]) => {
+            setOpen(false);
+            props.onChange(value);
+          },
+        }
+      : {
+          value: props.value,
+          onValueChange: (value: string | null) => {
+            setOpen(false);
+            if (value !== null) props.onChange(value);
+          },
+        };
   return (
-    <AriaSelect
-      className={styles.select}
-      aria-label={ariaLabel}
-      selectedKey={props.value}
-      placeholder={placeholder}
-      onSelectionChange={(key) => {
-        if (key !== null) onChange(String(key));
-      }}
-    >
-      {parts}
-    </AriaSelect>
+    <div class={styles.select}>
+      <SelectRoot
+        items={items()}
+        {...choice()}
+        placeholder={props.placeholder}
+        open={open()}
+        onOpenChange={setOpen}
+      >
+        <SelectLabel class="micro-label">{props.label}</SelectLabel>
+        <SelectTrigger class={styles.trigger} aria-label={props["aria-label"]}>
+          <SelectValue class={styles.value} />
+          <span aria-hidden="true">▾</span>
+        </SelectTrigger>
+        <SelectContent
+          sideOffset={8}
+          class={(state) => [
+            styles.popover,
+            styles.list,
+            state.open ? "motion-rise-in" : "motion-rise-out",
+          ]}
+        >
+          <For each={props.options} keyed={(option) => option.id}>
+            {(option) => (
+              <SelectItem value={option().id} class={styles.option}>
+                {option().name}
+              </SelectItem>
+            )}
+          </For>
+        </SelectContent>
+      </SelectRoot>
+    </div>
   );
 }

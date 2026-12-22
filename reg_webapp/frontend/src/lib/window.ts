@@ -78,7 +78,7 @@ class WindowStore {
 
   /** Register a change listener (a fallback write, or any project-store change,
    * which is where the draft's window moves); returns its removal. An arrow
-   * property, so it can be handed to `useSyncExternalStore` unbound. */
+   * property, so it can be handed on unbound. */
   subscribe = (listener: () => void): (() => void) => {
     this.#listeners.add(listener);
     const unsubscribe = projectStore.subscribe(listener);

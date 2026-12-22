@@ -32,7 +32,8 @@
 .thumb[data-dragging] {
   background: var(--accent-hover);
 }
-.thumb[data-focus-visible] {
+/* UI SDK focuses a range input inside the thumb. */
+.thumb:has(:focus-visible) {
   box-shadow: var(--focus-ring);
 }
 .thumb[data-disabled] {

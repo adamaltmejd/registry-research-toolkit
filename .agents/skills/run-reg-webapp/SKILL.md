@@ -1,7 +1,6 @@
 ---
 name: run-reg-webapp
-description: Run, screenshot, and drive the reg_webapp dev setup (Rust server + React
-  SPA). Use when asked to run/start the webapp, verify a webapp
+description: Run, screenshot, and drive the reg_webapp dev setup (Rust server + SPA). Use when asked to run/start the webapp, verify a webapp
   change in the running app, screenshot the SPA, or smoke-test catalog browsing locally.
 ---
 
@@ -133,7 +132,7 @@ vitest): `(cd reg_webapp/frontend && bun run test)`.
 
 ## Gotchas
 
-- **`networkidle` is not "rendered".** React swaps in data after the network settles.
+- **`networkidle` is not "rendered".** The app swaps in data after the network settles.
   `settled()` (in `dev.sh`, used by `journeys.sh`) waits for every `[aria-busy="true"]`
   to clear — by hand, `bash reg_webapp/dev/dev.sh ab wait --fn '!document.querySelector("[aria-busy=\"true\"]")'`
   after every navigation/click. Each loading placeholder carries `aria-busy="true"`; new

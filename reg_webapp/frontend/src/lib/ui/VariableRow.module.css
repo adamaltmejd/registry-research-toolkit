@@ -15,7 +15,7 @@
   align-items: start;
 }
 .withCounts .row > .dot {
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .withCounts .row > .bar {
   margin-top: 6px;

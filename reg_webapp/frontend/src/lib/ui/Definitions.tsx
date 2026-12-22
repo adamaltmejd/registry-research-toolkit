@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
 import styles from "./Definitions.module.css";
 import { type NodeType, TypeTag } from "./TypeTag";
 
@@ -6,21 +7,7 @@ import { type NodeType, TypeTag } from "./TypeTag";
  * (a mono identifier, a link). */
 export interface Definition {
   term: string;
-  value: ReactNode;
-}
-
-interface Props {
-  /** The page's kind pill, with its glyph, first in the pill row. A
-   * classification's page has none (maintainer, #2317). */
-  kind?: NodeType;
-  /** More pills after the kind's on the same row: a variable's Type pills. */
-  pills?: ReactNode;
-  title: string;
-  /** Prose under the title block: a register's or a group's description. */
-  description?: string;
-  /** The subject's facets as a labelled row. */
-  facets?: readonly { label: string; value: string }[];
-  definitions?: readonly Definition[];
+  value: JSX.Element;
 }
 
 /**
@@ -30,44 +17,57 @@ interface Props {
  * breadcrumb above it is the shell's and names what the page belongs to, so
  * there is no member-of line (#2317).
  */
-export function Definitions({
-  kind,
-  pills,
-  title,
-  description,
-  facets = [],
-  definitions = [],
-}: Props) {
+export function Definitions(props: {
+  /** The page's kind pill, with its glyph, first in the pill row. A
+   * classification's page has none (maintainer, #2317). */
+  kind?: NodeType;
+  /** More pills after the kind's on the same row: a variable's Type pills. */
+  pills?: JSX.Element;
+  title: string;
+  /** Prose under the title block: a register's or a group's description. */
+  description?: string | null;
+  /** The subject's facets as a labelled row. */
+  facets?: readonly { label: string; value: string }[];
+  definitions?: readonly Definition[];
+}) {
   return (
-    <header className={styles.head}>
-      {(kind || pills) && (
-        <div className={styles.pills}>
-          {kind && <TypeTag type={kind} />}
-          {pills}
-        </div>
-      )}
-      <h1 className={styles.title}>{title}</h1>
-      {description && <p className={styles.description}>{description}</p>}
-      {facets.length > 0 && (
-        <dl className={styles.facets}>
-          {facets.map((facet) => (
-            <div key={facet.label}>
-              <dt className="micro-label">{facet.label}</dt>
-              <dd>{facet.value}</dd>
-            </div>
-          ))}
+    <header class={styles.head}>
+      <Show when={props.kind}>
+        {(kind) => (
+          <div class={styles.pills}>
+            <TypeTag type={kind()} />
+            {props.pills}
+          </div>
+        )}
+      </Show>
+      <h1 class={styles.title}>{props.title}</h1>
+      <Show when={props.description}>
+        <p class={styles.description}>{props.description}</p>
+      </Show>
+      <Show when={props.facets?.length}>
+        <dl class={styles.facets}>
+          <For each={props.facets} keyed={(facet) => facet.label}>
+            {(facet) => (
+              <div>
+                <dt class="micro-label">{facet().label}</dt>
+                <dd>{facet().value}</dd>
+              </div>
+            )}
+          </For>
         </dl>
-      )}
-      {definitions.length > 0 && (
-        <dl className={styles.definitions}>
-          {definitions.map((row) => (
-            <div key={row.term} className={styles.definition}>
-              <dt className="micro-label">{row.term}</dt>
-              <dd>{row.value}</dd>
-            </div>
-          ))}
+      </Show>
+      <Show when={props.definitions?.length}>
+        <dl class={styles.definitions}>
+          <For each={props.definitions} keyed={(row) => row.term}>
+            {(row) => (
+              <div class={styles.definition}>
+                <dt class="micro-label">{row().term}</dt>
+                <dd>{row().value}</dd>
+              </div>
+            )}
+          </For>
         </dl>
-      )}
+      </Show>
     </header>
   );
 }

@@ -20,7 +20,7 @@
   font: inherit;
   font-size: var(--text-sm);
 }
-.input[data-focus-visible] {
+.input:focus-visible {
   outline: none;
   border-color: var(--accent);
   box-shadow: var(--focus-ring);

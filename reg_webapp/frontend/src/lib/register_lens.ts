@@ -1,4 +1,3 @@
-import { useMemo, useSyncExternalStore } from "react";
 import type {
   CatalogPeriod,
   CatalogSegment,
@@ -6,7 +5,6 @@ import type {
   TableShow,
 } from "./api";
 import { type Read, tableSegmentsReads, tableShowRead } from "./catalog_names";
-import { useCatalogRead } from "./use_store_read";
 
 /** A variable's years in one table: in all, and per database on a steward with
  * several (by database id). */
@@ -44,7 +42,7 @@ const NONE: ReadonlySet<string> = new Set();
 let lens: { register: string; keys: ReadonlySet<string> } | null = null;
 const listeners = new Set<() => void>();
 
-function subscribe(listener: () => void): () => void {
+export function subscribeRegisterLens(listener: () => void): () => void {
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
@@ -63,10 +61,8 @@ export function publishRegisterLens(
 }
 
 /** The register page's selection while it shows `register`; empty otherwise. */
-export function useRegisterLens(register: string | null): ReadonlySet<string> {
-  return useSyncExternalStore(subscribe, () =>
-    lens !== null && lens.register === register ? lens.keys : NONE,
-  );
+export function registerLensKeys(register: string | null): ReadonlySet<string> {
+  return lens !== null && lens.register === register ? lens.keys : NONE;
 }
 
 // ── The selected tables' years ────────────────────────────────────────────
@@ -234,18 +230,4 @@ export function registerLens(
     variables: variables.filter((variable) => years.has(variable.fqid)),
     years,
   };
-}
-
-/** The lens `keys` make of `node`'s variables, reading the selected tables'
- * years on first selection (each read once, then cached). */
-export function useRegisterLensOf(
-  node: RegisterShow | null,
-  keys: ReadonlySet<string>,
-): Lens {
-  const tables = useMemo(
-    () => (node ? lensTables(node, keys) : []),
-    [node, keys],
-  );
-  const reads = useCatalogRead(lensYearsReads, tables);
-  return node ? registerLens(node.variables, keys, reads) : { state: "off" };
 }

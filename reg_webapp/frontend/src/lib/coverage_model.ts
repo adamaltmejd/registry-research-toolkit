@@ -1,0 +1,450 @@
+import {
+  addColumns,
+  bindingSources,
+  columnWindowPeriod,
+  removeBindings,
+  type SharedDays,
+  type TablePeriodMetadata,
+  type VariableColumn,
+  variableColumns,
+} from "./add_columns";
+import type { CatalogSegment, Context, Graph, OrderCheck } from "./api";
+
+import { segmentYears, sourcePeriodLabel } from "./catalog_period";
+import {
+  chosenDatabase,
+  databasesLine,
+  inDatabase,
+  stewardDatabases,
+} from "./databases";
+import type { LaneEdgeModel, LaneModel, LaneSpanModel } from "./lane_model";
+import {
+  clampYearWindow,
+  dataAxis,
+  intersectCoverageWindow,
+  sameYearWindow,
+  uncoveredYears,
+} from "./period";
+import { successionLanes, variableSpans } from "./picker_graph";
+import {
+  catalogBindings,
+  isCatalogSource,
+  isManualBinding,
+  type ProjectData,
+  type ProjectStudyWindow,
+} from "./project_data";
+import { columnYearRuns, displayedPeriods, studyWindow } from "./study_window";
+import { windowBounds } from "./window_bounds";
+
+/** A variable the page draws and adds from. */
+export interface CoverageSubject {
+  fqid: string;
+  name: string;
+  segments: readonly CatalogSegment[];
+  /** A group member: its heading row, over one lane per table. Without it
+   * (the variable page) the tables' lanes are the lanes. */
+  lane?: Omit<LaneModel, "id" | "relations">;
+}
+
+export interface CoverageInput {
+  subjects: readonly CoverageSubject[];
+  names: ReadonlyMap<string, string>;
+  context: Context | null;
+  tables: readonly TablePeriodMetadata[] | null;
+  validation: OrderCheck | null;
+  successions: readonly Graph[];
+  neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
+  /** The neighbours' other registers' tables, for their cadence. */
+  neighbourTables: readonly TablePeriodMetadata[];
+  /** The bound tables' shared days, by table. */
+  sharedDays: ReadonlyMap<string, SharedDays>;
+  draft: ProjectData | null;
+  allowAdd: boolean;
+  /** The staged lanes, by lane id. */
+  selected: ReadonlySet<string>;
+  /** The years to add as last moved, or null for the study window's. */
+  period: ProjectStudyWindow | null;
+}
+
+/** The coverage drawing and its add flow, from the page's reads, the project and
+ * what the reader has staged: everything VariableCoverage shows, with no view
+ * library in it. */
+export function coverageModel({
+  subjects,
+  names,
+  context,
+  tables,
+  validation,
+  successions,
+  neighbourColumns,
+  neighbourTables,
+  sharedDays,
+  draft,
+  allowAdd,
+  selected,
+  period,
+}: CoverageInput) {
+  // Only a live project can take columns: without one there are no thumbs,
+  // no shading and no years to add (maintainer, #2399, 2026-11-11).
+  const live = allowAdd && draft !== null;
+  const bounds = windowBounds(context);
+  const catalogBounds: [number, number] = [bounds.min, bounds.max];
+  const study = studyWindow(draft);
+  const databases = stewardDatabases(context);
+  const database = chosenDatabase(context, draft);
+  // What the add flow reads of a column: its rows in the project's database.
+  const offered = (column: VariableColumn): VariableColumn => ({
+    ...column,
+    segments: inDatabase(column.segments, database),
+  });
+  // Every column of every subject by its span id: a group member's carries
+  // its fqid, since two members can share a table and a column name.
+  const prefix = (subject: CoverageSubject) =>
+    subject.lane ? `${subject.fqid}|` : "";
+  const columnsOf = new Map(
+    subjects.map((subject) => [
+      subject.fqid,
+      variableColumns(subject.segments),
+    ]),
+  );
+  // What is picked is a variable in a table, its lane (#2408): a project
+  // binds a variable once per table, so a press stages every column of that
+  // table inside the years to add, or, once bound, the binding's removal.
+  const bindings = subjects.flatMap((subject) => {
+    const columns = columnsOf.get(subject.fqid) ?? [];
+    return [...new Set(columns.map((column) => column.table))].map((table) => ({
+      key: `${prefix(subject)}${table}`,
+      subject,
+      table,
+      columns: columns.filter((column) => column.table === table),
+      sources: bindingSources(draft, subject.fqid, table),
+    }));
+  });
+  const inWindow = (
+    binding: (typeof bindings)[number],
+    window: ProjectStudyWindow,
+  ) =>
+    binding.columns.filter(
+      (column) => columnWindowPeriod(offered(column), window) !== null,
+    );
+  // What every lane, row and the axis draw a segment over, the page's and its
+  // neighbours' alike, from each table's cadence; the years to add stay on
+  // the delivered days.
+  const drawnSegments = [
+    ...subjects.flatMap((subject) => subject.segments),
+    ...[...neighbourColumns.values()].flatMap((columns) =>
+      columns.flatMap((column) => column.segments),
+    ),
+  ];
+  const cadences = new Map(
+    [...(tables ?? []), ...neighbourTables].map((table) => [
+      table.fqid,
+      table.cadence,
+    ]),
+  );
+  const displayed = displayedPeriods(drawnSegments, (table) =>
+    cadences.get(table),
+  );
+  const runs = columnYearRuns(
+    subjects.flatMap((subject) => subject.segments),
+    catalogBounds,
+  );
+  const delivered = segmentYears(
+    subjects.flatMap((subject) => subject.segments),
+  );
+  const available = runs.length
+    ? { from: runs[0].from, to: runs[runs.length - 1].to }
+    : null;
+  const seed = intersectCoverageWindow(
+    available,
+    study,
+    bounds.min,
+    bounds.max,
+  );
+  // A period dragged before the project closed no longer applies.
+  const active =
+    live && available
+      ? clampYearWindow(period ?? seed, available.from, available.to)
+      : seed;
+  const differs = !sameYearWindow(active, seed);
+  const axis = dataAxis(
+    [
+      // The drawing's years, as its lanes draw them: a delivery drawn over
+      // its table's cadence can end past its last delivered day.
+      ...columnYearRuns(
+        drawnSegments.map((segment) => ({ period: displayed(segment) })),
+        catalogBounds,
+      ).flatMap((run) => [run.from, run.to]),
+      active.from,
+      active.to,
+    ],
+    study,
+    catalogBounds,
+  );
+  const adds = bindings.filter(
+    (binding) =>
+      selected.has(binding.key) &&
+      binding.sources.length === 0 &&
+      inWindow(binding, active).length > 0,
+  );
+  const removes = bindings.filter(
+    (binding) => selected.has(binding.key) && binding.sources.length > 0,
+  );
+  const spansOf = new Map(
+    subjects.map((subject) => [
+      subject.fqid,
+      variableSpans({
+        columns: columnsOf.get(subject.fqid) ?? [],
+        displayed,
+        variable: subject,
+        names,
+        project: draft,
+        selection: active,
+        axis,
+        catalogBounds,
+        selected,
+        idPrefix: prefix(subject),
+        readOnly: !allowAdd,
+        database,
+        sharedDays,
+        notInDatabase: new Set(
+          (validation?.issues ?? []).flatMap((issue) =>
+            issue.code === "not_in_database" &&
+            issue.variable === subject.fqid &&
+            issue.table
+              ? [issue.table]
+              : [],
+          ),
+        ),
+      }),
+    ]),
+  );
+  const spans = [...spansOf.values()].flat();
+  const neighbours = mergeSuccession(
+    successions.map((graph) =>
+      successionLanes({
+        focusSpans: spansOf.get(graph.focus) ?? [],
+        members: new Map([...spansOf].filter(([fqid]) => fqid !== graph.focus)),
+        graph,
+        neighbourColumns,
+        names,
+        project: draft,
+        axis,
+        catalogBounds,
+        displayed,
+      }),
+    ),
+  );
+  const years = [
+    ...new Set(
+      runs.flatMap((run) =>
+        Array.from({ length: run.to - run.from + 1 }, (_, i) => run.from + i),
+      ),
+    ),
+  ];
+  const outside = study ? uncoveredYears(study, available) : [];
+  // A source whose every variable is staged to go leaves the project with
+  // them; the bar says so before the press (Operator, #2408).
+  const emptied = [
+    ...new Set(removes.flatMap(({ sources }) => sources)),
+  ].filter((source) =>
+    catalogBindings(source).every((binding) =>
+      removes.some(
+        (staged) =>
+          staged.sources.includes(source) &&
+          staged.subject.fqid === binding.variable,
+      ),
+    ),
+  );
+  // A source that goes leaves its panels too.
+  const grouped = emptied.some((source) =>
+    draft?.panels?.some((panel) => panel.members.includes(source.name)),
+  );
+  // The source's name (the file's join key) stands in where the catalog has
+  // no name for the table.
+  const tableName = (table: string) =>
+    names.get(table) ??
+    draft?.sources.find(
+      (source) => isCatalogSource(source) && source.table === table,
+    )?.name ??
+    table;
+  // A table the project splits into several sources: a removal takes the
+  // variable from each, and the bar says how many (Operator, #2408).
+  const spread = removes
+    .filter(({ sources }) => sources.length > 1)
+    .map(
+      ({ subject, table, sources }) =>
+        `Removes ${subject.name} from ${sources.length} sources of ${tableName(table)}.`,
+    );
+  const emptiedTables = [...new Set(emptied.map((source) => source.table))];
+  const removalNote =
+    [
+      ...spread,
+      ...(emptied.length
+        ? [
+            `Also removes ${listNames(
+              emptiedTables.map((table) => {
+                const going = emptied.filter(
+                  (source) => source.table === table,
+                );
+                // The table leaves only when none of its sources is left;
+                // otherwise name the sources that go by their years.
+                const kept = (draft?.sources ?? []).some(
+                  (source) =>
+                    isCatalogSource(source) &&
+                    source.table === table &&
+                    !going.includes(source),
+                );
+                if (!kept) return tableName(table);
+                const years = going
+                  .map((source) => sourcePeriodLabel(source.period))
+                  .filter(Boolean)
+                  .join(", ");
+                return `${going.length} ${going.length === 1 ? "source" : "sources"} of ${tableName(table)}${years ? ` (${years})` : ""}`;
+              }),
+            )} from the project${grouped ? " and from its panels" : ""}.`,
+          ]
+        : []),
+      // A catalog table keeps one catalog column at least, so the columns
+      // entered by hand in a table that goes are removed with it.
+      ...(emptied.some((source) => source.bindings.some(isManualBinding))
+        ? ["Columns entered by hand in those tables are removed too."]
+        : []),
+    ].join(" ") || null;
+
+  /** The staged lanes that a new window leaves something to do in. */
+  const keepStaged = (next: ProjectStudyWindow | null) =>
+    new Set(
+      bindings
+        .filter(
+          (binding) =>
+            selected.has(binding.key) &&
+            (binding.sources.length > 0 ||
+              inWindow(binding, next ?? seed).length > 0),
+        )
+        .map(({ key }) => key),
+    );
+  /** The project with every staged variable added, and the variables. */
+  const added = (current: ProjectData) => {
+    if (!tables)
+      throw new Error(
+        "Table availability is not loaded. Reload the page and try again.",
+      );
+    // Each variable is added on top of the one before, with the years of
+    // every column of its picked tables inside the window.
+    let project = current;
+    const picks: string[] = [];
+    for (const subject of subjects) {
+      const adding = adds
+        .filter((binding) => binding.subject === subject)
+        .flatMap((binding) => inWindow(binding, active).map(offered));
+      if (adding.length === 0) continue;
+      project = addColumns(project, subject.fqid, adding, active, tables);
+      picks.push(subject.fqid);
+    }
+    return { project, picks };
+  };
+  const removed = (current: ProjectData) =>
+    removeBindings(
+      current,
+      removes.map(({ subject, table }) => ({ variable: subject.fqid, table })),
+    );
+  const lanes = [
+    ...subjects.flatMap((subject): LaneModel[] => {
+      // A lane per table, titled by the table; a group member heads its tables
+      // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
+      // #2395).
+      const own = [
+        ...new Set(
+          (columnsOf.get(subject.fqid) ?? []).map((column) => column.table),
+        ),
+      ].map((table): LaneModel => {
+        const id = `${prefix(subject)}${table}`;
+        const onTable = subject.segments.filter(
+          (segment) => segment.table === table,
+        );
+        const line = databasesLine(onTable, databases, database);
+        const held = inDatabase(onTable, database);
+        return {
+          id,
+          name: names.get(table) ?? "Table name unavailable",
+          years: segmentYears(held.length ? held : onTable),
+          // Which databases have the table's rows (#2344): the line wraps,
+          // since a name cut off would hide a database.
+          sub: line ? { text: line } : null,
+          wrap: !!line,
+          row: "table",
+          nested: !!subject.lane,
+          relations: neighbours.relations.get(id),
+        };
+      });
+      return subject.lane
+        ? [{ ...subject.lane, id: subject.fqid, row: "heading" }, ...own]
+        : own;
+    }),
+    ...neighbours.lanes,
+  ];
+  return {
+    live,
+    study,
+    active,
+    seed,
+    differs,
+    available,
+    axis,
+    years,
+    outside,
+    delivered,
+    lanes,
+    spans: [...spans, ...neighbours.spans],
+    edges: neighbours.edges,
+    /** The lane a span of the page's own stands for: the variable in that table. */
+    laneOf: (id: string) => spans.find((span) => span.id === id)?.lane,
+    empty: bindings.length === 0,
+    adds: new Set(adds.map(({ subject }) => subject.fqid)).size,
+    addKeys: adds.map(({ key }) => key),
+    removeKeys: removes.map(({ key }) => key),
+    removalNote,
+    keepStaged,
+    added,
+    removed,
+  };
+}
+
+/** "A", "A and B", "A, B and C". */
+function listNames(items: readonly string[]): string {
+  return items.length < 2
+    ? (items[0] ?? "")
+    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
+}
+
+/** One page's succession merged over its variables' graphs: a neighbour two
+ * members share is one lane, and a relation between two members, which both
+ * their graphs carry, one arrow. */
+function mergeSuccession(parts: readonly ReturnType<typeof successionLanes>[]) {
+  const lanes = new Map<string, LaneModel>();
+  const spans = new Map<string, LaneSpanModel>();
+  const edges = new Map<string, LaneEdgeModel>();
+  const relations = new Map<string, string[]>();
+  for (const part of parts) {
+    for (const lane of part.lanes)
+      if (!lanes.has(lane.id)) lanes.set(lane.id, lane);
+    for (const span of part.spans)
+      if (!spans.has(span.id)) spans.set(span.id, span);
+    for (const edge of part.edges)
+      if (!edges.has(edge.id)) edges.set(edge.id, edge);
+    for (const [lane, sentences] of part.relations)
+      relations.set(lane, [
+        ...new Set([...(relations.get(lane) ?? []), ...sentences]),
+      ]);
+  }
+  return {
+    lanes: [...lanes.values()].map((lane) => ({
+      ...lane,
+      relations: relations.get(lane.id),
+    })),
+    spans: [...spans.values()],
+    edges: [...edges.values()],
+    relations,
+  };
+}
