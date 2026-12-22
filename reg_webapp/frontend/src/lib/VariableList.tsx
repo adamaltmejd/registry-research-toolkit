@@ -23,7 +23,12 @@ import {
 } from "./column_items";
 import { FilterInput } from "./FilterInput";
 import { Highlight } from "./Highlight";
-import { createCatalogRead, createResource } from "./reactive";
+import {
+  createCatalogRead,
+  createRegisterLens,
+  createRegisterLensKeys,
+  createResource,
+} from "./reactive";
 import { ColumnList, type ColumnListProps } from "./ui/ColumnList";
 
 type Column = Omit<ColumnListProps, "label" | "class" | "filter"> & {
@@ -120,17 +125,21 @@ function createRegisterColumn(
   const resource = createResource(registerFqid, (signal, fqid) =>
     sharedShow(fqid, signal),
   );
-  const list = createMemo(() => {
+  const node = createMemo(() => {
     const { data } = resource();
-    const node = data?.kind === "register" ? data : null;
-    const variables = sortedVariables(node);
+    return data?.kind === "register" ? data : null;
+  });
+  const lens = createRegisterLens(node, createRegisterLensKeys(registerFqid));
+  const list = createMemo(() => {
+    const at = lens();
+    // While the filter's years load, the whole list: the page says it is loading.
+    const variables = sortedVariables(at.state === "on" ? at : node());
     const setOf = new Map(
-      (node?.sets ?? []).flatMap((set) =>
+      (node()?.sets ?? []).flatMap((set) =>
         (set.members ?? []).map((member) => [member, set] as const),
       ),
     );
     return {
-      node,
       variables,
       setOf,
       whole: foldGroups(variableItems(variables, variables), setOf, false),
@@ -155,15 +164,16 @@ function createRegisterColumn(
   return createMemo(() => {
     const fqid = registerFqid();
     if (fqid === null) return null;
-    const { node, variables, setOf, whole } = list();
+    const { variables, setOf, whole } = list();
+    const shown = node();
     const selected = selectedFqid();
     // A member's address shows its group's page, so its group's row is selected.
     const selectedId = setOf.get(selected ?? "")?.fqid ?? selected;
     const listed = items().some((item) => item.id === selectedId);
     return {
-      rows: node && { total: whole.length, shown: items().length },
-      subject: node?.name,
-      href: node ? catalogHref(fqid) : undefined,
+      rows: shown && { total: whole.length, shown: items().length },
+      subject: shown?.name,
+      href: shown ? catalogHref(fqid) : undefined,
       size: variables.length,
       root: fqid,
       sections: resource().loading ? null : sections(),
@@ -172,7 +182,7 @@ function createRegisterColumn(
       empty: needle().trim()
         ? noMatch(needle(), "variables")
         : "This register lists no variables.",
-      error: resource().loading || node ? null : notLoaded(resource().error),
+      error: resource().loading || shown ? null : notLoaded(resource().error),
     };
   });
 }

@@ -3,12 +3,18 @@
  * without an update when nothing in it moved. */
 export function sameSnapshot(a: unknown, b: unknown): boolean {
   if (Object.is(a, b)) return true;
-  if (typeof a !== "object" || typeof b !== "object" || !a || !b) return false;
+  if (!isPlain(a) || !isPlain(b)) return false;
   const left = Object.entries(a);
-  const right = b as Record<string, unknown>;
   return (
     Array.isArray(a) === Array.isArray(b) &&
     left.length === Object.keys(b).length &&
-    left.every(([k, v]) => Object.is(v, right[k]))
+    left.every(([k, v]) => Object.is(v, b[k]))
   );
 }
+
+/** Not a Map or a Set: they have no own entries, so any two would look the same. */
+const isPlain = (value: unknown): value is Record<string, unknown> =>
+  Array.isArray(value) ||
+  (value !== null &&
+    typeof value === "object" &&
+    Object.getPrototypeOf(value) === Object.prototype);

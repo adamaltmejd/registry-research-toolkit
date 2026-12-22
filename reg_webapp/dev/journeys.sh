@@ -23,6 +23,16 @@ press() {
 	see "$1" "$2" || return 1
 	ab find role "$1" click --name "$2" --exact >/dev/null || fail "could not click $1 \"$2\""
 }
+# Pointer click on the browse tree's row with this name. An open branch's treeitem holds
+# its children too, so its middle is one of them: click the label that names it.
+press_row() {
+	see treeitem "$1" || return 1
+	local id
+	id=$(ab eval "[...document.querySelectorAll('[role=treeitem]')]
+		.map((item) => document.getElementById(item.getAttribute('aria-labelledby')))
+		.find((label) => label.textContent.trim() === '$1').id") || fail "no label for treeitem \"$1\"" || return 1
+	ab click "[id=$id]" >/dev/null || fail "could not click treeitem \"$1\""
+}
 # The element with this role and exact name is on the page, within 10 s.
 see() {
 	local tries=50
@@ -93,9 +103,9 @@ WEBAPP_PROJECT=$root/conformance/cases/fixtures/webapp-dev/project_data.json
 j_browse() {
 	visit /catalog && [ "$(ab get url)" = "$dev_url/" ] ||
 		fail "/catalog did not become / (maintainer 2026-11-11, #2403)" || return 1
-	press row "Demoleverantören" && wait_url "**/catalog/demo" &&
+	press_row "Demoleverantören" && wait_url "**/catalog/demo" &&
 		see listbox "Variables in Demoleverantören" &&
-		press row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" &&
 		tree 'checkbox "Familjer" \[checked=false' &&
 		press checkbox "Familjer" && wait_text "1 of 5 variables shown" &&
@@ -118,16 +128,16 @@ j_browse() {
 # column's filter box stops narrowing its column (9 rows in Basregistret, 3 match
 # "in"), or the box keeps its text when another register opens.
 j_search() {
-	visit / && fill searchbox "Search registers, variables" andra &&
-		press menuitem "Andra registret" && wait_url "**/catalog/demo2/reg" &&
+	visit / && fill combobox "Search registers, variables" andra &&
+		press option "Andra registret" && wait_url "**/catalog/demo2/reg" &&
 		see option "Kod, 2019" &&
-		no_tree 'searchbox "Search registers, variables".*: ' &&
-		fill searchbox "Search registers, variables" kön &&
-		press menuitem "Kön Basregistret" &&
+		no_tree 'combobox "Search registers, variables".*: ' &&
+		fill combobox "Search registers, variables" kön &&
+		press option "Kön Basregistret" &&
 		wait_url "**/catalog/demo/bas/kon" && see heading "Kön" &&
 		fill searchbox "Filter variables" in && wait_text "3 of 9" &&
 		see option "Inkomstmått" && no_tree 'option "Kön"' &&
-		press row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see option "Antal personer" &&
 		no_tree 'searchbox "Filter variables".*: ' && shot
 }
@@ -208,20 +218,20 @@ j_order() {
 # only).
 j_narrow() {
 	visit /catalog/demo/bas && see heading "Basregistret" &&
-		fill searchbox "Search registers, variables" andra &&
-		press menuitem "Andra registret" && wait_url "**/catalog/demo2/reg" &&
+		fill combobox "Search registers, variables" andra &&
+		press option "Andra registret" && wait_url "**/catalog/demo2/reg" &&
 		see heading "Andra registret" &&
 		tree 'button "Browse registers" \[expanded=false' &&
 		press button "Browse registers" &&
 		tree 'button "Browse registers" \[expanded=true' &&
-		press row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
-		see heading "Hushållsregistret" && no_tree 'row "Basregistret"' &&
+		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		see heading "Hushållsregistret" && no_tree 'treeitem "Basregistret"' &&
 		no_tree 'listbox "Variables' &&
 		fill searchbox "Filter this register's variables" bransch && wait_text "1 of 5" &&
 		see link "Bransch" && no_tree 'link "Namn"' &&
-		press button "Browse registers" && press row "Demoleverantören" &&
+		press button "Browse registers" && press_row "Demoleverantören" &&
 		wait_url "**/catalog/demo" && see heading "Demoleverantören" &&
-		no_tree 'row "Hushållsregistret"' && shot
+		no_tree 'treeitem "Hushållsregistret"' && shot
 }
 
 # J7 steward-held view (paired fixture). Fails if the pairing is ignored (steward
@@ -238,8 +248,8 @@ j_steward() {
 		"$root/conformance/cases/holdings/order-key-requirements.json" "$project" || return 1
 	visit /catalog/demo/held && [ "$(ab get title)" = "Synthetic steward" ] ||
 		fail "the page title is not the steward's" || return 1
-	fill searchbox "Search registers, variables" position &&
-		see menuitem "Second position Delivery slots" &&
+	fill combobox "Search registers, variables" position &&
+		see option "Second position Delivery slots" &&
 		fill searchbox "Filter variables" Late && wait_text "Late measure" &&
 		press option "Late measure" && wait_url "**/catalog/demo/held/late" &&
 		tree 'image "Late, Late measure, Held reference metadata, 2019–2020' &&
