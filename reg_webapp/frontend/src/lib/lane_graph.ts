@@ -340,8 +340,8 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
   const inWindow = (year: number) =>
     input.window !== null &&
     (year === input.window[0] || year === input.window[1]);
-  // The window's own bounds are always labelled; a regular tick that would
-  // crowd one gives way.
+  // The window's own bounds are labelled where there is room; a regular tick
+  // that would crowd one gives way.
   const bounds = input.window
     ? [input.window[0], input.window[1]].filter(
         (year) => year >= first && year <= last,
@@ -367,18 +367,21 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         inWindow: inWindow(year),
       }));
   // Every label marks where its year starts, the first and last year's too,
-  // which are always labelled (maintainer 2026-11-05 and 2026-12-22). A window
-  // bound whose label would touch an end's goes (the window's band still marks
-  // it), never the end's.
+  // which are always labelled (maintainer 2026-11-05 and 2026-12-22), in the
+  // window's colour where the year is a bound. A window label that would touch
+  // an end's goes (the window's band still marks it), a joined one that holds
+  // an end's year too.
   type Tick = LaneGeometry["ticks"][number];
   const touch = (one: Tick, other: Tick, gap = 4) => {
     // About 7 px per mono character.
     const half = (tick: Tick) => (tick.label ?? String(tick.year)).length * 3.5;
     return Math.abs(one.x - other.x) < half(one) + half(other) + gap;
   };
-  const endTicks: Tick[] = [first, last]
-    .filter((year) => !bounds.includes(year))
-    .map((year) => ({ year, x: x(year), inWindow: false }));
+  const endTicks: Tick[] = [first, last].map((year) => ({
+    year,
+    x: x(year),
+    inWindow: inWindow(year),
+  }));
   const shownBounds = boundTicks.filter((bound) =>
     endTicks.every((end) => !touch(end, bound)),
   );

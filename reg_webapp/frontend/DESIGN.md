@@ -1005,7 +1005,8 @@ Time is the axis every relation is drawn on.
   year, at every width (maintainer 2026-11-05). On a `LaneGraph` every label is centred
   where its year starts, the ends' too, so equal gaps are equal years (maintainer,
   2026-12-22); a window bound or a year whose label would touch an end's is dropped (the
-  window's band still marks a bound), never the end's. A `VariableRow` list labels its
+  window's band still marks a bound), never the end's; an end that is a window bound
+  takes the window's colour. A `VariableRow` list labels its
   bar's two edges.
 
 - A **`Timeline`** is drawn on the page's axis, its coverage row captioned in the name
