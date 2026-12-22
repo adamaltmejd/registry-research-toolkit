@@ -100,7 +100,10 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
 - **Fetches** use the keyed `createResource` in `reactive.ts`, not an async memo under
   `<Loading>`: that keeps the old page on screen, where the design shows a skeleton.
 - **One code path in the variables column** (`ui/virtual_rows.ts`): always the
-  virtualizer, which keeps every row up to 1,500 rows, so find-in-page works.
+  virtualizer, which keeps every row up to 300 rows, so find-in-page works there.
+- **A register page paints its first 100 variables before the rest,** which follow
+  after that frame. Reached by Back or Forward (`router.popped`) it draws them all at
+  once, so that a scroll position can be restored below the first rows.
 - **`Autocomplete`, not `Command`,** for the search: it opens under the field in the bar.
 - **The browse trees' rows are flat:** a group's rows follow its row instead of
   sitting inside its item in a `TreeGroup`. WebKit sends a screen reader's press to the
@@ -130,8 +133,8 @@ Solid 2.0.6.
   | `BrowseTree`, `onValueChange` | Space on the selected row asks to clear the selection | A tree can require a selection |
   | `BrowseTree`, the effect that scrolls | The controller's `reveal` also opens groups and takes focus | It can scroll only |
   | `typeahead.ts` | Type-ahead selects what it passes, and selecting opens a page | Type-ahead can move focus only |
-  | `virtual_rows.ts`, `keep`, `highlighted`, `focused` | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page | It keeps both rows |
-  | `virtual_rows.ts`, `reveal` | Rows are measured once drawn, and each measurement moves the rows after it | The virtualizer reports when it has settled |
+  | `virtual_rows.ts`, `keep`, `highlighted`, `focused`, the first row | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page; a scroll drops the row with the tab stop, and Tab lands on the scroll box | It keeps those rows |
+  | `virtual_rows.ts`, `reveal`; `ColumnList`, `onFocusIn` | Rows are measured once drawn, and each measurement moves the rows after it, also away from a row Tab or → has just scrolled to | The virtualizer reports when it has settled |
   | `leaving.ts` | Focus is lost when the list opens another register and its rows are replaced | The list keeps focus over new items |
   | `ColumnList`, `openOwn` | A press on the row already selected reports no change | A press is reported apart from the selection |
   | `ColumnList`, `ProviderColumn`, `sync` and the boxes | The virtualizer only computes; drawing the rows and the sticky headings is ours | The library draws a virtual list with sections |

@@ -2,7 +2,7 @@ import { createVirtualizer } from "@ui-sdk/core";
 
 /** Over this many rows only the rows in view render, and find-in-page reaches only
  * those: the column has its own filter box. Under it every row does. */
-const VIRTUALIZE_OVER = 1500;
+const VIRTUALIZE_OVER = 300;
 
 export interface Placed<R> {
   row: R;
@@ -51,12 +51,14 @@ export function createVirtualRows<R extends { key: string }>(options: {
   return {
     held,
     /** The list's rows: `size` is its length unfiltered, `keep` the keys that
-     * stay rendered wherever the reader is. */
+     * stay rendered wherever the reader is. So does the first row: it holds the
+     * list's tab stop until another row takes it. */
     set(next: readonly R[], size: number, keep: readonly string[]): void {
       rows = next;
       byKey = new Map(next.map((row, index) => [row.key, index]));
       all = size <= VIRTUALIZE_OVER;
       pinned = keep.flatMap((key) => byKey.get(key) ?? []);
+      if (next.length > 0) pinned.push(0);
       virtual.refresh();
     },
     has: (key: string) => byKey.has(key),

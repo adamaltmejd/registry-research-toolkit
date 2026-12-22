@@ -95,10 +95,20 @@ class Router {
    * back-forward-correct), and it is what a same-path/new-`?period` navigation
    * moves. */
   #search = window.location.search;
+  #popped = false;
   #listeners = new Set<() => void>();
 
   constructor() {
-    window.addEventListener("popstate", () => this.syncLocation());
+    window.addEventListener("popstate", () => {
+      this.#popped = true;
+      this.syncLocation();
+    });
+  }
+
+  /** Whether the location shown was reached by Back or Forward, not by
+   * `navigate`: a view may then show what it showed there before. */
+  get popped(): boolean {
+    return this.#popped;
   }
 
   get route(): Route {
@@ -160,6 +170,7 @@ class Router {
       target.hash === "";
     if (replace) window.history.replaceState({}, "", url);
     else window.history.pushState({}, "", url);
+    this.#popped = false;
     this.syncLocation();
     if (newPage) window.scrollTo(0, 0);
   };
