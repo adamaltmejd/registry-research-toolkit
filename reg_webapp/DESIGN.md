@@ -100,7 +100,10 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
 - **Fetches** use the keyed `createResource` in `reactive.ts`, not an async memo under
   `<Loading>`: that keeps the old page on screen, where the design shows a skeleton.
 - **One code path in the variables column** (`ui/virtual_rows.ts`): always the
-  virtualizer, which keeps every row up to 1,500 rows, so find-in-page works.
+  virtualizer, which keeps every row up to 300 rows, so find-in-page works there.
+- **A register page paints its first 100 variables before the rest,** which follow
+  after that frame. Reached by Back or Forward (`router.popped`) it draws them all at
+  once, so that a scroll position can be restored below the first rows.
 - **`Autocomplete`, not `Command`,** for the search: it opens under the field in the bar.
 - **The browse trees' rows are flat:** a group's rows follow its row instead of
   sitting inside its item in a `TreeGroup`. WebKit sends a screen reader's press to the

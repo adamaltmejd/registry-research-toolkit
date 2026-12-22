@@ -2,7 +2,7 @@ import { createVirtualizer } from "@ui-sdk/core";
 
 /** Over this many rows only the rows in view render, and find-in-page reaches only
  * those: the column has its own filter box. Under it every row does. */
-const VIRTUALIZE_OVER = 1500;
+const VIRTUALIZE_OVER = 300;
 
 export interface Placed<R> {
   row: R;

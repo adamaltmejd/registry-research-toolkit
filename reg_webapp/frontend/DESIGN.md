@@ -1475,13 +1475,12 @@ grow new visual language meanwhile.
   name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates
   with at least three letters on each side (COS 2026-12-22); the mark is what turns
   hyphenation on (`utilities.css`), so another Swedish name takes it the same way. A list of up to
-  1,500 rows renders every row, so find-in-page works. A longer one (a provider's page:
-  31,344 rows on /catalog/scb) renders only the rows in view, with
+  300 rows renders every row, so find-in-page works. A longer one (a large register such as
+  ULF, FRIDA or HEK, and a large provider's page) renders only the rows in view, with
   UI SDK's `createVirtualizer`, and every register heading with its own box, so the
   headings stay sticky. Find-in-page sees only the rows that are drawn; the filter box
-  covers it. The global catalog's largest registers (ULF, FRIDA, HEK) pass the threshold
-  too. The unfiltered list's size decides, so a filter never switches a list between the
-  two.
+  covers it, and the register page lists every variable (COS 2026-12-22). The unfiltered
+  list's size decides, so a filter never switches a list between the two.
 - **Pill (`ui/Pill`):** the one pill, built once (#2317, #2399): a 12 px glyph (a
   14 px box) in its hue's ink, the name, and years in micro mono `text-muted` where a
   caller has them, in an `sm`-radius box: 0.75 rem at weight 500, line-height 1.4,

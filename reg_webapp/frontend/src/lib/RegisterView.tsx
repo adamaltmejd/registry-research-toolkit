@@ -26,6 +26,7 @@ import {
   createRegisterLens,
 } from "./reactive";
 import { lensKeyId, lensTables, publishRegisterLens } from "./register_lens";
+import { router } from "./router";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { type PlacedBreak, placeBreaks } from "./series_breaks";
 import { datedYearRuns, studyWindow, variablePeriods } from "./study_window";
@@ -172,8 +173,9 @@ export function RegisterView(props: {
   );
   const shown = createMemo(() => matchRows(rows(), needle()));
   // The first rows are painted before the rest are built: building them all
-  // holds the page back (ULF lists over 1,100).
-  const [whole, setWhole] = createSignal(false);
+  // holds the page back (ULF lists over 1,100). Reached by Back or Forward, the
+  // page draws them all at once: the reader may have scrolled below the first.
+  const [whole, setWhole] = createSignal(router.popped);
   onSettled(() => {
     let timer = 0;
     // A frame's callback runs before its paint, a timer it sets after.
