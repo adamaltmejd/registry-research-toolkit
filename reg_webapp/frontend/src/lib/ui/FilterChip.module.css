@@ -17,25 +17,27 @@
     background var(--duration-quick) var(--ease-standard),
     border-color var(--duration-quick) var(--ease-standard);
 }
-.chip[data-hovered] > :last-child {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .chip:hover > :last-child {
+    background: var(--surface-hover);
+  }
 }
-.chip[data-selected] > :last-child {
+.chip:has(:checked) > :last-child {
   --tone-ink: var(--accent-ink);
   border-color: var(--accent);
   background: var(--accent-bg);
   color: var(--accent-ink);
 }
-.chip[data-selected] > :last-child > span {
+.chip:has(:checked) > :last-child > span {
   color: var(--accent-ink);
 }
-/* RAC's hidden input sits at the face's centre, not 1 px off its corner, so
+/* The hidden input sits at the face's centre, not 1 px off its corner, so
    a pointer at the input's position lands on the face. */
 .chip > :first-child {
   top: 50%;
   left: 50%;
 }
-.chip[data-focus-visible] {
+.chip:has(:focus-visible) {
   box-shadow: var(--focus-ring);
 }
 

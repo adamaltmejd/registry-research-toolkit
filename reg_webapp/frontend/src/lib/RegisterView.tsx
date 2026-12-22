@@ -1,4 +1,12 @@
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import type { JSX } from "@solidjs/web";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Show,
+  untrack,
+} from "solid-js";
 import type { CatalogPeriod, Context, Coverage, RegisterShow } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, rankVariables, svCollator } from "./catalog";
@@ -11,11 +19,11 @@ import { dataAxis } from "./period";
 import { catalogBindings } from "./project_data";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
 import {
-  lensKeyId,
-  lensTables,
-  publishRegisterLens,
-  useRegisterLensOf,
-} from "./register_lens";
+  createCatalogRead,
+  createProject,
+  createRegisterLens,
+} from "./reactive";
+import { lensKeyId, lensTables, publishRegisterLens } from "./register_lens";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { type PlacedBreak, placeBreaks } from "./series_breaks";
 import {
@@ -32,8 +40,6 @@ import { Panel } from "./ui/Panel";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import { VariableRow, VariableRowList } from "./ui/VariableRow";
-import { useProject } from "./use_project";
-import { useCatalogRead } from "./use_store_read";
 import { windowBounds } from "./window_bounds";
 
 type Table = RegisterShow["tables"][number];
@@ -81,287 +87,354 @@ function bar(
 
 /** A register's page. A table's address renders it too, with that table's
  * filter on (`focus`): a table has no page of its own (maintainer, #2316). */
-export function RegisterView({
-  node,
-  focus,
-  context,
-}: {
+export function RegisterView(props: {
+  /** Fixed for the page's life, as `focus` is. */
   node: RegisterShow;
   /** The table whose address this is, or null. */
   focus: string | null;
   context: Context | null;
 }) {
-  const { draft } = useProject();
-  const bound = useMemo(
+  const project = createProject();
+  const bound = createMemo(
     () =>
       new Set(
-        draft?.sources.flatMap((source) =>
+        project().draft?.sources.flatMap((source) =>
           catalogBindings(source).map((binding) => binding.variable),
         ) ?? [],
       ),
-    [draft],
   );
-  const study = studyWindow(draft);
-  const catalogBounds = windowBounds(context);
-  const bounds = [catalogBounds.min, catalogBounds.max] as const;
-  const deliveries = datedYearRuns(node.tables, bounds);
-  const axis = dataAxis(
-    deliveries.flatMap((run) => [run.from, run.to]),
-    study,
-    bounds,
+  const study = createMemo(() => studyWindow(project().draft));
+  const bounds = createMemo((): readonly [number, number] => {
+    const { min, max } = windowBounds(props.context);
+    return [min, max];
+  });
+  const axis = createMemo(() =>
+    dataAxis(
+      datedYearRuns(props.node.tables, bounds()).flatMap((run) => [
+        run.from,
+        run.to,
+      ]),
+      study(),
+      bounds(),
+    ),
   );
-  const studyBlock = study ? ([study.from, study.to] as const) : null;
-  const names = registerSubjectNames(node);
+  const studyBlock = (): [number, number] | null => {
+    const years = study();
+    return years ? [years.from, years.to] : null;
+  };
   // The table filter (the archived variant lens, maintainer 2026-11-03; table
   // timelines, #2110, maintainer 2026-11-11): OR within the selection, a lens
   // on the lists only. A row per table that delivers a variable, so no filter
   // narrows the list to nothing, and under it a row per database on a steward
-  // with several. It is offered when there are two things to filter by. The
-  // page is keyed by register and table address, so the selection starts
-  // afresh on each.
-  const delivering = new Set(node.variables.flatMap((v) => v.tables));
-  const filterTables = node.tables.filter((table) =>
-    delivering.has(table.fqid),
-  );
-  const coverage = useCatalogRead(coverageRead, node.fqid);
-  const databases = stewardDatabases(context);
-  const rows = coverage.value
-    ? tableRows(filterTables, coverage.value, databases)
-    : null;
-  const filterable =
-    filterTables.length > 1 ||
-    (rows?.some((row) => row.databases.length > 1) ?? false);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() =>
-    filterTables.length > 1 && focus !== null && delivering.has(focus)
-      ? new Set([focus])
-      : new Set(),
+  // with several. It is offered when there are two things to filter by.
+  const filterTables = createMemo(() => {
+    const delivering = new Set(props.node.variables.flatMap((v) => v.tables));
+    return props.node.tables.filter((table) => delivering.has(table.fqid));
+  });
+  const coverage = createCatalogRead(() => coverageRead(props.node.fqid));
+  const rows = createMemo(() => {
+    const { value } = coverage();
+    return (
+      value && tableRows(filterTables(), value, stewardDatabases(props.context))
+    );
+  });
+  const filterable = () =>
+    filterTables().length > 1 ||
+    (rows()?.some((row) => row.databases.length > 1) ?? false);
+  const [selected, setSelected] = createSignal<ReadonlySet<string>>(
+    untrack(() => {
+      const all = filterTables().map(({ fqid }) => fqid);
+      return new Set(
+        all.length > 1 ? all.filter((fqid) => fqid === props.focus) : [],
+      );
+    }),
   );
   // The browse column narrows with the page (#2110, maintainer 2026-11-11).
-  useEffect(() => {
-    publishRegisterLens(node.fqid, selected);
-    return () => publishRegisterLens(null);
-  }, [node.fqid, selected]);
-  const lens = useRegisterLensOf(node, selected);
-  const chosen = lens.state === "on" ? lens.variables : node.variables;
-  // The variable filter (#2403): the variables column's box, on the list the
-  // table filter leaves. The page is keyed by address, so it starts empty on
-  // each.
-  const [needle, setNeedle] = useState("");
-  const shown = rankVariables(
-    [...chosen].sort((a, b) => svCollator.compare(a.name, b.name)),
-    needle,
+  createEffect(
+    () => [props.node.fqid, selected()] as const,
+    ([fqid, keys]) => {
+      publishRegisterLens(fqid, keys);
+      return () => publishRegisterLens(null);
+    },
   );
-  function toggle(key: string): void {
-    const next = new Set(selected);
-    if (!next.delete(key)) next.add(key);
-    setSelected(next);
-  }
+  const lens = createRegisterLens(() => props.node, selected);
+  const chosen = createMemo(() => {
+    const at = lens();
+    return at.state === "on" ? at.variables : props.node.variables;
+  });
+  // The variable filter (#2403): the variables column's box, on the list the
+  // table filter leaves.
+  const [needle, setNeedle] = createSignal("");
+  const shown = createMemo(() =>
+    rankVariables(
+      [...chosen()].sort((a, b) => svCollator.compare(a.name, b.name)),
+      needle(),
+    ),
+  );
   // The register's own breaks, then its tables' (and their releases'): the
   // selected tables' with a filter on, else every table's.
-  const lensed = new Set(lensTables(node, selected).map((table) => table.fqid));
-  const breaks: PlacedBreak[] = [
-    ...placeBreaks(null, node.series_breaks),
-    ...node.tables
-      .filter((table) => selected.size === 0 || lensed.has(table.fqid))
-      .flatMap((table) =>
-        placeBreaks(table.implicit ? null : table.name, table.series_breaks),
-      ),
-  ];
-  const chip = (key: string, pill: ReactNode) => (
-    <FilterChip isSelected={selected.has(key)} onChange={() => toggle(key)}>
-      {pill}
-    </FilterChip>
-  );
+  const breaks = createMemo((): PlacedBreak[] => {
+    const lensed = new Set(
+      lensTables(props.node, selected()).map((table) => table.fqid),
+    );
+    return [
+      ...placeBreaks(null, props.node.series_breaks),
+      ...props.node.tables
+        .filter((table) => selected().size === 0 || lensed.has(table.fqid))
+        .flatMap((table) =>
+          placeBreaks(table.implicit ? null : table.name, table.series_breaks),
+        ),
+    ];
+  });
+  /** With a filter on, a bar draws only the selected tables' and databases'
+   * years (#2110, maintainer 2026-11-11). */
+  const variableBar = (variable: RegisterShow["variables"][number]) => {
+    const at = lens();
+    return at.state === "on"
+      ? bar(at.years.get(variable.fqid) ?? [], bounds())
+      : {
+          coverage: variableYearRuns(variable, props.node.tables, bounds()),
+          years: segmentYears(variablePeriods(variable, props.node.tables)),
+        };
+  };
+  const failedTables = () => {
+    const at = lens();
+    return at.state === "failed"
+      ? at.tables
+          .map(
+            (fqid) =>
+              props.node.tables.find((table) => table.fqid === fqid)?.name ??
+              fqid,
+          )
+          .join(", ")
+      : null;
+  };
+  /** A pill that filters by its table, or by one database of it. */
+  const Chip = (own: {
+    table: string;
+    database: string | null;
+    children: JSX.Element;
+  }) => {
+    const key = () => lensKeyId({ table: own.table, database: own.database });
+    return (
+      <FilterChip
+        selected={selected().has(key())}
+        onToggle={() =>
+          setSelected((before) => {
+            const next = new Set(before);
+            if (!next.delete(key())) next.add(key());
+            return next;
+          })
+        }
+      >
+        {own.children}
+      </FilterChip>
+    );
+  };
   return (
-    <article className={styles.page}>
+    <article class={styles.page}>
       <Definitions
         kind="register"
-        title={node.name}
-        description={node.description ?? undefined}
+        title={props.node.name}
+        description={props.node.description}
       />
-      <SeriesBreaks breaks={breaks} />
+      <SeriesBreaks breaks={breaks()} />
       {/* The lists head themselves on their axis rows (#2316); only the empty
           state needs the panel's title. */}
       <Panel
-        title={node.variables.length === 0 ? "Variables" : undefined}
-        flush={node.variables.length > 0}
+        title={props.node.variables.length === 0 ? "Variables" : undefined}
+        flush={props.node.variables.length > 0}
       >
-        {node.variables.length === 0 ? (
-          <EmptyState title="This register lists no variables." />
-        ) : (
-          <>
-            <div className={styles.listFilter}>
-              <FilterInput
-                value={needle}
-                onChange={setNeedle}
-                total={chosen.length}
-                shown={shown.length}
-                label="Filter this register's variables"
-                placeholder="Filter variables…"
-              />
-            </div>
-            {/* The box first, then the tables' timelines, then the variables
-                (#2110, maintainer 2026-11-11, arrangement Y). */}
-            {coverage.loading && filterTables.length > 1 ? (
-              <div className={styles.tableRowsLoading} aria-busy="true">
-                <Skeleton count={filterTables.length} />
-              </div>
-            ) : coverage.loading ? null : !rows ? (
-              filterTables.length > 1 && (
-                <StatusRow tone="error">
-                  The tables' years did not load. Reload the page to try again.
-                </StatusRow>
-              )
-            ) : (
-              filterable && (
-                <VariableRowList
-                  label="Tables"
-                  note={<span className={styles.note}>Click to filter</span>}
-                  axis={axis}
-                >
-                  {rows.flatMap(({ table, spans, databases: held }) => {
-                    const several = held.length > 1;
-                    return [
-                      <VariableRow
-                        key={table.fqid}
-                        name={
-                          <span className={styles.tableRowName}>
-                            {/* With one table, only its databases filter. */}
-                            {filterTables.length > 1 ? (
-                              chip(
-                                lensKeyId({
-                                  table: table.fqid,
-                                  database: null,
-                                }),
-                                <EntityPill entity="table" name={table.name} />,
-                              )
-                            ) : (
-                              <EntityPill entity="table" name={table.name} />
-                            )}
-                            {held.length === 1 && (
-                              <EntityPill
-                                entity="database"
-                                name={held[0].space.name}
-                              />
-                            )}
-                          </span>
-                        }
-                        {...bar(spans, bounds)}
-                        axis={axis}
-                        window={studyBlock}
-                      />,
-                      ...(several
-                        ? held.map(({ space, spans: years }) => (
+        <Show
+          when={props.node.variables.length > 0}
+          fallback={<EmptyState title="This register lists no variables." />}
+        >
+          <div class={styles.listFilter}>
+            <FilterInput
+              value={needle()}
+              onChange={setNeedle}
+              total={chosen().length}
+              shown={shown().length}
+              label="Filter this register's variables"
+              placeholder="Filter variables…"
+            />
+          </div>
+          {/* The box first, then the tables' timelines, then the variables
+              (#2110, maintainer 2026-11-11, arrangement Y). */}
+          <Show
+            when={!coverage().loading}
+            fallback={
+              <Show when={filterTables().length > 1}>
+                <div class={styles.tableRowsLoading} aria-busy="true">
+                  <Skeleton count={filterTables().length} />
+                </div>
+              </Show>
+            }
+          >
+            <Show
+              when={rows()}
+              fallback={
+                <Show when={filterTables().length > 1}>
+                  <StatusRow tone="error">
+                    The tables' years did not load. Reload the page to try
+                    again.
+                  </StatusRow>
+                </Show>
+              }
+            >
+              {(tables) => (
+                <Show when={filterable()}>
+                  <VariableRowList
+                    label="Tables"
+                    note={<span class={styles.note}>Click to filter</span>}
+                    axis={axis()}
+                  >
+                    <For each={tables()} keyed={(row) => row.table.fqid}>
+                      {(row) => {
+                        const pill = () => (
+                          <EntityPill entity="table" name={row().table.name} />
+                        );
+                        return (
+                          <>
                             <VariableRow
-                              key={`${table.fqid}:${space.id}`}
-                              indent
                               name={
-                                <span className={styles.tableRowName}>
-                                  {chip(
-                                    lensKeyId({
-                                      table: table.fqid,
-                                      database: space.id,
-                                    }),
+                                <span class={styles.tableRowName}>
+                                  {/* With one table, only its databases filter. */}
+                                  <Show
+                                    when={filterTables().length > 1}
+                                    fallback={pill()}
+                                  >
+                                    <Chip
+                                      table={row().table.fqid}
+                                      database={null}
+                                    >
+                                      {pill()}
+                                    </Chip>
+                                  </Show>
+                                  <Show when={row().databases.length === 1}>
                                     <EntityPill
                                       entity="database"
-                                      name={
-                                        <>
-                                          {space.name}
-                                          <span className="visually-hidden">
-                                            {` in ${table.name}`}
-                                          </span>
-                                        </>
-                                      }
-                                    />,
-                                  )}
+                                      name={row().databases[0].space.name}
+                                    />
+                                  </Show>
                                 </span>
                               }
-                              {...bar(years, bounds)}
-                              axis={axis}
-                              window={studyBlock}
+                              {...bar(row().spans, bounds())}
+                              axis={axis()}
+                              window={studyBlock()}
                             />
-                          ))
-                        : []),
-                    ];
-                  })}
-                </VariableRowList>
-              )
-            )}
-            {/* The list stays mounted through loading, a failed read and an
-                empty filter, so its count's live region is never inserted
-                with its first text (which is not announced). */}
-            <VariableRowList
-              label="Variables"
-              note={
-                <span className={styles.note} aria-live="polite">
-                  {lens.state === "on"
-                    ? `${chosen.length} of ${node.variables.length} variables shown`
-                    : ""}
-                </span>
-              }
-              axis={axis}
+                            <Show when={row().databases.length > 1}>
+                              <For
+                                each={row().databases}
+                                keyed={({ space }) => space.id}
+                              >
+                                {(held) => (
+                                  <VariableRow
+                                    indent
+                                    name={
+                                      <span class={styles.tableRowName}>
+                                        <Chip
+                                          table={row().table.fqid}
+                                          database={held().space.id}
+                                        >
+                                          <EntityPill
+                                            entity="database"
+                                            name={
+                                              <>
+                                                {held().space.name}
+                                                <span class="visually-hidden">
+                                                  {` in ${row().table.name}`}
+                                                </span>
+                                              </>
+                                            }
+                                          />
+                                        </Chip>
+                                      </span>
+                                    }
+                                    {...bar(held().spans, bounds())}
+                                    axis={axis()}
+                                    window={studyBlock()}
+                                  />
+                                )}
+                              </For>
+                            </Show>
+                          </>
+                        );
+                      }}
+                    </For>
+                  </VariableRowList>
+                </Show>
+              )}
+            </Show>
+          </Show>
+          {/* The list stays mounted through loading, a failed read and an
+              empty filter, so its count's live region is never inserted
+              with its first text (which is not announced). */}
+          <VariableRowList
+            label="Variables"
+            note={
+              <span class={styles.note} aria-live="polite">
+                {lens().state === "on"
+                  ? `${chosen().length} of ${props.node.variables.length} variables shown`
+                  : ""}
+              </span>
+            }
+            axis={axis()}
+          >
+            <Show
+              when={lens().state !== "loading" && lens().state !== "failed"}
             >
-              {lens.state !== "loading" &&
-                lens.state !== "failed" &&
-                shown.map((variable) => {
-                  // With a filter on, the bar draws only the selected tables'
-                  // and databases' years (#2110, maintainer 2026-11-11).
-                  const years =
-                    lens.state === "on"
-                      ? bar(lens.years.get(variable.fqid) ?? [], bounds)
-                      : {
-                          coverage: variableYearRuns(
-                            variable,
-                            node.tables,
-                            bounds,
-                          ),
-                          years: segmentYears(
-                            variablePeriods(variable, node.tables),
-                          ),
-                        };
-                  return (
-                    <VariableRow
-                      key={variable.fqid}
-                      name={<Highlight text={variable.name} needle={needle} />}
-                      href={catalogHref(variable.fqid)}
-                      inProject={bound.has(variable.fqid)}
-                      {...years}
-                      axis={axis}
-                      window={studyBlock}
-                    />
-                  );
-                })}
-            </VariableRowList>
-            {lens.state === "loading" ? (
-              <div className={styles.tableRowsLoading} aria-busy="true">
+              <For each={shown()} keyed={(variable) => variable.fqid}>
+                {(variable) => (
+                  <VariableRow
+                    name={
+                      <Highlight text={variable().name} needle={needle()} />
+                    }
+                    href={catalogHref(variable().fqid)}
+                    inProject={bound().has(variable().fqid)}
+                    {...variableBar(variable())}
+                    axis={axis()}
+                    window={studyBlock()}
+                  />
+                )}
+              </For>
+            </Show>
+          </VariableRowList>
+          <Show
+            when={lens().state !== "loading"}
+            fallback={
+              <div class={styles.tableRowsLoading} aria-busy="true">
                 <Skeleton count={3} />
               </div>
-            ) : lens.state === "failed" ? (
-              <StatusRow tone="error">
-                The years of{" "}
-                {lens.tables
-                  .map(
-                    (fqid) =>
-                      node.tables.find((table) => table.fqid === fqid)?.name ??
-                      fqid,
-                  )
-                  .join(", ")}{" "}
-                did not load. Reload the page to try again.
-              </StatusRow>
-            ) : (
-              shown.length === 0 && (
+            }
+          >
+            <Show
+              when={failedTables()}
+              fallback={
                 // Empty only through the box: every table row delivers a
                 // variable.
-                <EmptyState
-                  title={`No variables match “${needle.trim()}”.`}
-                  description="Clear the filter to list them all."
-                />
-              )
-            )}
-          </>
-        )}
+                <Show when={shown().length === 0}>
+                  <EmptyState
+                    title={`No variables match “${needle().trim()}”.`}
+                    description="Clear the filter to list them all."
+                  />
+                </Show>
+              }
+            >
+              {(tables) => (
+                <StatusRow tone="error">
+                  {`The years of ${tables()} did not load. Reload the page to try again.`}
+                </StatusRow>
+              )}
+            </Show>
+          </Show>
+        </Show>
       </Panel>
-      <RelatedDocumentsPanel fqid={node.fqid} names={names} filterable />
+      <RelatedDocumentsPanel
+        fqid={props.node.fqid}
+        names={registerSubjectNames(props.node)}
+        filterable
+      />
     </article>
   );
 }

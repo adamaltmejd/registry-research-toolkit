@@ -1,4 +1,5 @@
-import type { CSSProperties } from "react";
+import type { JSX } from "@solidjs/web";
+import { For, Show } from "solid-js";
 import type { YearRun } from "../study_window";
 import styles from "./YearTrack.module.css";
 
@@ -11,13 +12,7 @@ export type YearSpan = readonly [number, number];
  * delivered years as ink segments (accent when `inProject`). Every row of a
  * list and its `YearAxis` share one `axis`, so the bars line up under it.
  */
-export function YearTrack({
-  coverage,
-  years: delivered,
-  axis,
-  window,
-  inProject = false,
-}: {
+export function YearTrack(props: {
   /** The years delivered, merged and ordered; empty draws a bare track. An
    * open end is drawn to the axis but said as "from" or "through". */
   coverage: readonly YearRun[];
@@ -31,9 +26,9 @@ export function YearTrack({
   inProject?: boolean;
 }) {
   // A year is a cell [year, year + 1), so a one-year span has width.
-  const [first, last] = axis;
-  const cells = Math.max(1, last - first + 1);
-  const place = ([from, to]: YearSpan): CSSProperties | null => {
+  const place = ([from, to]: YearSpan): JSX.CSSProperties | null => {
+    const [first, last] = props.axis;
+    const cells = Math.max(1, last - first + 1);
     const a = Math.max(from, first);
     const b = Math.min(to, last);
     if (b < a) return null;
@@ -42,30 +37,32 @@ export function YearTrack({
       width: `${((b - a + 1) / cells) * 100}%`,
     };
   };
-  const windowAt = window ? place(window) : null;
-  const years =
-    coverage.length === 0
+  const words = () =>
+    props.coverage.length === 0
       ? "No dated delivery"
-      : delivered
-        ? `Delivered ${delivered.replace(/\b(From|Through)\b/g, (bound) => bound.toLowerCase())}`
+      : props.years
+        ? `Delivered ${props.years.replace(/\b(From|Through)\b/g, (bound) => bound.toLowerCase())}`
         : "Delivered in every year";
   return (
     // Decorative: the years are read out beside it for assistive tech.
     <span
-      className={styles.bar}
-      title={years}
-      data-in-project={inProject || undefined}
+      class={styles.bar}
+      title={words()}
+      data-in-project={props.inProject ? "" : undefined}
     >
-      <span className={styles.track} aria-hidden="true">
-        {windowAt && <span className={styles.window} style={windowAt} />}
-        {coverage.map(({ from, to }) => {
-          const at = place([from, to]);
-          return at ? (
-            <span key={`${from}:${to}`} className={styles.segment} style={at} />
-          ) : null;
-        })}
+      <span class={styles.track} aria-hidden="true">
+        <Show when={props.window && place(props.window)}>
+          {(at) => <span class={styles.window} style={at()} />}
+        </Show>
+        <For each={props.coverage} keyed={false}>
+          {(run) => (
+            <Show when={place([run().from, run().to])}>
+              {(at) => <span class={styles.segment} style={at()} />}
+            </Show>
+          )}
+        </For>
       </span>
-      <span className="visually-hidden">{years}.</span>
+      <span class="visually-hidden">{`${words()}.`}</span>
     </span>
   );
 }
@@ -74,17 +71,11 @@ export function YearTrack({
  * The axis over a list's `YearTrack`s: its first year at the track's start and
  * its last at the track's end. Decorative: each row states its own years.
  */
-export function YearAxis({
-  axis,
-  className,
-}: {
-  axis: YearSpan;
-  className?: string;
-}) {
+export function YearAxis(props: { axis: YearSpan; class?: string }) {
   return (
-    <span className={`${styles.axis} ${className ?? ""}`} aria-hidden="true">
-      <span>{axis[0]}</span>
-      <span>{axis[1]}</span>
+    <span class={[styles.axis, props.class]} aria-hidden="true">
+      <span>{props.axis[0]}</span>
+      <span>{props.axis[1]}</span>
     </span>
   );
 }

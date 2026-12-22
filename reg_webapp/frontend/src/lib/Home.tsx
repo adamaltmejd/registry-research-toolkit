@@ -1,31 +1,32 @@
+import { Show } from "solid-js";
 import type { StewardConfig } from "./api";
 import styles from "./Home.module.css";
 import { InlineMarkdown } from "./InlineMarkdown";
 import { Landing } from "./Landing";
 import { REGKIT_SITE } from "./site";
 
-export function Home({
-  config,
-  brand,
-}: {
+export function Home(props: {
   config: StewardConfig | null;
   /** `null` while the deployment details are missing: the page then has no name. */
   brand: string | null;
 }) {
-  if (REGKIT_SITE) return <Landing />;
-  const presentation = config?.presentation;
   return (
-    <article className={styles.home}>
-      {brand === null ? (
-        <h1 className="visually-hidden">Home</h1>
-      ) : (
-        <h1 className={styles.title}>{brand}</h1>
-      )}
-      {presentation?.description && (
-        <p className={styles.tagline}>
-          <InlineMarkdown text={presentation.description} />
-        </p>
-      )}
-    </article>
+    <Show when={!REGKIT_SITE} fallback={<Landing />}>
+      <article class={styles.home}>
+        <Show
+          when={props.brand}
+          fallback={<h1 class="visually-hidden">Home</h1>}
+        >
+          <h1 class={styles.title}>{props.brand}</h1>
+        </Show>
+        <Show when={props.config?.presentation.description}>
+          {(description) => (
+            <p class={styles.tagline}>
+              <InlineMarkdown text={description()} />
+            </p>
+          )}
+        </Show>
+      </article>
+    </Show>
   );
 }

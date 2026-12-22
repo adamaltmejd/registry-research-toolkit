@@ -148,7 +148,7 @@ if (flaggedLines(CSS_SELF_CHECK, "X.module.css") !== "2") {
 
 // tokens.css is the one file whose job is to hold the literals.
 const disciplinedFiles = [
-  ...new Bun.Glob("{src,solid}/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
+  ...new Bun.Glob("src/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
 ]
   .filter((file) => file !== "src/tokens.css")
   .sort();
@@ -301,17 +301,13 @@ for (const [token, specValue] of SPEC) {
 
 /** Custom properties written in one file and read in another, each with its writer. */
 const CROSS_FILE: Record<string, string> = {
-  "--tree-item-level":
-    "set inline by React Aria's Tree on each row, read by BrowseTree",
-  "--trigger-width":
-    "set inline by React Aria's Popover under a Select, read by ProjectEditor's format select",
   "--tree-level": "set inline by UI SDK's Tree on each row, read by BrowseTree",
   "--anchor-width":
-    "set inline by UI SDK's popups on their content, read by CommandPalette",
+    "set inline by UI SDK's popups on their content, read by CommandPalette and Select",
+  "--available-height":
+    "set inline by UI SDK's popups on their content, read by Landing",
   "--top-bar-height":
     "measured by TopBar onto :root, read by the shell's browse column",
-  "--data-table-columns":
-    "set inline by DataTable.tsx on its table, read by DataTable.module.css",
   "--thumb-span":
     "set inline by PeriodThumbs.tsx on its slider, read by PeriodThumbs.module.css",
   "--thumb-before":
@@ -361,7 +357,7 @@ if (referenceSelfCheck !== "3,5") {
 }
 
 const styledFiles = [
-  ...new Bun.Glob("{src,solid}/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
+  ...new Bun.Glob("src/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
 ].sort();
 for (const file of styledFiles) {
   const source = await Bun.file(`${ROOT}/${file}`).text();

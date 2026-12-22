@@ -1,39 +1,38 @@
-import { useRef, useState } from "react";
+import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/solid/popover";
 import {
-  Dialog,
-  DialogTrigger,
-  FileTrigger,
-  Label,
-  Link,
-  Popover,
   Slider,
-  SliderFill,
-  SliderOutput,
+  SliderControl,
+  SliderIndicator,
   SliderThumb,
   SliderTrack,
-} from "react-aria-components";
+  SliderValue,
+} from "@ui-sdk/solid/slider";
+import { createSignal, For, Show } from "solid-js";
 import type { Context } from "./api";
 import { stewardDatabases } from "./databases";
 import styles from "./ProjectBanner.module.css";
 import { clampYearWindow } from "./period";
-import type { ProjectStudyWindow } from "./project_data";
-import { projectStore } from "./project_store";
-import { router } from "./router";
-import { Button } from "./ui/Button";
-import band from "./ui/WindowBand.module.css";
 import {
   type ProjectCheck,
   projectVerdict,
-  useProject,
   VERDICT_WORDS,
   type Verdict,
-} from "./use_project";
-import { useRoute } from "./use_router";
-import { createProject, openProjectFile } from "./window";
+} from "./project_check";
+import type { ProjectStudyWindow } from "./project_data";
+import { projectStore } from "./project_store";
+import { createProject, createRoute } from "./reactive";
+import { router } from "./router";
+import { strings } from "./strings";
+import { Button, buttonClass } from "./ui/Button";
+import { FileButton } from "./ui/FileButton";
+import band from "./ui/WindowBand.module.css";
+import { openProjectFile, createProject as startProject } from "./window";
 import { type WindowBounds, windowBounds } from "./window_bounds";
 
+type ShownVerdict = Exclude<Verdict, "ready">;
+
 // A ready project shows no verdict in the box (#2417); /project still says it.
-const GLYPHS: Record<Exclude<Verdict, "ready">, string> = {
+const GLYPHS: Record<ShownVerdict, string> = {
   checking: "",
   empty: "",
   warnings: "▲",
@@ -57,245 +56,276 @@ const EXPLAINED: ReadonlySet<Verdict> = new Set([
  * With no project, "Create a project" and "Open a project…"; with one, a
  * single line: its name (to /project), the unsaved mark, its size, the
  * check's verdict, and its study years, whose slider opens in a popover. */
-export function ProjectBanner({
-  context,
-  validation,
-}: {
+export function ProjectBanner(props: {
   context: Context | null;
   validation: ProjectCheck;
 }) {
-  const snapshot = useProject();
-  const route = useRoute();
-  const { raw, draft, dirty } = snapshot;
+  const project = createProject();
+  return (
+    <Show
+      when={project().raw !== null}
+      fallback={<NoProject context={props.context} />}
+    >
+      <OpenProject context={props.context} validation={props.validation} />
+    </Show>
+  );
+}
+
+function NoProject(props: { context: Context | null }) {
+  const route = createRoute();
   // /project offers its own "Create a project" and "Open project_data.json…":
   // the controls stay, hidden, so the top bar keeps its height there.
-  const hidden = route.name === "project";
+  const hidden = () => route().name === "project";
   // Without the context the catalog's year bounds are unknown, so neither
   // control acts (#1037).
-  const inert = !context || hidden;
-  if (raw === null)
-    return (
-      <div
-        className={styles.empty}
-        data-hidden={hidden || undefined}
-        aria-hidden={hidden || undefined}
+  const inert = () => !props.context || hidden();
+  return (
+    <div
+      class={styles.empty}
+      data-hidden={hidden() ? "" : undefined}
+      aria-hidden={hidden() ? "true" : undefined}
+    >
+      <Button
+        inert={inert()}
+        onPress={() => {
+          if (!props.context) return;
+          startProject(props.context);
+          router.navigate("/project");
+        }}
       >
-        <Button
-          isInert={inert}
-          onPress={() => {
-            if (!context) return;
-            createProject(context);
-            router.navigate("/project");
-          }}
-        >
-          Create a project
-        </Button>
-        {/* An inert button outside the FileTrigger: the trigger would open
-          the file picker on any press, inert or not. */}
-        {inert ? (
-          <Button isInert onPress={() => {}}>
-            Open a project…
-          </Button>
-        ) : (
-          <FileTrigger
-            acceptedFileTypes={["application/json", ".json"]}
-            onSelect={(files) => {
-              const file = files?.[0];
-              if (!file) return;
-              // /project shows the opened project, or why the file did not open.
-              void openProjectFile(file, context).then(() =>
-                router.navigate("/project"),
-              );
-            }}
-          >
-            <Button onPress={() => {}}>Open a project…</Button>
-          </FileTrigger>
-        )}
-      </div>
-    );
-  const status = projectVerdict(
-    snapshot,
-    validation,
-    stewardDatabases(context) !== null,
+        Create a project
+      </Button>
+      <FileButton
+        inert={inert()}
+        onFile={(file) =>
+          // /project shows the opened project, or why the file did not open.
+          void openProjectFile(file, props.context).then(() =>
+            router.navigate("/project"),
+          )
+        }
+      >
+        Open a project…
+      </FileButton>
+    </div>
   );
-  const sources = draft?.sources.length ?? 0;
-  const columns =
-    draft?.sources.reduce(
-      (total, source) => total + source.bindings.length,
-      0,
-    ) ?? 0;
-  const words = status !== "ready" && (
+}
+
+function OpenProject(props: {
+  context: Context | null;
+  validation: ProjectCheck;
+}) {
+  const project = createProject();
+  const draft = () => project().draft;
+  const verdict = () =>
+    projectVerdict(
+      project(),
+      props.validation,
+      stewardDatabases(props.context) !== null,
+    );
+  /** The verdict where it has words. */
+  const shown = (): ShownVerdict | null => {
+    const at = verdict();
+    return at === "ready" ? null : at;
+  };
+  const Words = (own: { verdict: ShownVerdict }) => (
     <>
       <span aria-hidden="true">
-        {GLYPHS[status]}
-        {GLYPHS[status] && " "}
+        {GLYPHS[own.verdict] && `${GLYPHS[own.verdict]} `}
       </span>
-      {VERDICT_WORDS[status]}
+      {VERDICT_WORDS[own.verdict]}
     </>
   );
-  const years = draft?.window
-    ? `${draft.window.from}–${draft.window.to}`
-    : "Not set";
+  const Count = (own: { count: number; word: string }) => (
+    <>
+      <span class={styles.counts}>{own.count}</span>
+      {` ${own.word}${own.count === 1 ? "" : "s"}`}
+    </>
+  );
   return (
-    <section className={styles.banner} aria-label="Project">
-      <Link className={styles.name} href="/project">
-        <span className={styles.nameText}>
-          {draft
-            ? draft.name.trim() || "Unnamed project"
+    <section class={styles.banner} aria-label="Project">
+      <a class={styles.name} href="/project">
+        <span class={styles.nameText}>
+          {draft()
+            ? draft()?.name.trim() || "Unnamed project"
             : "Review project_data.json"}
         </span>
-      </Link>
-      {dirty && <span className={styles.unsaved}>unsaved</span>}
-      {draft && (
-        <span className={styles.meta}>
-          <span className={styles.counts}>{sources}</span>{" "}
-          {sources === 1 ? "table" : "tables"},{" "}
-          <span className={styles.counts}>{columns}</span>{" "}
-          {columns === 1 ? "column" : "columns"}
-        </span>
-      )}
-      <span className={styles.status} data-status={status}>
-        {(Object.keys(GLYPHS) as (keyof typeof GLYPHS)[]).map((value) => (
-          <span key={value} className={styles.sizer} aria-hidden="true">
-            {GLYPHS[value]} {VERDICT_WORDS[value]}
+      </a>
+      <Show when={project().dirty}>
+        <span class={styles.unsaved}>unsaved</span>
+      </Show>
+      <Show when={draft()}>
+        {(current) => (
+          <span class={styles.meta}>
+            <Count count={current().sources.length} word="table" />
+            {", "}
+            <Count
+              count={current().sources.reduce(
+                (total, source) => total + source.bindings.length,
+                0,
+              )}
+              word="column"
+            />
           </span>
-        ))}
-        {EXPLAINED.has(status) ? (
-          <Link
-            className={`link ${styles.verdict}`}
-            href="/project#project-checks"
-            onPress={() => {
-              requestAnimationFrame(() =>
-                document.getElementById("project-checks")?.focus(),
-              );
-            }}
-          >
-            {words}
-          </Link>
-        ) : (
-          words && <span className={styles.verdict}>{words}</span>
         )}
-      </span>
-      {draft && context && (
-        <DialogTrigger>
-          <Button variant="ghost" onPress={() => {}}>
-            <span
-              className={styles.years}
-              data-set={draft.window ? true : undefined}
-            >
-              <span className={styles.yearsWords}>Study years</span>{" "}
-              <span className={draft.window ? styles.readout : styles.unset}>
-                {years}
-              </span>
+      </Show>
+      <span class={styles.status} data-status={verdict()}>
+        <For each={Object.keys(GLYPHS) as ShownVerdict[]}>
+          {(value) => (
+            <span class={styles.sizer} aria-hidden="true">
+              {`${GLYPHS[value]} ${VERDICT_WORDS[value]}`}
             </span>
-          </Button>
-          <Popover
-            placement="bottom end"
-            className={({ isEntering, isExiting }) =>
-              `${styles.popover} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
-            }
-          >
-            <Dialog aria-label="Study years" className={styles.dialog}>
-              <StudyWindow
-                active={draft.window ?? null}
-                bounds={windowBounds(context)}
-                foreign={draft.catalog !== context.catalog}
-              />
-            </Dialog>
-          </Popover>
-        </DialogTrigger>
-      )}
+          )}
+        </For>
+        <Show when={shown()}>
+          {(at) => (
+            <Show
+              when={EXPLAINED.has(at())}
+              fallback={
+                <span class={styles.verdict}>
+                  <Words verdict={at()} />
+                </span>
+              }
+            >
+              <a
+                class={["link", styles.verdict]}
+                href="/project#project-checks"
+                onClick={() => {
+                  requestAnimationFrame(() =>
+                    document.getElementById("project-checks")?.focus(),
+                  );
+                }}
+              >
+                <Words verdict={at()} />
+              </a>
+            </Show>
+          )}
+        </Show>
+      </span>
+      <Show when={props.context}>
+        {(context) => (
+          <Show when={draft()}>
+            {(current) => (
+              <Popover>
+                <PopoverTrigger class={buttonClass("ghost")}>
+                  <span
+                    class={styles.years}
+                    data-set={current().window ? "" : undefined}
+                  >
+                    <span class={styles.yearsWords}>Study years</span>{" "}
+                    <span
+                      class={current().window ? styles.readout : styles.unset}
+                    >
+                      {yearsText(current().window ?? null)}
+                    </span>
+                  </span>
+                </PopoverTrigger>
+                <PopoverContent
+                  aria-label="Study years"
+                  side="bottom"
+                  align="end"
+                  sideOffset={8}
+                  class={(state) => [
+                    styles.popover,
+                    state.open ? "motion-rise-in" : "motion-rise-out",
+                  ]}
+                >
+                  <StudyWindow
+                    active={current().window ?? null}
+                    bounds={windowBounds(context())}
+                    foreign={current().catalog !== context().catalog}
+                  />
+                </PopoverContent>
+              </Popover>
+            )}
+          </Show>
+        )}
+      </Show>
     </section>
   );
 }
 
-const YEAR_FORMAT: Intl.NumberFormatOptions = { useGrouping: false };
+const yearsText = (window: ProjectStudyWindow | null) =>
+  window ? `${window.from}–${window.to}` : "Not set";
 
-function StudyWindow({
-  active,
-  bounds,
-  foreign,
-}: {
+function StudyWindow(props: {
   active: ProjectStudyWindow | null;
   bounds: WindowBounds;
   /** The project is for another catalog: its years are shown as stored and
    * cannot be changed here, since this catalog's span would clamp them. */
   foreign: boolean;
 }) {
-  const [dragging, setDragging] = useState<number[] | null>(null);
-  const startThumb = useRef<HTMLDivElement>(null);
-  const value = dragging ?? [
-    active?.from ?? bounds.min,
-    active?.to ?? bounds.max,
-  ];
+  let track!: HTMLDivElement;
+  const [dragging, setDragging] = createSignal<ProjectStudyWindow | null>(null);
+  const set = () => dragging() ?? props.active;
+  const value = (): ProjectStudyWindow =>
+    set() ?? { from: props.bounds.min, to: props.bounds.max };
   // Another catalog's years may fall outside this one's span: widen the scale
   // so the thumbs sit on them rather than on this span's ends.
-  const min = foreign ? Math.min(bounds.min, value[0]) : bounds.min;
-  const max = foreign ? Math.max(bounds.max, value[1]) : bounds.max;
+  const min = () =>
+    props.foreign ? Math.min(props.bounds.min, value().from) : props.bounds.min;
+  const max = () =>
+    props.foreign ? Math.max(props.bounds.max, value().to) : props.bounds.max;
+  const clearable = () => props.active !== null && !props.foreign;
   return (
     <Slider
-      className={styles.window}
-      value={value}
-      minValue={min}
+      class={styles.window}
+      aria-label="Study years"
+      value={[value().from, value().to]}
+      min={min()}
       // A disabled one-year catalog still needs a non-zero drawing scale.
-      maxValue={Math.max(max, min + 1)}
-      isDisabled={foreign || bounds.min === bounds.max}
-      formatOptions={YEAR_FORMAT}
-      onChange={setDragging}
-      onChangeEnd={([from, to]) => {
+      max={Math.max(max(), min() + 1)}
+      disabled={props.foreign || props.bounds.min === props.bounds.max}
+      format={{ useGrouping: false }}
+      onValueChange={([from, to]) => setDragging({ from, to })}
+      onValueCommit={([from, to]) => {
+        const { min, max } = props.bounds;
         setDragging(null);
         projectStore.updateField(
           "window",
-          clampYearWindow({ from, to }, bounds.min, bounds.max),
+          clampYearWindow({ from, to }, min, max),
         );
       }}
     >
-      <div className={styles.windowHead}>
-        <Label className="micro-label">Study years</Label>
-        <SliderOutput className={styles.readout}>
-          {({ state }) =>
-            active === null && dragging === null ? (
-              <span className={styles.unset}>Not set</span>
-            ) : (
-              `${state.getThumbValueLabel(0)}–${state.getThumbValueLabel(1)}`
-            )
-          }
-        </SliderOutput>
+      <div class={styles.windowHead}>
+        <span class="micro-label" aria-hidden="true">
+          Study years
+        </span>
+        <SliderValue class={set() ? styles.readout : styles.unset}>
+          {yearsText(set())}
+        </SliderValue>
         {/* Hidden, not removed, while there is nothing to clear: the banner
             keeps the button's height and does not grow when it appears. */}
-        <span
-          className={styles.clear}
-          data-hidden={active === null || foreign || undefined}
-        >
+        <span class={styles.clear} data-hidden={clearable() ? undefined : ""}>
           <Button
             variant="ghost"
-            isInert={active === null || foreign}
+            inert={!clearable()}
             onPress={() => {
               setDragging(null);
               projectStore.updateField("window", undefined);
-              startThumb.current?.querySelector("input")?.focus();
+              track.querySelector("input")?.focus();
             }}
           >
             Clear
           </Button>
         </span>
       </div>
-      <SliderTrack className={styles.track}>
-        {(active !== null || dragging !== null) && (
-          <SliderFill className={`${band.band} ${styles.fill}`} />
-        )}
-        <SliderThumb
-          ref={startThumb}
-          index={0}
-          aria-label="From year"
-          className={`${band.thumb} ${styles.thumb}`}
-        />
-        <SliderThumb
-          index={1}
-          aria-label="To year"
-          className={`${band.thumb} ${styles.thumb}`}
-        />
-      </SliderTrack>
+      <SliderControl>
+        <SliderTrack ref={track} class={styles.track}>
+          <Show when={set()}>
+            <SliderIndicator class={[band.band, styles.fill]} />
+          </Show>
+          <SliderThumb
+            index={0}
+            aria-label={strings().fromYear}
+            class={[band.thumb, styles.thumb]}
+          />
+          <SliderThumb
+            index={1}
+            aria-label={strings().toYear}
+            class={[band.thumb, styles.thumb]}
+          />
+        </SliderTrack>
+      </SliderControl>
     </Slider>
   );
 }

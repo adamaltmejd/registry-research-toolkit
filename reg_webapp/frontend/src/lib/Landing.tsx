@@ -1,15 +1,12 @@
-import type { ReactNode } from "react";
+import type { JSX } from "@solidjs/web";
 import {
-  Button,
-  Dialog,
-  DialogTrigger,
-  Heading,
   Popover,
-  Tab,
-  TabList,
-  TabPanel,
-  Tabs,
-} from "react-aria-components";
+  PopoverContent,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@ui-sdk/solid/popover";
+import { Tabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/solid/tabs";
+import { For, Match, Switch } from "solid-js";
 import { catalogHref } from "./catalog";
 import {
   CLASSIFICATIONS,
@@ -17,19 +14,19 @@ import {
   catalogRootChildren,
 } from "./catalog_names";
 import styles from "./Landing.module.css";
+import { createCatalogRead } from "./reactive";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
-import { useCatalogRead } from "./use_store_read";
 
 /** regkit.se's start page (frontend/DESIGN.md → "Home"): the title, the data
  * holders, how the toolkit's three parts work together and the install
  * commands, on one centred grid. Static markup apart from the data holders. */
 export function Landing() {
   return (
-    <article className={styles.page}>
-      <header className={styles.hero}>
-        <h1 className={styles.title}>Register Research Toolkit</h1>
-        <p className={styles.lead}>
+    <article class={styles.page}>
+      <header class={styles.hero}>
+        <h1 class={styles.title}>Register Research Toolkit</h1>
+        <p class={styles.lead}>
           Tools for agent-assisted work on Swedish microdata.
         </p>
       </header>
@@ -43,43 +40,54 @@ export function Landing() {
 /** The catalog's way in on the page: one link per data holder, in the
  * register column's order, then the classifications. */
 function DataHolders() {
-  const root = useCatalogRead(catalogRootChildren, undefined);
+  const root = createCatalogRead(catalogRootChildren);
   return (
     <section
       id="holders"
-      className={styles.pane}
+      class={styles.pane}
       aria-labelledby="holders-title"
-      aria-busy={root.loading || undefined}
+      aria-busy={root().loading ? "true" : undefined}
     >
-      <div className={styles.paneHead}>
+      <div class={styles.paneHead}>
         <h2 id="holders-title">Browse by data holder</h2>
         <p>Or search for a register or variable at the top of the page.</p>
       </div>
-      {root.loading ? (
-        <Skeleton count={4} />
-      ) : root.value === null ? (
-        <StatusRow tone="error">
-          The data holders did not load. Reload the page to try again.
-        </StatusRow>
-      ) : (
-        <ul className={styles.holders}>
-          {root.value.map((provider) => (
-            <li key={provider.fqid}>
-              <a href={catalogHref(provider.fqid)}>
-                {provider.name ?? provider.fqid}
-              </a>
-              <span className={styles.count}>
-                {provider.registers.length === 1
-                  ? "1 register"
-                  : `${provider.registers.length} registers`}
-              </span>
-            </li>
-          ))}
-          <li key={CLASSIFICATIONS}>
-            <a href={catalogHref(CLASSIFICATIONS)}>{CLASSIFICATIONS_LABEL}</a>
-          </li>
-        </ul>
-      )}
+      <Switch
+        fallback={
+          <StatusRow tone="error">
+            The data holders did not load. Reload the page to try again.
+          </StatusRow>
+        }
+      >
+        <Match when={root().loading}>
+          <Skeleton count={4} />
+        </Match>
+        <Match when={root().value}>
+          {(providers) => (
+            <ul class={styles.holders}>
+              <For each={providers()} keyed={(provider) => provider.fqid}>
+                {(provider) => (
+                  <li>
+                    <a href={catalogHref(provider().fqid)}>
+                      {provider().name ?? provider().fqid}
+                    </a>
+                    <span class={styles.count}>
+                      {provider().registers.length === 1
+                        ? "1 register"
+                        : `${provider().registers.length} registers`}
+                    </span>
+                  </li>
+                )}
+              </For>
+              <li>
+                <a href={catalogHref(CLASSIFICATIONS)}>
+                  {CLASSIFICATIONS_LABEL}
+                </a>
+              </li>
+            </ul>
+          )}
+        </Match>
+      </Switch>
     </section>
   );
 }
@@ -88,10 +96,10 @@ function DataHolders() {
  * in a row where they fit and a column on a phone. */
 function Parts() {
   return (
-    <section className={styles.how} aria-labelledby="how-title">
+    <section class={styles.how} aria-labelledby="how-title">
       <h2 id="how-title">How it works</h2>
-      <div className={styles.parts}>
-        <section className={`${styles.pane} ${styles.part}`}>
+      <div class={styles.parts}>
+        <section class={[styles.pane, styles.part]}>
           <h3>Find data in the catalog</h3>
           <p>
             Registers, variables, value codes and years from SCB,
@@ -101,15 +109,15 @@ function Parts() {
           <p>
             Agents read it over MCP, at <code>https://regkit.se/mcp</code>.
           </p>
-          <p className={styles.more}>
+          <p class={styles.more}>
             <a href="#holders">Browse the catalog</a>
           </p>
         </section>
-        <div className={styles.edge}>
+        <div class={styles.edge}>
           <span>metadata</span>
-          <span className={styles.arrow} aria-hidden="true" />
+          <span class={styles.arrow} aria-hidden="true" />
         </div>
-        <section className={`${styles.pane} ${styles.part}`}>
+        <section class={[styles.pane, styles.part]}>
           <h3>Write code on mock data</h3>
           <p>
             On your computer, the plugin sets up a project folder around your
@@ -120,20 +128,17 @@ function Parts() {
             Your agent writes and tests the analysis on the mock data. It never
             sees the real data.
           </p>
-          <p className={styles.more}>
+          <p class={styles.more}>
             <a href="#install">Install</a>
           </p>
         </section>
-        <div className={`${styles.edge} ${styles.both}`}>
+        <div class={[styles.edge, styles.both]}>
           <span>code</span>
-          <span className={styles.arrow} aria-hidden="true" />
-          <span
-            className={`${styles.arrow} ${styles.back}`}
-            aria-hidden="true"
-          />
+          <span class={styles.arrow} aria-hidden="true" />
+          <span class={[styles.arrow, styles.back]} aria-hidden="true" />
           <span>approved results</span>
         </div>
-        <section className={`${styles.pane} ${styles.part}`}>
+        <section class={[styles.pane, styles.part]}>
           <h3>Run it where the data is</h3>
           <p>
             A person runs the code on MONA. On a private research server, the
@@ -153,18 +158,19 @@ function Parts() {
  * rules in a popover, so the three panes stay short. */
 function ExportGate() {
   return (
-    <DialogTrigger>
-      <Button className={styles.term}>export gate</Button>
-      <Popover
+    <Popover>
+      <PopoverTrigger class={styles.term}>export gate</PopoverTrigger>
+      <PopoverContent
         // The edge gap the popover's CSS width leaves (spacing.4).
-        containerPadding={16}
-        className={({ isEntering, isExiting }) =>
-          `${styles.popover} ${isEntering ? "motion-rise-in" : ""} ${isExiting ? "motion-rise-out" : ""}`
-        }
-        style={{ zIndex: "var(--z-popover)" }}
+        collisionPadding={16}
+        class={(state) => [
+          styles.popover,
+          state.open ? "motion-rise-in" : "motion-rise-out",
+        ]}
+        style={{ "z-index": "var(--z-popover)" }}
       >
-        <Dialog className={styles.gate}>
-          <Heading slot="title">What the export gate checks</Heading>
+        <div class={styles.gate}>
+          <PopoverTitle>What the export gate checks</PopoverTitle>
           <p>The gate checks the results and writes what can be exported:</p>
           <ul>
             <li>Only tables and columns declared beforehand pass.</li>
@@ -184,9 +190,9 @@ function ExportGate() {
             </a>
             .
           </p>
-        </Dialog>
-      </Popover>
-    </DialogTrigger>
+        </div>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -194,11 +200,7 @@ function ExportGate() {
  * are in plugins/regkit/README.md → "Local tools"). */
 function Install() {
   return (
-    <section
-      id="install"
-      className={styles.pane}
-      aria-labelledby="install-title"
-    >
+    <section id="install" class={styles.pane} aria-labelledby="install-title">
       <h2 id="install-title">Install</h2>
       <AgentPlugin />
       <Tools />
@@ -208,21 +210,21 @@ function Install() {
 
 function AgentPlugin() {
   return (
-    <section className={styles.subsection} aria-labelledby="plugin-title">
+    <section class={styles.subsection} aria-labelledby="plugin-title">
       <h3 id="plugin-title">Agent plugin</h3>
-      <Tabs>
-        <TabList aria-label="Agent" className={styles.tabList}>
-          <Tab id="claude" className={styles.tab}>
+      <Tabs defaultValue="claude">
+        <TabsList aria-label="Agent" class={styles.tabList}>
+          <TabsTab value="claude" class={styles.tab}>
             Claude Code
-          </Tab>
-          <Tab id="codex" className={styles.tab}>
+          </TabsTab>
+          <TabsTab value="codex" class={styles.tab}>
             Codex
-          </Tab>
-          <Tab id="other" className={styles.tab}>
+          </TabsTab>
+          <TabsTab value="other" class={styles.tab}>
             Other agents
-          </Tab>
-        </TabList>
-        <TabPanel id="claude" className={styles.panel}>
+          </TabsTab>
+        </TabsList>
+        <TabsPanel value="claude" class={styles.panel}>
           <p>In a terminal:</p>
           <Commands label="Claude Code install commands">
             <code>
@@ -231,8 +233,8 @@ function AgentPlugin() {
             </code>
             <code>claude plugin install regkit@regkit</code>
           </Commands>
-        </TabPanel>
-        <TabPanel id="codex" className={styles.panel}>
+        </TabsPanel>
+        <TabsPanel value="codex" class={styles.panel}>
           <p>In a terminal:</p>
           <Commands label="Codex install commands">
             <code>
@@ -240,8 +242,8 @@ function AgentPlugin() {
             </code>
             <code>codex plugin add regkit@registry-research-toolkit</code>
           </Commands>
-        </TabPanel>
-        <TabPanel id="other" className={styles.panel}>
+        </TabsPanel>
+        <TabsPanel value="other" class={styles.panel}>
           <p>
             Add this URL as a remote MCP server for the catalog, without the
             plugin's skills.
@@ -249,7 +251,7 @@ function AgentPlugin() {
           <Commands label="MCP server URL">
             <code>https://regkit.se/mcp</code>
           </Commands>
-        </TabPanel>
+        </TabsPanel>
       </Tabs>
     </section>
   );
@@ -257,7 +259,7 @@ function AgentPlugin() {
 
 function Tools() {
   return (
-    <section className={styles.subsection} aria-labelledby="tools-title">
+    <section class={styles.subsection} aria-labelledby="tools-title">
       <h3 id="tools-title">Tools</h3>
       <p>
         Command-line tools that make mock data and run projects on a private
@@ -275,11 +277,11 @@ function Tools() {
  * a copy reads as the lines shown. A command never wraps (a break at a hyphen reads as two words): the block
  * scrolls, so it is a named, focusable region a keyboard can scroll (axe
  * scrollable-region-focusable). */
-function Commands({ label, children }: { label: string; children: ReactNode }) {
+function Commands(props: { label: string; children: JSX.Element }) {
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scrolling region must take focus to scroll by keyboard.
-    <section className={styles.commands} tabIndex={0} aria-label={label}>
-      <pre>{children}</pre>
+    <section class={styles.commands} tabindex={0} aria-label={props.label}>
+      <pre>{props.children}</pre>
     </section>
   );
 }

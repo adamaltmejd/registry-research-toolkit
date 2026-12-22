@@ -8,7 +8,6 @@
   "files": {
     "includes": [
       "src/**",
-      "solid/**",
       "scripts/**",
       "*.ts",
       "*.js",

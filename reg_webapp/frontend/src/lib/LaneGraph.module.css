@@ -111,7 +111,7 @@
   overflow: hidden;
 }
 
-/* A name block with a `detail` (a group member's facts and description):
+/* A name block that wraps (a group member's, with its description):
    from the lane's top, and the lane grows to its measured height. */
 .detailed {
   /* Its links' focus rings sit at the edge; the lane is sized to hold the text. */
@@ -290,7 +290,7 @@ a.nameText {
    is marked the same way. Its stroke keeps the base 1 px, so it is its
    neighbours' size (#2321). */
 .segment[data-staged="add"] .face,
-.span:is([data-selected], [data-checked]):where(:not([data-staged])) .face {
+.span[data-checked]:where(:not([data-staged])) .face {
   --tone-ink: var(--accent-ink);
   border-color: var(--accent);
   background: var(--accent-band);
@@ -314,16 +314,14 @@ a.nameText {
   box-shadow: inset 0 0 0 1px var(--err);
 }
 
-.pick:hover:where(
-    [data-state="default"]:not([data-staged], [data-selected], [data-checked])
-  )
+.pick:hover:where([data-state="default"]:not([data-staged], [data-checked]))
   .face {
   background: var(--surface-hover);
 }
 
 /* Inside the face, so focus after a press draws no ring past the span's box
    (#2321); a blocked span keeps its error border. */
-.span:is([data-focus-visible], :focus-visible) .face {
+.span:focus-visible .face {
   box-shadow: var(--focus-ring-inset);
 }
 
@@ -490,9 +488,11 @@ a.nameText {
 }
 
 /* A 24 px target (WCAG 2.5.8) holding a 12 px triangle under the axis line,
-   clear of the year labels above it. */
+   clear of the year labels above it. Over the period slider, whose row it dips
+   into: a thumb on the same year is still held by its lower half. */
 .breakMark {
   position: absolute;
+  z-index: 1;
   width: 24px;
   height: 24px;
   margin: -5px 0 0 -12px;
@@ -514,7 +514,41 @@ a.nameText {
   content: "";
 }
 
-.breakMark:is([data-focus-visible], :focus-visible) {
+.breakMark:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
+}
+
+/* A group member's description in its lane: two lines until "More" opens
+   the rest. */
+.description {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.description[data-open] {
+  display: block;
+}
+
+/* A button drawn as the shared `.link`: only the button's own chrome is reset. */
+.more {
+  align-self: flex-start;
+  padding: 0;
+  border-top: 0;
+  border-inline: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-micro);
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
 }

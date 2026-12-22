@@ -1,4 +1,4 @@
-/** A browse row that is selected: a listbox option, a React Aria tree row, or the
+/** A browse row that is selected: a listbox option, or the
  * label of a UI SDK tree item (whose item element also holds its children). */
 const SELECTED =
   '[role="option"][data-selected], [role="row"][data-selected], [data-slot="tree-label"][data-selected]';
@@ -18,20 +18,13 @@ const SELECTED =
  */
 export function followSelection(
   box: HTMLElement,
-  getBar: () => HTMLElement | null,
+  bar: HTMLElement,
 ): () => void {
   let last: Element | null = null;
   let frame = 0;
 
   const place = () => {
     frame = 0;
-    const bar = getBar();
-    // No bar (React's virtualized list): the rows draw their own.
-    if (!bar) {
-      delete box.dataset.selectionBar;
-      last = null;
-      return;
-    }
     box.dataset.selectionBar = "";
     const row = box.querySelector<HTMLElement>(SELECTED);
     if (!row) {
@@ -54,7 +47,7 @@ export function followSelection(
   };
 
   const mutations = new MutationObserver((records) => {
-    if (records.some((record) => record.target !== getBar())) schedule();
+    if (records.some((record) => record.target !== bar)) schedule();
   });
   mutations.observe(box, {
     subtree: true,

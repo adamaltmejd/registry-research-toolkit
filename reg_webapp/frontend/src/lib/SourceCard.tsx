@@ -1,167 +1,101 @@
-import { useRef, useState } from "react";
-import {
-  columnRows,
-  columnsInSource,
-  sourceReleaseNames,
-  variableColumns,
-} from "./add_columns";
-import {
-  type CatalogPeriod,
-  type CatalogSegment,
-  errMessage,
-  type RegisterShow,
-  type TableShow,
-} from "./api";
+import { createMemo, createSignal, For, flush, Show } from "solid-js";
+import { type CatalogSegment, errMessage, type TableShow } from "./api";
 import { catalogHref } from "./catalog";
-import {
-  catalogPeriodRuns,
-  catalogPeriodWithin,
-  inTableGrain,
-  sourcePeriodLabel,
-} from "./catalog_period";
-import { LocatedIssue } from "./Finding";
+import { CardFindings } from "./Finding";
 import { focusAfterRemoval } from "./focus_after_removal";
-import {
-  LaneGraph,
-  LaneList,
-  type LaneModel,
-  type LaneSpanModel,
-} from "./LaneGraph";
+import { LaneGraph, LaneList } from "./LaneGraph";
 import { ManualColumnList } from "./ManualSource";
 import { manualColumns } from "./manual_items";
 import { PeriodThumbs } from "./PeriodThumbs";
-import {
-  sameYearWindow,
-  sourcePeriodYearWindows,
-  uncoveredYears,
-} from "./period";
-import {
-  isCatalogBinding,
-  type ProjectCatalogSource,
-  type ProjectData,
-  type ProjectStudyWindow,
+import { sameYearWindow, uncoveredYears } from "./period";
+import type {
+  ProjectCatalogSource,
+  ProjectData,
+  ProjectStudyWindow,
 } from "./project_data";
-import {
-  sourcePeriodIntervals,
-  sourcePeriodYears,
-  studyWindowInterval,
-} from "./reg_core";
 import styles from "./SourceCard.module.css";
+import { type Removal, SourceRemoval } from "./SourceRemoval";
 import {
   commitSourceEdit,
   pinClassification,
-  removalRemovesSource,
   removeBinding,
   removeSource,
   setSourcePeriod,
   setSourceReleases,
 } from "./source_edits";
-import { columnDateRuns, displayedPeriods, tableYears } from "./study_window";
+import {
+  type SourceColumn,
+  type SourceTable,
+  sourceModel,
+} from "./source_model";
 import { Button } from "./ui/Button";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { EntityPill } from "./ui/EntityPill";
 import { Panel } from "./ui/Panel";
 import { Select } from "./ui/Select";
 import { NameSkeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
-import { issueId, issueNames, type ValidationIssue } from "./validation";
-
-type Table = RegisterShow["tables"][number];
+import type { ValidationIssue } from "./validation";
 
 /** A source of a catalog table. A source entered by hand has its own card
  * (`ManualSourceCard`); the columns entered by hand in this one are plain rows
  * under the lanes, which read nothing from the catalog. */
-export function SourceCard({
-  draft,
-  source,
-  sourceIndex,
-  issues,
-  raw,
-  names,
-  segments,
-  sharedDays = [],
-  sharedDaysError = false,
-  onRetrySharedDays,
-  table,
-  axis,
-  bounds,
-  loading,
-  loadError,
-  sharedHeading = false,
-  onRemoved,
-}: {
+export function SourceCard(props: {
   draft: ProjectData;
   source: ProjectCatalogSource;
   sourceIndex: number;
-  issues: ValidationIssue[];
+  issues: readonly ValidationIssue[];
   raw: string | null;
   names: ReadonlyMap<string, string>;
-  segments: ReadonlyMap<string, CatalogSegment[]>;
+  segments: ReadonlyMap<string, readonly CatalogSegment[]>;
   /** The days two of the table's releases share (its `show`); none
    * elsewhere. */
-  sharedDays?: NonNullable<TableShow["shared_release_days"]>;
+  sharedDays: NonNullable<TableShow["shared_release_days"]>;
   /** The read of those days failed: the choice cannot be offered. */
-  sharedDaysError?: boolean;
-  onRetrySharedDays?: () => void;
-  table: Table | undefined;
+  sharedDaysError: boolean;
+  onRetrySharedDays: () => void;
+  table: SourceTable | undefined;
   axis: [number, number];
   bounds: [number, number];
   loading: boolean;
-  loadError: string | null;
+  /** The table's years did not load. */
+  failed: boolean;
   /** Another table of the project has the same register heading: the
    * heading then names this table too (maintainer ruling, #2221). */
-  sharedHeading?: boolean;
+  sharedHeading: boolean;
   onRemoved: () => void;
 }) {
+  let heading: HTMLSpanElement | undefined;
   // The card is headed by its register and names its table in every label,
   // as the page's findings do: the source's own name is the file's join key.
-  const register = names.get(source.table.split("/").slice(0, 2).join("/"));
-  const tableName = names.get(source.table) ?? source.name;
+  const register = () =>
+    props.names.get(props.source.table.split("/").slice(0, 2).join("/"));
+  const tableName = () =>
+    props.names.get(props.source.table) ?? props.source.name;
   // While the card's reads are in flight a missing name is a placeholder, not
   // the join key it would otherwise flash.
-  const naming = loading && !names.has(source.table);
-  const shownName = naming ? (
-    <NameSkeleton label="Loading table name" />
-  ) : (
-    tableName
+  const naming = () => props.loading && !props.names.has(props.source.table);
+  const TableNameLoading = () => <NameSkeleton label="Loading table name" />;
+  const [error, setError] = createSignal<string | null>(null);
+  const [removing, setRemoving] = createSignal<Removal | null>(null);
+  const [dragging, setDragging] = createSignal<ProjectStudyWindow | null>(null);
+  const sourcePath = () => `/sources/${props.sourceIndex}`;
+  const model = createMemo(() =>
+    sourceModel({
+      source: props.source,
+      sourcePath: sourcePath(),
+      issues: props.issues,
+      names: props.names,
+      segments: props.segments,
+      sharedDays: props.sharedDays,
+      table: props.table,
+      axis: props.axis,
+      bounds: props.bounds,
+      loading: props.loading,
+      failed: props.failed,
+      dragging: dragging(),
+    }),
   );
-  const heading = useRef<HTMLSpanElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<{
-    binding: number | null;
-    label: string;
-  } | null>(null);
-  const [dragging, setDragging] = useState<ProjectStudyWindow | null>(null);
-  // Any dated period rests the thumbs on its years, a date period's too
-  // (#2409); only whole years are what the thumbs write.
-  const stored = sourcePeriodYearWindows(source.period);
-  const wholeYears = sourcePeriodYears(source.period);
-  const hull = stored
-    ? { from: stored[0].from, to: stored[stored.length - 1].to }
-    : null;
-  const covered = tableYears(table, bounds);
-  const timeless = table?.timeless === true;
-  const resting =
-    hull ?? (source.period === "_default" && !timeless ? covered : null);
-  const selection = dragging ?? resting;
-  // A stored period outside table coverage is preserved, including both thumbs.
-  const thumbBounds =
-    covered && resting
-      ? {
-          from: Math.min(covered.from, resting.from),
-          to: Math.max(covered.to, resting.to),
-        }
-      : null;
-  const unbounded = source.period === "_default" || table?.timeless;
-  const periodYears = unbounded ? null : sourcePeriodLabel(source.period);
-  const graph =
-    !loading && !loadError && !!table && (hull !== null || unbounded);
-  const sourcePath = `/sources/${sourceIndex}`;
-  const sourceIssues = issues.filter(
-    (issue) =>
-      (issue.path === sourcePath || issue.path.startsWith(`${sourcePath}/`)) &&
-      !issue.path.startsWith(`${sourcePath}/bindings/`),
-  );
+  const manual = createMemo(() => manualColumns(props.source.bindings));
 
   function edit(candidate: ProjectData): boolean {
     try {
@@ -174,478 +108,342 @@ export function SourceCard({
     }
   }
 
-  const period = sourcePeriodIntervals(source.period);
-  // The days the source asks for, or the dragged window's while a thumb
-  // moves; null (every day) for a year-independent source.
-  const within = dragging
-    ? [studyWindowInterval(dragging)].filter((days) => days !== null)
-    : "intervals" in period
-      ? period.intervals
-      : null;
-  // The shared days the stored period asks for, cut to it: an order names the
-  // releases that serve them (crates/DESIGN.md, "Concurrent releases").
-  const asked = "error" in period ? [] : period.intervals;
-  const shared = sharedDays.flatMap((days) => {
-    const cut = asked ? catalogPeriodWithin(days.period, asked) : [days.period];
-    return cut.length ? [{ periods: cut, releases: days.releases }] : [];
-  });
-  const sharedYears = catalogPeriodRuns(shared.flatMap((days) => days.periods));
-  const offered = [...new Set(shared.flatMap((days) => days.releases))];
-  const named = sourceReleaseNames(source, sharedDays);
-  // A named release that serves none of these years stays a choice, so its
-  // finding can be cleared here.
-  const releaseOptions = [
-    ...offered,
-    ...named.filter((name) => !offered.includes(name)),
-  ];
-  const spans: LaneSpanModel[] = [];
-  // `bindingIndex` is the column's place in the file, manual columns included.
-  const lanes: LaneModel[] = source.bindings.flatMap(
-    (binding, bindingIndex) => {
-      if (!isCatalogBinding(binding)) return [];
-      const id = binding.variable;
-      const path = `${sourcePath}/bindings/${bindingIndex}`;
-      const findings = issues.filter(
-        (issue) => issue.path === path || issue.path.startsWith(`${path}/`),
-      );
-      // A variable this steward does not offer has no page to read its name
-      // from; the check's finding about it names it (#2220).
-      const name =
-        names.get(id) ??
-        findings.map((issue) => issueNames(issue).get(id)).find(Boolean) ??
-        "Variable name unavailable";
-      const onTable = (segments.get(id) ?? []).filter(
-        (segment) => segment.table === source.table,
-      );
-      const columns = variableColumns(onTable);
-      // What the stored source takes, and what the dragged window would.
-      const taken = columnsInSource(columns, source, sharedDays);
-      const drawnTaken = dragging
-        ? columnsInSource(columns, source, sharedDays, within)
-        : taken;
-      // The server's verdict that the chosen database lacks the column: its lane
-      // draws it blocked, as the variable page draws a column outside the study
-      // years, not with the plain in-project fill (#2343).
-      const elsewhere = findings.some(
-        (issue) => issue.code === "not_in_database",
-      );
-      const candidates = [
-        ...new Set(
-          [...taken.values()].flatMap((pieces) =>
-            pieces.flatMap(({ segment }) =>
-              segment.classification ? [segment.classification] : [],
-            ),
-          ),
-        ),
-      ];
-      const pinOptions = [
-        ...new Set([
-          ...candidates,
-          ...(binding.classification ? [binding.classification] : []),
-        ]),
-      ];
-      // One row per run of the variable's columns, successive spellings on one
-      // row (#2408). A lane is in the project for its source's days only, so a
-      // column is drawn over those days and one outside them is not drawn.
-      // Rows pack on the days a lane draws: a snapshot takes its year. The
-      // card keeps the source's cut, so no cadence widens it (#2416).
-      columnRows(
-        columns,
-        displayedPeriods(onTable, () => null),
-      ).forEach((row, index) => {
-        const drawn = row.flatMap((column) => {
-          const inProject = drawnTaken.get(column.id) ?? [];
-          return inProject.length ? [{ column, inProject }] : [];
-        });
-        // In date order, so abutting parts of one name join into one run.
-        const segments = drawn
-          .flatMap(({ column, inProject }) =>
-            columnDateRuns(inProject, bounds, axis[0]).map((run) => ({
-              name: column.spelling,
-              ...run,
-            })),
-          )
-          .sort((a, b) => a.from - b.from);
-        if (!segments.length) return;
-        // One name per spelling: releases that share years repeat it.
-        const spellings = [
-          ...new Set(drawn.map(({ column }) => column.spelling)),
-        ];
-        // The text reads in the table's grain, as the delivery summary does
-        // (#2416); the drawing keeps the cut.
-        const yearsOf = (pieces: readonly { period: CatalogPeriod }[]) =>
-          catalogPeriodRuns(
-            inTableGrain(
-              pieces.map(({ period }) => period),
-              table?.period,
-            ),
-          ) ?? "";
-        const years = yearsOf(drawn.flatMap(({ inProject }) => inProject));
-        spans.push({
-          id: `${id}:${index}`,
-          lane: id,
-          name: spellings.join(", "),
-          from: Math.min(...segments.map((segment) => segment.from)),
-          to: Math.max(...segments.map((segment) => segment.to)),
-          segments,
-          years,
-          // One line per spelling, over all its columns' years.
-          columns:
-            spellings.length > 1
-              ? spellings.map((spelling) => ({
-                  name: spelling,
-                  years: yearsOf(
-                    drawn
-                      .filter(({ column }) => column.spelling === spelling)
-                      .flatMap(({ inProject }) => inProject),
-                  ),
-                }))
-              : undefined,
-          state: "in",
-          blocked: elsewhere,
-          selectable: false,
-          accessibleName: [
-            ...spellings,
-            name,
-            years,
-            elsewhere ? "not in the chosen database" : "in project",
-          ]
-            .filter(Boolean)
-            .join(", "),
-        });
-      });
-      const pinned =
-        !!binding.classification ||
-        findings.some(
-          (issue) => issue.code === "classification_version_ambiguous",
-        );
-      return [
-        {
-          id,
-          name,
-          // A variable the catalog does not name has no page to link to.
-          href: names.has(id) ? catalogHref(id) : null,
-          action: (
-            <Button
-              variant="ghost"
-              // Named by the variable, as the lane is.
-              aria-label={`Remove ${name} from ${tableName}`}
-              onPress={() =>
-                setRemoving({ binding: bindingIndex, label: name })
-              }
-            >
-              Remove
-            </Button>
-          ),
-          // Only a slot with something in it: an empty one still took a padded row
-          // under the lane, with a sliver of the study band.
-          below: (!graph || pinned || findings.length > 0) && (
-            <div className={styles.below}>
-              {!graph && (
-                <div className={styles.columns}>
-                  {columns.map((column) => (
-                    <EntityPill
-                      key={column.id}
-                      entity="column"
-                      name={column.spelling}
-                      state={
-                        !elsewhere && !!taken.get(column.id)?.length
-                          ? "in"
-                          : "out"
-                      }
-                    />
-                  ))}
-                </div>
-              )}
-              {pinned && (
-                <div
-                  className={styles.controls}
-                  aria-busy={loading || undefined}
-                >
-                  {/* The names come from the card's own rows, so until they land a
-                pinned version has none: a placeholder, not a failure. */}
-                  {loading ? (
-                    <NameSkeleton label="Loading classification names" />
-                  ) : (
-                    <Select
-                      label="Classification"
-                      aria-label={`Classification for ${name} in ${tableName}`}
-                      value={binding.classification ?? ""}
-                      options={[
-                        { id: "", name: "Not pinned" },
-                        ...pinOptions.map((ref) => ({
-                          id: ref,
-                          // `catalogNames` names a version from the rows already
-                          // read, or by its id, never with a `show` per version.
-                          name: `${names.get(ref) ?? ref}${!candidates.includes(ref) ? " (not delivered in this period)" : ""}`,
-                        })),
-                      ]}
-                      onChange={(ref) => {
-                        const changed = edit(
-                          pinClassification(
-                            draft,
-                            sourceIndex,
-                            bindingIndex,
-                            ref || null,
-                          ),
-                        );
-                        // Clearing the pin can remove this select with its finding.
-                        if (changed && !ref)
-                          focusAfterRemoval([() => heading.current]);
-                      }}
-                    />
-                  )}
-                </div>
-              )}
-              {findings.length > 0 && (
-                <ul className={styles.plainList}>
-                  {findings.map((issue) => (
-                    <LocatedIssue
-                      key={issueId(issue)}
-                      issue={issue}
-                      raw={raw}
-                      omitPlace={["variable", "table", "period"]}
-                    />
-                  ))}
-                </ul>
-              )}
-            </div>
-          ),
-        },
-      ];
-    },
+  const RemoveColumn = (own: { lane: string }) => (
+    <Show when={model().columns.get(own.lane)}>
+      {(column) => (
+        <Button
+          variant="ghost"
+          // Named by the variable, as the lane is.
+          aria-label={`Remove ${column().name} from ${tableName()}`}
+          onPress={() =>
+            setRemoving({
+              binding: column().bindingIndex,
+              label: column().name,
+            })
+          }
+        >
+          Remove
+        </Button>
+      )}
+    </Show>
   );
-  const manual = manualColumns(source.bindings);
-  // Removing the last catalog column takes the columns entered by hand with the
-  // source: a catalog source keeps one catalog column at least.
-  const removesSource =
-    removing?.binding === null ||
-    (removing !== null && removalRemovesSource(source, removing.binding));
+  const BelowColumn = (own: { lane: string }) => (
+    <Show when={model().columns.get(own.lane)}>
+      {(column) => (
+        <div class={styles.below}>
+          <Show when={!model().graph}>
+            <div class={styles.columns}>
+              <For each={column().spellings} keyed={(spelling) => spelling.id}>
+                {(spelling) => (
+                  <EntityPill
+                    entity="column"
+                    name={spelling().name}
+                    state={spelling().taken ? "in" : "out"}
+                  />
+                )}
+              </For>
+            </div>
+          </Show>
+          <Show when={column().pin}>
+            {(pin) => (
+              <div
+                class={styles.controls}
+                aria-busy={props.loading ? "true" : undefined}
+              >
+                {/* The names come from the card's own rows, so until they land a
+                pinned version has none: a placeholder, not a failure. */}
+                <Show
+                  when={!props.loading}
+                  fallback={
+                    <NameSkeleton label="Loading classification names" />
+                  }
+                >
+                  <Classification
+                    pin={pin()}
+                    aria-label={`Classification for ${column().name} in ${tableName()}`}
+                    names={props.names}
+                    onPin={(ref) => {
+                      const changed = edit(
+                        pinClassification(
+                          props.draft,
+                          props.sourceIndex,
+                          column().bindingIndex,
+                          ref,
+                        ),
+                      );
+                      // Clearing the pin can remove this select with its finding.
+                      if (changed && ref === null)
+                        focusAfterRemoval([() => heading]);
+                    }}
+                  />
+                </Show>
+              </div>
+            )}
+          </Show>
+          <CardFindings
+            class={styles.plainList}
+            issues={column().findings}
+            raw={props.raw}
+            omitPlace={["variable", "table", "period"]}
+          />
+        </div>
+      )}
+    </Show>
+  );
+
   return (
     <Panel
       headingLevel={3}
       title={
         <span
-          ref={heading}
-          tabIndex={-1}
-          className={styles.heading}
-          aria-busy={naming || undefined}
+          ref={(node) => {
+            heading = node;
+          }}
+          tabindex={-1}
+          class={styles.heading}
+          aria-busy={naming() ? "true" : undefined}
         >
-          {register ?? shownName}
-          {/* The table's pill (#2399), only where two tables of one register
-              would share the heading (#2221). */}
-          {register && sharedHeading && (
-            <EntityPill entity="table" name={tableName} />
-          )}
+          <Show
+            when={register()}
+            fallback={
+              <Show when={naming()} fallback={tableName()}>
+                <TableNameLoading />
+              </Show>
+            }
+          >
+            {register()}
+            {/* The table's pill (#2399), only where two tables of one register
+                would share the heading (#2221). */}
+            <Show when={props.sharedHeading}>
+              <EntityPill entity="table" name={tableName()} />
+            </Show>
+          </Show>
         </span>
       }
       action={
         <Button
           variant="ghost"
-          aria-label={naming ? "Remove table" : `Remove table ${tableName}`}
-          onPress={() => setRemoving({ binding: null, label: tableName })}
+          aria-label={naming() ? "Remove table" : `Remove table ${tableName()}`}
+          onPress={() => setRemoving({ binding: null, label: tableName() })}
         >
           Remove table
         </Button>
       }
     >
-      {sourceIssues.length > 0 && (
-        <ul className={`${styles.plainList} ${styles.sourceFindings}`}>
-          {sourceIssues.map((issue) => (
-            <LocatedIssue
-              key={issueId(issue)}
-              issue={issue}
-              raw={raw}
-              omitPlace={["table", "period"]}
-            />
-          ))}
-        </ul>
-      )}
-      <p className={styles.meta}>
-        {naming ? (
-          shownName
-        ) : (
+      <CardFindings
+        class={`${styles.plainList} ${styles.sourceFindings}`}
+        issues={model().findings}
+        raw={props.raw}
+        omitPlace={["table", "period"]}
+      />
+      <p class={styles.meta}>
+        <Show when={!naming()} fallback={<TableNameLoading />}>
           <EntityPill
             entity="table"
-            name={tableName}
-            href={catalogHref(source.table)}
+            name={tableName()}
+            href={catalogHref(props.source.table)}
           />
-        )}
-        {periodYears && (
+        </Show>
+        <Show when={model().periodYears}>
           <span>
-            Years: <code>{periodYears}</code>
+            {"Years: "}
+            <code>{model().periodYears}</code>
           </span>
-        )}
+        </Show>
       </p>
-      {sharedDaysError && (
+      <Show when={props.sharedDaysError}>
         <StatusRow
           tone="error"
           action={
-            onRetrySharedDays && (
-              <Button onPress={onRetrySharedDays}>Retry</Button>
-            )
+            <Button onPress={() => props.onRetrySharedDays()}>Retry</Button>
           }
         >
           The table's deliveries did not load, so they cannot be chosen here.
           Retry, or reload the page.
         </StatusRow>
-      )}
-      {!loading && releaseOptions.length > 0 && (
-        <div className={styles.releases}>
-          <div className={styles.controls}>
+      </Show>
+      <Show when={!props.loading && model().releases.options.length > 0}>
+        <div class={styles.releases}>
+          <div class={styles.controls}>
             <Select
-              selectionMode="multiple"
+              multiple
               label={
-                sharedYears ? `Deliveries for ${sharedYears}` : "Deliveries"
+                model().releases.years
+                  ? `Deliveries for ${model().releases.years}`
+                  : "Deliveries"
               }
               placeholder="Choose deliveries"
-              value={named}
-              options={releaseOptions.map((name) => ({
-                id: name,
-                name: offered.includes(name)
-                  ? name
-                  : `${name} (not for these years)`,
-              }))}
+              value={model().releases.named}
+              options={model().releases.options}
               onChange={(names) =>
                 edit(
                   setSourceReleases(
-                    draft,
-                    sourceIndex,
-                    releaseOptions.filter((name) => names.includes(name)),
+                    props.draft,
+                    props.sourceIndex,
+                    model()
+                      .releases.options.map(({ id }) => id)
+                      .filter((id) => names.includes(id)),
                   ),
                 )
               }
             />
           </div>
-          {sharedYears && (
-            <p className={styles.note}>
+          <Show when={model().releases.years}>
+            <p class={styles.note}>
               Each delivery you choose is ordered for these years.
             </p>
-          )}
+          </Show>
         </div>
-      )}
-      {loading && (
+      </Show>
+      <Show when={props.loading}>
         <div aria-busy="true">
           <StatusRow tone="info">Loading years…</StatusRow>
         </div>
-      )}
-      {loadError && (
+      </Show>
+      <Show when={props.failed}>
         <StatusRow tone="error">
           The years did not load. Reload the page to try again, or check the
           catalog for columns that are no longer available.
         </StatusRow>
-      )}
-      {graph ? (
+      </Show>
+      <Show
+        when={model().graph}
+        fallback={
+          <Show when={!props.loading}>
+            <LaneList
+              label={`Columns of ${tableName()}`}
+              lanes={model().lanes}
+              action={(lane) => <RemoveColumn lane={lane} />}
+              below={(lane) => <BelowColumn lane={lane} />}
+            />
+          </Show>
+        }
+      >
         <LaneGraph
-          label={`Columns of ${tableName}`}
-          lanes={lanes}
-          spans={spans}
+          label={`Columns of ${tableName()}`}
+          lanes={model().lanes}
+          spans={model().spans}
           edges={[]}
-          axis={axis}
-          window={
-            selection && !timeless ? [selection.from, selection.to] : null
-          }
+          axis={props.axis}
+          window={years(model().selection)}
           coverage={{
-            covered,
+            covered: model().covered,
             years: null,
-            outside:
-              selection && !timeless ? uncoveredYears(selection, covered) : [],
+            outside: outside(model()),
           }}
           overlay={
-            selection && thumbBounds && !timeless ? (
-              <PeriodThumbs
-                axis={axis}
-                selection={selection}
-                bounds={thumbBounds}
-                label={`Years for ${tableName}`}
-                onMove={setDragging}
-                onRest={(next) => {
-                  if (!hull || !sameYearWindow(next, hull))
-                    edit(setSourcePeriod(draft, sourceIndex, next));
-                  setDragging(null);
-                }}
-              />
-            ) : undefined
+            <Show when={model().thumbBounds && model().selection}>
+              {(selection) => (
+                <PeriodThumbs
+                  axis={props.axis}
+                  selection={selection()}
+                  bounds={model().thumbBounds ?? selection()}
+                  label={`Years for ${tableName()}`}
+                  onMove={setDragging}
+                  onRest={(next) => {
+                    const { hull } = model();
+                    if (!hull || !sameYearWindow(next, hull))
+                      edit(
+                        setSourcePeriod(props.draft, props.sourceIndex, next),
+                      );
+                    setDragging(null);
+                  }}
+                />
+              )}
+            </Show>
           }
+          action={(lane) => <RemoveColumn lane={lane} />}
+          below={(lane) => <BelowColumn lane={lane} />}
         />
-      ) : loading ? null : (
-        <LaneList label={`Columns of ${tableName}`} lanes={lanes} />
-      )}
-      {manual.length > 0 && (
+      </Show>
+      <Show when={manual().length > 0}>
         <ManualColumnList
-          label={tableName}
-          columns={manual}
+          label={tableName()}
+          columns={manual()}
           labelled
-          findings={(index) =>
-            issues.filter((issue) => {
-              const path = `${sourcePath}/bindings/${index}`;
-              return issue.path === path || issue.path.startsWith(`${path}/`);
-            })
-          }
-          raw={raw}
+          findings={(index) => {
+            const path = `${sourcePath()}/bindings/${index}`;
+            return props.issues.filter(
+              (issue) =>
+                issue.path === path || issue.path.startsWith(`${path}/`),
+            );
+          }}
+          raw={props.raw}
           onRemove={(index, name) =>
             setRemoving({ binding: index, label: name })
           }
         />
-      )}
-      {graph && stored && wholeYears?.length !== 1 && (
-        <p className={styles.note}>
-          {wholeYears
-            ? "Moving a thumb replaces these years with one span."
-            : "Moving a thumb replaces this period with whole years."}
-        </p>
-      )}
-      {error && (
+      </Show>
+      <Show when={model().dragReplaces}>
+        <p class={styles.note}>{model().dragReplaces}</p>
+      </Show>
+      <Show when={error()}>
         <StatusRow tone="error" live="alert">
-          {error}
+          {error()}
         </StatusRow>
-      )}
-      <ConfirmDialog
-        isOpen={removing !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+      </Show>
+      <SourceRemoval
+        removing={removing()}
+        draft={props.draft}
+        source={props.source}
+        table={naming() ? null : tableName()}
+        lastColumn={
+          // A catalog source keeps one catalog column at least, so its last one
+          // takes the columns entered by hand with the table.
+          manual().length > 0
+            ? "This is the table's last catalog column. Removing it also removes the table from this project, with its columns entered by hand."
+            : "This is the table's last column. Removing it also removes the table from this project."
+        }
+        onCancel={() => setRemoving(null)}
+        onRemove={({ binding }, removesSource) => {
+          const { draft, sourceIndex, onRemoved } = props;
+          setRemoving(null);
+          flush();
+          const removed = edit(
+            binding === null
+              ? removeSource(draft, sourceIndex)
+              : removeBinding(draft, sourceIndex, binding),
+          );
+          if (!removed) return;
+          if (removesSource) onRemoved();
+          else focusAfterRemoval([() => heading]);
         }}
-        title={
-          removesSource
-            ? naming
-              ? "Remove this table?"
-              : `Remove table ${tableName}?`
-            : `Remove ${removing?.label ?? "column"} from ${tableName}?`
-        }
-        actions={
-          <>
-            <Button onPress={() => setRemoving(null)}>Cancel</Button>
-            <Button
-              variant="danger"
-              onPress={() => {
-                if (!removing) return;
-                const candidate =
-                  removing.binding === null
-                    ? removeSource(draft, sourceIndex)
-                    : removeBinding(draft, sourceIndex, removing.binding);
-                if (edit(candidate)) {
-                  setRemoving(null);
-                  if (removesSource) onRemoved();
-                  else focusAfterRemoval([() => heading.current]);
-                } else setRemoving(null);
-              }}
-            >
-              {removesSource ? "Remove table" : "Remove column"}
-            </Button>
-          </>
-        }
-      >
-        {removesSource
-          ? removing?.binding !== null
-            ? manual.length > 0
-              ? "This is the table's last catalog column. Removing it also removes the table from this project, with its columns entered by hand."
-              : "This is the table's last column. Removing it also removes the table from this project."
-            : "The table and its columns leave this project."
-          : "The column leaves this table only."}
-        {removesSource &&
-          draft.panels?.some((panel) => panel.members.includes(source.name)) &&
-          " The table is removed from its panels. Any panel left without members is also removed."}
-      </ConfirmDialog>
+      />
     </Panel>
+  );
+}
+
+const years = (window: ProjectStudyWindow | null): [number, number] | null =>
+  window ? [window.from, window.to] : null;
+
+const outside = ({
+  selection,
+  covered,
+}: Pick<ReturnType<typeof sourceModel>, "selection" | "covered">) =>
+  selection ? uncoveredYears(selection, covered) : [];
+
+/** Pins a column to one version of its classification. */
+function Classification(props: {
+  pin: NonNullable<SourceColumn["pin"]>;
+  "aria-label": string;
+  names: ReadonlyMap<string, string>;
+  onPin: (ref: string | null) => void;
+}) {
+  return (
+    <Select
+      label="Classification"
+      aria-label={props["aria-label"]}
+      value={props.pin.classification ?? ""}
+      options={[
+        { id: "", name: "Not pinned" },
+        ...props.pin.options.map(({ ref, delivered }) => ({
+          id: ref,
+          // `catalogNames` names a version from the rows already
+          // read, or by its id, never with a `show` per version.
+          name: `${props.names.get(ref) ?? ref}${delivered ? "" : " (not delivered in this period)"}`,
+        })),
+      ]}
+      onChange={(ref) => props.onPin(ref || null)}
+    />
   );
 }

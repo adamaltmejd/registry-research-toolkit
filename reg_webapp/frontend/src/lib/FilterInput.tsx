@@ -1,46 +1,41 @@
-import { Input, SearchField } from "react-aria-components";
 import styles from "./FilterInput.module.css";
 
-interface Props {
+/** A type-to-filter field over one list on a page. It owns only the field and
+ * the count; the caller filters. The count shows only while filtering. Escape
+ * clears it. */
+export function FilterInput(props: {
   value: string;
   onChange: (value: string) => void;
   /** The list's full size, for the "12 of 740" count. */
   total: number;
-  /** How many match; null while a server-paged count is not known yet, so the
-   * count is withheld rather than guessed. */
+  /** How many match; null while the count is not known yet. */
   shown: number | null;
   label: string;
   placeholder: string;
-}
-
-/** A type-to-filter field over one list on a page. It owns only the field and
- * the count; the caller filters (with `matchesFilter`, or on the server) so the
- * matcher stays single-sourced. The count shows only while filtering. Escape
- * clears it (RAC `SearchField`). */
-export function FilterInput({
-  value,
-  onChange,
-  total,
-  shown,
-  label,
-  placeholder,
-}: Props) {
+}) {
   return (
-    <div className={styles.filter}>
-      <SearchField
-        className={styles.field}
-        aria-label={label}
-        value={value}
-        onChange={onChange}
-      >
-        <Input
-          className={styles.input}
-          placeholder={placeholder}
-          autoComplete="off"
+    <div class={styles.filter}>
+      <div class={styles.field}>
+        <input
+          type="search"
+          class={styles.input}
+          aria-label={props.label}
+          placeholder={props.placeholder}
+          autocomplete="off"
+          value={props.value}
+          onInput={(event) => props.onChange(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.key !== "Escape" || props.value === "") return;
+            event.preventDefault();
+            event.stopPropagation();
+            props.onChange("");
+          }}
         />
-      </SearchField>
-      <span className={styles.count} aria-live="polite">
-        {value.trim() !== "" && shown !== null && `${shown} of ${total}`}
+      </div>
+      <span class={styles.count} aria-live="polite">
+        {props.value.trim() !== "" && props.shown !== null
+          ? `${props.shown} of ${props.total}`
+          : ""}
       </span>
     </div>
   );

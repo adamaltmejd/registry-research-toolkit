@@ -126,22 +126,26 @@
   line-height: normal;
   cursor: pointer;
 }
-.term[data-hovered] {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .term:hover {
+    background: var(--surface-hover);
+  }
 }
-.term[data-focus-visible] {
+.term:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }
 
-/* What the export gate checks, at the panes' body size. It is portalled out of
-   the page, so it sets its own type. React Aria caps its height to the window,
-   so it scrolls. */
+/* What the export gate checks, at the panes' body size. It scrolls where the
+   window is shorter than it. */
 .popover {
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2 * var(--space-4)));
+  max-height: var(--available-height);
+  padding: var(--space-4);
   overflow-y: auto;
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
@@ -153,8 +157,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: var(--space-4);
-  outline: none;
   text-wrap: pretty;
 }
 .gate :is(h2, p, ul) {
@@ -283,7 +285,7 @@
   color: var(--text-muted);
 }
 
-/* Install: React Aria tabs. The selected tab has the 2px `accent` underline
+/* Install: tabs. The selected tab has the 2px `accent` underline
    the ghost button uses; the rest are muted ink. */
 .tabList {
   display: flex;
@@ -291,6 +293,9 @@
   border-bottom: 1px solid var(--border);
 }
 .tab {
+  border: none;
+  background: none;
+  font: inherit;
   margin-bottom: -1px;
   padding: var(--space-2) 0;
   border-bottom: 2px solid transparent;
@@ -299,14 +304,16 @@
   cursor: pointer;
   outline: none;
 }
-.tab[data-hovered] {
-  color: var(--text);
+@media (hover: hover) {
+  .tab:hover {
+    color: var(--text);
+  }
 }
 .tab[data-selected] {
   border-bottom-color: var(--accent);
   color: var(--text);
 }
-.tab[data-focus-visible] {
+.tab:focus-visible {
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }
@@ -317,7 +324,7 @@
   padding-top: var(--space-3);
   outline: none;
 }
-.panel[data-focus-visible] {
+.panel:focus-visible {
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
 }

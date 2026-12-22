@@ -1,6 +1,6 @@
-import { type ComponentProps, useCallback, useMemo, useState } from "react";
+import { createMemo, createSignal, Show } from "solid-js";
 import { wholeRegisters } from "./api";
-import styles from "./CatalogNodeView.module.css";
+import nodeStyles from "./CatalogNodeView.module.css";
 import {
   catalogHref,
   leafSlug,
@@ -17,284 +17,266 @@ import {
 } from "./catalog_names";
 import {
   type ColumnItem,
-  type ColumnSection,
   foldGroups,
   sortedVariables,
   variableItems,
 } from "./column_items";
 import { FilterInput } from "./FilterInput";
 import { Highlight } from "./Highlight";
-import { useRegisterLens, useRegisterLensOf } from "./register_lens";
-import { ColumnList } from "./ui/ColumnList";
-import { useAsyncResource } from "./use_async_resource";
-import { useCatalogRead } from "./use_store_read";
+import { createCatalogRead, createResource } from "./reactive";
+import { ColumnList, type ColumnListProps } from "./ui/ColumnList";
 
-/** ColumnList passes this renderer into RAC's Collection dependencies. A fresh
- * function rebuilds every row, so keep it stable until the filter text changes. */
-function useRenderName(needle: string) {
-  return useCallback(
-    (item: ColumnItem) => (
-      <span className={styles.variableLabel}>
-        <Highlight text={item.label ?? item.name} needle={needle} />
-      </span>
-    ),
-    [needle],
-  );
-}
-
-type ColumnProps = Omit<
-  ComponentProps<typeof ColumnList>,
-  "label" | "className" | "renderName" | "filter"
-> & {
+type Column = Omit<ColumnListProps, "label" | "class" | "filter"> & {
   /** How many rows the list holds with no filter, and with this one. */
   rows: { total: number; shown: number } | null;
 };
 
+const NO_LIST: Column = {
+  rows: null,
+  sections: [],
+  size: 0,
+  selectedId: null,
+  selectedExact: false,
+  empty: "Choose a register to list its variables.",
+  error: null,
+};
+
+const noMatch = (needle: string, what: string) =>
+  `No ${what} match “${needle.trim()}”. Clear the filter to list them all.`;
+const notLoaded = (reason: string | null) =>
+  `The variables did not load${reason ? ` (${reason})` : ""}. Reload the page to try again.`;
+
 /**
  * The variables column (DESIGN.md → Layout): a register's variables, or on a
- * provider's page every variable of its registers. One instance serves both,
- * so opening a variable from a provider's list keeps focus on its row while
- * the list re-roots under the variable's register (ColumnList's refocus).
- * Its filter box filters this column only and belongs to the list's root: it
- * starts empty when another register, provider or the classifications open
- * (#2398).
+ * provider's page every variable of its registers, or the classifications. Its
+ * filter box filters this column only and belongs to the list's root: it starts
+ * empty when another one opens.
  */
-export function VariableList({
-  registerFqid,
-  providerFqid,
-  classPath,
-  selectedFqid,
-  className,
-}: {
+export function VariableList(props: {
   registerFqid: string | null;
   providerFqid: string | null;
   /** A classification page's address (`class` or under it), or null. */
   classPath: string | null;
   selectedFqid: string | null;
-  className?: string;
+  class?: string;
 }) {
-  const root =
-    registerFqid ??
-    providerFqid ??
-    (classPath === null ? null : CLASSIFICATIONS);
-  // Reset in render, not by remounting: the one instance keeps focus (above).
-  const [filter, setFilter] = useState({ root, text: "" });
-  if (filter.root !== root) setFilter({ root, text: "" });
-  const needle = filter.root === root ? filter.text : "";
-  const renderName = useRenderName(needle);
-  const register = useRegisterColumn(registerFqid, selectedFqid, needle);
-  const provider = useProviderColumn(providerFqid, needle);
-  const classifications = useClassificationColumn(classPath, needle);
-  const label = classifications ? CLASSIFICATIONS_LABEL : "Variables";
-  const { rows, ...column } = register ??
-    provider ??
-    classifications ?? {
-      rows: null,
-      sections: [],
-      size: 0,
-      selectedId: null,
-      selectedExact: false,
-      empty: "Choose a register to list its variables.",
-      error: null,
-    };
+  const root = () =>
+    props.registerFqid ??
+    props.providerFqid ??
+    (props.classPath === null ? null : CLASSIFICATIONS);
+  // Belongs to its root: another root's text does not count.
+  const [filter, setFilter] = createSignal<{
+    root: string | null;
+    text: string;
+  }>({ root: null, text: "" });
+  const needle = createMemo(() =>
+    filter().root === root() ? filter().text : "",
+  );
+  const register = createRegisterColumn(
+    () => props.registerFqid,
+    () => props.selectedFqid,
+    needle,
+  );
+  const provider = createProviderColumn(() => props.providerFqid, needle);
+  const classifications = createClassificationColumn(
+    () => props.classPath,
+    needle,
+  );
+  const column = createMemo(
+    () => register() ?? provider() ?? classifications() ?? NO_LIST,
+  );
+  const label = () =>
+    props.classPath === null ? "Variables" : CLASSIFICATIONS_LABEL;
   return (
     <ColumnList
-      label={label}
-      className={className}
-      renderName={renderName}
-      // There for any list, loaded or not, so it does not drop out and come
-      // back as another register loads; its count waits for the rows.
+      {...column()}
+      label={label()}
+      class={props.class}
       filter={
-        root !== null && (
+        <Show when={root() !== null}>
           <FilterInput
-            value={needle}
-            onChange={(text) => setFilter({ root, text })}
-            total={rows?.total ?? 0}
-            shown={rows?.shown ?? null}
-            label={`Filter ${label.toLowerCase()}`}
-            placeholder={`Filter ${label.toLowerCase()}…`}
+            value={needle()}
+            onChange={(text) => setFilter({ root: root(), text })}
+            total={column().rows?.total ?? 0}
+            shown={column().rows?.shown ?? null}
+            label={`Filter ${label().toLowerCase()}`}
+            placeholder={`Filter ${label().toLowerCase()}…`}
           />
-        )
+        </Show>
       }
-      {...column}
+      renderName={(item) => (
+        <span class={nodeStyles.variableLabel}>
+          <Highlight text={item.label ?? item.name} needle={needle()} />
+        </span>
+      )}
     />
   );
 }
 
-/** A register's variables, the filter's matches first; null without a
- * register. While its page has a table filter on, only the variables that
- * filter leaves (#2110, maintainer 2026-11-11). */
-function useRegisterColumn(
-  registerFqid: string | null,
-  selectedFqid: string | null,
-  needle: string,
-): ColumnProps | null {
-  const resource = useAsyncResource(registerFqid, (signal) =>
-    sharedShow(registerFqid ?? "", signal),
+/** A register's variables, the filter's matches first; null without a register. */
+function createRegisterColumn(
+  registerFqid: () => string | null,
+  selectedFqid: () => string | null,
+  needle: () => string,
+): () => Column | null {
+  const resource = createResource(registerFqid, (signal, fqid) =>
+    sharedShow(fqid, signal),
   );
-  const node = resource.data?.kind === "register" ? resource.data : null;
-  const lens = useRegisterLensOf(node, useRegisterLens(registerFqid));
-  if (registerFqid === null) return null;
-  // While the filter's years load, the whole list: the page says it is loading.
-  const variables = sortedVariables(
-    node && lens.state === "on" ? { variables: lens.variables } : node,
-  );
-  const sets = node?.sets ?? [];
-  const setOf = new Map(
-    sets.flatMap((set) => (set.members ?? []).map((member) => [member, set])),
-  );
-  const filtering = needle.trim() !== "";
-  const items = foldGroups(
-    variableItems(
+  const list = createMemo(() => {
+    const { data } = resource();
+    const node = data?.kind === "register" ? data : null;
+    const variables = sortedVariables(node);
+    const setOf = new Map(
+      (node?.sets ?? []).flatMap((set) =>
+        (set.members ?? []).map((member) => [member, set] as const),
+      ),
+    );
+    return {
+      node,
       variables,
-      rankVariables(variables, needle, (fqid) => setOf.get(fqid)?.name),
-    ),
-    setOf,
-    filtering,
-  );
-  // Rows, not variables: a group is one row, filtered or not.
-  const total = filtering
-    ? foldGroups(variableItems(variables, variables), setOf, false).length
-    : items.length;
-  // A member's address shows its group's page, so its group's row is selected.
-  const selectedId =
-    sets.find((set) => set.members?.includes(selectedFqid ?? ""))?.fqid ??
-    selectedFqid;
-  return {
-    rows: node && { total, shown: items.length },
-    subject: node?.name,
-    href: node ? catalogHref(registerFqid) : undefined,
-    size: variables.length,
-    root: registerFqid,
-    sections: resource.loading
-      ? null
-      : [{ id: "variables", label: null, items }],
-    selectedId: items.some((item) => item.id === selectedId)
-      ? selectedId
-      : null,
-    // A member's address selects its group's row, which is not that page.
-    selectedExact:
-      selectedId === selectedFqid &&
-      items.some((item) => item.id === selectedId),
-    empty: filtering
-      ? `No variables match “${needle.trim()}”. Clear the filter to list them all.`
-      : "This register lists no variables.",
-    error:
-      resource.error || (!resource.loading && !node)
-        ? `The variables did not load${resource.error ? ` (${resource.error})` : ""}. Reload the page to try again.`
-        : null,
-  };
-}
-
-/**
- * A provider's page: every variable of its registers, one section per
- * register under the register's name, in the register column's order. The
- * filter filters each section as a register's list is filtered; a register
- * with no match drops out (ColumnList draws no empty section). Its rows open
- * a page under another register, so they are leaving rows: a click or Enter
- * opens one, never the arrows passing it. Null without a provider.
- */
-function useProviderColumn(
-  providerFqid: string | null,
-  needle: string,
-): ColumnProps | null {
-  // The provider's own `show` carries its registers' variables: one request
-  // for the column, shared with the page's (#2257's request budget).
-  const resource = useAsyncResource(providerFqid, (signal) =>
-    sharedShow(providerFqid ?? "", signal),
-  );
-  const provider = resource.data?.kind === "provider" ? resource.data : null;
-  // Memoized: fresh sections rebuild RAC's whole collection, and the
-  // virtualizer's layout cache, on every render (4,378 rows on /catalog/scb).
-  const sections = useMemo(
-    (): ColumnSection[] =>
-      sortedRegisters(provider ? wholeRegisters(provider) : []).map((node) => {
-        const variables = sortedVariables(node);
-        const items = variableItems(
-          variables,
-          rankVariables(variables, needle),
+      setOf,
+      whole: foldGroups(variableItems(variables, variables), setOf, false),
+    };
+  });
+  const items = createMemo(() => {
+    const { variables, setOf, whole } = list();
+    return needle().trim() === ""
+      ? whole
+      : foldGroups(
+          variableItems(
+            variables,
+            rankVariables(variables, needle(), (fqid) => setOf.get(fqid)?.name),
+          ),
+          setOf,
           true,
         );
-        return { id: `register:${node.fqid}`, label: node.name, items };
-      }),
-    [provider, needle],
-  );
-  if (providerFqid === null) return null;
-  const size = (provider ? wholeRegisters(provider) : []).reduce(
-    (sum, node) => sum + node.variables.length,
-    0,
-  );
-  return {
-    rows: provider && {
-      total: size,
-      shown: sections.reduce((sum, section) => sum + section.items.length, 0),
-    },
-    subject: provider?.name,
-    href: provider ? catalogHref(providerFqid) : undefined,
-    size,
-    root: providerFqid,
-    sections: resource.loading ? null : sections,
-    selectedId: null,
-    selectedExact: false,
-    empty: needle.trim()
-      ? `No variables match “${needle.trim()}”. Clear the filter to list them all.`
-      : "This provider lists no variables.",
-    error:
-      resource.error || (!resource.loading && !provider)
-        ? `The variables did not load${resource.error ? ` (${resource.error})` : ""}. Reload the page to try again.`
-        : null,
-  };
+  });
+  const sections = createMemo(() => [
+    { id: "variables", label: null, items: items() },
+  ]);
+  return createMemo(() => {
+    const fqid = registerFqid();
+    if (fqid === null) return null;
+    const { node, variables, setOf, whole } = list();
+    const selected = selectedFqid();
+    // A member's address shows its group's page, so its group's row is selected.
+    const selectedId = setOf.get(selected ?? "")?.fqid ?? selected;
+    const listed = items().some((item) => item.id === selectedId);
+    return {
+      rows: node && { total: whole.length, shown: items().length },
+      subject: node?.name,
+      href: node ? catalogHref(fqid) : undefined,
+      size: variables.length,
+      root: fqid,
+      sections: resource().loading ? null : sections(),
+      selectedId: listed ? selectedId : null,
+      selectedExact: listed && selectedId === selected,
+      empty: needle().trim()
+        ? noMatch(needle(), "variables")
+        : "This register lists no variables.",
+      error: resource().loading || node ? null : notLoaded(resource().error),
+    };
+  });
 }
 
-/**
- * The classification pages' column: every classification, by name in Swedish
- * collation, as a register's column lists its variables (maintainer review
- * of the classification pages, 2026-11-05, point 2). The filter narrows it by
- * name and slug. A version's address selects its classification's row. Null
- * off the classification pages.
- */
-function useClassificationColumn(
-  classPath: string | null,
-  needle: string,
-): ColumnProps | null {
-  const families = useCatalogRead(classFamiliesRead, undefined);
-  if (classPath === null) return null;
-  const items: ColumnItem[] = rankFilter(
-    [...(families.value ?? [])].sort((a, b) =>
-      svCollator.compare(a.name, b.name),
-    ),
-    needle,
-    (family) => [family.name, leafSlug(family.fqid)],
-  ).map((family) => ({
-    id: family.fqid,
-    name: family.name,
-    href: catalogHref(family.fqid),
-    inProject: 0,
-  }));
-  const selectedId =
-    classPath === CLASSIFICATIONS
-      ? null
-      : classPath.split("/").slice(0, 2).join("/");
-  const listed = items.some((item) => item.id === selectedId);
-  return {
-    rows: families.value && {
-      total: families.value.length,
-      shown: items.length,
-    },
-    size: families.value?.length ?? 0,
-    href: catalogHref(CLASSIFICATIONS),
-    root: CLASSIFICATIONS,
-    sections: families.loading
-      ? null
-      : [{ id: "classifications", label: null, items }],
-    selectedId: listed ? selectedId : null,
-    selectedExact: listed && classPath === selectedId,
-    empty: needle.trim()
-      ? `No classifications match “${needle.trim()}”. Clear the filter to list them all.`
-      : "The catalog has no classifications.",
-    error:
-      !families.loading && families.value === null
-        ? "The classifications did not load. Reload the page to try again."
-        : null,
+/** A provider's page: every variable of its registers, one section per register,
+ * in the register column's order. Its rows open a page under another register, so
+ * they are leaving rows. Null without a provider. */
+function createProviderColumn(
+  providerFqid: () => string | null,
+  needle: () => string,
+): () => Column | null {
+  const resource = createResource(providerFqid, (signal, fqid) =>
+    sharedShow(fqid, signal),
+  );
+  const provider = () => {
+    const { data } = resource();
+    return data?.kind === "provider" ? data : null;
   };
+  const registers = createMemo(() => {
+    const node = provider();
+    return sortedRegisters(node ? wholeRegisters(node) : []).map(
+      (register) => ({ register, variables: sortedVariables(register) }),
+    );
+  });
+  const sections = createMemo(() =>
+    registers().map(({ register, variables }) => ({
+      id: `register:${register.fqid}`,
+      label: register.name,
+      items: variableItems(variables, rankVariables(variables, needle()), true),
+    })),
+  );
+  return createMemo(() => {
+    const fqid = providerFqid();
+    if (fqid === null) return null;
+    const node = provider();
+    const size = registers().reduce((sum, r) => sum + r.variables.length, 0);
+    return {
+      rows: node && {
+        total: size,
+        shown: sections().reduce((sum, s) => sum + s.items.length, 0),
+      },
+      subject: node?.name,
+      href: node ? catalogHref(fqid) : undefined,
+      size,
+      root: fqid,
+      sections: resource().loading ? null : sections(),
+      selectedId: null,
+      selectedExact: false,
+      empty: needle().trim()
+        ? noMatch(needle(), "variables")
+        : "This provider lists no variables.",
+      error: resource().loading || node ? null : notLoaded(resource().error),
+    };
+  });
+}
+
+/** The classification pages' column: every classification, by name in Swedish
+ * collation. A version's address selects its classification's row. Null off the
+ * classification pages. */
+function createClassificationColumn(
+  classPath: () => string | null,
+  needle: () => string,
+): () => Column | null {
+  const families = createCatalogRead(classFamiliesRead);
+  const sections = createMemo(() => {
+    const items: ColumnItem[] = rankFilter(
+      [...(families().value ?? [])].sort((a, b) =>
+        svCollator.compare(a.name, b.name),
+      ),
+      needle(),
+      (family) => [family.name, leafSlug(family.fqid)],
+    ).map((family) => ({
+      id: family.fqid,
+      name: family.name,
+      href: catalogHref(family.fqid),
+      inProject: 0,
+    }));
+    return [{ id: "classifications", label: null, items }];
+  });
+  return createMemo(() => {
+    const path = classPath();
+    if (path === null) return null;
+    const { value, loading } = families();
+    const { items } = sections()[0];
+    const selectedId =
+      path === CLASSIFICATIONS ? null : path.split("/").slice(0, 2).join("/");
+    const listed = items.some((item) => item.id === selectedId);
+    return {
+      rows: value && { total: value.length, shown: items.length },
+      size: value?.length ?? 0,
+      href: catalogHref(CLASSIFICATIONS),
+      root: CLASSIFICATIONS,
+      sections: loading ? null : sections(),
+      selectedId: listed ? selectedId : null,
+      selectedExact: listed && path === selectedId,
+      empty: needle().trim()
+        ? noMatch(needle(), "classifications")
+        : "The catalog has no classifications.",
+      error:
+        loading || value !== null
+          ? null
+          : "The classifications did not load. Reload the page to try again.",
+    };
+  });
 }

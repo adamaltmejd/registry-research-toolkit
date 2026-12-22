@@ -18,10 +18,10 @@ trap 'rm -rf -- "$work"' EXIT
 paper='#fafaf8' ink='#121412' pine='#0f6e5c'
 
 # The wordmark component's viewBox and paths, its two colour roles resolved: the path
-# after `className={styles.accent}` is the accent, the rest are ink (currentColor).
+# after `class={styles.accent}` is the accent, the rest are ink (currentColor).
 wordmark=$(awk -v ink="$ink" -v pine="$pine" '
   /viewBox="/ && !box { match($0, /viewBox="[^"]*"/); box = substr($0, RSTART, RLENGTH) }
-  /className=\{styles\.accent\}/ { accent = 1 }
+  /class=\{styles\.accent\}/ { accent = 1 }
   /^ *d="/ {
     match($0, /d="[^"]*"/)
     paths = paths sprintf("<path fill=\"%s\" %s/>", accent ? pine : ink, substr($0, RSTART, RLENGTH))

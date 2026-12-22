@@ -51,10 +51,12 @@
 .nameText {
   border-bottom: 1.5px solid var(--accent);
 }
-.name[data-hovered] .nameText {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .name:hover .nameText {
+    background: var(--surface-hover);
+  }
 }
-.name[data-focus-visible] {
+.name:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);
@@ -148,14 +150,15 @@ a.verdict {
   color: var(--text-muted);
 }
 .popover {
+  padding: var(--space-3);
+  color: var(--text);
   z-index: var(--z-popover);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface);
   box-shadow: var(--elevation-float);
 }
-.dialog {
-  padding: var(--space-3);
+.popover:focus-visible {
   outline: none;
 }
 

@@ -38,14 +38,3 @@ export function laneBreaks(breaks: readonly PlacedBreak[]): LaneBreak[] {
       : [],
   );
 }
-
-/** React keys for `values` that may repeat: each value, numbered from its
- * second occurrence. */
-export function repeatKeys(values: readonly string[]): string[] {
-  const seen = new Map<string, number>();
-  return values.map((value) => {
-    const count = seen.get(value) ?? 0;
-    seen.set(value, count + 1);
-    return count === 0 ? value : `${value}#${count}`;
-  });
-}

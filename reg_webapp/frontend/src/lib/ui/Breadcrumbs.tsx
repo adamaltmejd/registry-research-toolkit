@@ -1,40 +1,37 @@
-import { Link } from "react-aria-components";
+import { For, Show } from "solid-js";
 import styles from "./Breadcrumbs.module.css";
 import type { BreadcrumbItem } from "./types";
 
 /**
  * The detail pane's path (DESIGN.md → Detail pane): the ancestors' names over
- * the `h1`, ending at the page's parent. Not RAC's `Breadcrumbs`: it makes the
- * last item the current page, inert and `aria-current`, and this trail's last
- * item is a link to the parent (the `h1` names the page itself). The separator
- * is generated content, so a screen reader reads only the names. `busy` while
- * an ancestor's name is still loading.
+ * the `h1`, ending at the page's parent, which is a link like the others (the
+ * `h1` names the page itself). The separator is generated content, so a screen
+ * reader reads only the names. `busy` while an ancestor's name is still loading.
  */
-export function Breadcrumbs({
-  items,
-  busy = false,
-  className,
-}: {
+export function Breadcrumbs(props: {
   items: readonly BreadcrumbItem[];
   busy?: boolean;
-  className?: string;
+  class?: string;
 }) {
-  if (items.length === 0) return null;
   return (
-    <nav
-      aria-label="Breadcrumb"
-      aria-busy={busy || undefined}
-      className={className}
-    >
-      <ol className={styles.list}>
-        {items.map((item) => (
-          <li key={item.href} className={styles.crumb}>
-            <Link href={item.href} className={styles.link}>
-              {item.label}
-            </Link>
-          </li>
-        ))}
-      </ol>
-    </nav>
+    <Show when={props.items.length > 0}>
+      <nav
+        aria-label="Breadcrumb"
+        aria-busy={props.busy ? "true" : undefined}
+        class={props.class}
+      >
+        <ol class={styles.list}>
+          <For each={props.items} keyed={(item) => item.href}>
+            {(item) => (
+              <li class={styles.crumb}>
+                <a href={item().href} class={styles.link}>
+                  {item().label}
+                </a>
+              </li>
+            )}
+          </For>
+        </ol>
+      </nav>
+    </Show>
   );
 }

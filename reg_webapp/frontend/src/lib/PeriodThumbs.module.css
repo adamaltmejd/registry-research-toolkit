@@ -25,7 +25,6 @@
   --thumb-push: max(0px, 16px - var(--thumb-span) * 100%);
   --thumb-room-before: max(0px, var(--thumb-before) * 100% - 4px);
   --thumb-room-after: max(0px, var(--thumb-after) * 100% - 4px);
-  top: 12px;
 }
 .from {
   margin-inline-start: calc(

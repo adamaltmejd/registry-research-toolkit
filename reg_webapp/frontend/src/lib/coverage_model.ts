@@ -7,61 +7,47 @@ import {
   type TablePeriodMetadata,
   type VariableColumn,
   variableColumns,
-} from "../../src/lib/add_columns";
-import type {
-  CatalogSegment,
-  Context,
-  Graph,
-  OrderCheck,
-} from "../../src/lib/api";
+} from "./add_columns";
+import type { CatalogSegment, Context, Graph, OrderCheck } from "./api";
 
-import { segmentYears, sourcePeriodLabel } from "../../src/lib/catalog_period";
+import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import {
   chosenDatabase,
   databasesLine,
   inDatabase,
   stewardDatabases,
-} from "../../src/lib/databases";
-import type {
-  LaneEdgeModel,
-  LaneModel,
-  LaneSpanModel,
-} from "../../src/lib/lane_model";
+} from "./databases";
+import type { LaneEdgeModel, LaneModel, LaneSpanModel } from "./lane_model";
 import {
   clampYearWindow,
   dataAxis,
   intersectCoverageWindow,
   sameYearWindow,
   uncoveredYears,
-} from "../../src/lib/period";
-import { successionLanes, variableSpans } from "../../src/lib/picker_graph";
+} from "./period";
+import { successionLanes, variableSpans } from "./picker_graph";
 import {
   catalogBindings,
   isCatalogSource,
   isManualBinding,
   type ProjectData,
   type ProjectStudyWindow,
-} from "../../src/lib/project_data";
-import {
-  columnYearRuns,
-  displayedPeriods,
-  studyWindow,
-} from "../../src/lib/study_window";
-import { windowBounds } from "../../src/lib/window_bounds";
+} from "./project_data";
+import { columnYearRuns, displayedPeriods, studyWindow } from "./study_window";
+import { windowBounds } from "./window_bounds";
 
-/** A variable the page draws and adds from. `Content` is what its lane may hold
- * of the view's own nodes. */
-export interface CoverageSubject<Content = never> {
+/** A variable the page draws and adds from. */
+export interface CoverageSubject {
   fqid: string;
   name: string;
   segments: readonly CatalogSegment[];
   /** A group member: its heading row, over one lane per table. Without it
    * (the variable page) the tables' lanes are the lanes. */
-  lane?: Omit<LaneModel<Content>, "id" | "relations">;
+  lane?: Omit<LaneModel, "id" | "relations">;
 }
 
-export interface CoverageInput<Content = never> {
-  subjects: readonly CoverageSubject<Content>[];
+export interface CoverageInput {
+  subjects: readonly CoverageSubject[];
   names: ReadonlyMap<string, string>;
   context: Context | null;
   tables: readonly TablePeriodMetadata[] | null;
@@ -83,7 +69,7 @@ export interface CoverageInput<Content = never> {
 /** The coverage drawing and its add flow, from the page's reads, the project and
  * what the reader has staged: everything VariableCoverage shows, with no view
  * library in it. */
-export function coverageModel<Content>({
+export function coverageModel({
   subjects,
   names,
   context,
@@ -97,7 +83,7 @@ export function coverageModel<Content>({
   allowAdd,
   selected,
   period,
-}: CoverageInput<Content>) {
+}: CoverageInput) {
   // Only a live project can take columns: without one there are no thumbs,
   // no shading and no years to add (maintainer, #2399, 2026-11-11).
   const live = allowAdd && draft !== null;
@@ -113,7 +99,7 @@ export function coverageModel<Content>({
   });
   // Every column of every subject by its span id: a group member's carries
   // its fqid, since two members can share a table and a column name.
-  const prefix = (subject: CoverageSubject<Content>) =>
+  const prefix = (subject: CoverageSubject) =>
     subject.lane ? `${subject.fqid}|` : "";
   const columnsOf = new Map(
     subjects.map((subject) => [
@@ -364,7 +350,7 @@ export function coverageModel<Content>({
       removes.map(({ subject, table }) => ({ variable: subject.fqid, table })),
     );
   const lanes = [
-    ...subjects.flatMap((subject): LaneModel<Content>[] => {
+    ...subjects.flatMap((subject): LaneModel[] => {
       // A lane per table, titled by the table; a group member heads its tables
       // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
       // #2395).
@@ -372,7 +358,7 @@ export function coverageModel<Content>({
         ...new Set(
           (columnsOf.get(subject.fqid) ?? []).map((column) => column.table),
         ),
-      ].map((table): LaneModel<Content> => {
+      ].map((table): LaneModel => {
         const id = `${prefix(subject)}${table}`;
         const onTable = subject.segments.filter(
           (segment) => segment.table === table,

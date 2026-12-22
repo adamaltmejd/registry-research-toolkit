@@ -18,28 +18,33 @@
 .tree {
   composes: list from "./ui/ColumnList.module.css";
 }
+/* The item takes focus and its label, the row, draws the ring. */
+.item {
+  outline: none;
+}
+/* TRIAL.md → B1: with controlled `expanded`, closing several groups at once
+   leaves all but the first mounted and visible. */
+.group[data-closed] {
+  display: none;
+}
 .name {
   composes: name from "./ui/ColumnList.module.css";
 }
 
-/* Depth is `data-level` and the library's level variable (RAC's
-   `--tree-item-level`, UI SDK's `--tree-level`), never a rule on nesting. */
+/* Depth is the library's `data-level` and `--tree-level`, never a rule on
+   nesting. */
 .row {
   composes: row from "./ui/ColumnList.module.css";
 }
 /* Attribute-qualified to outrank the composed row's padding, whichever sheet
    loads last. A group's items sit `space-3` in from the group's label. */
 .row[data-level] {
-  padding-left: calc(
-    var(--space-1) +
-    (var(--tree-item-level, var(--tree-level)) - 1) *
-    var(--space-3)
-  );
+  padding-left: calc(var(--space-1) + (var(--tree-level) - 1) * var(--space-3));
 }
 
 /* A group row: the `label` level in text-muted, sticking to the top of the list
-   while its registers scroll under it (above the selection bar). In a flat DOM
-   (RAC) the next group's row covers it; in a nested one (UI SDK) it pushes it. No rule under it
+   while its registers scroll under it (above the selection bar). The next group's row
+   pushes it out. No rule under it
    (maintainer ruling 2026-10-22). */
 .row[data-level="1"] {
   position: sticky;
@@ -64,7 +69,7 @@
   background: none;
   cursor: pointer;
 }
-.chevron:is([data-focus-visible], :focus-visible) {
+.chevron:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }

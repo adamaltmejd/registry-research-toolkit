@@ -1,126 +1,129 @@
-import { useState } from "react";
+import { createMemo, createSignal, Show } from "solid-js";
 import type { ClassFamilyShow, Context } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogPeriodLabel } from "./catalog_period";
-import { LaneGraph, type LaneModel, type LaneSpanModel } from "./LaneGraph";
+import { LaneGraph } from "./LaneGraph";
+import type { LaneModel, LaneSpanModel } from "./lane_model";
 import { dataAxis } from "./period";
+import { createProject } from "./reactive";
 import { columnDateRuns, datedYearRuns, studyWindow } from "./study_window";
 import { Definitions } from "./ui/Definitions";
 import { Panel } from "./ui/Panel";
-import { useProject } from "./use_project";
 import { ValueSetCodes } from "./ValueSetCodes";
 import { windowBounds } from "./window_bounds";
 
 type Version = ClassFamilyShow["versions"][number];
 
+/** The first year a dated version is in force. */
+const startYear = (version: Version): number | null =>
+  version.period.start ? Number(version.period.start.slice(0, 4)) : null;
+
 /** A classification's page (DESIGN.md → Detail pane): its versions as lanes
  * on the year axis, then one version's codes. A version's address renders this page with that version
  * picked (`focus`). */
-export function ClassificationView({
-  node,
-  focus,
-  context,
-}: {
+export function ClassificationView(props: {
   node: ClassFamilyShow;
   focus: string | null;
   context: Context | null;
 }) {
-  const { draft } = useProject();
-  const study = studyWindow(draft);
-  const catalogBounds = windowBounds(context);
-  const versions = laneOrder(node.versions);
+  const project = createProject();
+  const study = createMemo(() => studyWindow(project().draft));
+  const versions = createMemo(() => laneOrder(props.node.versions));
   // The axis reaches every version's start, past the catalog's years where a
   // version starts outside them (ICD-11, ICD-8 on a later-starting steward), so
   // every version has a span to pick (maintainer ruling, 2026-11-05).
-  const starts = versions.flatMap((v) =>
-    v.period.start ? [Number(v.period.start.slice(0, 4))] : [],
-  );
-  const bounds = [
-    Math.min(catalogBounds.min, ...starts),
-    Math.max(catalogBounds.max, ...starts),
-  ] as const;
-  const byFqid = new Map(versions.map((version) => [version.fqid, version]));
-  // The latest version by start (the API's order) when no address picks one,
-  // passing over a version that starts after the catalog's last year (ICD-11).
-  const fallback =
-    node.versions.findLast(
-      (v) =>
-        v.period.start === null ||
-        Number(v.period.start.slice(0, 4)) <= catalogBounds.max,
-    )?.fqid ??
-    node.versions.at(-1)?.fqid ??
-    null;
+  const bounds = createMemo((): readonly [number, number] => {
+    const { min, max } = windowBounds(props.context);
+    const starts = versions().flatMap((version) => startYear(version) ?? []);
+    return [Math.min(min, ...starts), Math.max(max, ...starts)];
+  });
   // Only the reader's own pick is state; until they pick, the address or the
-  // default (which moves when the deployment's years arrive) decides.
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [chosenFor, setChosenFor] = useState(focus);
-  if (focus !== chosenFor) {
-    setChosenFor(focus);
-    setChosen(null);
-  }
-  const picked = chosen ?? focus ?? fallback;
-  const version = picked ? byFqid.get(picked) : undefined;
-  const axis = dataAxis(
-    datedYearRuns(versions, bounds).flatMap((run) => [run.from, run.to]),
-    study,
-    bounds,
+  // latest version by start (the API's order) decides, passing over a version
+  // that starts after the catalog's last year (ICD-11).
+  const [chosen, setChosen] = createSignal<string | null>(null);
+  const picked = createMemo(() => {
+    const { max } = windowBounds(props.context);
+    const all = props.node.versions;
+    return (
+      chosen() ??
+      props.focus ??
+      (
+        all.findLast((version) => (startYear(version) ?? max) <= max) ??
+        all.at(-1)
+      )?.fqid ??
+      null
+    );
+  });
+  const version = createMemo(
+    () => versions().find(({ fqid }) => fqid === picked()) ?? null,
+  );
+  const axis = createMemo(() =>
+    dataAxis(
+      datedYearRuns(versions(), bounds()).flatMap((run) => [run.from, run.to]),
+      study(),
+      bounds(),
+    ),
   );
   // One lane per part, named by it; a classification without parts is one
   // lane under its own name (the approved plan). Succession reads as order
   // along a lane, with no arrows (#2323).
-  const laneOf = (v: Version) => v.part ?? node.name;
-  const spans: LaneSpanModel[] = versions.flatMap((v) =>
-    // A dated open end stops at the catalog's last year, not at a later
-    // version's start that stretched the axis: ICD-10 does not run into
-    // ICD-11's 2027. An undated version (ATC) spans the axis and ends at its
-    // end, never past it (DESIGN.md → Time, year-independent spans).
-    columnDateRuns(
-      [v],
-      [
-        bounds[0],
-        v.period.end
-          ? bounds[1]
-          : v.period.start
-            ? Math.max(catalogBounds.max, Number(v.period.start.slice(0, 4)))
-            : axis[1],
-      ],
-      axis[0],
-    ).map((run) => {
-      // An undated version (ATC) is an empty box: no years to draw.
-      const years = catalogPeriodLabel(v.period) ?? "";
-      const name = versionName(v);
-      return {
-        id: v.fqid,
-        lane: laneOf(v),
+  const laneOf = (at: Version) => at.part ?? props.node.name;
+  const lanes = createMemo((): LaneModel[] =>
+    [...new Set(versions().map(laneOf))].map((lane) => ({
+      id: lane,
+      name: lane,
+      wrap: true,
+    })),
+  );
+  const spans = createMemo((): LaneSpanModel[] =>
+    versions().flatMap((at) =>
+      // A dated open end stops at the catalog's last year, not at a later
+      // version's start that stretched the axis: ICD-10 does not run into
+      // ICD-11's 2027. An undated version (ATC) spans the axis and ends at its
+      // end, never past it (DESIGN.md → Time, year-independent spans).
+      columnDateRuns(
+        [at],
+        [
+          bounds()[0],
+          at.period.end
+            ? bounds()[1]
+            : at.period.start
+              ? Math.max(windowBounds(props.context).max, startYear(at) ?? 0)
+              : axis()[1],
+        ],
+        axis()[0],
+      ).map((run) => ({
+        id: at.fqid,
+        lane: laneOf(at),
         // No column name: the version is named in the tooltip, in the UI face.
         name: "",
-        label: name,
+        label: versionName(at),
         from: run.from,
         to: run.to,
-        years,
+        // An undated version (ATC) is an empty box: no years to draw.
+        years: catalogPeriodLabel(at.period) ?? "",
         state: "default",
         // Pressing a version picks it: the graph is the picker at every width.
         selectable: true,
-        isSelected: v.fqid === picked,
-        accessibleName: name,
-      };
-    }),
+        isSelected: at.fqid === picked(),
+        accessibleName: versionName(at),
+      })),
+    ),
   );
-  const lanes: LaneModel[] = [...new Set(versions.map(laneOf))].map((lane) => ({
-    id: lane,
-    name: lane,
-    wrap: true,
-  }));
+  const window = (): [number, number] | null => {
+    const years = study();
+    return years ? [years.from, years.to] : null;
+  };
   return (
-    <article className={styles.page}>
+    <article class={styles.page}>
       <Definitions
-        title={node.name}
+        title={props.node.name}
         definitions={[
-          ...(node.publisher
-            ? [{ term: "Publisher", value: node.publisher }]
+          ...(props.node.publisher
+            ? [{ term: "Publisher", value: props.node.publisher }]
             : []),
-          ...(node.description
-            ? [{ term: "Description", value: node.description }]
+          ...(props.node.description
+            ? [{ term: "Description", value: props.node.description }]
             : []),
         ]}
       />
@@ -128,25 +131,27 @@ export function ClassificationView({
           (maintainer ruling, 2026-11-05). */}
       <LaneGraph
         label="Versions"
-        lanes={lanes}
-        spans={spans}
+        lanes={lanes()}
+        spans={spans()}
         edges={[]}
-        axis={axis}
-        window={study ? [study.from, study.to] : null}
-        focusSpan={focus}
+        axis={axis()}
+        window={window()}
+        focusSpan={props.focus}
         hint="Click a version to see its codes."
         single
         onToggle={setChosen}
       />
-      {version && (
-        <Panel title={`Codes in ${version.name}`}>
-          <ValueSetCodes
-            key={version.fqid}
-            subject={{ classification: version.fqid }}
-            valueSet={version.value_set}
-          />
-        </Panel>
-      )}
+      {/* Another version's codes are another list. */}
+      <Show when={version()} keyed>
+        {(at) => (
+          <Panel title={`Codes in ${at.name}`}>
+            <ValueSetCodes
+              subject={{ classification: at.fqid }}
+              valueSet={at.value_set}
+            />
+          </Panel>
+        )}
+      </Show>
     </article>
   );
 }

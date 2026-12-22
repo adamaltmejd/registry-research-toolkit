@@ -24,7 +24,7 @@
    width, and the palette takes the field's. */
 @media (max-width: 60rem) {
   .popover {
-    width: var(--trigger-width, var(--anchor-width));
+    width: var(--anchor-width);
   }
 }
 
@@ -69,8 +69,6 @@
   outline: none;
   cursor: pointer;
 }
-.item[data-hovered],
-.item[data-focused],
 .item[data-highlighted] {
   background: var(--surface-sunken);
   box-shadow: inset 3px 0 0 var(--accent);

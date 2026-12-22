@@ -5,14 +5,24 @@ import {
   createSignal,
   onCleanup,
 } from "solid-js";
-import { ApiError, errMessage } from "../../src/lib/api";
-import { subscribeCatalogNames } from "../../src/lib/catalog_names";
+import { ApiError, errMessage, type RegisterShow } from "./api";
 import {
-  type ProjectSnapshot,
-  projectStore,
-} from "../../src/lib/project_store";
-import { type Route, router } from "../../src/lib/router";
-import { sameSnapshot } from "../../src/lib/same_snapshot";
+  catalogNameRead,
+  catalogNames,
+  type Read,
+  subscribeCatalogNames,
+} from "./catalog_names";
+import { type ProjectSnapshot, projectStore } from "./project_store";
+import {
+  type Lens,
+  lensTables,
+  lensYearsReads,
+  registerLens,
+  registerLensKeys,
+  subscribeRegisterLens,
+} from "./register_lens";
+import { type Route, router } from "./router";
+import { sameSnapshot } from "./same_snapshot";
 
 /** A read of a plain store as a memo: run again when the store notifies or a
  * signal `read` uses changes, and equal while no entry of its result moved. */
@@ -42,6 +52,43 @@ export const createRoute = (): Accessor<Route> =>
 
 export const createProject = (): Accessor<ProjectSnapshot> =>
   fromStore(projectStore.subscribe, projectStore.getSnapshot);
+
+/** The catalog's names for `refs`, as far as they have landed. */
+export function createCatalogNames(
+  refs: Accessor<readonly string[]>,
+): Accessor<ReadonlyMap<string, string>> {
+  // Compared as a plain object: a Map is a new one on every notification.
+  const names = createCatalogRead(() =>
+    Object.fromEntries(catalogNames(distinct(refs()))),
+  );
+  return createMemo(() => new Map(Object.entries(names())));
+}
+
+export const createCatalogName = (
+  ref: Accessor<string | null>,
+): Accessor<Read<string>> => createCatalogRead(() => catalogNameRead(ref()));
+
+/** What `keys` leave of `node`'s variables (`register_lens.ts`), reading the
+ * selected tables' years on first selection. */
+export function createRegisterLens(
+  node: Accessor<RegisterShow | null>,
+  keys: Accessor<ReadonlySet<string>>,
+): Accessor<Lens> {
+  const reads = createCatalogRead(() => {
+    const at = node();
+    return at ? lensYearsReads(lensTables(at, keys())) : {};
+  });
+  return createMemo((): Lens => {
+    const at = node();
+    return at ? registerLens(at.variables, keys(), reads()) : { state: "off" };
+  });
+}
+
+/** The table filter of the register page while it shows `register`. */
+export const createRegisterLensKeys = (
+  register: Accessor<string | null>,
+): Accessor<ReadonlySet<string>> =>
+  fromStore(subscribeRegisterLens, () => registerLensKeys(register()));
 
 /** `items` without repeats or blanks. */
 export const distinct = (items: readonly string[]): readonly string[] => [

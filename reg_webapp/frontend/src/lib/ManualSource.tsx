@@ -1,43 +1,32 @@
-import { useRef, useState } from "react";
+import { createMemo, createSignal, flush, Show } from "solid-js";
 import { errMessage } from "./api";
 import { sourcePeriodLabel } from "./catalog_period";
-import { LocatedIssue } from "./Finding";
+import { CardFindings } from "./Finding";
 import { focusAfterRemoval } from "./focus_after_removal";
-import { LaneList, type LaneModel } from "./LaneGraph";
+import { LaneList } from "./LaneGraph";
+import type { LaneModel } from "./lane_model";
 import styles from "./ManualSource.module.css";
 import { codeCount, MANUAL_LABEL, manualColumns } from "./manual_items";
-import {
-  type ProjectData,
-  type ProjectManualBinding,
-  type ProjectManualSource,
+import type {
+  ProjectData,
+  ProjectManualBinding,
+  ProjectManualSource,
 } from "./project_data";
 import sourceStyles from "./SourceCard.module.css";
-import {
-  commitSourceEdit,
-  removalRemovesSource,
-  removeBinding,
-  removeSource,
-} from "./source_edits";
+import { type Removal, SourceRemoval } from "./SourceRemoval";
+import { commitSourceEdit, removeBinding, removeSource } from "./source_edits";
 import { Button } from "./ui/Button";
-import { ConfirmDialog } from "./ui/ConfirmDialog";
 import { Panel } from "./ui/Panel";
 import { StatusRow } from "./ui/StatusRow";
 import { TypePill } from "./ui/TypePill";
-import { issueId, type ValidationIssue } from "./validation";
+import type { ValidationIssue } from "./validation";
 
 /** Each column as a plain row: its name, its stated type and its code count,
  * then the check's findings at its binding, where the check's jump links land.
  * Nothing is read from the catalog, so there is no lane and no coverage. */
-export function ManualColumnList({
-  label,
-  columns,
-  labelled,
-  onRemove,
-  findings = () => [],
-  raw = null,
-}: {
+export function ManualColumnList(props: {
   label: string;
-  columns: { binding: ProjectManualBinding; index: number }[];
+  columns: readonly { binding: ProjectManualBinding; index: number }[];
   /** Each row says it was entered by hand: where catalog columns sit beside it. */
   labelled: boolean;
   onRemove: (index: number, name: string) => void;
@@ -45,177 +34,162 @@ export function ManualColumnList({
   findings?: (index: number) => ValidationIssue[];
   raw?: string | null;
 }) {
-  const lanes: LaneModel[] = columns.map(({ binding, index }) => {
-    const name = binding.manual.column;
-    const codes = codeCount(binding);
-    const located = findings(index);
-    return {
-      id: `manual:${index}`,
-      name,
-      sub: labelled ? { text: MANUAL_LABEL } : null,
-      action: (
-        <Button
-          variant="ghost"
-          aria-label={`Remove ${name} from ${label}`}
-          onPress={() => onRemove(index, name)}
-        >
-          Remove
-        </Button>
-      ),
-      below: (
-        <>
-          <div className={styles.facts}>
-            <TypePill type={binding.manual.type} />
-            {codes && <span>{codes}</span>}
-          </div>
-          {located.length > 0 && (
-            <ul className={styles.plainList}>
-              {located.map((issue) => (
-                <LocatedIssue
-                  key={issueId(issue)}
-                  issue={issue}
-                  raw={raw}
-                  omitPlace={["table", "period"]}
-                />
-              ))}
-            </ul>
-          )}
-        </>
-      ),
-    };
-  });
+  const id = (index: number) => `manual:${index}`;
+  const lanes = createMemo((): LaneModel[] =>
+    props.columns.map(({ binding, index }) => ({
+      id: id(index),
+      name: binding.manual.column,
+      sub: props.labelled ? { text: MANUAL_LABEL } : null,
+      action: true,
+      below: true,
+    })),
+  );
+  const columnOf = (lane: string) =>
+    props.columns.find(({ index }) => id(index) === lane);
   return (
-    <LaneList label={`Columns of ${label}, entered by hand`} lanes={lanes} />
+    <LaneList
+      label={`Columns of ${props.label}, entered by hand`}
+      lanes={lanes()}
+      action={(lane) => (
+        <Show when={columnOf(lane)}>
+          {(column) => (
+            <Button
+              variant="ghost"
+              aria-label={`Remove ${column().binding.manual.column} from ${props.label}`}
+              onPress={() =>
+                props.onRemove(column().index, column().binding.manual.column)
+              }
+            >
+              Remove
+            </Button>
+          )}
+        </Show>
+      )}
+      below={(lane) => (
+        <Show when={columnOf(lane)}>
+          {(column) => (
+            <>
+              <div class={styles.facts}>
+                <TypePill type={column().binding.manual.type} />
+                <Show when={codeCount(column().binding)}>
+                  {(codes) => <span>{codes()}</span>}
+                </Show>
+              </div>
+              <CardFindings
+                class={styles.plainList}
+                issues={props.findings?.(column().index) ?? []}
+                raw={props.raw ?? null}
+                omitPlace={["table", "period"]}
+              />
+            </>
+          )}
+        </Show>
+      )}
+    />
   );
 }
 
 /** A source the catalog does not document: a plain card with its provider and
  * register as the researcher wrote them, its years, and its columns. Remove
  * only; nothing here is read from or linked to the catalog. */
-export function ManualSourceCard({
-  draft,
-  source,
-  sourceIndex,
-  issues,
-  raw,
-  onRemoved,
-}: {
+export function ManualSourceCard(props: {
   draft: ProjectData;
   source: ProjectManualSource;
   sourceIndex: number;
-  issues: ValidationIssue[];
+  issues: readonly ValidationIssue[];
   raw: string | null;
   onRemoved: () => void;
 }) {
-  const heading = useRef<HTMLSpanElement>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [removing, setRemoving] = useState<{
-    binding: number | null;
-    label: string;
-  } | null>(null);
-  const title = `${source.manual.provider}: ${source.manual.register}`;
-  const years = sourcePeriodLabel(source.period);
-  const sourcePath = `/sources/${sourceIndex}`;
+  let heading: HTMLSpanElement | undefined;
+  const [error, setError] = createSignal<string | null>(null);
+  const [removing, setRemoving] = createSignal<Removal | null>(null);
+  const title = () =>
+    `${props.source.manual.provider}: ${props.source.manual.register}`;
+  const years = () => sourcePeriodLabel(props.source.period);
   // The card's own label says what `manual_item` would say.
-  const findings = issues.filter(
-    (issue) =>
-      issue.code !== "manual_item" &&
-      (issue.path === sourcePath || issue.path.startsWith(`${sourcePath}/`)),
-  );
-  const removesSource =
-    removing?.binding === null ||
-    (removing !== null && removalRemovesSource(source, removing.binding));
+  const findings = createMemo(() => {
+    const path = `/sources/${props.sourceIndex}`;
+    return props.issues.filter(
+      (issue) =>
+        issue.code !== "manual_item" &&
+        (issue.path === path || issue.path.startsWith(`${path}/`)),
+    );
+  });
   return (
     <Panel
       headingLevel={3}
       title={
-        <span ref={heading} tabIndex={-1} className={sourceStyles.heading}>
-          {title}
+        <span
+          ref={(node) => {
+            heading = node;
+          }}
+          tabindex={-1}
+          class={sourceStyles.heading}
+        >
+          {title()}
         </span>
       }
       action={
         <Button
           variant="ghost"
-          aria-label={`Remove table ${title}`}
-          onPress={() => setRemoving({ binding: null, label: title })}
+          aria-label={`Remove table ${title()}`}
+          onPress={() => setRemoving({ binding: null, label: title() })}
         >
           Remove table
         </Button>
       }
     >
-      <p className={sourceStyles.meta}>
+      <p class={sourceStyles.meta}>
         <span>{MANUAL_LABEL}</span>
-        <span>Years: {years ? <code>{years}</code> : "not tied to years"}</span>
+        <span>
+          {"Years: "}
+          <Show when={years()} fallback="not tied to years">
+            <code>{years()}</code>
+          </Show>
+        </span>
       </p>
-      {findings.length > 0 && (
-        <ul className={styles.plainList}>
-          {findings.map((issue) => (
-            <LocatedIssue
-              key={issueId(issue)}
-              issue={issue}
-              raw={raw}
-              omitPlace={["table", "period"]}
-            />
-          ))}
-        </ul>
-      )}
+      <CardFindings
+        class={styles.plainList}
+        issues={findings()}
+        raw={props.raw}
+        omitPlace={["table", "period"]}
+      />
       <ManualColumnList
-        label={title}
-        columns={manualColumns(source.bindings)}
+        label={title()}
+        columns={manualColumns(props.source.bindings)}
         labelled={false}
         onRemove={(index, name) => setRemoving({ binding: index, label: name })}
       />
-      {error && (
+      <Show when={error()}>
         <StatusRow tone="error" live="alert">
-          {error}
+          {error()}
         </StatusRow>
-      )}
-      <ConfirmDialog
-        isOpen={removing !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoving(null);
+      </Show>
+      <SourceRemoval
+        removing={removing()}
+        draft={props.draft}
+        source={props.source}
+        table={title()}
+        lastColumn="This is the table's last column. Removing it also removes the table from this project."
+        onCancel={() => setRemoving(null)}
+        onRemove={({ binding }, removesSource) => {
+          const { draft, sourceIndex, onRemoved } = props;
+          setRemoving(null);
+          flush();
+          try {
+            commitSourceEdit(
+              binding === null
+                ? removeSource(draft, sourceIndex)
+                : removeBinding(draft, sourceIndex, binding),
+            );
+            setError(null);
+            if (removesSource) onRemoved();
+            else focusAfterRemoval([() => heading]);
+          } catch (cause) {
+            setError(`The table was not changed. ${errMessage(cause)}`);
+          }
         }}
-        title={
-          removesSource
-            ? `Remove table ${title}?`
-            : `Remove ${removing?.label ?? "column"} from ${title}?`
-        }
-        actions={
-          <>
-            <Button onPress={() => setRemoving(null)}>Cancel</Button>
-            <Button
-              variant="danger"
-              onPress={() => {
-                if (!removing) return;
-                try {
-                  commitSourceEdit(
-                    removing.binding === null
-                      ? removeSource(draft, sourceIndex)
-                      : removeBinding(draft, sourceIndex, removing.binding),
-                  );
-                  setError(null);
-                  if (removesSource) onRemoved();
-                  else focusAfterRemoval([() => heading.current]);
-                } catch (cause) {
-                  setError(`The table was not changed. ${errMessage(cause)}`);
-                }
-                setRemoving(null);
-              }}
-            >
-              {removesSource ? "Remove table" : "Remove column"}
-            </Button>
-          </>
-        }
-      >
-        {removesSource
-          ? source.bindings.length === 1 && removing?.binding !== null
-            ? "This is the table's last column. Removing it also removes the table from this project."
-            : "The table and its columns leave this project."
-          : "The column leaves this table only."}
-        {removesSource &&
-          draft.panels?.some((panel) => panel.members.includes(source.name)) &&
-          " The table is removed from its panels. Any panel left without members is also removed."}
-      </ConfirmDialog>
+      />
     </Panel>
   );
 }

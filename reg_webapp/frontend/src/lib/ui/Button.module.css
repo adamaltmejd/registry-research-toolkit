@@ -15,7 +15,7 @@
     background var(--duration-quick) var(--ease-standard),
     border-color var(--duration-quick) var(--ease-standard);
 }
-.button:is([data-focus-visible], :focus-visible) {
+.button:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -28,8 +28,10 @@
   background: var(--accent);
   color: var(--accent-fg);
 }
-.primary:is([data-hovered], :hover):not([aria-disabled="true"]) {
-  background: var(--accent-hover);
+@media (hover: hover) {
+  .primary:hover:not([aria-disabled="true"]) {
+    background: var(--accent-hover);
+  }
 }
 
 .default {
@@ -37,8 +39,10 @@
   background: var(--surface);
   color: var(--text);
 }
-.default:is([data-hovered], :hover):not([aria-disabled="true"]) {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .default:hover:not([aria-disabled="true"]) {
+    background: var(--surface-hover);
+  }
 }
 
 /* Danger has no hover change (DESIGN.md → Buttons). */
@@ -55,8 +59,10 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-.ghost:is([data-hovered], :hover):not([aria-disabled="true"]) {
-  background: var(--surface-hover);
+@media (hover: hover) {
+  .ghost:hover:not([aria-disabled="true"]) {
+    background: var(--surface-hover);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

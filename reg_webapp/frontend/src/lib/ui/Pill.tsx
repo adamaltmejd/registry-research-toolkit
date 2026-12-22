@@ -1,4 +1,5 @@
-import type { PointerEvent, ReactNode } from "react";
+import type { JSX } from "@solidjs/web";
+import { Show } from "solid-js";
 import styles from "./Pill.module.css";
 import type { ColumnState } from "./types";
 
@@ -16,76 +17,83 @@ export type PillTone =
  * and shows the whole of it as hover text only when cut. Callers fix the word
  * and glyph: `EntityPill`, `TypeTag`, `TypePill`.
  */
-export function Pill({
-  tone,
-  glyph,
-  years,
-  href,
-  kind = false,
-  state,
-  className,
-  cutTitle = true,
-  children,
-}: {
+export function Pill(props: {
   tone: PillTone;
   /** Paths on a 14 px box; decorative, the name carries the meaning. */
-  glyph?: ReactNode;
+  glyph?: JSX.Element;
   /** Already formatted ("2020–2021"). */
   years?: string;
   /** The pill is a link to its page. */
   href?: string;
   /** A page's kind pill ("Variable"): the word at weight 400. */
   kind?: boolean;
-  /** A column pill's state. */
   state?: ColumnState;
   /** Stretches the pill (a lane span); never restyles it. */
-  className?: string;
-  /** A cut name shows the whole as hover text; off where the caller's own
-   * tooltip gives it (a lane span). */
+  class?: string;
+  /** False where the caller's own tooltip gives a cut name (a lane span). */
   cutTitle?: boolean;
-  children: ReactNode;
+  /** Empty for a lane span too narrow to hold it. */
+  children: JSX.Element;
 }) {
-  const body = (
+  const classes = () => [
+    styles.pill,
+    styles[props.tone],
+    { [styles.kind]: !!props.kind },
+    props.class,
+  ];
+  const body = () => (
     <>
-      {glyph && (
-        <svg
-          className={styles.glyph}
-          viewBox="0 0 14 14"
-          width="12"
-          height="12"
-          aria-hidden="true"
-        >
-          {glyph}
-        </svg>
-      )}
-      {children !== "" && (
-        <span
-          className={styles.name}
-          onPointerEnter={cutTitle ? titleWhenCut : undefined}
-        >
-          {children}
-        </span>
-      )}
-      {years && <span className={styles.years}>{years}</span>}
+      <Show when={props.glyph}>
+        {(glyph) => (
+          <svg
+            class={styles.glyph}
+            viewBox="0 0 14 14"
+            width="12"
+            height="12"
+            aria-hidden="true"
+          >
+            {glyph()}
+          </svg>
+        )}
+      </Show>
+      <Show when={props.children}>
+        {(name) => (
+          <span
+            class={styles.name}
+            onPointerEnter={(event) => {
+              if (props.cutTitle !== false) titleWhenCut(event.currentTarget);
+            }}
+          >
+            {name()}
+          </span>
+        )}
+      </Show>
+      <Show when={props.years}>
+        <span class={styles.years}>{props.years}</span>
+      </Show>
     </>
   );
-  const classes = `${styles.pill} ${styles[tone]} ${kind ? styles.kind : ""} ${className ?? ""}`;
-  return href ? (
-    <a className={classes} href={href} data-state={state}>
-      {body}
-    </a>
-  ) : (
-    <span className={classes} data-state={state}>
-      {body}
-    </span>
+  return (
+    <Show
+      when={props.href}
+      fallback={
+        <span class={classes()} data-state={props.state}>
+          {body()}
+        </span>
+      }
+    >
+      {(href) => (
+        <a class={classes()} href={href()} data-state={props.state}>
+          {body()}
+        </a>
+      )}
+    </Show>
   );
 }
 
 /** Hover text only where the name is cut: set when the pointer arrives, since
  * the pill's width follows its container. */
-function titleWhenCut(event: PointerEvent<HTMLSpanElement>) {
-  const node = event.currentTarget;
-  const cut = node.scrollWidth > node.clientWidth;
-  if (cut) node.title = node.textContent ?? "";
+function titleWhenCut(node: HTMLElement) {
+  if (node.scrollWidth > node.clientWidth) node.title = node.textContent ?? "";
   else node.removeAttribute("title");
 }

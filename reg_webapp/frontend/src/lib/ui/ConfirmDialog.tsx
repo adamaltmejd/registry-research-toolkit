@@ -1,71 +1,76 @@
-import { type ReactNode, useId } from "react";
-import { Dialog, Heading, Modal, ModalOverlay } from "react-aria-components";
+import type { JSX } from "@solidjs/web";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@ui-sdk/solid/alert-dialog";
+import {
+  Dialog,
+  DialogBackdrop,
+  DialogContent,
+  DialogTitle,
+} from "@ui-sdk/solid/dialog";
 import styles from "./ConfirmDialog.module.css";
 
 interface Props {
-  isOpen: boolean;
+  open: boolean;
   /** Escape routes here with `false`; the caller's own buttons answer the
    * question themselves. */
-  onOpenChange: (isOpen: boolean) => void;
-  /** The question, as a heading. */
+  onOpenChange: (open: boolean) => void;
   title: string;
-  /** What answering it costs. */
-  children: ReactNode;
-  /** The answers, right-aligned: Cancel first, the destructive one last. A
-   * form dialog leaves them out and ends its form with its own. */
-  actions?: ReactNode;
-  /** A form rather than a question (Report a problem): the same shell, a
-   * `dialog`, its body not read out as its description. */
-  isForm?: boolean;
+  children: JSX.Element;
 }
 
-/** The shared confirmation (DESIGN.md → Components → Dialog): RAC `Modal` +
- * `Dialog` as an `alertdialog`, or a `dialog` holding a form (`isForm`), over
- * the scrim. A click on the scrim does not
- * answer it (`isDismissable` stays off); Escape and the caller's Cancel are the
- * ways out. RAC traps focus and returns it to whatever opened the dialog. */
-export function ConfirmDialog({
-  isOpen,
-  onOpenChange,
-  title,
-  children,
-  actions,
-  isForm = false,
-}: Props) {
-  const description = useId();
-  const role = isForm ? "dialog" : "alertdialog";
+const scrim = (state: { open: boolean }) => [
+  styles.scrim,
+  state.open ? "motion-fade-in" : "motion-fade-out",
+];
+const modal = (state: { open: boolean }) => [
+  styles.modal,
+  state.open ? "motion-dialog-in" : "motion-dialog-out",
+];
+
+/** The shared confirmation (DESIGN.md → Components → Dialog): a question over the
+ * scrim, answered by its buttons or Escape, never by a press on the scrim. Focus
+ * starts on the dialog, so it is read whole, and returns to what opened it. */
+export function ConfirmDialog(
+  props: Props & {
+    /** The answers, right-aligned: Cancel first, the destructive one last. */
+    actions: JSX.Element;
+  },
+) {
   return (
-    <ModalOverlay
-      isOpen={isOpen}
-      onOpenChange={onOpenChange}
-      className={({ isEntering, isExiting }) =>
-        `${styles.scrim} ${isEntering ? "motion-fade-in" : ""} ${isExiting ? "motion-fade-out" : ""}`
-      }
+    <AlertDialog
+      open={props.open}
+      onOpenChange={(open) => props.onOpenChange(open)}
     >
-      <Modal
-        className={({ isEntering, isExiting }) =>
-          `${styles.modal} ${isEntering ? "motion-dialog-in" : ""} ${isExiting ? "motion-dialog-out" : ""}`
-        }
-      >
-        <Dialog
-          role={role}
-          aria-describedby={isForm ? undefined : description}
-          className={styles.dialog}
-          // RAC hides the page behind the modal from assistive tech but neither
-          // says so on the dialog nor forwards `aria-modal`: state it here.
-          render={(props) => (
-            <section {...props} role={role} aria-modal="true" />
-          )}
-        >
-          <Heading slot="title" className={styles.title}>
-            {title}
-          </Heading>
-          <div id={description} className={styles.body}>
-            {children}
-          </div>
-          {actions && <div className={styles.actions}>{actions}</div>}
-        </Dialog>
-      </Modal>
-    </ModalOverlay>
+      <AlertDialogBackdrop class={scrim} />
+      <AlertDialogContent class={modal} initialFocus="content">
+        <AlertDialogTitle class={styles.title}>{props.title}</AlertDialogTitle>
+        <AlertDialogDescription class={styles.body}>
+          {props.children}
+        </AlertDialogDescription>
+        <div class={styles.actions}>{props.actions}</div>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
+/** The same shell holding a form that ends in its own buttons (Report a problem). */
+export function FormDialog(props: Props) {
+  return (
+    <Dialog
+      open={props.open}
+      onOpenChange={(open) => props.onOpenChange(open)}
+      closeOnOutsidePress={false}
+    >
+      <DialogBackdrop class={scrim} />
+      <DialogContent class={modal} initialFocus="content">
+        <DialogTitle class={styles.title}>{props.title}</DialogTitle>
+        <div class={styles.body}>{props.children}</div>
+      </DialogContent>
+    </Dialog>
   );
 }

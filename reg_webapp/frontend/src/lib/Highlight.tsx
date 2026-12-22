@@ -1,17 +1,22 @@
+import { createMemo, Show } from "solid-js";
 import styles from "./Highlight.module.css";
 import { matchRange } from "./match_range";
 
 /** `text` with the browse filter's match underlined in `accent` at weight 600
  * (DESIGN.md → Layout → Search filters in place). */
-export function Highlight({ text, needle }: { text: string; needle: string }) {
-  const range = needle.trim() === "" ? null : matchRange(text, needle);
-  if (range === null) return text;
-  const [start, end] = range;
+export function Highlight(props: { text: string; needle: string }) {
+  const range = createMemo(() =>
+    props.needle.trim() === "" ? null : matchRange(props.text, props.needle),
+  );
   return (
-    <>
-      {text.slice(0, start)}
-      <mark className={styles.match}>{text.slice(start, end)}</mark>
-      {text.slice(end)}
-    </>
+    <Show when={range()} fallback={props.text}>
+      {(at) => (
+        <>
+          {props.text.slice(0, at()[0])}
+          <mark class={styles.match}>{props.text.slice(at()[0], at()[1])}</mark>
+          {props.text.slice(at()[1])}
+        </>
+      )}
+    </Show>
   );
 }

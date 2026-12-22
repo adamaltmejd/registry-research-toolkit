@@ -1,3 +1,4 @@
+import { Show } from "solid-js";
 import { ReportProblem } from "./ReportProblem";
 import styles from "./SiteFooter.module.css";
 
@@ -5,19 +6,19 @@ import styles from "./SiteFooter.module.css";
  * a problem" on a page without the row at its foot (the start page), the
  * work-in-progress notice, the maintainer line, the licence, source and
  * privacy links. */
-export function SiteFooter({
-  reportVersion,
-}: {
+export function SiteFooter(props: {
   /** The catalog version a report names; `null` where the server takes none
    * or the page has its own row. */
   reportVersion: string | null;
 }) {
   return (
-    <footer className={styles.footer}>
-      <div className={styles.inner}>
-        {reportVersion !== null && (
-          <ReportProblem catalogVersion={reportVersion} at="footer" />
-        )}
+    <footer class={styles.footer}>
+      <div class={styles.inner}>
+        <Show when={props.reportVersion}>
+          {(version) => (
+            <ReportProblem catalogVersion={version()} at="footer" />
+          )}
+        </Show>
         <p>
           Work in progress: expect breaking changes. Projects are written in R
           for now; browsing the catalog needs no R.

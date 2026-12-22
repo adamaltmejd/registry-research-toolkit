@@ -1,13 +1,14 @@
+import { For } from "solid-js";
 import styles from "./CatalogNodeView.module.css";
-import { repeatKeys } from "./series_breaks";
 
 /** Provider text as prose paragraphs, one per non-blank line. */
-export function Paragraphs({ text }: { text: string }) {
-  const lines = text.split("\n").filter((line) => line.trim() !== "");
-  const keys = repeatKeys(lines);
-  return lines.map((line, index) => (
-    <p key={keys[index]} className={styles.prose}>
-      {line}
-    </p>
-  ));
+export function Paragraphs(props: { text: string }) {
+  return (
+    <For
+      each={props.text.split("\n").filter((line) => line.trim() !== "")}
+      keyed={false}
+    >
+      {(line) => <p class={styles.prose}>{line()}</p>}
+    </For>
+  );
 }

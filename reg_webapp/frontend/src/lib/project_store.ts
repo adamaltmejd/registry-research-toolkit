@@ -135,7 +135,7 @@ export const projectStore = {
   },
 };
 
-/** Called after WASM initializes, before mounting React. Never migrate a stored
+/** Called after WASM initializes, before the app renders. Never migrate a stored
  * document: the same check and rejection path applies to storage and uploads. */
 export function startDraftLifecycle(): void {
   try {

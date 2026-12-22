@@ -14,11 +14,10 @@ export type NodeType = keyof typeof KINDS;
 /** A page's kind pill (DESIGN.md → Components → Pill), first in its pill
  * row: the word is fixed per kind, so a caller passes only the kind. Never
  * for status or selection. */
-export function TypeTag({ type }: { type: NodeType }) {
-  const { label, tone, glyph } = KINDS[type];
+export function TypeTag(props: { type: NodeType }) {
   return (
-    <Pill tone={tone} glyph={glyph} kind>
-      {label}
+    <Pill tone={KINDS[props.type].tone} glyph={KINDS[props.type].glyph()} kind>
+      {KINDS[props.type].label}
     </Pill>
   );
 }

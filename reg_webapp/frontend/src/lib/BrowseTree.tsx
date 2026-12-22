@@ -1,13 +1,12 @@
-import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import {
-  Button as AriaButton,
-  Collection,
-  type Key,
-  type Selection,
+  createTreeController,
   Tree,
+  TreeGroup,
   TreeItem,
-  TreeItemContent,
-} from "react-aria-components";
+  TreeItemIndicator,
+  TreeItemLabel,
+} from "@ui-sdk/solid/tree";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import styles from "./BrowseTree.module.css";
 import {
   type BrowseNode,
@@ -18,165 +17,103 @@ import {
   writeCollapsed,
 } from "./browse_nodes";
 import { catalogRootChildren, classFamiliesRead } from "./catalog_names";
+import { createCatalogRead, createRoute } from "./reactive";
 import { router } from "./router";
-import { keepFocusVisible, type TreeState, visibleKey } from "./tree_focus";
+import { strings, treeAnnouncement } from "./strings";
+import { isPlainArrow, isTypeahead } from "./typeahead";
 import { Button } from "./ui/Button";
-import { InProjectMark } from "./ui/ColumnList";
 import columnStyles from "./ui/ColumnList.module.css";
 import { focusBrowseColumn } from "./ui/column_keys";
+import { followSelection } from "./ui/follow_selection";
 import { StatusRow } from "./ui/StatusRow";
-import { useSelectionBar } from "./ui/selection_bar";
-import { useRoute } from "./use_router";
-import { useCatalogRead } from "./use_store_read";
-
-function inProjectCount(
-  node: BrowseNode,
-  counts: Record<string, number>,
-): number {
-  if (node.id in counts) return counts[node.id];
-  const prefix = `${node.id}/`;
-  return Object.entries(counts).reduce(
-    (n, [register, count]) => (register.startsWith(prefix) ? n + count : n),
-    0,
-  );
-}
 
 /**
  * The first browse column (DESIGN.md → Layout): every register, grouped under a
  * sticky provider row. Selection follows the arrow keys and a click, and
- * selecting a row opens its page; the current page's row carries the selection
- * bar. Rows are not links (RAC's selectable rows are not `<a>`). Every group
- * starts open; a group's chevron, ← / →, and the
- * header's one "Collapse all" / "Expand all" toggle fold them, remembered per user.
- * Pressing a collapsed group's row also opens it, and never closes one.
- * Collapsing a group never moves the page: the detail pane keeps showing the
- * register it showed, and keyboard focus moves to the group row.
+ * selecting a row opens its page. Every group starts open; a group's chevron,
+ * ← / →, and the header's one toggle fold them, remembered per user. Pressing a
+ * collapsed group's row also opens it, and never closes one. Collapsing a group
+ * never moves the page.
  */
-export function BrowseTree({
-  id,
-  className,
-  onBrowse,
-  onChoose,
-  onEscape,
-}: {
+export function BrowseTree(props: {
   id?: string;
-  className?: string;
-  /** The selection (the arrows, or a press) is about to open this row's
-   * page. */
+  class?: string;
+  /** The selection (the arrows, or a press) is about to open this row's page. */
   onBrowse?: (key: string) => void;
-  /** A row was pressed (pointer, Enter or Space; not the arrows passing it):
-   * the narrow register browser closes on it (#2403). */
+  /** A row was pressed (pointer, Enter or Space; not the arrows passing it). */
   onChoose?: () => void;
-  /** Escape inside the column: the narrow register browser closes on it. */
+  /** Escape inside the column. */
   onEscape?: () => void;
 }) {
-  const boxRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLSpanElement>(null);
-  useSelectionBar(boxRef, barRef);
-  const route = useRoute();
-  const root = useCatalogRead(catalogRootChildren, undefined);
-  const counts: Record<string, number> = {};
-  const current = currentRow(route);
-  const currentKey = current?.key ?? null;
-  const families = useCatalogRead(classFamiliesRead, undefined);
-  const nodes = browseNodes(root.value ?? [], families.value ?? []);
+  const controller = createTreeController();
+  let nav!: HTMLElement;
+  let box!: HTMLDivElement;
+  let bar!: HTMLSpanElement;
+  const route = createRoute();
+  const root = createCatalogRead(catalogRootChildren);
+  const families = createCatalogRead(classFamiliesRead);
+  const current = createMemo(() => currentRow(route()));
+  const currentKey = createMemo(() => current()?.key ?? null);
   // The tree waits for both reads, so the Classifications row never arrives
-  // under a list already shown; no group toggles until then.
-  const treeLoading = root.loading || families.loading;
-  const expandable = (treeLoading ? [] : nodes)
-    .filter((node) => node.children.length > 0)
-    .map((node) => node.id);
-
-  const hrefs = new Map(
-    nodes.flatMap((node) => [
-      [node.id, node.href] as const,
-      ...node.children.map((c) => [c.id, c.href] as const),
-    ]),
+  // under a list already shown.
+  const loading = () => root().loading || families().loading;
+  const nodes = createMemo(() =>
+    browseNodes(root().value ?? [], families().value ?? []),
+  );
+  const hrefs = createMemo(
+    () =>
+      new Map(
+        nodes().flatMap((node) =>
+          [node, ...node.children].map((row) => [row.id, row.href] as const),
+        ),
+      ),
+  );
+  const expandable = createMemo(() =>
+    loading()
+      ? []
+      : nodes()
+          .filter((node) => node.children.length > 0)
+          .map((node) => node.id),
+  );
+  const [collapsed, setCollapsed] = createSignal(readCollapsed());
+  const expanded = createMemo(() =>
+    expandable().filter((id) => !collapsed().has(id)),
   );
 
-  const [collapsed, setCollapsed] = useState(readCollapsed);
-  const expandedKeys: Set<Key> = new Set(
-    expandable.filter((id) => !collapsed.has(id)),
-  );
-
-  // RAC has no controlled focused key, and a focused key on a hidden row takes
-  // the whole tree out of the Tab order; so every focus move goes through
-  // `visibleKey`, on the tree's state. RAC creates that state inside `Tree` and
-  // exposes it only to render props: the className render prop captures it (the
-  // spike's capture). TreeStateContext does not reach item components, which
-  // RAC renders in a hidden collection pass first, so it cannot be used.
-  const treeState = useRef<TreeState | null>(null);
-  const treeShown = root.value !== null;
-
-  // A page opened from elsewhere (a link, the search bar, history) moves the
-  // tree's focus to its row, or to the collapsed group hiding it, so Tab into
-  // the list lands there and the arrows continue from it.
-  useEffect(() => {
-    const state = treeState.current;
-    if (currentKey !== null && treeShown && state) {
-      state.selectionManager.setFocusedKey(
-        visibleKey(state, currentKey, state.expandedKeys),
-      );
-    }
-  }, [currentKey, treeShown]);
-
-  // Selection follows the arrow keys (DESIGN.md → BrowseTree) and a click, and
-  // selecting a row opens its page. Type-ahead moves focus only: React Aria's
-  // type-select never selects.
-  function onSelectionChange(keys: Selection): void {
-    if (keys === "all") return;
-    const [key] = keys;
-    const href = key === undefined ? undefined : hrefs.get(String(key));
-    if (href !== undefined && key !== currentKey) {
-      onBrowse?.(String(key));
-      router.navigate(href);
-    }
-  }
-
-  // The register row stays selected on a page under it (a variable, a group),
-  // so Tab into the tree lands there instead of selecting, and so opening, the
-  // first row. RAC fires no selection change for a row already selected, so a
-  // press on that row opens the register's own page here.
-  function openCurrentRow(): void {
-    const href = currentKey === null ? undefined : hrefs.get(currentKey);
-    if (href !== undefined) router.navigate(href);
-  }
-
-  function onExpandedChange(keys: Set<Key>): void {
-    keepFocusVisible(treeState.current, keys);
-    const next = new Set(expandable.filter((id) => !keys.has(id)));
+  function onExpandedChange(keys: readonly string[]): void {
+    const next = new Set(expandable().filter((id) => !keys.includes(id)));
     setCollapsed(next);
     writeCollapsed(next);
   }
 
-  // A press on a collapsed group's row opens it as well as its page; it never
-  // closes one: the chevron, ← and "Collapse all" own that (maintainer
-  // 2026-11-05). Reads the tree's live expansion, not this render's, so a
-  // chevron press that just collapsed the group is not undone.
-  function expandGroup(id: string): void {
-    const keys = treeState.current?.expandedKeys;
-    if (!keys || keys.has(id)) return;
-    onExpandedChange(new Set([...keys, id]));
+  function open(key: string): void {
+    const href = hrefs().get(key);
+    if (href === undefined) return;
+    if (key !== currentKey()) props.onBrowse?.(key);
+    router.navigate(href);
   }
 
-  // → on a register row (a leaf) moves to the variables column (DESIGN.md →
-  // Layout), and so does → on the open provider row of the provider's own
-  // page, whose variables the column lists; RAC's Tree uses → only to expand
-  // a group row. Captured, so the Tree never sees a key it would ignore.
-  function onKeyDownCapture(event: KeyboardEvent): void {
-    // The tree never handles Escape (`escapeKeyBehavior="none"`).
-    if (event.key === "Escape" && onEscape) {
+  /** A press on a row, by pointer, Enter or Space: its page, and its group
+   * opened, never closed. The open page's own row does nothing but that. */
+  function press(key: string): void {
+    const here = current();
+    if (here?.key !== key || !here.exact) open(key);
+    if (expandable().includes(key)) controller.expand(key);
+    props.onChoose?.();
+  }
+
+  // Captured: ahead of the tree, which would take → on an open group for
+  // itself, and Escape for nothing.
+  function onKeyDown(event: KeyboardEvent): void {
+    if (event.key === "Escape" && props.onEscape) {
       event.preventDefault();
       event.stopPropagation();
-      onEscape();
+      props.onEscape();
       return;
     }
-    const row = (event.target as Element).closest('[role="row"]');
+    const row = (event.target as Element).closest('[role="treeitem"]');
     if (
-      event.key === "ArrowRight" &&
-      !event.altKey &&
-      !event.metaKey &&
-      !event.ctrlKey &&
+      isPlainArrow(event, "ArrowRight") &&
       row !== null &&
       (!row.hasAttribute("aria-expanded") ||
         (row.getAttribute("aria-expanded") === "true" &&
@@ -188,88 +125,119 @@ export function BrowseTree({
     }
   }
 
+  /** Tab into a tree whose open page's row is hidden in a collapsed group lands on
+   * that group: the library gives the tab stop to the first row. Not on a press,
+   * which goes where the pointer is. */
+  function onFocusIn(event: FocusEvent): void {
+    const { target, relatedTarget } = event;
+    if (relatedTarget instanceof Node && box.contains(relatedTarget)) return;
+    const group = box.querySelector<HTMLElement>(
+      '[data-holds-current][aria-expanded="false"]',
+    );
+    if (
+      group &&
+      target !== group &&
+      (target as Element).matches(":focus-visible")
+    )
+      group.focus();
+  }
+
+  onSettled(() => {
+    nav.addEventListener("keydown", onKeyDown, true);
+    const unfollow = followSelection(box, bar);
+    return () => {
+      nav.removeEventListener("keydown", onKeyDown, true);
+      unfollow();
+    };
+  });
+
   return (
     <nav
-      id={id}
-      className={`${styles.column} ${className ?? ""}`}
+      ref={nav}
+      id={props.id}
+      class={[styles.column, props.class]}
       aria-label="Catalog"
       data-browse-column="registers"
-      onKeyDownCapture={onKeyDownCapture}
     >
-      <div className={styles.header}>
-        <span className="micro-label">Registers</span>
-        {/* One toggle (maintainer-decided 2026-10-22): it collapses while any
-          group is open, and expands once all are closed. */}
-        {expandable.length > 0 && (
+      <div class={styles.header}>
+        <span class="micro-label">Registers</span>
+        <Show when={expandable().length > 0}>
           <Button
             variant="ghost"
             onPress={() =>
-              onExpandedChange(
-                expandedKeys.size > 0 ? new Set() : new Set(expandable),
-              )
+              expanded().length > 0
+                ? controller.collapseAll()
+                : controller.expandAll()
             }
           >
-            {expandedKeys.size > 0 ? "Collapse all" : "Expand all"}
+            {expanded().length > 0 ? "Collapse all" : "Expand all"}
           </Button>
-        )}
+        </Show>
       </div>
-      {/* The scroll box: the tree and the column's one selection bar. */}
-      <div ref={boxRef} className={styles.scroller}>
-        {treeLoading ? (
-          <p className={styles.note} aria-busy="true">
-            Loading the catalog…
-          </p>
-        ) : root.value === null ? (
-          <StatusRow tone="error" live="alert" className={styles.error}>
-            The register list did not load. Reload the page to try again.
-          </StatusRow>
-        ) : (
-          <>
+      <div ref={box} class={styles.scroller} onFocusIn={onFocusIn}>
+        <Show
+          when={!loading()}
+          fallback={
+            <p class={styles.note} aria-busy="true">
+              Loading the catalog…
+            </p>
+          }
+        >
+          <Show
+            when={root().value !== null}
+            fallback={
+              <StatusRow tone="error" live="alert" class={styles.error}>
+                The register list did not load. Reload the page to try again.
+              </StatusRow>
+            }
+          >
             <Tree
               aria-label={
-                families.value?.length
+                families().value?.length
                   ? "Registers and classifications"
                   : "Registers"
               }
-              className={({ state }) => {
-                treeState.current = state;
-                return styles.tree;
+              class={styles.tree}
+              controller={controller}
+              activation="automatic"
+              expandOnPress={false}
+              announcement={treeAnnouncement}
+              pendingAnnouncement={strings().loading}
+              value={currentKey()}
+              onValueChange={(value, details) => {
+                if (isTypeahead(details)) details.cancel();
+                else if (details.reason === "list-navigation") {
+                  if (value !== null) open(value);
+                } else if (
+                  // A click and Enter reach `onAction`; Space only selects, and
+                  // on the selected row asks to unselect it.
+                  details.event instanceof KeyboardEvent &&
+                  details.event.key === " "
+                ) {
+                  const pressed = value ?? currentKey();
+                  if (value === null) details.cancel();
+                  if (pressed !== null) press(pressed);
+                }
               }}
-              items={nodes}
-              selectionMode="single"
-              selectionBehavior="replace"
-              selectedKeys={currentKey === null ? [] : [currentKey]}
-              onSelectionChange={onSelectionChange}
-              expandedKeys={expandedKeys}
+              expanded={expanded()}
               onExpandedChange={onExpandedChange}
-              // The selection is the open page: Escape never clears it.
-              escapeKeyBehavior="none"
-              dependencies={[counts, currentKey, current?.exact]}
+              onAction={press}
             >
-              {(node) => (
-                <BrowseItem
-                  node={node}
-                  counts={counts}
-                  current={current}
-                  onOpenCurrent={openCurrentRow}
-                  onExpand={expandGroup}
-                  onChoose={onChoose}
-                />
-              )}
+              <For each={nodes()} keyed={(node) => node.id}>
+                {(node) => <BrowseItem node={node()} current={current()} />}
+              </For>
             </Tree>
-            {/* Where the Classifications row would be: without it a failed
-              read would look like a catalog with none. */}
-            {families.value === null && (
-              <StatusRow tone="error" live="alert" className={styles.error}>
+            <Show when={families().value === null}>
+              <StatusRow tone="error" live="alert" class={styles.error}>
                 The classification list did not load. Reload the page to try
                 again.
               </StatusRow>
-            )}
-          </>
-        )}
+            </Show>
+          </Show>
+        </Show>
         <span
-          ref={barRef}
-          className={columnStyles.selectionBar}
+          ref={bar}
+          class={columnStyles.selectionBar}
           aria-hidden="true"
           hidden
         />
@@ -278,74 +246,46 @@ export function BrowseTree({
   );
 }
 
-function BrowseItem({
-  node,
-  counts,
-  current,
-  onOpenCurrent,
-  onExpand,
-  onChoose,
-}: {
-  node: BrowseNode;
-  counts: Record<string, number>;
-  current: CurrentRow | null;
-  onOpenCurrent: () => void;
-  onExpand: (id: string) => void;
-  onChoose: (() => void) | undefined;
-}) {
-  const count = inProjectCount(node, counts);
-  // "page" only on the row whose own page is open; "true" on the register row
-  // while a page under it (a variable, a group, its variants) is open.
-  const ariaCurrent =
-    current?.key !== node.id ? undefined : current.exact ? "page" : "true";
-  // A group whose register is the open page: ← from the variables column
-  // lands here when a collapse hides that register's row.
-  const holdsCurrent = current?.key.startsWith(`${node.id}/`) ?? false;
+function BrowseItem(props: { node: BrowseNode; current: CurrentRow | null }) {
+  const branch = () => props.node.children.length > 0;
   return (
     <TreeItem
-      id={node.id}
-      textValue={node.name}
-      className={`${styles.row} ${node.separated ? styles.separated : ""}`}
-      onPress={() => {
-        if (ariaCurrent === "true") onOpenCurrent();
-        else if (node.children.length > 0) onExpand(node.id);
-        onChoose?.();
-      }}
-      render={(props) => (
-        <div
-          {...props}
-          aria-current={ariaCurrent}
-          data-holds-current={holdsCurrent || undefined}
-        />
-      )}
+      value={props.node.id}
+      label={props.node.name}
+      class={styles.item}
+      // Set here and not through the tree's `current`, which also opens the
+      // row's group: a group this user collapsed stays collapsed. "page" only on
+      // the row whose own page is open; "true" on the register row while a page
+      // under it is.
+      aria-current={
+        props.current?.key !== props.node.id
+          ? undefined
+          : props.current.exact
+            ? "page"
+            : "true"
+      }
+      // ← from the variables column lands here when a collapse hides the row.
+      data-holds-current={
+        props.current?.key.startsWith(`${props.node.id}/`) ? "" : undefined
+      }
     >
-      <TreeItemContent>
-        {({ hasChildItems }) => (
-          <>
-            {hasChildItems ? (
-              <AriaButton slot="chevron" className={styles.chevron}>
-                <span className={styles.triangle} aria-hidden="true" />
-              </AriaButton>
-            ) : (
-              <span className={styles.chevronSpacer} />
-            )}
-            <span className={styles.name}>{node.name}</span>
-            <InProjectMark count={count} />
-          </>
-        )}
-      </TreeItemContent>
-      <Collection items={node.children}>
-        {(child) => (
-          <BrowseItem
-            node={child}
-            counts={counts}
-            current={current}
-            onOpenCurrent={onOpenCurrent}
-            onExpand={onExpand}
-            onChoose={onChoose}
-          />
-        )}
-      </Collection>
+      <TreeItemLabel
+        class={[styles.row, { [styles.separated]: !!props.node.separated }]}
+      >
+        <Show when={branch()} fallback={<span class={styles.chevronSpacer} />}>
+          <TreeItemIndicator class={styles.chevron}>
+            <span class={styles.triangle} />
+          </TreeItemIndicator>
+        </Show>
+        <span class={styles.name}>{props.node.name}</span>
+      </TreeItemLabel>
+      <Show when={branch()}>
+        <TreeGroup class={styles.group}>
+          <For each={props.node.children} keyed={(child) => child.id}>
+            {(child) => <BrowseItem node={child()} current={props.current} />}
+          </For>
+        </TreeGroup>
+      </Show>
     </TreeItem>
   );
 }

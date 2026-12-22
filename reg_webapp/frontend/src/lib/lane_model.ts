@@ -2,9 +2,9 @@ import type { LaneRow, LaneSegment, LaneSpanGeometryInput } from "./lane_graph";
 import type { ProjectStudyWindow } from "./project_data";
 import type { ColumnState } from "./ui/types";
 
-/** `Content` is the view library's own node type: what a lane draws under its
- * name, beside it and under its spans. */
-export interface LaneModel<Content = never> {
+/** One lane as data. The view draws the parts it flags (`action`, `below`), so
+ * they keep their nodes while the model is made anew. */
+export interface LaneModel {
   id: string;
   name: string;
   /** The line under the name: what tells this lane from its neighbours. */
@@ -19,11 +19,11 @@ export interface LaneModel<Content = never> {
   row?: LaneRow;
   /** A row under another lane's heading row: a group member's table. */
   nested?: boolean;
-  /** More about the lane under its name and line, in the name column: a
-   * group member's type, facts and description. The lane grows to hold it. */
-  detail?: Content;
+  /** A group member's description under its name and line, where it differs
+   * from the group's. The lane grows to hold it. */
+  description?: string;
   /** The name and its line wrap and the lane grows to hold them, as with a
-   * `detail`: a long name rather than an ellipsis (a classification's
+   * `description`: a long name rather than an ellipsis (a classification's
    * lanes, named by its parts or its own long name). */
   wrap?: boolean;
   /** Its relations as sentences, for a screen reader: the edges are drawn
@@ -34,10 +34,10 @@ export interface LaneModel<Content = never> {
   undelivered?: string[];
   /** A control beside the name that acts on this lane alone (the /project
    * source timeline's per-column remove). */
-  action?: Content;
+  action?: boolean;
   /** Set directly under the lane's spans, across the whole lane: a /project
    * column's findings (#1906). The lane grows to hold it. */
-  below?: Content;
+  below?: boolean;
 }
 
 /** A part of a span: one column's run, drawn in its own state, and marked

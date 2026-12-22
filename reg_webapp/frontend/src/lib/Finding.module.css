@@ -36,7 +36,7 @@
   text-align: left;
   cursor: help;
 }
-.titleButton[data-focus-visible] {
+.titleButton:focus-visible {
   outline: none;
   border-radius: var(--radius-sm);
   box-shadow: var(--focus-ring);

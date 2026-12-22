@@ -1,10 +1,4 @@
-import { useState } from "react";
-import {
-  Button,
-  Disclosure,
-  DisclosurePanel,
-  Heading,
-} from "react-aria-components";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import {
   docFileHref,
   getDoc,
@@ -16,12 +10,12 @@ import { catalogHref, matchesFilter } from "./catalog";
 import { FilterInput } from "./FilterInput";
 import { InlineMarkdown } from "./InlineMarkdown";
 import styles from "./RelatedDocumentsPanel.module.css";
+import { createResource } from "./reactive";
+import { Disclosure } from "./ui/Disclosure";
 import { EmptyState } from "./ui/EmptyState";
 import { Panel } from "./ui/Panel";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
-import { TreeChevron } from "./ui/TreeChevron";
-import { useAsyncResource } from "./use_async_resource";
 
 function bytesLabel(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -33,153 +27,142 @@ function bytesLabel(bytes: number): string {
 
 type Names = ReadonlyMap<string, string>;
 
-/* oxlint-disable react/no-array-index-key -- Immutable document text has no paragraph or segment ids. */
-function DocumentBody({
-  doc,
-  title,
-  names,
-  pageFqids,
-}: {
+function DocumentBody(props: {
   doc: string;
   title: string;
   names: Names;
   pageFqids: readonly string[];
 }) {
-  const resource = useAsyncResource(doc, (signal) => getDoc(doc, { signal }));
-  if (resource.data == null && !resource.error)
-    return (
-      <div aria-busy="true">
-        <Skeleton count={2} />
-      </div>
-    );
-  if (resource.error)
-    return (
-      <StatusRow tone="error" live="alert">
-        The document did not load ({resource.error}). Reload the page to try
-        again.
-      </StatusRow>
-    );
-  const subjects = new Map(
-    (resource.data?.subjects ?? []).flatMap((subject) => {
-      const name =
-        subject.kind !== "value_set" &&
-        !pageFqids.includes(subject.fqid) &&
-        names.get(subject.fqid);
-      return name ? [[subject.fqid, name] as const] : [];
-    }),
+  const resource = createResource(
+    () => props.doc,
+    (signal, doc) => getDoc(doc, { signal }),
   );
-  const paragraphs = (resource.data?.body ?? "")
-    .split(/\n\s*\n/u)
-    .filter(Boolean);
-  if (paragraphs[0]?.trim() === title.trim()) paragraphs.shift();
+  const subjects = createMemo(() => [
+    ...new Map(
+      (resource().data?.subjects ?? []).flatMap((subject) => {
+        const name =
+          subject.kind !== "value_set" &&
+          !props.pageFqids.includes(subject.fqid) &&
+          props.names.get(subject.fqid);
+        return name ? [[subject.fqid, name] as const] : [];
+      }),
+    ),
+  ]);
+  const paragraphs = createMemo(() => {
+    const all = (resource().data?.body ?? "").split(/\n\s*\n/u).filter(Boolean);
+    return all[0]?.trim() === props.title.trim() ? all.slice(1) : all;
+  });
   return (
-    <div className={styles.body}>
-      {paragraphs.map((paragraph, index) => (
-        // Paragraphs and inline segments have no independent identity in the source text.
-        <p className={styles.paragraph} key={index}>
-          <InlineMarkdown text={paragraph} />
-        </p>
-      ))}
-      {subjects.size > 0 && (
-        <div>
-          <p className={styles.meta}>About</p>
-          <ul className={pageStyles.plainList}>
-            {[...subjects].map(([fqid, name]) => (
-              <li key={fqid}>
-                <a href={catalogHref(fqid)}>{name}</a>
-              </li>
-            ))}
-          </ul>
+    <Show
+      when={!resource().loading}
+      fallback={
+        <div aria-busy="true">
+          <Skeleton count={2} />
         </div>
-      )}
-    </div>
+      }
+    >
+      <Show
+        when={!resource().error}
+        fallback={
+          <StatusRow tone="error" live="alert">
+            {`The document did not load (${resource().error}). Reload the page to try again.`}
+          </StatusRow>
+        }
+      >
+        <div class={styles.body}>
+          <For each={paragraphs()} keyed={false}>
+            {(paragraph) => (
+              <p class={styles.paragraph}>
+                <InlineMarkdown text={paragraph()} />
+              </p>
+            )}
+          </For>
+          <Show when={subjects().length > 0}>
+            <div>
+              <p class={styles.meta}>About</p>
+              <ul class={pageStyles.plainList}>
+                <For each={subjects()} keyed={([fqid]) => fqid}>
+                  {(subject) => (
+                    <li>
+                      <a href={catalogHref(subject()[0])}>{subject()[1]}</a>
+                    </li>
+                  )}
+                </For>
+              </ul>
+            </div>
+          </Show>
+        </div>
+      </Show>
+    </Show>
   );
 }
 
-/* oxlint-enable react/no-array-index-key */
-
-function DocumentRow({
-  document,
-  names,
-  sourceLink,
-  pageFqids,
-}: {
+function DocumentRow(props: {
   document: RelatedDocument;
   names: Names;
   sourceLink: boolean;
   pageFqids: readonly string[];
 }) {
-  const [requested, setRequested] = useState(false);
-  const meta = (
-    <p className={styles.meta}>
-      {document.kind === "parsed"
-        ? "Parsed text"
-        : `PDF, ${bytesLabel(document.bytes)}`}
-      ; {document.licence}
+  const Meta = () => (
+    <p class={styles.meta}>
+      {`${
+        props.document.kind === "parsed"
+          ? "Parsed text"
+          : `PDF, ${bytesLabel(props.document.bytes)}`
+      }; ${props.document.licence}`}
     </p>
   );
-  const source = sourceLink && document.url && (
-    <a
-      className={`link ${styles.source}`}
-      href={document.url}
-      title={document.url}
-    >
-      Source
-    </a>
-  );
-  if (document.kind === "pdf")
-    return (
-      <div className={styles.row}>
-        <a href={docFileHref(document.doc)}>{document.title}</a>
-        {meta}
-        {source}
-      </div>
-    );
-  return (
-    <Disclosure
-      className={pageStyles.disclosure}
-      onExpandedChange={(expanded) => {
-        if (expanded) setRequested(true);
-      }}
-    >
-      {({ isExpanded }) => (
-        <>
-          <Heading level={3} className={pageStyles.disclosureHeading}>
-            <Button slot="trigger" className={pageStyles.disclosureButton}>
-              <TreeChevron />
-              <span>{document.title}</span>
-            </Button>
-          </Heading>
-          {sourceLink && meta}
-          {source}
-          <DisclosurePanel
-            className={`motion-disclose ${isExpanded ? "open" : ""}`}
-          >
-            <div>
-              {requested && (
-                <DocumentBody
-                  doc={document.doc}
-                  title={document.title}
-                  names={names}
-                  pageFqids={pageFqids}
-                />
-              )}
-            </div>
-          </DisclosurePanel>
-        </>
+  const Source = () => (
+    <Show when={props.sourceLink && props.document.url}>
+      {(url) => (
+        <a class={["link", styles.source]} href={url()} title={url()}>
+          Source
+        </a>
       )}
-    </Disclosure>
+    </Show>
+  );
+  return (
+    <Show
+      when={props.document.kind === "pdf"}
+      fallback={
+        <Disclosure
+          class={pageStyles.disclosure}
+          headingClass={pageStyles.disclosureHeading}
+          buttonClass={pageStyles.disclosureButton}
+          label={<span>{props.document.title}</span>}
+          beside={
+            <>
+              <Show when={props.sourceLink}>
+                <Meta />
+              </Show>
+              <Source />
+            </>
+          }
+        >
+          {(opened) => (
+            <Show when={opened()}>
+              <DocumentBody
+                doc={props.document.doc}
+                title={props.document.title}
+                names={props.names}
+                pageFqids={props.pageFqids}
+              />
+            </Show>
+          )}
+        </Disclosure>
+      }
+    >
+      <div class={styles.row}>
+        <a href={docFileHref(props.document.doc)}>{props.document.title}</a>
+        <Meta />
+        <Source />
+      </div>
+    </Show>
   );
 }
 
-function DocumentGroup({
-  url,
-  documents,
-  names,
-  pageFqids,
-  filtering,
-  licences,
-}: {
+/** The parsed sections of one address, under it. */
+function DocumentGroup(props: {
   url: string;
   documents: RelatedDocument[];
   names: Names;
@@ -187,61 +170,68 @@ function DocumentGroup({
   filtering: boolean;
   licences: string[];
 }) {
-  const [expanded, setExpanded] = useState(false);
   return (
     <Disclosure
-      className={pageStyles.disclosure}
-      isExpanded={filtering || expanded}
-      onExpandedChange={(open) => {
-        if (!filtering) setExpanded(open);
-      }}
-    >
-      {({ isExpanded }) => (
+      class={pageStyles.disclosure}
+      headingClass={pageStyles.disclosureHeading}
+      buttonClass={pageStyles.disclosureButton}
+      held={props.filtering}
+      label={
+        <span class={styles.groupLabel} title={props.url}>
+          {props.url}
+        </span>
+      }
+      beside={
         <>
-          <Heading level={3} className={pageStyles.disclosureHeading}>
-            <Button slot="trigger" className={pageStyles.disclosureButton}>
-              <TreeChevron />
-              <span className={styles.groupLabel} title={url}>
-                {url}
-              </span>
-            </Button>
-          </Heading>
-          <p className={styles.meta}>Parsed text; {licences.join(", ")}</p>
-          <a className={`link ${styles.source}`} href={url} title={url}>
+          <p class={styles.meta}>
+            {`Parsed text; ${props.licences.join(", ")}`}
+          </p>
+          <a class={["link", styles.source]} href={props.url} title={props.url}>
             Source
           </a>
-          <DisclosurePanel
-            className={`motion-disclose ${isExpanded ? "open" : ""}`}
-          >
-            <div>
-              <ul className={pageStyles.plainList}>
-                {documents.map((document) => (
-                  <li key={document.doc}>
-                    <DocumentRow
-                      document={document}
-                      names={names}
-                      pageFqids={pageFqids}
-                      sourceLink={false}
-                    />
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </DisclosurePanel>
         </>
+      }
+    >
+      {() => (
+        <ul class={pageStyles.plainList}>
+          <For each={props.documents}>
+            {(document) => (
+              <li>
+                <DocumentRow
+                  document={document}
+                  names={props.names}
+                  pageFqids={props.pageFqids}
+                  sourceLink={false}
+                />
+              </li>
+            )}
+          </For>
+        </ul>
       )}
     </Disclosure>
   );
 }
 
+/** A row of the panel: a document, or the sections parsed from one address. */
+type Row = { key: string; url: string | null; documents: RelatedDocument[] };
+
+/** The rows in the server's order. An address's sections stay a group while
+ * filtering, also a lone match. */
+function documentRows(documents: readonly RelatedDocument[]): Row[] {
+  const rows = new Map<string, Row>();
+  for (const document of documents) {
+    const url = (document.kind === "parsed" && document.url) || null;
+    const key = url ?? document.doc;
+    const row = rows.get(key);
+    if (row) row.documents.push(document);
+    else rows.set(key, { key, url, documents: [document] });
+  }
+  return [...rows.values()];
+}
+
 /** The documents about the page's subject: for a group, about any of its
  * members, from one read (#2232); a document several cite is listed once. */
-export function RelatedDocumentsPanel({
-  fqid,
-  members,
-  names,
-  filterable = false,
-}: {
+export function RelatedDocumentsPanel(props: {
   fqid: string;
   /** A group's members: the page's subjects, which a document's "About" list
    * leaves out, as it does the page's own subject. */
@@ -249,97 +239,100 @@ export function RelatedDocumentsPanel({
   names: Names;
   filterable?: boolean;
 }) {
-  const fqids = members ?? [fqid];
-  const resource = useAsyncResource(fqid, (signal) =>
-    getRelatedDocuments(fqid, { signal }),
+  const resource = createResource(
+    () => props.fqid,
+    (signal, fqid) => getRelatedDocuments(fqid, { signal }),
   );
-  const [filter, setFilter] = useState("");
-  const documents = [
+  const [filter, setFilter] = createSignal("");
+  const documents = createMemo(() => [
     ...new Map(
-      (resource.data ?? []).map((document) => [document.doc, document]),
+      (resource().data ?? []).map((document) => [document.doc, document]),
     ).values(),
-  ];
-  const canFilter =
-    filterable && documents.some((document) => document.kind === "parsed");
-  const query = canFilter ? filter : "";
-  const filtered = documents.filter((document) =>
-    matchesFilter(query, document.title),
+  ]);
+  const canFilter = () =>
+    !!props.filterable &&
+    documents().some((document) => document.kind === "parsed");
+  const query = () => (canFilter() ? filter() : "");
+  const filtered = createMemo(
+    () =>
+      new Set(
+        documents().filter((document) =>
+          matchesFilter(query(), document.title),
+        ),
+      ),
   );
-  const groups = new Map<string, RelatedDocument[]>();
-  // Keep original parsed-document groups while filtering, including a lone match.
-  for (const document of documents) {
-    if (document.kind !== "parsed" || !document.url) continue;
-    const group = groups.get(document.url) ?? [];
-    group.push(document);
-    groups.set(document.url, group);
-  }
-  if (!resource.error && !resource.data?.length) return null;
+  const rows = createMemo(() =>
+    documentRows(documents()).filter((row) =>
+      row.documents.some((document) => filtered().has(document)),
+    ),
+  );
+  const pageFqids = () => props.members ?? [props.fqid];
   return (
-    <Panel title="Source documents">
-      {resource.error ? (
-        <StatusRow tone="error" live="alert">
-          The source documents did not load ({resource.error}). Reload the page
-          to try again.
-        </StatusRow>
-      ) : (
-        <div className={styles.content}>
-          {canFilter && (
-            <FilterInput
-              value={filter}
-              onChange={setFilter}
-              total={documents.length}
-              shown={filtered.length}
-              label="Filter source documents"
-              placeholder="Filter section titles…"
-            />
-          )}
-          {filtered.length === 0 ? (
-            <EmptyState
-              title="No matching sections."
-              description="Try a different section title."
-            />
-          ) : (
-            documents.map((document) => {
-              const group =
-                document.kind === "parsed" && document.url
-                  ? groups.get(document.url)
-                  : undefined;
-              if (group && group.length > 1) {
-                if (document.doc !== group[0].doc) return null;
-                const matches = group.filter((section) =>
-                  matchesFilter(query, section.title),
-                );
-                return (
-                  matches.length > 0 && (
+    <Show when={resource().error || documents().length > 0}>
+      <Panel title="Source documents">
+        <Show
+          when={!resource().error}
+          fallback={
+            <StatusRow tone="error" live="alert">
+              {`The source documents did not load (${resource().error}). Reload the page to try again.`}
+            </StatusRow>
+          }
+        >
+          <div class={styles.content}>
+            <Show when={canFilter()}>
+              <FilterInput
+                value={filter()}
+                onChange={setFilter}
+                total={documents().length}
+                shown={filtered().size}
+                label="Filter source documents"
+                placeholder="Filter section titles…"
+              />
+            </Show>
+            <For
+              each={rows()}
+              keyed={(row) => row.key}
+              fallback={
+                <EmptyState
+                  title="No matching sections."
+                  description="Try a different section title."
+                />
+              }
+            >
+              {(row) => (
+                <Show
+                  when={row().documents.length > 1 && row().url}
+                  fallback={
+                    <DocumentRow
+                      document={row().documents[0]}
+                      names={props.names}
+                      pageFqids={pageFqids()}
+                      sourceLink
+                    />
+                  }
+                >
+                  {(url) => (
                     <DocumentGroup
-                      key={document.doc}
-                      url={document.url as string}
-                      documents={matches}
-                      names={names}
-                      pageFqids={fqids}
-                      filtering={query.trim() !== ""}
+                      url={url()}
+                      documents={row().documents.filter((document) =>
+                        filtered().has(document),
+                      )}
+                      names={props.names}
+                      pageFqids={pageFqids()}
+                      filtering={query().trim() !== ""}
                       licences={[
-                        ...new Set(group.map((section) => section.licence)),
+                        ...new Set(
+                          row().documents.map((document) => document.licence),
+                        ),
                       ]}
                     />
-                  )
-                );
-              }
-              return (
-                matchesFilter(query, document.title) && (
-                  <DocumentRow
-                    key={document.doc}
-                    document={document}
-                    names={names}
-                    pageFqids={fqids}
-                    sourceLink
-                  />
-                )
-              );
-            })
-          )}
-        </div>
-      )}
-    </Panel>
+                  )}
+                </Show>
+              )}
+            </For>
+          </div>
+        </Show>
+      </Panel>
+    </Show>
   );
 }

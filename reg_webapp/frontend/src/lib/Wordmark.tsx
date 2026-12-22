@@ -4,20 +4,15 @@ import styles from "./Wordmark.module.css";
  * → "Logo"): ink is currentColor, the r's arm reads --accent. Decorative: the
  * link around it carries the name. scripts/icons.sh renders og.png from this
  * SVG, so keep it one `<svg>` element. */
-export function Wordmark({ className }: { className?: string }) {
+export function Wordmark(props: { class?: string }) {
   return (
-    <svg
-      className={className}
-      viewBox="0 -24 89 31"
-      aria-hidden="true"
-      focusable="false"
-    >
+    <svg class={props.class} viewBox="0 -24 89 31" aria-hidden="true">
       <path
         fill="currentColor"
         d="M2.203125 -16.87L6.863125 -12.21L6.863125 0L2.203125 0Z"
       />
       <path
-        className={styles.accent}
+        class={styles.accent}
         d="M3.803125 -16.87L13.421875 -16.87L13.421875 -12.47L8.203125 -12.47Z"
       />
       <path
