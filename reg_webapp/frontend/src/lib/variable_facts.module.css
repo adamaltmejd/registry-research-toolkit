@@ -12,8 +12,8 @@
   font-size: var(--text-mono);
 }
 
-/* The group members a date fact is limited to, on their own line. */
-.members {
+/* What limits a date fact, on its own line. */
+.note {
   display: block;
   color: var(--text-muted);
 }

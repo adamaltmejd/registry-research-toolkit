@@ -682,14 +682,15 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
   28 versions of one classification). Date format is how a date held as text or a number
-  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`), and on a variable page takes
-  years like the other facts. Special values lists each value that may stand in place of a
-  date, with its meaning when the catalog states one, and no years, since a column's list
-  is the same in all of them. On a group page years would not say which member, so a format
-  that not every member writes in every year, and a special value that not every member
-  states, names its members after "Only in" (a member that writes the format in only some
-  years carries them); two members with one title add the lane's second line (new rule,
-  proposed by the implementer). Both the pattern and the value are `mono`; the value is
+  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`). A format stands alone only
+  when every row states it. Else a variable page gives its years where no other row shares
+  them, and otherwise, as always on a group page, adds "Not in all tables or years" or "Not
+  in all variables or years", with no names and no years (new rule, proposed by the
+  implementer). Special values lists each value that may stand in place of a date, with its
+  meaning when the catalog states one, and no years, since a column's list is the same in
+  all of them; on a group page a value that not every member states names those that do,
+  after "Only in", and two members with one title add the lane's second line, a column name
+  there in `mono` (new rule, proposed by the implementer). Both the pattern and the value are `mono`; the value is
   the one in the catalog's notation (digits in year-month-day order) (new rule, proposed
   by the implementer). The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
