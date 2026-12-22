@@ -96,7 +96,7 @@ j_browse() {
 		fail "/catalog did not become / (maintainer 2026-11-11, #2403)" || return 1
 	press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
 		see tree "Variables in Demoleverantören" &&
-		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press link "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" &&
 		tree 'checkbox "Familjer" \[checked=false' &&
 		see treeitem "Basregistret" &&
@@ -205,9 +205,9 @@ j_order() {
 # field is not there on load (folded behind a button), a search result does not open
 # its page, the menu button stops showing the register browser or stops reporting it
 # open, choosing a provider or a register there does not open its page with the browser
-# closed, a register page's browser stops listing its provider's registers, the variables column is drawn, or the register page's filter box stops
-# narrowing its list (Hushållsregistret's five variables; "bransch" matches "Bransch"
-# only).
+# closed, a register page's browser stops listing its provider's registers, the
+# variables column is drawn, or the register page's filter box stops narrowing its
+# list (Hushållsregistret's five variables; "bransch" matches "Bransch" only).
 j_narrow() {
 	visit /catalog/demo/bas && see heading "Basregistret" &&
 		fill combobox "Search registers, variables" andra &&
