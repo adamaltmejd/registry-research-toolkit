@@ -101,6 +101,7 @@ export function ProviderView(props: {
           >
             <VariableRowList
               label="Registers"
+              restoreScroll
               axis={axis()}
               counts={["Tables", "Variables"]}
             >
