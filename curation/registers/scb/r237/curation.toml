@@ -93276,8 +93276,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:fodelseland-alfabetiskt"
-fields = { "description" = "Urvalspersonens födelseland med alfabetisk landkod. 1980–1987 och 1989 hämtad från landtabellerna i Befolkningsregistret (RTB), med de tvåställiga officiella landskoder som Skatteverket använde fram till 1997." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nTre varianter; ”alfanumerisk” ändrat till alfabetisk eftersom koden är tvåbokstavskod; RTB-källan anges för 1980–1989 där den står, hänvisningar till ÅRSYS och Riksarkivet utelämnas.\ncatalog:variable_text:55150:2922:3652\ncatalog:variable_text:55150:3652:6574\ncatalog:variable_text:55150:6940:7305"
+fields = { "description" = "Urvalspersonens födelseland med alfabetisk landkod. 1980–1995 hämtad från landtabellerna i Befolkningsregistret (RTB), med de tvåställiga officiella landskoder som Skatteverket använde fram till 1997. 1994–1995 har kodlistan även sifferkoder för svenska län." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the rows that name the RTB tables are those of 1980-1985 and 1990-1995, not 1980-1987 and 1989; the 1994-1995 codes 01, 02, 03 and so on are Swedish counties, beside SV = Sverige.\ncatalog:variable_text:55777:2922:3652\ncatalog:variable_text:55777:3652:5844\ncatalog:variable_text:55777:7305:8035\ncatalog:variable_text:55777:8401:9496\ncatalog:variable_text:55777:9496:11688\ncatalog:variable_text:55776:11688:12418"
 
 [[statement]]
 kind = "set"
@@ -130183,6 +130183,12 @@ fields = { "variable" = "fodelseland-alfabetiskt" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The 2002-2003 rows still have the older two-letter codes (AB = Etiopien, AG = Algeriet), as 1980-2001 do; the provider dates the ISO codes to 2004. #2709: the same question and code scale."
 
 [[statement]]
+kind = "set"
+subject = "var:fodelseland-alfabetiskt"
+fields = { "label" = "Födelseland (alfabetisk kod, före 2004)" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. With 2002-2003 the provider's latest label is the same as that of scb/ulf/fodelseland-alfabetisk-kod, which has ISO codes from 2004.\ncatalog:variable_text:55777:2922:3652\ncatalog:variable_text:55777:3652:5844\ncatalog:variable_text:55777:7305:8035\ncatalog:variable_text:55777:8401:9496\ncatalog:variable_text:55777:9496:11688\ncatalog:variable_text:55776:11688:12418"
+
+[[statement]]
 kind = "link"
 subject = "var:fodelseland-alfabetisk-kod"
 relation = "continues"
@@ -130453,7 +130459,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0414 @1993,2000..2001 where key = 'v9571'"
 fields = { "variable" = "barn-1-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0414 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0415 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0414 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0415 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0415 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130492,7 +130498,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0424 @1993,2000..2001 where key = 'v9595'"
 fields = { "variable" = "barn-2-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0424 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0425 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0424 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0425 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0425 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130531,7 +130537,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0434 @1993,2000..2001 where key = 'v9618'"
 fields = { "variable" = "barn-3-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0434 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0435 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0434 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0435 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0435 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130570,7 +130576,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0444 @1993,2000..2001 where key = 'v9637'"
 fields = { "variable" = "barn-4-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0444 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0445 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0444 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0445 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0445 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130609,7 +130615,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0454 @1993,2000..2001 where key = 'v9653'"
 fields = { "variable" = "barn-5-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0454 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0455 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0454 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0455 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0455 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130648,7 +130654,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0464 @1993,2000..2001 where key = 'v9668'"
 fields = { "variable" = "barn-6-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0464 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0465 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0464 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The unit År of 1993 is an age too: FU0465 has the same unit in 1993, and its definition says \"Till och med åldersår\". The matching \"to\" column FU0465 is already two ids."
 
 [[statement]]
 kind = "set"
@@ -130687,7 +130693,7 @@ caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, 
 kind = "set"
 subject = "individer-16-84-ar-ulf: FU0474 @2000..2001 where key = 'v9677'"
 fields = { "variable" = "barn-7-tillsammans-fran-aldersar" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0474 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\"). The matching \"to\" column FU0475 is already two ids."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. FU0474 holds a calendar year in 1984-1985 (unit Årtal) and the child's age in later years (unit Ålder; FU1484 of 2001 says \"Från och med åldersår\")."
 
 [[statement]]
 kind = "set"
@@ -131010,13 +131016,13 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:nagot-gatuvald"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld på tåg, buss eller station, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. 1992–1993 omfattar variabeln även hot. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. 1992–1993 omfattar variabeln även hot. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:2922:3287\ncatalog:variable_text:57944:4383:5844\ncatalog:variable_text:57944:7305:8035\ncatalog:variable_text:57944:8401:8766\ncatalog:variable_text:57944:8766:9496\ncatalog:variable_text:57944:9496:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-gatuvald-hot"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på tåg, buss eller station, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:11688:13879"
 
 [[statement]]
