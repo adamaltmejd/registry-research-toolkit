@@ -132351,17 +132351,8 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:skakningar-och-vibrationer-i-arbetet"
-fields = { "description" = "Om urvalspersonen utsätts för kraftiga skakningar eller vibrationer i sitt arbete. Svaret är ja eller nej, utom 1980–1983 då det skiljs mellan för jämnan och ibland." }
+fields = { "description" = "Om urvalspersonen utsätts för kraftiga skakningar eller vibrationer i sitt arbete. Svaret är ja (kod 1) eller nej (kod 2), utom 1980–1983 då det skiljs mellan för jämnan (1), ibland (2) och nej (3). Kod 2 betyder alltså ibland 1980–1983 men nej övriga år." }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: one description on the group (maintainer 2026-11-17, #2513).\ncatalog:variable_text:58895:1826:3652\ncatalog:variable_text:58895:3652:5113\ncatalog:variable_text:58895:7305:8035\ncatalog:variable_text:58895:8401:9496\ncatalog:variable_text:58895:9496:11688\ncatalog:variable_text:57393:11688:13879\ncatalog:variable_text:57393:13879:16071\ncatalog:variable_text:57393:16801:17532\ncatalog:variable_text:57393:18262:18628"
-
-[[statement]]
-kind = "link"
-subject = "var:skakningar-vibrationer"
-relation = "continues"
-object = "scb/ulf/kraftiga-skakningar-arbetet"
-at = "1980-01-01.."
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. AM0251 asks the same question in 1980-1983 with yes in two steps (1 = Ja, för jämnan, 2 = Ja, ibland, 3 = Nej); AM0250 is yes or no before and after."
-caveat = "1980–1983 har ja två steg, så kod 2 betyder ja, ibland, och kod 3 nej. Före 1980 och från 1990 är svaret ja (1) eller nej (2)."
 
 [[statement]]
 kind = "set"
@@ -132480,8 +132471,8 @@ subject = "var:fodelseland-maka-make-alfa"
 relation = "continues"
 object = "scb/ulf/fodelseland-make-maka-alfa"
 at = "2004-01-01.."
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's text includes a cohabiting partner from 2004, the first year with ISO codes; 1994-1995 has the older two-letter codes (AG = Algeriet, in 2004 Antigua och Barbuda). The earlier link said 2006. #2709, P97."
-caveat = "Från 2004 ingår även sambo; tidigare avsåg uppgiften make eller maka. Från 2004 anges landet dessutom med ISO-koder i stället för Skatteverkets äldre tvåställiga koder, så samma kod kan avse olika länder: AG är Algeriet i den äldre listan och Antigua och Barbuda i den nya."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's text includes a cohabiting partner from 2004, the first year with ISO codes; 1994-1995 has the older two-letter codes (AG = Algeriet, in 2004 Antigua och Barbuda), and the 1998-1999 rows have no code list. The earlier link said 2006. #2709, P97."
+caveat = "Från 2004 ingår även sambo; tidigare avsåg uppgiften make eller maka. Från 2004 anges landet dessutom med ISO-koder i stället för de äldre tvåställiga koder som användes 1994–1995, så samma kod kan avse olika länder: AG är Algeriet i den äldre listan och Antigua och Barbuda i den nya. För 1998–1999 är kodlistan inte angiven."
 
 [[statement]]
 kind = "link"
