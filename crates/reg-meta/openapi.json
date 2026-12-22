@@ -7,7 +7,7 @@
   "paths": {
     "/api/catalog": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show_without_ref",
         "parameters": [
           {
@@ -87,7 +87,7 @@
     },
     "/api/catalog/{ref}": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show",
         "parameters": [
           {
@@ -939,6 +939,68 @@
                   "properties": {
                     "data": {
                       "$ref": "#/components/schemas/Resolved"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error in `api/errors.toml`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "meta"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rows/{ref}": {
+      "get": {
+        "description": "A provider's or register's variable lists as the site lists them: per register, one row per variable in no set and one row per set, holding the set's variables. A row's years are given where another row of its register has its name.",
+        "operationId": "rows",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Rows"
                     },
                     "meta": {
                       "$ref": "#/components/schemas/Meta"
@@ -2293,6 +2355,50 @@
           "warning",
           "info"
         ]
+      },
+      "ListRow": {
+        "type": "object",
+        "description": "One row of a register's variable list: a variable, or a set as one row.",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRowMember"
+            },
+            "description": "A set's variables, in fqid order; absent on a variable's row."
+          },
+          "name": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "A variable's period, only where another row of the register has its name."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The last segment of the variable's fqid (`<register>/<slug>`), or of the set's\n(`set/<register>/<slug>`, on a row with `members`)."
+          }
+        }
+      },
+      "ListRowMember": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The last segment of the variable's fqid."
+          }
+        }
       },
       "LogicalOrder": {
         "type": "object",
@@ -4025,6 +4131,25 @@
           }
         }
       },
+      "RegisterRows": {
+        "type": "object",
+        "required": [
+          "fqid",
+          "rows"
+        ],
+        "properties": {
+          "fqid": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRow"
+            },
+            "description": "In the order of each row's first variable by fqid."
+          }
+        }
+      },
       "RelatedDocument": {
         "type": "object",
         "required": [
@@ -4285,6 +4410,22 @@
           "variable_name": {
             "type": "string",
             "description": "The variable's name."
+          }
+        }
+      },
+      "Rows": {
+        "type": "object",
+        "description": "The variable lists of a provider's registers, or of one register.",
+        "required": [
+          "registers"
+        ],
+        "properties": {
+          "registers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterRows"
+            },
+            "description": "The registers in fqid order."
           }
         }
       },
@@ -4800,7 +4941,7 @@
                 "items": {
                   "$ref": "#/components/schemas/ShowProviderEntry"
                 },
-                "description": "On a data holder's catalog, the holder's own registers too. Each is whole\nwithout `limit` (the SPA), and brief on a paged request (an agent's)."
+                "description": "On a data holder's catalog, the holder's own registers too. Each has its\ndescription and counts without `limit` (the SPA), and is brief on a paged\nrequest (an agent's)."
               }
             }
           },
@@ -5450,7 +5591,7 @@
             "$ref": "#/components/schemas/ShowProviderRegisterBrief"
           }
         ],
-        "description": "A register in a provider's list: whole without `limit`, brief with it."
+        "description": "A register in a provider's list: brief with `limit`."
       },
       "ShowProviderRef": {
         "type": "object",
@@ -5477,14 +5618,14 @@
       },
       "ShowProviderRegister": {
         "type": "object",
-        "description": "A provider's register with its variables, so the provider alone lists every\nvariable of its registers.",
+        "description": "A provider's register as the provider's page shows it.",
         "required": [
           "fqid",
           "name",
           "periods",
           "table_count",
           "variable_count",
-          "variables"
+          "row_count"
         ],
         "properties": {
           "description": {
@@ -5511,6 +5652,18 @@
             },
             "description": "The periods its dated tables are delivered, merged, in start order. Gaps stay gaps."
           },
+          "row_count": {
+            "type": "integer",
+            "description": "How many rows its variable list has: a set's variables are one row (`rows`).",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRow"
+            },
+            "description": "Its list, as `rows` answers it, where the provider's lists are short enough to\nsend with it; else absent."
+          },
           "table_count": {
             "type": "integer",
             "description": "How many of its tables deliver a listed variable: the tables its own `show`\noffers as a filter.",
@@ -5520,12 +5673,6 @@
             "type": "integer",
             "description": "How many variables the register serves.",
             "minimum": 0
-          },
-          "variables": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShowProviderVariable"
-            }
           }
         }
       },
@@ -5562,26 +5709,6 @@
           "variable_count": {
             "type": "integer",
             "minimum": 0
-          }
-        }
-      },
-      "ShowProviderVariable": {
-        "type": "object",
-        "description": "A variable in a provider's register list: what the list shows (the name, and the\nyears where two names repeat), not the tables `show` on the register lists.",
-        "required": [
-          "fqid",
-          "name",
-          "period"
-        ],
-        "properties": {
-          "fqid": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "period": {
-            "$ref": "#/components/schemas/Period"
           }
         }
       },
