@@ -1,14 +1,28 @@
-import { type Accessor, createMemo, For, Show } from "solid-js";
+import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
 import type { FileOf } from "./add_columns";
-import type { CatalogSegment, ValueSetRef } from "./api";
+import {
+  type CatalogSegment,
+  type FamilyRow,
+  getValueFamilies,
+  type ValueFamily,
+} from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { SMALL_VALUE_SET } from "./catalog";
-import { catalogPeriodRuns, periodsLess, segmentYears } from "./catalog_period";
+import {
+  catalogLastDate,
+  catalogPeriodRuns,
+  periodsLess,
+  segmentYears,
+} from "./catalog_period";
 import type { CoverageSubject } from "./coverage_model";
+import { createResource } from "./reactive";
 import { foldIdentity } from "./reg_core";
+import { Button } from "./ui/Button";
 import { Disclosure } from "./ui/Disclosure";
 import { Panel } from "./ui/Panel";
-import { ValueSetCodes } from "./ValueSetCodes";
+import { Skeleton } from "./ui/Skeleton";
+import { StatusRow } from "./ui/StatusRow";
+import { FamilyCodes, PAGE_SIZE, ValueSetCodes } from "./ValueSetCodes";
 import codeStyles from "./ValueSetCodes.module.css";
 import styles from "./ValuesPanel.module.css";
 import { groupFact } from "./variable_facts";
@@ -89,39 +103,50 @@ function specialValues(columns: readonly CoverageSubject[]): SpecialValue[] {
 
 /** One column of one table (and of one of its parallel files) over a period. */
 interface Use {
+  /** The value set's. */
+  hash: string;
   table: string;
   column: string;
   file: string;
   period: CatalogSegment["period"];
 }
-interface List {
-  valueSet: ValueSetRef;
-  uses: Use[];
-}
 
-/** One list per distinct hash, the newest first: by its last day, then by the
- * last day it starts. */
-function valueLists(
+/** Where each of the page's value sets is used, by its hash. */
+function usesBySet(
   segments: readonly CatalogSegment[],
   fileOf: FileOf,
-): List[] {
-  const lists = new Map<string, List>();
+): Map<string, Use[]> {
+  const sets = new Map<string, Use[]>();
   for (const segment of segments) {
     const { value_set: valueSet, table, column, period } = segment;
     if (!valueSet) continue;
-    const list = lists.get(valueSet.hash) ?? { valueSet, uses: [] };
-    lists.set(valueSet.hash, list);
-    list.uses.push({ table, column, file: fileOf(segment), period });
+    const uses = sets.get(valueSet.hash) ?? [];
+    sets.set(valueSet.hash, uses);
+    uses.push({
+      hash: valueSet.hash,
+      table,
+      column,
+      file: fileOf(segment),
+      period,
+    });
   }
-  const latest = (list: List): string =>
-    [
-      list.uses.map((use) => use.period.end ?? "9999-12-31"),
-      list.uses.map((use) => use.period.start ?? "0001-01-01"),
-    ]
-      .map((days) => days.sort().at(-1))
-      .join();
-  return [...lists.values()].sort((a, b) => latest(b).localeCompare(latest(a)));
+  return sets;
 }
+
+/** Where the lists of `family` are used. */
+const familyUses = (
+  family: ValueFamily,
+  sets: ReadonlyMap<string, Use[]>,
+): Use[] => family.value_sets.flatMap((set) => sets.get(set.hash) ?? []);
+
+/** Sorts by the last day, then by the last day a use starts. */
+const latest = (uses: readonly Use[]): string =>
+  [
+    uses.map((use) => use.period.end ?? "9999-12-31"),
+    uses.map((use) => use.period.start ?? "0001-01-01"),
+  ]
+    .map((days) => days.sort().at(-1))
+    .join();
 
 /** `items` by `key`, in first-seen order. */
 function by<T>(items: readonly T[], key: (item: T) => string): [string, T[]][] {
@@ -178,10 +203,89 @@ const scopeKey = (uses: readonly Use[]) =>
       .sort(),
   );
 
+/** A period widened to what its years claim: whole calendar years, but a school
+ * year span (1 July to 30 June) reads as school years and stays. */
+function claimed({ start, end }: Use["period"]): Use["period"] {
+  if (start?.endsWith("-07-01") && end?.endsWith("-07-01"))
+    return { start, end };
+  const last = catalogLastDate({ start, end });
+  return {
+    start: start && `${start.slice(0, 4)}-01-01`,
+    end: last && `${Number(last.slice(0, 4)) + 1}-01-01`,
+  };
+}
+
+/** Whether a year of a use in `uses` is one of a use in `others`. */
+function shareYears(uses: readonly Use[], others: readonly Use[]): boolean {
+  const periods = uses.map((use) => claimed(use.period));
+  const left = periodsLess(
+    periods,
+    others.map((use) => claimed(use.period)),
+  );
+  return JSON.stringify(left) !== JSON.stringify(periods);
+}
+
+/** Where a merged row holds within its family, claiming no more than holds. */
+type Held =
+  | { years: string }
+  | { names: string[]; mono: boolean }
+  | { scopes: { table: string | null; uses: Use[] }[] }
+  | { partly: true };
+
+/** The years of `part`, else its tables, columns or files, whichever alone tells
+ * it from the rest; else each column's years, by table where a column is in
+ * several. Null for a row that holds everywhere. */
+function heldIn(
+  part: readonly Use[],
+  whole: readonly Use[],
+  tableName: (table: string) => string,
+): Held | null {
+  const own = new Set(part);
+  const rest = whole.filter((use) => !own.has(use));
+  if (rest.length === 0) return null;
+  if (!shareYears(part, rest) && years(part)) return { years: years(part) };
+  const dimensions: {
+    of: (use: Use) => string;
+    name: (use: Use) => string;
+    mono: boolean;
+  }[] = [
+    { of: (u) => u.table, name: (u) => tableName(u.table), mono: false },
+    { of: (u) => foldIdentity(u.column), name: (u) => u.column, mono: true },
+    { of: (u) => u.file, name: (u) => u.file, mono: false },
+  ];
+  for (const { of, name, mono } of dimensions) {
+    const values = new Set(part.map(of));
+    if (!values.has("") && rest.every((use) => !values.has(of(use))))
+      return {
+        names: by(part, of).map(([, uses]) => name(uses[0])),
+        mono,
+      };
+  }
+  const exact = (key: (use: Use) => string) =>
+    part.every(
+      (use) =>
+        !shareYears(
+          [use],
+          rest.filter((other) => key(other) === key(use)),
+        ),
+    );
+  const column = (use: Use) =>
+    JSON.stringify([foldIdentity(use.column), use.file]);
+  if (exact(column)) return { scopes: [{ table: null, uses: [...part] }] };
+  if (exact((use) => JSON.stringify([use.table, column(use)])))
+    return {
+      scopes: by(part, (use) => use.table).map(([table, uses]) => ({
+        table: tableName(table),
+        uses,
+      })),
+    };
+  return { partly: true };
+}
+
 /** What the cells of a variable's or a group's columns can hold (DESIGN.md →
- * Values): how a date is written and its special values, then one code list
- * per value set. A list of at most `SMALL_VALUE_SET` codes opens at once; a
- * larger one reads its codes when opened (#2320). */
+ * Values): how a date is written and its special values, then one code table
+ * per family of value sets that are versions of one another, as `values` groups
+ * them. A table of at most `SMALL_VALUE_SET` rows opens at once. */
 export function ValuesPanel(props: {
   columns: readonly CoverageSubject[];
   names: ReadonlyMap<string, string>;
@@ -190,7 +294,28 @@ export function ValuesPanel(props: {
   const segments = createMemo(() =>
     props.columns.flatMap((column) => column.segments),
   );
-  const lists = createMemo(() => valueLists(segments(), props.fileOf));
+  const uses = createMemo(() => usesBySet(segments(), props.fileOf));
+  /** Oldest first: a code with two labels reads them in the order they held. */
+  const hashes = createMemo(() =>
+    [...uses()]
+      .sort(([, a], [, b]) => latest(a).localeCompare(latest(b)))
+      .map(([hash]) => hash),
+  );
+  const [attempt, setAttempt] = createSignal(0);
+  const read = createResource(
+    () => (hashes().length ? JSON.stringify([attempt(), ...hashes()]) : null),
+    (signal, key) => {
+      const [, ...asked] = JSON.parse(key);
+      return getValueFamilies(asked, { limit: PAGE_SIZE }, { signal });
+    },
+  );
+  const usesOf = (family: ValueFamily) => familyUses(family, uses());
+  const families = createMemo(() => {
+    const sets = uses();
+    return [...(read().data ?? [])].sort((a, b) =>
+      latest(familyUses(b, sets)).localeCompare(latest(familyUses(a, sets))),
+    );
+  });
   const formats = createMemo(() => dateFormats(props.columns));
   const specials = createMemo(() => specialValues(props.columns));
   const dated = () => formats().length > 0 || specials().length > 0;
@@ -198,16 +323,17 @@ export function ValuesPanel(props: {
   const tables = createMemo(
     () => new Set(segments().map((segment) => segment.table)),
   );
-  /** The one list, where it is the whole of the page's values: no heading, and
+  /** The one family, where it is the whole of the page's values: no heading, and
    * its columns and years only where they are not all of the page's. */
-  const only = () => (lists().length === 1 ? lists()[0] : null);
-  const listProps = (list: List) => ({
-    ...list,
+  const only = () => (families().length === 1 ? families()[0] : null);
+  const familyProps = (family: ValueFamily) => ({
+    family,
+    uses: usesOf(family),
     names: props.names,
     tables: tables().size,
   });
   return (
-    <Show when={dated() || lists().length > 0}>
+    <Show when={dated() || hashes().length > 0}>
       <Panel title={<span class={styles.panelTitle}>Values</span>}>
         <Show when={dated()}>
           <div class={styles.dates}>
@@ -246,18 +372,36 @@ export function ValuesPanel(props: {
             </Show>
           </div>
         </Show>
+        <Show when={read().loading}>
+          <div aria-busy="true">
+            <Skeleton count={3} />
+          </div>
+        </Show>
+        <Show when={read().error}>
+          {(error) => (
+            <StatusRow tone="error" live="alert">
+              {`Codes did not load (${error()}). `}
+              <Button onPress={() => setAttempt((n) => n + 1)}>Retry</Button>
+            </StatusRow>
+          )}
+        </Show>
         <Show
           when={only()}
           fallback={
-            <For each={lists()} keyed={(list) => list.valueSet.hash}>
-              {(list) => <ListEntry {...listProps(list())} />}
+            <For
+              each={families()}
+              keyed={(family) =>
+                family.value_sets.map((set) => set.hash).join()
+              }
+            >
+              {(family) => <FamilyEntry {...familyProps(family())} />}
             </For>
           }
         >
-          {(list) => (
-            <OnlyList
-              {...listProps(list())}
-              everywhere={list().uses.length === segments().length}
+          {(family) => (
+            <OnlyFamily
+              {...familyProps(family())}
+              everywhere={usesOf(family()).length === segments().length}
             />
           )}
         </Show>
@@ -303,38 +447,54 @@ function OnlyIn(props: {
   );
 }
 
-interface ListProps extends List {
+interface FamilyProps {
+  family: ValueFamily;
+  /** Where the family's lists are used. */
+  uses: Use[];
   names: ReadonlyMap<string, string>;
   /** How many tables the page's columns are in. */
   tables: number;
 }
 
-/** A list among several, under a heading that opens and closes it: its shortest
- * source name, its number of codes, and its columns and years. */
-function ListEntry(props: ListProps) {
+/** A hierarchical set is a family of its own, browsed level by level. */
+const hierarchy = (family: ValueFamily) =>
+  family.value_sets.find((set) => set.hierarchical);
+
+/** The rows shown once opened: what decides whether it opens at once. */
+const rowCount = (family: ValueFamily) =>
+  hierarchy(family) ? family.codes : family.total;
+
+/** The source names of a family's lists, each once. */
+const sourceNames = (family: ValueFamily) => [
+  ...new Set(family.value_sets.flatMap((set) => set.names)),
+];
+
+/** A family among several, under a heading that opens and closes it: its
+ * shortest source name, its number of codes, and its columns and years. */
+function FamilyEntry(props: FamilyProps) {
+  const sources = () => sourceNames(props.family);
   const name = () =>
-    props.valueSet.names.toSorted((a, b) => a.length - b.length)[0] ??
-    "Unnamed value set";
+    sources().toSorted((a, b) => a.length - b.length)[0] ?? "Unnamed value set";
   return (
     <Disclosure
       class={styles.entry}
       headingClass={pageStyles.disclosureHeading}
       buttonClass={pageStyles.disclosureButton}
-      defaultOpen={props.valueSet.n_items <= SMALL_VALUE_SET}
+      defaultOpen={rowCount(props.family) <= SMALL_VALUE_SET}
       label={
         <span class={styles.heading}>
           <span class={styles.name}>{name()}</span>{" "}
-          <span class={styles.count}>{codeCount(props.valueSet)}</span>{" "}
+          <span class={styles.count}>{codeCount(props.family)}</span>{" "}
           <Scope uses={props.uses} />
         </span>
       }
     >
       {(opened) => (
-        <ListBody
+        <FamilyBody
           {...props}
           opened={opened()}
           // The heading says a lone name.
-          sources={props.valueSet.names.length > 1 ? props.valueSet.names : []}
+          sources={sources().length > 1 ? sources() : []}
           context
         />
       )}
@@ -342,13 +502,13 @@ function ListEntry(props: ListProps) {
   );
 }
 
-/** The page's only list: its codes, or a button that shows a large one. */
-function OnlyList(props: ListProps & { everywhere: boolean }) {
+/** The page's only family: its codes, or a button that shows a large one. */
+function OnlyFamily(props: FamilyProps & { everywhere: boolean }) {
   const body = (opened: Accessor<boolean>) => (
-    <ListBody
+    <FamilyBody
       {...props}
       opened={opened()}
-      sources={props.valueSet.names}
+      sources={sourceNames(props.family)}
       context={!props.everywhere}
     />
   );
@@ -361,7 +521,7 @@ function OnlyList(props: ListProps & { everywhere: boolean }) {
   );
   return (
     <Show
-      when={props.valueSet.n_items > SMALL_VALUE_SET}
+      when={rowCount(props.family) > SMALL_VALUE_SET}
       fallback={
         <>
           {where()}
@@ -373,7 +533,7 @@ function OnlyList(props: ListProps & { everywhere: boolean }) {
         class={styles.entry}
         headingClass={pageStyles.disclosureHeading}
         buttonClass={pageStyles.disclosureButton}
-        label={<span>{`Show ${codeCount(props.valueSet)}`}</span>}
+        label={<span>{`Show ${codeCount(props.family)}`}</span>}
         beside={where()}
       >
         {(opened) => body(opened)}
@@ -382,23 +542,33 @@ function OnlyList(props: ListProps & { everywhere: boolean }) {
   );
 }
 
-const codeCount = (valueSet: ValueSetRef) =>
-  `${valueSet.n_items} ${valueSet.n_items === 1 ? "code" : "codes"}`;
+const codeCount = (family: ValueFamily) =>
+  `${family.codes} ${family.codes === 1 ? "code" : "codes"}`;
 
-/** The columns and years of a list, muted; a run of years never wraps inside. */
-function Scope(props: { uses: readonly Use[] }) {
+/** The columns and years of some uses, muted; a run of years never wraps
+ * inside. With `most`, the parts past it are counted, not named. */
+function Scope(props: { uses: readonly Use[]; most?: number }) {
+  const parts = () => scope(props.uses);
+  const shown = () => parts().slice(0, props.most);
   return (
     <span class={styles.scope}>
-      <For each={scope(props.uses)} keyed={false}>
+      <For each={shown()} keyed={false}>
         {(part, i) => (
           <>
             {i > 0 ? "; " : ""}
             {part().files ? `${part().files}: ` : ""}
-            <code>{part().columns.join(", ")}</code>{" "}
+            <code>
+              {props.most
+                ? shortList(part().columns)
+                : part().columns.join(", ")}
+            </code>{" "}
             <Runs years={part().years} />
           </>
         )}
       </For>
+      <Show when={parts().length > shown().length}>
+        {`; and ${parts().length - shown().length} more`}
+      </Show>
     </span>
   );
 }
@@ -416,7 +586,7 @@ function Runs(props: { years: string }) {
   );
 }
 
-/** The tables of a list: a name alone where the table has all of the list's
+/** The tables of a family: a name alone where the table has all of the family's
  * columns, files and years, else with its own; tables with the same stand
  * together. */
 function Tables(props: {
@@ -469,25 +639,98 @@ function Tables(props: {
   );
 }
 
-/** A list opened: its tables where the page has several, its codes, then its
- * other source names. */
-function ListBody(
-  props: ListProps & {
+/** At most four names, else three and the number of the others. */
+const shortList = (names: readonly string[]) =>
+  names.length > 4
+    ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`
+    : names.join(", ");
+
+/** The tag of a merged row that does not hold everywhere in its family. */
+function RowWhere(props: { held: Held | null }) {
+  return (
+    <Show when={props.held} keyed>
+      {(held) => (
+        <span class={codeStyles.where}>
+          {"years" in held ? (
+            <Runs years={held.years} />
+          ) : "names" in held ? (
+            held.mono ? (
+              <code>{shortList(held.names)}</code>
+            ) : (
+              shortList(held.names)
+            )
+          ) : "scopes" in held ? (
+            <For each={held.scopes} keyed={false}>
+              {(part, i) => (
+                <>
+                  {i > 0 ? "; " : ""}
+                  {part().table ? `${part().table}: ` : ""}
+                  <Scope uses={part().uses} most={3} />
+                </>
+              )}
+            </For>
+          ) : (
+            "Not in every file"
+          )}
+        </span>
+      )}
+    </Show>
+  );
+}
+
+/** A family opened: its tables where the page has several, what differs, its
+ * codes, then its other source names. */
+function FamilyBody(
+  props: FamilyProps & {
     opened: boolean;
     sources: readonly string[];
     context: boolean;
   },
 ) {
+  const tableName = (table: string) =>
+    props.names.get(table) ?? "Table name unavailable";
+  const differs = () =>
+    `${props.family.differing} of ${codeCount(props.family)} differ between ${
+      props.uses.some((use) => use.file)
+        ? "years, columns or files"
+        : "years or columns"
+    }; those rows say where.`;
+  const bySet = createMemo(() => new Map(by(props.uses, (use) => use.hash)));
+  const where = (row: FamilyRow) => (
+    <RowWhere
+      held={heldIn(
+        row.value_sets.flatMap(
+          (at) => bySet().get(props.family.value_sets[at].hash) ?? [],
+        ),
+        props.uses,
+        tableName,
+      )}
+    />
+  );
   return (
     <div class={styles.body}>
       <Show when={props.context && props.tables > 1}>
         <Tables uses={props.uses} names={props.names} />
       </Show>
       <Show when={props.opened}>
-        <ValueSetCodes
-          subject={{ value_set: props.valueSet.hash }}
-          valueSet={props.valueSet}
-        />
+        <Show
+          when={hierarchy(props.family)}
+          fallback={
+            <>
+              <Show when={props.family.differing > 0}>
+                <p class={styles.muted}>{differs()}</p>
+              </Show>
+              <FamilyCodes family={props.family} where={where} />
+            </>
+          }
+        >
+          {(set) => (
+            <ValueSetCodes
+              subject={{ value_set: set().hash }}
+              valueSet={set()}
+            />
+          )}
+        </Show>
       </Show>
       <Show when={props.sources.length > 0}>
         <p class={styles.muted}>

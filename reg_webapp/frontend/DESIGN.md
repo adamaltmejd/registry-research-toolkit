@@ -1070,8 +1070,9 @@ Time is the axis every relation is drawn on.
   never reads as the continuation of a named one; a file row never shares spans with
   another file's
   (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
-  them still picks the variable in that table. A steward site's catalog names no files,
-  so there the rows are as the releases' years pack them.
+  them still picks the variable in that table. A steward site's catalog lists no releases,
+  so there a file is named by its qualifier alone, and files with none share rows as their
+  years pack them.
   One row per variable and table ("Maybe they should always share a row?", maintainer,
   #2408, 2026-11-11): a variable's columns in one table are successive spellings that
   never overlap in time (`kommun` to 1989, `kommunkod` from 1990), drawn as successive
@@ -1266,24 +1267,33 @@ Time is the axis every relation is drawn on.
     catalog states one and no years, since a column's list is the same in all of them; on
     a group page a value that not every member states names those that do, after "Only
     in", and two members with one title add the lane's second line.
-  - Then one entry per distinct code list, newest first, a rule between entries and none
-    above the first. Its heading opens and closes it, as a register heading does: a
-    chevron, the shortest source name, the number of codes at the right, and under them,
-    open or closed, its columns and years in `text-muted`, the columns in mono as text,
-    not pills (the approved mock-up). Columns with the same years share them; a column is
-    never given another's years. A column in a named parallel file is listed after the
-    file ("Gifta: Kommun 1968–1997"). Opened, it lists the tables that use it where the
-    page has several (plain text, never pills, #2558): a name alone where the table has
-    all of the heading's files, columns and years, else with its own, and tables with the
-    same stand together, so the heading's pooled years are never read as any one table's.
-    Then its codes
-    (`ValueSetCodes`), then its other source names in one muted line.
-  - A page with one list has no heading: its codes, with the columns and years only when
-    the list is not on all of them; a large one is a "Show 117 codes" button.
-  - A list of 20 codes or fewer opens at once, with no search field; a larger one opens
-    on demand, with "Search codes", and reads 50 codes at a time before "Show more"
-    (maintainer 2026-11-10, #2320). A classification's page lists a version's codes the
-    same way. A hierarchical list is browsed level by level.
+  - Then one code table per **family** of lists, newest family first, a rule between
+    entries and none above the first (#2560). `values` groups them (crates/DESIGN.md,
+    "Merged value lists"): lists that are versions of one another, by content and never by
+    name (maintainer, 2026-12-22). A row is a (code, label) pair once, codes ordered as
+    numbers; a row that does not hold everywhere in its family says where, at its end, and
+    claims no more than holds: the years, else the tables, the columns or the files,
+    whichever alone tells it apart, else each column's years. A line above says how many
+    codes differ. Five or more consecutive whole numbers whose labels only repeat them
+    read as one row, "0–20 poäng" (#2559), with a note where some are also written with
+    leading zeros; search finds the single codes.
+  - A family's heading opens and closes it, as a register heading does: a chevron, the
+    shortest source name, the number of codes at the right, and under them, open or
+    closed, its columns and years in `text-muted`, the columns in mono as text, not pills
+    (the approved mock-up). Columns with the same years share them; a column is never
+    given another's years. A column in a named parallel file is listed after the file
+    ("Gifta: Kommun 1968–1997"). Opened, it lists the tables that use it where the page
+    has several (plain text, never pills, #2558): a name alone where the table has all of
+    the heading's files, columns and years, else with its own, and tables with the same
+    stand together, so the heading's pooled years are never read as any one table's. Then
+    its codes, then its other source names in one muted line.
+  - A page with one family has no heading: its codes, with the columns and years only when
+    it is not on all of them; a large one is a "Show 117 codes" button.
+  - A family shown in 20 rows or fewer opens at once, else on demand (maintainer,
+    2026-12-22); one of more than 20 codes has "Search codes". It shows 50 rows at a time
+    before "Show more" (maintainer 2026-11-10, #2320). A hierarchical list is a family of
+    its own, not merged: it is browsed level by level. A classification's page lists one
+    version's codes (`ValueSetCodes`), unmerged.
 
 - **Terms** read as runs: consecutive half-years join across the year ("HT2012–VT2019"),
   and the same half-year in consecutive years joins on the year ("VT2013–2019").

@@ -8,7 +8,10 @@ import {
   Show,
 } from "solid-js";
 import {
+  type FamilyRow,
+  getValueFamilies,
   getValues,
+  type ValueFamily,
   type ValueItem,
   type ValueSetRef,
   type ValuesSubject,
@@ -25,13 +28,11 @@ import { StatusRow } from "./ui/StatusRow";
 import styles from "./ValueSetCodes.module.css";
 
 /** Codes per page past `SMALL_VALUE_SET` (maintainer, 2026-11-10, #2320). */
-const PAGE_SIZE = 50;
+export const PAGE_SIZE = 50;
 
-/** Shared by a variable's or group's value set and a classification version. */
-export function ValueSetCodes(props: {
-  subject: ValuesSubject;
-  valueSet: ValueSetRef;
-}) {
+/** A code search field's state: the field, the query it asks after a pause, and the
+ * matches, once they are of what the field says. */
+function createSearch() {
   const [filter, setFilter] = createSignal("");
   const [query, setQuery] = createSignal("");
   const [matches, setMatches] = createSignal<{
@@ -48,6 +49,32 @@ export function ValueSetCodes(props: {
       ? found.total
       : null;
   };
+  return { filter, setFilter, query, shown, setMatches };
+}
+
+function CodeSearch(props: {
+  search: ReturnType<typeof createSearch>;
+  total: number;
+}) {
+  return (
+    <FilterInput
+      value={props.search.filter()}
+      onChange={props.search.setFilter}
+      total={props.total}
+      shown={props.search.shown()}
+      label="Search codes"
+      placeholder="Search codes…"
+    />
+  );
+}
+
+/** One set's or classification version's codes, the set's own levels kept. */
+export function ValueSetCodes(props: {
+  subject: ValuesSubject;
+  valueSet: ValueSetRef;
+}) {
+  const search = createSearch();
+  const query = search.query;
   /** The matches of the query, or without one every code. Keyed: a new query's
    * list starts over, with no page of the old one. */
   const List = (own: { queries: string[] }) => (
@@ -57,7 +84,7 @@ export function ValueSetCodes(props: {
           subject={props.subject}
           hierarchical={props.valueSet.hierarchical}
           query={asked}
-          onTotal={(total) => setMatches({ query: asked, total })}
+          onTotal={(total) => search.setMatches({ query: asked, total })}
         />
       )}
     </For>
@@ -65,14 +92,7 @@ export function ValueSetCodes(props: {
   return (
     <div class={styles.panel}>
       <Show when={props.valueSet.n_items > SMALL_VALUE_SET}>
-        <FilterInput
-          value={filter()}
-          onChange={setFilter}
-          total={props.valueSet.n_items}
-          shown={shown()}
-          label="Search codes"
-          placeholder="Search codes…"
-        />
+        <CodeSearch search={search} total={props.valueSet.n_items} />
       </Show>
       <Show
         when={props.valueSet.hierarchical}
@@ -85,6 +105,142 @@ export function ValueSetCodes(props: {
         <List queries={query() ? [query()] : []} />
       </Show>
     </div>
+  );
+}
+
+/** A family's merged table: each (code, label) once, a run of numbers as one row,
+ * each row saying where it holds. The first page comes with the family. */
+export function FamilyCodes(props: {
+  family: ValueFamily;
+  /** What a row says about where it holds, or nothing when it is everywhere. */
+  where: (row: FamilyRow) => JSX.Element;
+}) {
+  const search = createSearch();
+  return (
+    <div class={styles.panel}>
+      <Show when={props.family.codes > SMALL_VALUE_SET}>
+        <CodeSearch search={search} total={props.family.codes} />
+      </Show>
+      <For each={[search.query()]}>
+        {(query) => (
+          <FamilyPage
+            family={props.family}
+            query={query}
+            where={props.where}
+            onCodes={(total) => search.setMatches({ query, total })}
+          />
+        )}
+      </For>
+    </div>
+  );
+}
+
+function FamilyPage(props: {
+  family: ValueFamily;
+  /** Fixed for the list's life. */
+  query: string;
+  where: (row: FamilyRow) => JSX.Element;
+  onCodes: (codes: number) => void;
+}) {
+  const pages = createPages<FamilyRow>(async (cursor, signal) => {
+    const { family, query } = props;
+    if (!cursor && !query) return family;
+    const [page] = await getValueFamilies(
+      family.value_sets.map((set) => set.hash),
+      { limit: PAGE_SIZE, q: query || undefined, cursor },
+      { signal },
+    );
+    if (!signal.aborted) props.onCodes(page.codes);
+    return page;
+  });
+  return (
+    <div class={styles.panel}>
+      <Show when={pages.items().length > 0}>
+        <ul
+          ref={pages.listRef}
+          tabindex={-1}
+          aria-label="Codes"
+          class={[pageStyles.plainList, styles.list]}
+        >
+          <For each={pages.items()}>
+            {(row) => (
+              <li class={[styles.row, styles.familyRow]}>
+                <FamilyRowText row={row} />
+                {props.where(row)}
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+      <PagesFoot
+        pages={pages}
+        what="Codes"
+        empty={<NoCodes query={props.query} />}
+      />
+    </div>
+  );
+}
+
+/** A run reads as its range, "0–20 poäng"; a number it also writes with leading
+ * zeros (`00`) keeps that said, for who matches text values. */
+function FamilyRowText(props: { row: FamilyRow }) {
+  const run = () => props.row.run;
+  const code = () => {
+    const last = run()?.last;
+    if (last !== undefined) return `${props.row.code}–${last}`;
+    return props.row.code === "" ? '""' : props.row.code;
+  };
+  const label = () => {
+    const of = run();
+    if (!of) return props.row.label ?? "Not stated";
+    return of.unit ? `${code()} ${of.unit}` : code();
+  };
+  /** The first leading-zero spelling of each length, where some number of the run
+   * has two spellings. */
+  const padded = () => {
+    const of = run();
+    if (!of) return [];
+    const spelled = of.codes.reduce(
+      (n, span) => n + Number(span.last) - Number(span.first) + 1,
+      0,
+    );
+    if (spelled <= Number(of.last) - Number(props.row.code) + 1) return [];
+    return of.codes.flatMap((span) =>
+      span.first.length > 1 && span.first.startsWith("0") ? [span.first] : [],
+    );
+  };
+  return (
+    <>
+      <code class={styles.code}>{code()}</code>
+      <span class={styles.label}>
+        <span>{label()}</span>
+        <Show when={padded().length > 0}>
+          <span class={styles.note}>
+            Also written with leading zeros:{" "}
+            <For each={padded()}>
+              {(spelling, i) => (
+                <>
+                  {i() > 0 ? ", " : ""}
+                  <code>{spelling}</code>
+                </>
+              )}
+            </For>
+          </span>
+        </Show>
+        <Show when={props.row.sentinel}>
+          <span class={styles.note}>Special code</span>
+        </Show>
+      </span>
+    </>
+  );
+}
+
+function NoCodes(props: { query: string }) {
+  return (
+    <EmptyState
+      title={props.query ? "No matching codes." : "No codes recorded."}
+      description={props.query ? "Try a different code or label." : undefined}
+    />
   );
 }
 
@@ -293,14 +449,7 @@ function CodePage(props: {
       <PagesFoot
         pages={pages}
         what="Codes"
-        empty={
-          <EmptyState
-            title={props.query ? "No matching codes." : "No codes recorded."}
-            description={
-              props.query ? "Try a different code or label." : undefined
-            }
-          />
-        }
+        empty={<NoCodes query={props.query} />}
       />
     </div>
   );
