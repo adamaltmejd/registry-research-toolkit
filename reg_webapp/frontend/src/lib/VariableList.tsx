@@ -125,7 +125,7 @@ function FlatColumn(props: {
         />
       }
       renderName={(item) => (
-        <span class={nodeStyles.variableLabel}>
+        <span class={nodeStyles.variableLabel} lang="sv">
           <Highlight text={item.label ?? item.name} needle={needle()} />
           {item.matched !== undefined && (
             <Matched name={item.matched} needle={needle()} />
