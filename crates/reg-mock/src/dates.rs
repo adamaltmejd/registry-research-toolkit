@@ -126,7 +126,7 @@ pub(crate) fn settle_special_values(
             && holds(column, format, &special_text(code, sample, encoding))
     };
     if stated && let Some(code) = column.special_values.iter().find(|c| !fits(c)) {
-        return Err(Refusal::new(
+        let refusal = Refusal::new(
             "special_value_incompatible",
             at,
             format!(
@@ -134,7 +134,10 @@ pub(crate) fn settle_special_values(
                  date encoding: fix stored.special_values, stored.date_encoding or \
                  stored.type"
             ),
-        ));
+        );
+        // Dropped, so the check of the built spec does not refuse the column again.
+        column.special_values.clear();
+        return Err(refusal);
     }
     let kept: Vec<String> = column
         .special_values
