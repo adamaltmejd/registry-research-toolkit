@@ -20,7 +20,7 @@ export function PeriodThumbs(props: {
   selection: Years;
   /** The one legal span for a moved thumb: the subject's availability. */
   bounds: Years;
-  /** Names the slider group. */
+  /** Names the slider group, and each thumb after its own name. */
   label: string;
   disabled?: boolean;
   /** Each move, live. */
@@ -66,12 +66,12 @@ export function PeriodThumbs(props: {
         <SliderTrack class={styles.track}>
           <SliderThumb
             index={0}
-            aria-label={strings().fromYear}
+            aria-label={`${strings().fromYear} ${props.label}`}
             class={[styles.thumb, styles.from]}
           />
           <SliderThumb
             index={1}
-            aria-label={strings().toYear}
+            aria-label={`${strings().toYear} ${props.label}`}
             class={[styles.thumb, styles.to]}
           />
         </SliderTrack>

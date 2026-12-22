@@ -205,7 +205,7 @@ function OpenProject(props: {
         {(context) => (
           <Show when={draft()}>
             {(current) => (
-              <Popover>
+              <Popover modal="trap-focus">
                 <PopoverTrigger class={buttonClass("ghost")}>
                   <span
                     class={styles.years}
@@ -220,6 +220,7 @@ function OpenProject(props: {
                   </span>
                 </PopoverTrigger>
                 <PopoverContent
+                  initialFocus="content"
                   aria-label="Study years"
                   side="bottom"
                   align="end"
@@ -316,12 +317,12 @@ function StudyWindow(props: {
           </Show>
           <SliderThumb
             index={0}
-            aria-label={strings().fromYear}
+            aria-label={`${strings().fromYear} Study years`}
             class={[band.thumb, styles.thumb]}
           />
           <SliderThumb
             index={1}
-            aria-label={strings().toYear}
+            aria-label={`${strings().toYear} Study years`}
             class={[band.thumb, styles.thumb]}
           />
         </SliderTrack>
