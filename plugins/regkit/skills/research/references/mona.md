@@ -110,6 +110,9 @@ Everything the project writes on MONA stays inside it.
      `unchanged\` (`review.flags`), which holds the rest: a flag can change while the
      values stay. Unchanged means
      equal to an export already sent out, not approved again.
+   - Before sending, they check the size of `output\export\`, `receipt.json` included,
+     against MONA's 10 MB per file and 50 MB a month. A project's policy keeps
+     `max_file_bytes` at or below 10 MB (10000000) on MONA.
    - They zip `output\export\` and send it out through MONA's own export. Nothing else
      leaves. The archive in `.regkit\exports\` stays.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`
