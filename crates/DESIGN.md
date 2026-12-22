@@ -607,8 +607,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   occurrence's own set while retaining its source population alternatives as evidence.
   Unsupported entity/field combinations are located refusals. Type corrections that
   change the family participate in F6 and ambiguity resolution. Corrected conflict
-  markers clear while the original premises remain evidence. Format is carried and
-  published without changing agreement or F1 findings.
+  markers clear while the original premises remain evidence. A date encoding takes
+  part in segment agreement and `F6:source-conflict`, not in F1 ("Date encodings").
 - **One variable, one description (maintainer, 2026-11-02).** The one curated
   description states both what the variable means and how it is measured or derived.
   There is no separate curated operational definition. For example: "Usual weekly hours
@@ -4418,7 +4418,8 @@ when not stated. Encodings outside the four stay NULL; the provider's wording sh
   or decimal, and a text column must be at least as wide as the encoding.
   `Encoding::fits` is the one rule: the resolver drops what a column cannot hold, a
   curated one it cannot hold refuses (`date-encoding-storage`), and `verify` checks the
-  artifact.
+  artifact. The segment's type and length apply too: what they cannot hold (a narrower
+  overlapping delivery, integer-coded text) is dropped from its occurrences.
 - **Sources.** The SoS reader maps whole `Värdemängd` cells (`[date_encodings]` in
   `curation/readers/sos-workbook.toml`), never column names. Everything else is
   `set date_encoding`, on the evidence of a provider's text or delivered data. A column's

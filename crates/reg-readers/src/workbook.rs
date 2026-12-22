@@ -462,9 +462,10 @@ impl Context<'_> {
                         || encoding.fits(published, None);
                     if !fits {
                         self.warn(&format!(
-                            "{}: {column_name} states {} on a number column; no date encoding",
+                            "{}: {column_name} states {} on a column of type {}; no date encoding",
                             at.at,
-                            encoding.as_str()
+                            encoding.as_str(),
+                            published.unwrap_or("unknown")
                         ));
                     }
                     fits

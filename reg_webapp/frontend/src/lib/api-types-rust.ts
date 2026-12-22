@@ -1397,7 +1397,7 @@ export interface components {
              * @description How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,
              *     `yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none.
              */
-            date_encoding?: string;
+            date_encoding?: components["schemas"]["Encoding"];
             /** @description Present only when `evidence` is asked for. */
             evidence?: components["schemas"]["Occurrence"][] | null;
             /** @description On a data holder's catalog, the file the holder has the column in. */

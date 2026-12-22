@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use reg_core::next_iso_day;
 use reg_frame::{ValueSet, widest_dtype};
 
-use crate::{ResolvedOccurrence, Variable, same_form};
+use crate::{ResolvedOccurrence, Variable, agreed_encoding, same_form, segment_encodings};
 
 /// `0`, `7`, `-12`: no sign without digits, no leading zero, no `-0`. A zero-padded or
 /// alphanumeric code keeps the column text; so does a decimal point or a comma.
@@ -68,10 +68,13 @@ pub(crate) fn apply(
         }
         variables[v].segments[s].dtype = Some("integer".to_owned());
         flipped.insert((v, s));
-        for i in members {
+        for &i in &members {
             let o = &mut resolved[i];
             o.stated_dtype = o.occurrence.dtype.replace("integer".to_owned());
         }
+        let segment = &mut variables[v].segments[s];
+        let encodings = segment_encodings(resolved, &members, Some("integer"), segment.length);
+        segment.date_encoding = agreed_encoding(&encodings);
     }
     rejoin(variables, resolved, &flipped);
 }

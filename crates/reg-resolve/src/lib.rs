@@ -1379,8 +1379,45 @@ fn resolve_pass(
                             tables[t].table.table, overlap.0, overlap.1
                         ));
                     }
-                    let top = latest(&resolved, &covering).expect("a component has a member");
                     let forms = agreement_forms(covering.iter().map(|&i| &resolved[i]));
+                    let widest = widest_dtype(
+                        covering
+                            .iter()
+                            .filter_map(|&i| resolved[i].occurrence.dtype.as_deref()),
+                    );
+                    let has_known = covering
+                        .iter()
+                        .any(|&i| family(resolved[i].occurrence.dtype.as_deref()).is_some());
+                    let lengths: BTreeSet<i64> = covering
+                        .iter()
+                        .filter(|&&i| {
+                            !has_known || family(resolved[i].occurrence.dtype.as_deref()).is_some()
+                        })
+                        .filter_map(|&i| resolved[i].occurrence.length)
+                        .collect();
+                    let same_family = forms
+                        .iter()
+                        .map(|f| &f.dtype)
+                        .collect::<BTreeSet<_>>()
+                        .len()
+                        == 1;
+                    let length = if same_family || lengths.len() == 1 {
+                        lengths.last().copied()
+                    } else {
+                        None
+                    };
+                    let dtype = if same_family {
+                        widest.map(str::to_owned)
+                    } else {
+                        None
+                    };
+                    // A silent occurrence does not contradict a stated encoding.
+                    let encodings =
+                        segment_encodings(&mut resolved, &covering, dtype.as_deref(), length);
+                    if encodings.len() > 1 {
+                        conflicts.insert("date_encoding".into());
+                    }
+                    let top = latest(&resolved, &covering).expect("a component has a member");
                     let o = &resolved[top].occurrence;
                     let classifications: BTreeSet<_> = covering
                         .iter()
@@ -1432,53 +1469,14 @@ fn resolve_pass(
                             conflicts.insert(name.to_owned());
                         }
                     }
-                    // A silent occurrence does not contradict a stated encoding.
-                    let encodings: BTreeSet<Encoding> = covering
-                        .iter()
-                        .filter_map(|&i| resolved[i].occurrence.date_encoding)
-                        .collect();
-                    if encodings.len() > 1 {
-                        conflicts.insert("date_encoding".into());
-                    }
-                    let date_encoding = encodings.first().copied().filter(|_| encodings.len() == 1);
-                    let widest = widest_dtype(
-                        covering
-                            .iter()
-                            .filter_map(|&i| resolved[i].occurrence.dtype.as_deref()),
-                    );
-                    let has_known = covering
-                        .iter()
-                        .any(|&i| family(resolved[i].occurrence.dtype.as_deref()).is_some());
-                    let lengths: BTreeSet<i64> = covering
-                        .iter()
-                        .filter(|&&i| {
-                            !has_known || family(resolved[i].occurrence.dtype.as_deref()).is_some()
-                        })
-                        .filter_map(|&i| resolved[i].occurrence.length)
-                        .collect();
-                    let same_family = forms
-                        .iter()
-                        .map(|f| &f.dtype)
-                        .collect::<BTreeSet<_>>()
-                        .len()
-                        == 1;
-                    let length = if same_family || lengths.len() == 1 {
-                        lengths.last().copied()
-                    } else {
-                        None
-                    };
                     let segment = Segment {
                         table: t,
                         release,
                         period,
                         spelling: o.column.clone(),
-                        dtype: if same_family {
-                            widest.map(str::to_owned)
-                        } else {
-                            None
-                        },
+                        dtype,
                         length,
-                        date_encoding,
+                        date_encoding: agreed_encoding(&encodings),
                         valueset: agreed(|f| &f.valueset),
                         classification: if classifications.len() == 1 {
                             classifications.into_iter().next().flatten()
@@ -2041,9 +2039,38 @@ fn form(r: &ResolvedOccurrence) -> Form {
 
 /// A native date states its form itself, and no column states an encoding it cannot hold.
 fn drop_unfit_encoding(o: &mut Occurrence) {
-    let dtype = o.dtype.as_deref().and_then(|t| dtype_info(t)?.published);
+    let dtype = published_dtype(o.dtype.as_deref());
     let length = o.length;
     o.date_encoding = o.date_encoding.filter(|e| e.fits(dtype, length));
+}
+
+/// The encodings a segment's occurrences state, after dropping from each what the
+/// segment's storage cannot hold: it can be narrower than the occurrence's own.
+fn segment_encodings(
+    resolved: &mut [ResolvedOccurrence],
+    covering: &[usize],
+    dtype: Option<&str>,
+    length: Option<i64>,
+) -> BTreeSet<Encoding> {
+    let dtype = published_dtype(dtype);
+    covering
+        .iter()
+        .filter_map(|&i| {
+            let o = &mut resolved[i].occurrence;
+            o.date_encoding = o.date_encoding.filter(|e| e.fits(dtype, length));
+            o.date_encoding
+        })
+        .collect()
+}
+
+/// The one encoding a segment serves: none when none or two are stated.
+fn agreed_encoding(encodings: &BTreeSet<Encoding>) -> Option<Encoding> {
+    encodings.first().copied().filter(|_| encodings.len() == 1)
+}
+
+/// The published name of a type.
+fn published_dtype(dtype: Option<&str>) -> Option<&'static str> {
+    dtype.and_then(|t| dtype_info(t)?.published)
 }
 
 /// Called only after the source/curated occurrences have passed dtype validation.

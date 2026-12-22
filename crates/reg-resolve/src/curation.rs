@@ -8,6 +8,7 @@ use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use reg_core::manifest::Encoding;
 use reg_core::{Interval, SpecialValue, fold_identity, intersect};
 use reg_frame::address::{Address, GuardField, PeriodSet};
 use reg_frame::statement::{AssertFact, Statement};
@@ -2162,13 +2163,11 @@ pub fn apply_metadata(
                     apply::MetadataValue::DateEncoding { encoding, at } => {
                         // The resolver drops an encoding its column cannot hold.
                         if row.date_encoding.is_none() {
-                            return Err(format!(
-                                "{}:{}: date-encoding-storage: column {:?} of type {} cannot hold {}",
-                                at.input,
-                                at.at,
-                                row.column,
-                                published(row).unwrap_or("unknown"),
-                                encoding.as_str(),
+                            return Err(encoding_refusal(
+                                &resolved.variables,
+                                occurrence,
+                                *encoding,
+                                at,
                             ));
                         }
                     }
@@ -2220,11 +2219,33 @@ fn one_per_variable<'a, T: PartialEq + ?Sized>(
     }
 }
 
-/// The published name of an occurrence's type.
-fn published(row: &reg_frame::Occurrence) -> Option<&'static str> {
-    row.dtype
-        .as_deref()
-        .and_then(|t| reg_frame::dtype_info(t)?.published)
+/// The refusal for a curated encoding its column cannot hold. Where the row states no type
+/// or length of its own, its segment's is what cannot hold it.
+fn encoding_refusal(
+    variables: &[crate::Variable],
+    occurrence: &crate::ResolvedOccurrence,
+    encoding: Encoding,
+    at: &Locator,
+) -> String {
+    let row = &occurrence.occurrence;
+    let segment = occurrence
+        .variable
+        .zip(occurrence.segment)
+        .map(|(v, s)| &variables[v].segments[s]);
+    let dtype = crate::published_dtype(row.dtype.as_deref())
+        .or_else(|| crate::published_dtype(segment.and_then(|s| s.dtype.as_deref())));
+    let length = row
+        .length
+        .or_else(|| segment.and_then(|s| s.length))
+        .map_or_else(String::new, |l| format!(" and length {l}"));
+    format!(
+        "{}:{}: date-encoding-storage: column {:?} of type {}{length} cannot hold {}",
+        at.input,
+        at.at,
+        row.column,
+        dtype.unwrap_or("unknown"),
+        encoding.as_str(),
+    )
 }
 
 /// A variable's special values, each held by one of its date columns: a native date, or a
@@ -2242,9 +2263,10 @@ fn attach_special_values(
         .map(|o| &o.occurrence)
         .collect();
     if let Some(value) = values.iter().find(|value| {
-        !columns
-            .iter()
-            .any(|c| value.fits(published(c), c.length, c.date_encoding))
+        !columns.iter().any(|c| {
+            let dtype = crate::published_dtype(c.dtype.as_deref());
+            value.fits(dtype, c.length, c.date_encoding)
+        })
     }) {
         return Err(format!(
             "{}:{}: special-value-storage: no date column of variable {:?} can hold {:?}; a text or number column needs a date encoding first",

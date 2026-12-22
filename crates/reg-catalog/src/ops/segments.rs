@@ -4,6 +4,7 @@
 use std::collections::HashSet;
 
 use reg_core::SpecialValue;
+use reg_core::manifest::Encoding;
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
@@ -99,7 +100,7 @@ pub struct Segment {
     /// `yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
-    date_encoding: Option<String>,
+    date_encoding: Option<Encoding>,
     /// The values the variable may hold in place of a date, the same on every row of the
     /// variable; absent when none is stated.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -520,7 +521,9 @@ fn segment_rows(
                     column: row.get(4)?,
                     dtype: row.get(5)?,
                     length: row.get(6)?,
-                    date_encoding: row.get(7)?,
+                    date_encoding: row
+                        .get::<_, Option<String>>(7)?
+                        .map(|e| Encoding::parse(&e).expect("an admitted encoding")),
                     classification: row.get(9)?,
                     coded: stated(row.get(10)?, "unknown"),
                     sensitive: row.get(11)?,
