@@ -7241,6 +7241,12 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nVär
 
 [[statement]]
 kind = "set"
+subject = "var:kommun-skolkod"
+fields = { "description" = "Kommunen där skolan är belägen, enligt kommunindelningen 1981-01-01. Kolumnen SkolKod innehåller inte hela skolkoden utan bara dess fyra första positioner, det vill säga kommunkoden. Vid leverans ersätts koderna med löpnummer, så levererade värden motsvarar inte kodlistans kommunkoder." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nKolumnen SkolKod anger detta läsår skolans kommun, inte skolan; den löpnummersätts vid leverans liksom för var:skolkod.\ncatalog:variable_text:30218:3834:4199\n\nProvider comment on the column: \"Datakolumnen \\\"Skolkod\\\" anger för 1981 års register endast de fyra första positionerna i skolkoden vilket är koden för den kommun där skolan ligger.\""
+
+[[statement]]
+kind = "set"
 subject = "var:kompl-betyg-bild"
 fields = { "description" = "Anger om betyget i bild har kompletterats med uppgifter från årskurs 9." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nVärdet anger om betyget kompletterats, inte betyget.\ncatalog:valueset:10571\ncatalog:variable_text:22724:15156:16252"
@@ -9045,4 +9051,4 @@ evidence = "Identifier: Skolans namn names the school, school unit or preschool;
 kind = "set"
 subject = "var:kommun-skolkod"
 fields.identifier = true
-evidence = "Identifier: a school code: SCB delivers SkolKod pseudonymised. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Avser den kommun där skolan är belägen.\""
+evidence = "Identifier: SCB delivers the school code column SkolKod pseudonymised. For this school year it holds only the first four positions of the school code, which give the school's municipality; the flag is kept (flag-more only, maintainer ruling 2026-11-27, #2677). Provider definition: \"Avser den kommun där skolan är belägen.\""
