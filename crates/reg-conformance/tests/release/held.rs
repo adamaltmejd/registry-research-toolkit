@@ -1,6 +1,6 @@
 //! A steward pair serves only what the steward holds (maintainer 2026-11-04). The
 //! filter lives in the reader once per operation (search's `search_filter`, segments'
-//! held rows, `show`'s lists), and the build cannot guarantee it, so an operation that
+//! held rows, `show`'s lists, `rows`), and the build cannot guarantee it, so an operation that
 //! forgets it leaks. The synthetic pair needs an overlay to reach the (variable,
 //! table) pair filter; the real pair reaches it from the browse root.
 
@@ -149,8 +149,8 @@ fn pages(
 
 #[test]
 fn steward_serves_only_held() {
-    // Fails when the browse root, a register, table or classification page, a search
-    // hit (either group) or a segments row names a provider, register, table or
+    // Fails when the browse root, a register, table or classification page, a register's
+    // `rows`, a search hit (either group) or a segments row names a provider, register, table or
     // variable the steward places nothing in, or a segments row or a table page's
     // variable pairs a variable with a table it is not placed in.
     let artifact = artifact();
@@ -177,6 +177,23 @@ fn steward_serves_only_held() {
     run_all("held registers", &registers, Clone::clone, |register| {
         let page = get(port, &format!("/api/catalog/{register}"))?;
         held.check("show", &page)?;
+        // `rows` names its variables by slug under the register.
+        let lists = get(port, &format!("/api/rows/{register}"))?;
+        for row in lists["data"]["registers"][0]["rows"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            for entry in row["members"]
+                .as_array()
+                .map_or_else(|| vec![row], |m| m.iter().collect())
+            {
+                let variable = format!("{register}/{}", entry["slug"].as_str().unwrap_or_default());
+                if !held.ids.contains(&variable) {
+                    return Err(format!("rows list unheld {variable}"));
+                }
+            }
+        }
         for (list, into) in [("tables", &tables), ("variables", &variables)] {
             into.lock().expect("the list").extend(
                 page["data"][list]

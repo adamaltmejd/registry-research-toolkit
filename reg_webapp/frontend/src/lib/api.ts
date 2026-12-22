@@ -189,12 +189,23 @@ export type ProviderShow = Extract<ShowNode, { kind: "provider" }>;
 
 type ProviderRegister = RustSchemas["ShowProviderRegister"];
 
-/** A provider's registers, each whole with its variables: the SPA never sends
+/** A provider's registers with their descriptions and counts: the SPA never sends
  * `limit`, which turns them into brief entries (#2708). */
-export function wholeRegisters(provider: ProviderShow): ProviderRegister[] {
+export function providerRegisters(provider: ProviderShow): ProviderRegister[] {
   return provider.registers.filter(
-    (register): register is ProviderRegister => "variables" in register,
+    (register): register is ProviderRegister => "row_count" in register,
   );
+}
+
+/** A register's variable list row, as `rows` answers it. */
+export type ListRow = RustSchemas["ListRow"];
+
+/** The variable lists of a provider's registers, or of one register. */
+export function getRows(
+  ref: string,
+  options?: { signal?: AbortSignal },
+): Promise<RustSchemas["Rows"]> {
+  return rustGet(`/rows/${encodeFqid(ref)}`, undefined, options);
 }
 
 export type RegisterShow = Extract<ShowNode, { kind: "register" }>;

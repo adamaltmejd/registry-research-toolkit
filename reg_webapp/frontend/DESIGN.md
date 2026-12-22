@@ -469,21 +469,27 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   detail pane keeps its page, and keyboard focus moves to the group row. In both columns
   the open page's row comes into view when the page was reached from outside the column
   (a load, a link, a search result, the history), and only the column scrolls for it (new
-  rule, proposed by the implementer). On a provider's
-  page the second column lists every variable of its registers, one section per register
-  under the register's name, in that column's order (maintainer 2026-11-05); the filter
-  box filters each section as it filters a register's list, name hits first, and drops
-  a register with no match. Its rows open on a click, Enter or Space, not as the arrows pass (they
-  re-root the list under the variable's register), and focus stays on the opened row.
-  For a register the second column is flat, a concept group folded to one item (#303)
-  that opens the group's page, sorted by name in Swedish collation with no special
-  ordering, the group by its own name; while
-  filtering, the group stands at its best-matching member's place, and a member matches
-  on the group's name too. The row reads as the group's name, filtering or not, with no
-  "4 matching": to a reader a group is a bigger variable (maintainer ruling 2026-10-22;
-  #2398, maintainer 2026-11-11). A provider's list does not fold. On a group's page (or a
-  member's, which shows that page) the same list stays and the group's row is selected.
-  The members are lanes on that page, not rows in the column. A browse column fills the
+  rule, proposed by the implementer). A variable group is one row everywhere in
+  browse, under its own name, and opens the group's page: the variables column of a
+  register or a provider, the register page's list at every width, and a filter's matches
+  (maintainer 2026-11-18 and 2026-12-22, #2555). To a reader a group is a bigger
+  variable, so the row carries no count of its members (maintainer ruling 2026-10-22).
+  A list is sorted by name in Swedish collation, the group by its own name. For a
+  register the second column is flat. On a group's page (or a member's, which shows that
+  page) the same list stays and the group's row is selected. The members are lanes on
+  that page, not rows in the column.
+  On a provider's page the second column is a tree of its registers, in the register
+  column's order (maintainer 2026-11-05): a heading per register with its number of rows,
+  which opens and closes the register's list in place; the heading's name goes to the
+  register (maintainer 2026-12-22). With at most 200 rows in all, every register is open;
+  with more, all are closed and a list is fetched when its heading is opened (maintainer
+  2026-12-22, "about 200"; COS 2026-12-22). A heading, or a row under it, opens its page
+  on a click, Enter or Space, not as the arrows pass (they re-root the list under that
+  register), and focus stays on the opened row. → opens a closed heading; ← closes an
+  open one, and on a closed one moves to the register column. Proposed by the
+  implementer: a register with no rows keeps its heading and has no triangle; a list that
+  did not load says so under its heading, and opening it again retries; `*` opens every
+  heading only once every list is there. A browse column fills the
   viewport below the top bar and scrolls its own list. Every item and group carries its
   in-project mark on the right when it has one. Below the single narrow breakpoint
   (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail pane under
@@ -541,24 +547,33 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   classifications…" on the classification pages), with its "12 of 740" count of rows
   while it holds text. It filters that column only, never the open page, by name and slug
   with `rankFilter` (exact, then prefix, then other hits; a group's row counts once). A
-  group stays when its own name or a member's matches; one kept only through a member
-  reads as its name with nothing marked, so it comes after every row whose name matches
-  (new rule, proposed by the implementer). The box is there for every list, however
+  group stays when its own name or a member's matches. One kept only for a member says
+  "Matches <member name>" under its name, the match marked (maintainer 2026-12-22), and
+  comes after every row whose own name matches (new rule, proposed by the implementer).
+  A list filtered while scrolled returns to its top, where the first hits are (COS
+  2026-12-22). The box is there for every list, however
   short, so the list does not shift as registers change (new rule, proposed by the
   implementer). It
   belongs to the list's root: opening another register, a provider or the
   classifications empties it, and opening a variable or group within the list keeps it.
   A provider's page and the classifications list get it too (new rule, proposed by the
-  implementer: a provider lists every variable of its registers, 4,378 rows on
+  implementer: a provider lists every variable of its registers, 31,344 rows on
   /catalog/scb, and the palette does not search classifications); the register column
-  gets none, since the search finds registers. Matched text is underlined in `accent` at
+  gets none, since the search finds registers. On a provider the box filters every
+  register's list in the page, not on the server: its first focus fetches them all, once,
+  and a reader who never filters downloads none of them (COS 2026-12-22). Matches show
+  under their registers' headings, each open and counting its hits, and a register with
+  none is left out. Matched text is underlined in `accent` at
   weight 600. Escape in the box clears it, and on an empty box does nothing; no Escape
   elsewhere on the page touches it (new rule, proposed by the implementer: the
   page-wide Escape of #1827 cleared the top-bar filter, which is gone). Every filter box
   has a 1 px `border`, `rounded.sm` (#2407, maintainer decisions 2026-11-11). The
   register page has the same box first in its list's panel, then the table rows, then
   the variable list: the box filters the page's variable list, the rows the table
-  filter leaves (#2403; order: #2110, maintainer decisions 2026-11-11, arrangement Y). A provider's page has the same box over its
+  filter leaves (#2403; order: #2110, maintainer decisions 2026-11-11, arrangement Y).
+  A group's row there covers the members the table filter leaves: its bar draws their
+  years together, and the counts are of rows (new rule, proposed by the implementer). A
+  provider's page has the same box over its
   register list, reading "Filter registers…", named "Filter this provider's registers",
   matching by name and slug (#2407, maintainer decisions 2026-11-11; the name and its
   empty state "No registers match …" are proposed by the implementer). It shows at every width, so on
@@ -1147,7 +1162,9 @@ Time is the axis every relation is drawn on.
   maintainer 2026-11-11, variant A): the register's description under the name in
   muted `body-sm`, as long as it runs and cut only past about four lines (the full
   text is on the register page), and nothing where it has none; then a table count
-  and a variable count as table and variable `EntityPill`s. On a list at least 40rem
+  and a variable count as table and variable `EntityPill`s. The variable count is
+  of the register's rows, a group once, as its heading in the variables column counts
+  them (new rule, proposed by the implementer). On a list at least 40rem
   wide each count has its own column between the names and the bars, headed "Tables"
   and "Variables" on the axis row, the pill showing the number alone. A narrower list
   stacks as the narrow rows do, with the two pills under the description and their
@@ -1447,17 +1464,19 @@ grow new visual language meanwhile.
   sticky collapsible group headers. A row's focus ring is drawn inward
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
-  `accent` dot and the count in `accent-ink` `mono` — the only numbers in the list.
-  Its filter box is under Layout → Column filter. In the
-  variables column a name, and a section's register name, wraps rather than truncates:
+  `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
+  number of rows, the only numbers in the list. That number is `text-muted` `mono`, at
+  the heading's right; the heading is the first column's group header with it (new rule,
+  proposed by the implementer). Its filter box is under Layout → Column filter. In the
+  variables column a name, and a heading's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A list of up to
   1,500 rows renders every row, so find-in-page works. A longer one (a provider's page:
-  4,378 rows on /catalog/scb) renders only the rows in view, with
-  UI SDK's `createVirtualizer`, and every register header with its section's box, so the
-  headers stay sticky and the one moving bar works there too. Find-in-page sees only the
-  rows in view; the filter box covers it. The global catalog's largest registers (ULF,
-  FRIDA, HEK) pass the threshold too. The unfiltered list's size decides, so a filter
-  never switches a list between the two.
+  31,344 rows on /catalog/scb) renders only the rows in view, with
+  UI SDK's `createVirtualizer`, and every register heading with its own box, so the
+  headings stay sticky. Find-in-page sees only the rows that are drawn; the filter box
+  covers it. The global catalog's largest registers (ULF, FRIDA, HEK) pass the threshold
+  too. The unfiltered list's size decides, so a filter never switches a list between the
+  two.
 - **Pill (`ui/Pill`):** the one pill, built once (#2317, #2399): a 12 px glyph (a
   14 px box) in its hue's ink, the name, and years in micro mono `text-muted` where a
   caller has them, in an `sm`-radius box: 0.75 rem at weight 500, line-height 1.4,

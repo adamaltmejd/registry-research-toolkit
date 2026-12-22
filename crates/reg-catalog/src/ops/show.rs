@@ -21,11 +21,12 @@ use super::{
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
 
-pub const OPERATIONS: &[Operation] = &[Operation {
-    name: "show",
-    paths: &["/api/catalog", "/api/catalog/{ref}"],
-    tool: Some("show"),
-    description: "Describe a provider, register, table, variable, set or classification by id \
+pub const OPERATIONS: &[Operation] = &[
+    Operation {
+        name: "show",
+        paths: &["/api/catalog", "/api/catalog/{ref}"],
+        tool: Some("show"),
+        description: "Describe a provider, register, table, variable, set or classification by id \
         or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's \
         whole `segments` list, so no `segments` call per member is needed). A classification \
         (`class/<family>`) or one of its versions lists its versions, each with its part \
@@ -39,21 +40,39 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
         has them). With `limit` a provider lists each register briefly (fqid, name, period, \
         `table_count`, `variable_count`); `show` the register for its variables. The MCP \
-        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a \
+        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a \
+        register, and of a provider its registers with their descriptions and counts, a \
         classification's variables aside. \
         `search` with `register=<ref>` finds a register's variables by name. Variables show \
         curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
         the provider's original texts, column names, curation locators and linked documents.",
-    params: &[
-        Param::optional("ref", Type::Ref),
-        Param::optional("evidence", Type::Boolean),
-        Param::optional("limit", Type::Limit).mcp_default("100"),
-        Param::optional("cursor", Type::Cursor),
-    ],
-    cache: Cache::Minute,
-    run: show,
-    result: component::<Show>,
-}];
+        params: &[
+            Param::optional("ref", Type::Ref),
+            Param::optional("evidence", Type::Boolean),
+            Param::optional("limit", Type::Limit).mcp_default("100"),
+            Param::optional("cursor", Type::Cursor),
+        ],
+        cache: Cache::Minute,
+        run: show,
+        result: component::<Show>,
+    },
+    Operation {
+        name: "rows",
+        paths: &["/api/rows/{ref}"],
+        tool: None,
+        description: "A provider's or register's variable lists as the site lists them: per \
+        register, one row per variable in no set and one row per set, holding the set's \
+        variables. A row's years are given where another row of its register has its name.",
+        params: &[Param::required("ref", Type::Ref)],
+        cache: Cache::Minute,
+        run: list,
+        result: component::<Rows>,
+    },
+];
+
+/// A provider whose lists together have at most this many rows sends them with its
+/// `show`: the site opens them all at once.
+const ROWS_WITH_PROVIDER: usize = 200;
 
 /// A series break the provider notes (or curation states) on the entity: what changed and,
 /// when stated, from which day. One entry per text; a break the provider states on
@@ -154,8 +173,9 @@ pub enum Show {
     Provider {
         fqid: String,
         name: String,
-        /// On a data holder's catalog, the holder's own registers too. Each is whole
-        /// without `limit` (the SPA), and brief on a paged request (an agent's).
+        /// On a data holder's catalog, the holder's own registers too. Each has its
+        /// description and counts without `limit` (the SPA), and is brief on a paged
+        /// request (an agent's).
         registers: Vec<ShowProviderEntry>,
     },
     Register {
@@ -407,7 +427,7 @@ pub struct ShowRegisterRef {
     not_orderable: bool,
 }
 
-/// A register in a provider's list: whole without `limit`, brief with it.
+/// A register in a provider's list: brief with `limit`.
 #[derive(Serialize, ToSchema)]
 #[serde(untagged)]
 pub enum ShowProviderEntry {
@@ -432,8 +452,7 @@ pub struct ShowProviderRegisterBrief {
     not_orderable: bool,
 }
 
-/// A provider's register with its variables, so the provider alone lists every
-/// variable of its registers.
+/// A provider's register as the provider's page shows it.
 #[derive(Serialize, ToSchema)]
 pub struct ShowProviderRegister {
     fqid: String,
@@ -447,19 +466,53 @@ pub struct ShowProviderRegister {
     table_count: usize,
     /// How many variables the register serves.
     variable_count: usize,
-    variables: Vec<ShowProviderVariable>,
+    /// How many rows its variable list has: a set's variables are one row (`rows`).
+    row_count: usize,
+    /// Its list, as `rows` answers it, where the provider's lists are short enough to
+    /// send with it; else absent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    rows: Option<Vec<ListRow>>,
     /// As on `ShowRegisterRef`.
     #[serde(skip_serializing_if = "super::is_false")]
     not_orderable: bool,
 }
 
-/// A variable in a provider's register list: what the list shows (the name, and the
-/// years where two names repeat), not the tables `show` on the register lists.
+/// The variable lists of a provider's registers, or of one register.
 #[derive(Serialize, ToSchema)]
-pub struct ShowProviderVariable {
+pub struct Rows {
+    /// The registers in fqid order.
+    registers: Vec<RegisterRows>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct RegisterRows {
     fqid: String,
+    /// In the order of each row's first variable by fqid.
+    rows: Vec<ListRow>,
+}
+
+/// One row of a register's variable list: a variable, or a set as one row.
+#[derive(Serialize, ToSchema)]
+pub struct ListRow {
+    /// The last segment of the variable's fqid (`<register>/<slug>`), or of the set's
+    /// (`set/<register>/<slug>`, on a row with `members`).
+    slug: String,
     name: String,
-    period: Period,
+    /// A variable's period, only where another row of the register has its name.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    period: Option<Period>,
+    /// A set's variables, in fqid order; absent on a variable's row.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    members: Vec<ListRowMember>,
+}
+
+#[derive(Serialize, ToSchema)]
+pub struct ListRowMember {
+    /// The last segment of the variable's fqid.
+    slug: String,
+    name: String,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -731,9 +784,9 @@ fn register_spans(server: &Server, conn: &Connection, register: &str) -> Result<
     Ok(reg_core::days::merge(spans))
 }
 
-/// A provider and its registers: each whole without `limit` (the SPA's page and
-/// variable column), brief on a paged request, where the register's own `show` pages
-/// its variables.
+/// A provider and its registers: each with its description and counts without `limit`
+/// (the SPA's page and variable column), brief on a paged request, where the
+/// register's own `show` pages its variables.
 fn provider(
     server: &Server,
     brief: bool,
@@ -746,56 +799,64 @@ fn provider(
         |row| row.get(0),
     )?;
     let extra = server.catalog.connect_holdings()?;
-    let registers = served_registers(server, conn, extra.as_ref(), Some(&entity.pid))?
-        .remove(&entity.pid)
-        .unwrap_or_default()
-        .into_iter()
-        .map(|register| {
-            let variables = served_variables(server, conn, extra.as_ref(), &register.fqid, None)?;
-            // The register page's table filter offers the served tables a served
-            // variable sits in (`served_variables` keeps only those memberships).
-            let table_count = variables
-                .iter()
-                .flat_map(|v| &v.tables)
-                .collect::<BTreeSet<_>>()
-                .len();
-            let spans = register_spans(server, conn, &register.fqid)?;
-            if brief {
-                return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
-                    period: if spans.is_empty() {
-                        "_default".to_owned()
-                    } else {
-                        server.period_text(&spans)
-                    },
+    let mut listed = 0;
+    let mut registers: Vec<ShowProviderEntry> =
+        served_registers(server, conn, extra.as_ref(), Some(&entity.pid))?
+            .remove(&entity.pid)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|register| {
+                let variables =
+                    served_variables(server, conn, extra.as_ref(), &register.fqid, None)?;
+                // The register page's table filter offers the served tables a served
+                // variable sits in (`served_variables` keeps only those memberships).
+                let table_count = variables
+                    .iter()
+                    .flat_map(|v| &v.tables)
+                    .collect::<BTreeSet<_>>()
+                    .len();
+                let spans = register_spans(server, conn, &register.fqid)?;
+                if brief {
+                    return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
+                        period: if spans.is_empty() {
+                            "_default".to_owned()
+                        } else {
+                            server.period_text(&spans)
+                        },
+                        table_count,
+                        variable_count: variables.len(),
+                        not_orderable: register.not_orderable,
+                        fqid: register.fqid,
+                        name: register.name,
+                    }));
+                }
+                let variable_count = variables.len();
+                let sets = served_sets(server, conn, extra.as_ref(), &register.fqid)?;
+                let rows = list_rows(variables, &sets);
+                listed += rows.len();
+                Ok(ShowProviderEntry::Whole(ShowProviderRegister {
+                    description: register_description(conn, extra.as_ref(), &register.fqid)?,
                     table_count,
-                    variable_count: variables.len(),
+                    variable_count,
+                    row_count: rows.len(),
+                    rows: Some(rows),
+                    periods: spans
+                        .into_iter()
+                        .map(|(start, end)| server.period(start, end))
+                        .collect(),
                     not_orderable: register.not_orderable,
                     fqid: register.fqid,
                     name: register.name,
-                }));
+                }))
+            })
+            .collect::<Result<_, Error>>()?;
+    if listed > ROWS_WITH_PROVIDER {
+        for register in &mut registers {
+            if let ShowProviderEntry::Whole(register) = register {
+                register.rows = None;
             }
-            Ok(ShowProviderEntry::Whole(ShowProviderRegister {
-                description: register_description(conn, extra.as_ref(), &register.fqid)?,
-                table_count,
-                variable_count: variables.len(),
-                variables: variables
-                    .into_iter()
-                    .map(|v| ShowProviderVariable {
-                        fqid: v.fqid,
-                        name: v.name,
-                        period: v.period,
-                    })
-                    .collect(),
-                periods: spans
-                    .into_iter()
-                    .map(|(start, end)| server.period(start, end))
-                    .collect(),
-                not_orderable: register.not_orderable,
-                fqid: register.fqid,
-                name: register.name,
-            }))
-        })
-        .collect::<Result<_, Error>>()?;
+        }
+    }
     Ok(Show::Provider {
         fqid: entity.pid.clone(),
         name,
@@ -858,7 +919,8 @@ fn register(
         )?,
         _ => vec![],
     };
-    let (mut sets, mut tags) = groupings(conn, &entity.pid)?;
+    let mut sets = served_sets(server, conn, extra.as_ref(), &entity.pid)?;
+    let mut tags = register_tags(conn, &entity.pid)?;
     // Steward mode: tables the steward defines inside a reference register join it;
     // a pid both origins define keeps the reference row.
     if let Some(extra) = &extra {
@@ -867,23 +929,17 @@ fn register(
             register_tables(server, extra, &entity.pid)?,
             |t| &t.fqid,
         );
-        let (steward_sets, steward_tags) = groupings(extra, &entity.pid)?;
-        union_by_fqid(&mut sets, steward_sets, |s| &s.fqid);
-        union_by_fqid(&mut tags, steward_tags, |t| &t.fqid);
+        union_by_fqid(&mut tags, register_tags(extra, &entity.pid)?, |t| &t.fqid);
     }
-    // Steward mode lists only what the steward holds (`Catalog::serves`); a set
-    // keeps its held members and goes when fewer than two are held (#2410). A paged
+    // Steward mode lists only what the steward holds (`Catalog::serves`). A paged
     // request (`limit`) drops the member lists: the SPA, which folds the list by them,
     // reads the whole list, and an agent reads members on the set's `show`.
     tables.retain(|t| server.catalog.shows("table", &t.fqid));
-    let paged = paging.limit.is_some();
-    for set in &mut sets {
-        set.members = set.members.take().filter(|_| !paged).map(|mut members| {
-            members.retain(|member| server.catalog.serves("variable", member));
-            members
-        });
+    if paging.limit.is_some() {
+        for set in &mut sets {
+            set.members = None;
+        }
     }
-    sets.retain(|set| server.catalog.serves("set", &set.fqid));
     // Unplaced names are the provider's releases, not the steward's files
     // (maintainer 2026-11-04), so a steward deployment serves none.
     let unplaced = if server.catalog.steward().is_some() {
@@ -948,13 +1004,8 @@ impl Paging {
     }
 }
 
-/// A register's sets and its variables' tags in one origin, by the register's public
-/// id. Register tags are derived, never curated: a register carries a tag iff one of
-/// its variables does.
-fn groupings(
-    conn: &Connection,
-    register: &str,
-) -> Result<(Vec<ShowRegisterSet>, Vec<ShowMembership>), Error> {
+/// A register's sets in one origin, by the register's public id.
+fn register_sets(conn: &Connection, register: &str) -> Result<Vec<ShowRegisterSet>, Error> {
     let mut sets: Vec<ShowRegisterSet> = vec![];
     let mut rows = conn.prepare(
         "SELECT s.pid, n.body, v.pid FROM var_set s
@@ -979,7 +1030,14 @@ fn groupings(
             }),
         }
     }
-    let tags = crate::rows(
+    Ok(sets)
+}
+
+/// The tags of a register's variables in one origin, by the register's public id.
+/// Register tags are derived, never curated: a register carries a tag iff one of its
+/// variables does.
+fn register_tags(conn: &Connection, register: &str) -> Result<Vec<ShowMembership>, Error> {
+    Ok(rows(
         conn,
         "SELECT DISTINCT t.pid, n.body FROM variable v
              JOIN register r ON r.id = v.register_id
@@ -993,8 +1051,104 @@ fn groupings(
                 name: row.get(1)?,
             })
         },
-    )?;
-    Ok((sets, tags))
+    )?)
+}
+
+/// A register's served sets, both origins merged, each with its served members: what
+/// folds its variables into list rows. Steward mode keeps the held members, and a set
+/// goes when fewer than two are held (#2410).
+fn served_sets(
+    server: &Server,
+    conn: &Connection,
+    extra: Option<&Connection>,
+    register: &str,
+) -> Result<Vec<ShowRegisterSet>, Error> {
+    let mut sets = register_sets(conn, register)?;
+    if let Some(extra) = extra {
+        union_by_fqid(&mut sets, register_sets(extra, register)?, |s| &s.fqid);
+    }
+    for members in sets.iter_mut().filter_map(|set| set.members.as_mut()) {
+        members.retain(|member| server.catalog.serves("variable", member));
+    }
+    sets.retain(|set| server.catalog.serves("set", &set.fqid));
+    Ok(sets)
+}
+
+/// A register's variables as list rows: each set one row holding its variables, at its
+/// first one's place, and every other variable a row of its own.
+fn list_rows(variables: Vec<ShowVariableRef>, sets: &[ShowRegisterSet]) -> Vec<ListRow> {
+    let set_of: BTreeMap<&str, &ShowRegisterSet> = sets
+        .iter()
+        .flat_map(|set| set.members.iter().flatten().map(move |m| (m.as_str(), set)))
+        .collect();
+    let slug = |fqid: &str| fqid.rsplit('/').next().unwrap_or(fqid).to_owned();
+    let mut rows: Vec<ListRow> = Vec::new();
+    let mut row_of: BTreeMap<&str, usize> = BTreeMap::new();
+    for variable in variables {
+        let Some(set) = set_of.get(variable.fqid.as_str()) else {
+            rows.push(ListRow {
+                slug: slug(&variable.fqid),
+                name: variable.name,
+                period: Some(variable.period),
+                members: Vec::new(),
+            });
+            continue;
+        };
+        let at = *row_of.entry(set.fqid.as_str()).or_insert_with(|| {
+            rows.push(ListRow {
+                slug: slug(&set.fqid),
+                name: set.name.clone(),
+                period: None,
+                members: Vec::new(),
+            });
+            rows.len() - 1
+        });
+        rows[at].members.push(ListRowMember {
+            slug: slug(&variable.fqid),
+            name: variable.name,
+        });
+    }
+    // The years only where they tell two rows apart.
+    let mut named: BTreeMap<String, usize> = BTreeMap::new();
+    for row in &rows {
+        *named.entry(row.name.clone()).or_default() += 1;
+    }
+    for row in &mut rows {
+        if named[&row.name] == 1 {
+            row.period = None;
+        }
+    }
+    rows
+}
+
+/// `rows`: the list of each of a provider's registers, or of one register.
+fn list(server: &Server, params: &Params) -> Result<Value, Error> {
+    let value = params["ref"];
+    let conn = server.catalog.connect_for_shown_ref(value)?;
+    let entity = refs::resolve(&conn, value)?;
+    let extra = server.catalog.connect_holdings()?;
+    let registers = match entity.kind.as_str() {
+        "provider" => served_registers(server, &conn, extra.as_ref(), Some(&entity.pid))?
+            .remove(&entity.pid)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|register| register.fqid)
+            .collect(),
+        "register" => vec![entity.pid],
+        _ => return Err(Error::invalid_parameter("ref")),
+    };
+    let registers = registers
+        .into_iter()
+        .map(|fqid| {
+            let variables = served_variables(server, &conn, extra.as_ref(), &fqid, None)?;
+            let sets = served_sets(server, &conn, extra.as_ref(), &fqid)?;
+            Ok(RegisterRows {
+                rows: list_rows(variables, &sets),
+                fqid,
+            })
+        })
+        .collect::<Result<_, Error>>()?;
+    Ok(serde_json::to_value(Rows { registers }).expect("Rows serializes"))
 }
 
 /// A register's served variable ids in pid order, both origins merged: what

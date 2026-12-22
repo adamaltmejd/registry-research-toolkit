@@ -20,3 +20,14 @@ export function Highlight(props: { text: string; needle: string }) {
     </Show>
   );
 }
+
+/** Under a group a filter keeps for one of its variables: which one. */
+export function Matched(props: { name: string; needle: string }) {
+  return (
+    <span class={styles.matched}>
+      <span class="visually-hidden">, </span>
+      {"Matches "}
+      <Highlight text={props.name} needle={props.needle} />
+    </span>
+  );
+}

@@ -99,10 +99,10 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
   TypeScript stores and the router, read through `reactive.ts`.
 - **Fetches** use the keyed `createResource` in `reactive.ts`, not an async memo under
   `<Loading>`: that keeps the old page on screen, where the design shows a skeleton.
-- **One code path in `ColumnList`:** always the virtualizer, which keeps every row up to
-  1,500 rows, so find-in-page works.
+- **One code path in the variables column** (`ui/virtual_rows.ts`): always the
+  virtualizer, which keeps every row up to 1,500 rows, so find-in-page works.
 - **`Autocomplete`, not `Command`,** for the search: it opens under the field in the bar.
-- **The browse tree's rows are flat:** a group's registers follow its row instead of
+- **The browse trees' rows are flat:** a group's rows follow its row instead of
   sitting inside its item in a `TreeGroup`. WebKit sends a screen reader's press to the
   middle of the item, which in an open group is a register. It also avoids a library bug
   that leaves groups mounted when one update closes several.
@@ -130,12 +130,12 @@ Solid 2.0.6.
   | `BrowseTree`, `onValueChange` | Space on the selected row asks to clear the selection | A tree can require a selection |
   | `BrowseTree`, the effect that scrolls | The controller's `reveal` also opens groups and takes focus | It can scroll only |
   | `typeahead.ts` | Type-ahead selects what it passes, and selecting opens a page | Type-ahead can move focus only |
-  | `ColumnList`, `keep`, `highlighted`, `focused` | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page | It keeps both rows |
-  | `ColumnList`, `reveal` | Rows are measured once drawn, and each measurement moves the rows after it | The virtualizer reports when it has settled |
-  | `ColumnList`, `left`, `stay` | Focus is lost when the list opens another register and its rows are replaced | The list keeps focus over new items |
+  | `virtual_rows.ts`, `keep`, `highlighted`, `focused` | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page | It keeps both rows |
+  | `virtual_rows.ts`, `reveal` | Rows are measured once drawn, and each measurement moves the rows after it | The virtualizer reports when it has settled |
+  | `leaving.ts` | Focus is lost when the list opens another register and its rows are replaced | The list keeps focus over new items |
   | `ColumnList`, `openOwn` | A press on the row already selected reports no change | A press is reported apart from the selection |
-  | `ColumnList`, `aria-posinset` | The place counts the whole list, not the section | It counts within a group |
-  | `ColumnList`, `sync` and the boxes | The virtualizer only computes; drawing the rows and the sticky headers is ours | The library draws a virtual list with sections |
+  | `ColumnList`, `ProviderColumn`, `sync` and the boxes | The virtualizer only computes; drawing the rows and the sticky headings is ours | The library draws a virtual list with sections |
+  | `ProviderColumn`, `onValueChange` | Space only asks to select, which is no press (`onAction`), and these rows are never selected | Space presses in a tree with no selection |
   | `TopBar`, `onOpenChange` and `onKeyDown` | Typing, Enter and leaving the window open or close the search's list, and Escape does not clear the field | Each can be turned off |
   | `vite.config.ts`, `performanceTracks: false` | Recording every memo took seconds on a group of 66 lanes in development | The dev build is fast with it |
 
@@ -163,12 +163,16 @@ are off but for three that hold for any JSX. A review has to look for these:
 
 ## Catalog pages
 
-Provider, register and classification pages read `catalog/{ref}`. A table has no page:
+Provider, register and classification pages read `catalog/{ref}`. A provider's answer
+holds its registers with their counts, and their lists only when the rows are few; the
+variables column reads the others from `rows/{ref}`, one register's when it is opened
+or the provider's whole when the filter is first focused. A table has no page:
 its address reads the table, then renders its register's page with that table's filter
 on (#2316). A register page also reads its `coverage` for its table rows, and a table's
 `show` (its variables' years, per database on a steward with several) on the first
 press of that table's filter (#2110). A provider page draws each register from its `periods` (merged
-spans of its dated tables), with its `description` and `table_count` (#2404). The generated OpenAPI types own the response shapes. An
+spans of its dated tables), with its `description`, `table_count` and `row_count`
+(#2404). The generated OpenAPI types own the response shapes. An
 implicit table shares its register's FQID, so its canonical link opens the register.
 
 Catalog periods are half-open ISO date intervals. The frontend adapts the exclusive end

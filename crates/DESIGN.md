@@ -1392,13 +1392,21 @@ Rules:
   One exception (#2708): `show` pages a register's `variables`, a list bounded by the
   register that the SPA needs whole (it filters it client-side), and ULF alone has over
   7,000. With `limit` a provider lists each register briefly (fqid, name, one period
-  string, `table_count`, `variable_count`) instead of whole with its variables. Over
-  HTTP no `limit` is the whole summary; the MCP tool sends `limit` 100
-  when the agent gives none, declared on the parameter (`Param::mcp_default`) and
+  string, `table_count`, `variable_count`). Over HTTP no `limit` is the whole summary: a
+  register's, and a provider's registers with their descriptions, periods and counts.
+  The MCP tool sends `limit` 100 when the agent gives none, declared on the parameter
+  (`Param::mcp_default`) and
   published as the tool schema's `default`. The operation is one implementation; only
   the absent value differs by transport. `variable_count` gives the whole count.
   A classification's `variables` page the same way, except that without `limit` there
   are none: the site shows a classification's versions and codes, not its users.
+- **List rows are folded by the server** (maintainer, 2026-12-22; #2555). `rows` at a
+  register or provider ref answers each register's variable list as browse draws it: a
+  variable set is one row carrying its served members' slugs and names, so a filter can
+  match them, and a variable's row carries its years only where another row of the
+  register has its name. A provider's `show` counts those rows (`row_count`) and, with
+  at most 200 in all, carries them. `rows` is HTTP only: an agent reaches every
+  variable through a register's `show` pages or `search`.
 - **One parameter per concept and one result shape per operation**, independent of
   result count.
 - **Errors** are `{error, meta}` with
@@ -1431,7 +1439,9 @@ when stated.
 **A page load is a few requests, not one per row (#2232).** The edge rate-limits every
 request, cache hits included, so a view never fans out a read per listed entity. The
 root `show` carries each provider's registers (the provider summary's list), so the
-browse column is one read. `segments` at a table ref with `variable` (up to 200
+browse column is one read. A provider's variables column reads one register's `rows` as it
+opens, or the provider's once when its filter is first focused. `segments` at a table ref
+with `variable` (up to 200
 variables) lists those variables' rows in that table as one list, each row naming its
 `variable`, so the project page reads a table's columns in a few requests. `graph` and
 `docs_related` at a set ref answer the union of its served members' answers (a member's

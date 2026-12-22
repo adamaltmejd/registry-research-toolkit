@@ -1,0 +1,46 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/registers": [
+        {
+          "fqid": "demo/bas",
+          "rows": [
+            {"slug": "person", "name": "person", "members": [{"slug": "alder", "name": "Ålder"}, {"slug": "kommun", "name": "Kommun"}]},
+            {"slug": "antalbas", "name": "Antal personer, basregistret"},
+            {"slug": "inkomst", "name": "Inkomstmått", "members": [{"slug": "gross-household", "name": "Förvärvsinkomst, hushåll"}, {"slug": "gross-person", "name": "Förvärvsinkomst, person"}, {"slug": "inkomst", "name": "Inkomst efter skatt"}, {"slug": "net-household", "name": "Disponibel inkomst, hushåll"}]},
+            {"slug": "kon", "name": "Kön"},
+            {"slug": "lopnr", "name": "Löpnummer"},
+            {"slug": "set", "name": "Mängd"},
+            {"slug": "sysselsattning", "name": "Sysselsättning"},
+            {"slug": "utbniva", "name": "Utbildningsnivå"},
+            {"slug": "yrke", "name": "Yrke", "members": [{"slug": "yrke-1", "name": "Yrke 1"}, {"slug": "yrke-10", "name": "Yrke 10"}, {"slug": "yrke-2", "name": "Yrke 2"}]}
+          ]
+        }
+      ]
+    },
+    "keys": {"/data": ["registers"]}
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/registers/*/fqid": ["demo/bas", "demo/hush"],
+      "/data/registers/1/rows": [
+        {"slug": "antal", "name": "Antal personer"},
+        {"slug": "antalgammal", "name": "Antal personer, äldre"},
+        {"slug": "bransch", "name": "Bransch"},
+        {"slug": "namn", "name": "Namn"},
+        {"slug": "namn-2", "name": "Namn, tilltalsnamn"}
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/registers/*/variable_count": [15, 5],
+      "/data/registers/*/row_count": [9, 5],
+      "/data/registers/1/rows/*/slug": ["antal", "antalgammal", "bransch", "namn", "namn-2"]
+    }
+  },
+  {"status": 422, "json": {"/error/code": "invalid_parameter"}}
+]
