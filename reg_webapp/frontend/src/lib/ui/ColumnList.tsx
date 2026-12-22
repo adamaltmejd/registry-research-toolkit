@@ -21,6 +21,7 @@ import { isPlainArrow, isTypeahead } from "../typeahead";
 import styles from "./ColumnList.module.css";
 import { focusBrowseColumn } from "./column_keys";
 import { followSelection } from "./follow_selection";
+import { Skeleton } from "./Skeleton";
 import { StatusRow } from "./StatusRow";
 
 export interface ColumnListProps {
@@ -446,9 +447,9 @@ export function ColumnList(
           <Show
             when={props.sections !== null}
             fallback={
-              <p class={styles.note} aria-busy="true">
-                Loading {props.label.toLowerCase()}…
-              </p>
+              <div class={styles.note} aria-busy="true">
+                <Skeleton count={8} />
+              </div>
             }
           >
             <Show

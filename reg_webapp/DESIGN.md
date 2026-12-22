@@ -21,8 +21,8 @@ attempted, and its structural issues are listed in full under the verdict. Openi
 replacement or discarding the working copy asks first. Download remains available if
 browser persistence fails.
 
-The banner and project page share one catalog check (`useProjectCheck`): `order`,
-through the shared abortable resource hook, 350 ms after the last accepted edit, with no
+The banner and project page share one catalog check (`createProjectCheck`): `order`,
+through the shared abortable `createResource`, 350 ms after the last accepted edit, with no
 manual trigger. `order` answers everything the page shows, so the SPA does not call
 `validate`: both run the same check (on a steward server including the holdings stage of
 `materialize_order`, so a column the steward does not hold blocks here too), an
@@ -73,6 +73,92 @@ sets them, say how to order. Register-name reads are shared with catalog browsin
 contract. The webapp admits one immutable catalog DB and delegates reads to the shared
 SQL reader. A steward deployment also admits that steward's holdings DB, which carries
 its scope and its `steward_config` branding (`/api/context`).
+
+## The SPA's stack: Solid 2 and UI SDK
+
+The SPA runs on Solid 2 (`solid-js`, `@solidjs/web`) with UI SDK (`@ui-sdk/solid`) for
+the behavior of its widgets, and styles them itself. It moved from React and React Aria
+on 2026-12-22 (the maintainer's decision, after using both side by side in Chrome and
+Safari): most page loads took half to two thirds of the time, with the same bundle size
+and about as much code. The price is a beta library and a new framework, so the rules
+below limit what that can cost. `frontend/DESIGN.md` still decides how everything looks;
+the rules for writing the code are in the `solid-ui-sdk` skill.
+
+- **Pins.** `solid-js` and `@solidjs/web`, and `@ui-sdk/core` and `@ui-sdk/solid`, are
+  exact, and the two of a pair move together. A move reads the table below: each row says
+  what would make its workaround unnecessary, and the row and its code go together.
+- **Library code is never patched**, by a patch file or by a bundler alias. A workaround
+  uses the documented API or our own CSS, has a comment with its cause, and has a row
+  below.
+- **Every column and pane renders inside `ui/Boundary`.** In Solid an error that reaches
+  no boundary stops every later update on the page. A failed pane says so in its place,
+  offers "Try again", and also recovers when what it reads changes.
+- **Plain models, thin views.** What a view decides is in plain modules
+  (`coverage_model`, `source_model`, `delivery_model`, `lane_model`, `browse_nodes`,
+  `column_items`, `palette_rows`); the components draw them. Shared state stays in plain
+  TypeScript stores and the router, read through `reactive.ts`.
+- **Fetches** use the keyed `createResource` in `reactive.ts`, not an async memo under
+  `<Loading>`: that keeps the old page on screen, where the design shows a skeleton.
+- **One code path in `ColumnList`:** always the virtualizer, which keeps every row up to
+  1,500 rows, so find-in-page works.
+- **`Autocomplete`, not `Command`,** for the search: it opens under the field in the bar.
+- **`aria-current` is set by hand,** not with Tree's `current`, which reopens groups the
+  reader closed.
+- **Study years keep focus inside** (`modal="trap-focus"`): by default the popover closes
+  when Tab leaves it.
+- **A refused change calls `details.cancel()`.** Two do not: the tooltip of a text that is
+  not cut keeps the request, so it opens when the pointer reaches a part that is; and the
+  period slider applies the clamped year instead.
+- **A pending focus in `ColumnList` survives its effect running again** and is dropped only
+  with the list: cancelling it would lose the focus when the list opens another register.
+- **The library speaks English, as the app does.** Its own announcements stand unless ours
+  say more (the search's result count). It ships no translations, so a translated site
+  needs its own words for each.
+
+### Workarounds
+
+What our code does because the library does not. Checked against UI SDK 0.1.0-beta.25 and
+Solid 2.0.5.
+
+  | Where | Cause | Remove when |
+  | ----- | ----- | ----------- |
+  | `BrowseTree.module.css`, `.group[data-closed]` | Bug: with controlled `expanded`, one update that closes several groups leaves all but the first mounted and visible | "Collapse all" hides every group without the rule |
+  | `BrowseTree`, `onFocusIn` | When a collapse hides the row with the tab stop, the stop goes to the first row, not to the group | Tab after a collapse lands on the group |
+  | `BrowseTree`, `onValueChange` | Space on the selected row asks to clear the selection | A tree can require a selection |
+  | `BrowseTree`, the effect that scrolls | The controller's `reveal` also opens groups and takes focus | It can scroll only |
+  | `typeahead.ts` | Type-ahead selects what it passes, and selecting opens a page | Type-ahead can move focus only |
+  | `ColumnList`, `keep`, `highlighted`, `focused` | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page | It keeps both rows |
+  | `ColumnList`, `reveal` | Rows are measured once drawn, and each measurement moves the rows after it | The virtualizer reports when it has settled |
+  | `ColumnList`, `left`, `stay` | Focus is lost when the list opens another register and its rows are replaced | The list keeps focus over new items |
+  | `ColumnList`, `openOwn` | A press on the row already selected reports no change | A press is reported apart from the selection |
+  | `ColumnList`, `aria-posinset` | The place counts the whole list, not the section | It counts within a group |
+  | `ColumnList`, `sync` and the boxes | The virtualizer only computes; drawing the rows and the sticky headers is ours | The library draws a virtual list with sections |
+  | `TopBar`, `onOpenChange` and `onKeyDown` | Typing, Enter and leaving the window open or close the search's list, and Escape does not clear the field | Each can be turned off |
+  | `vite.config.ts`, `performanceTracks: false` | Recording every memo took seconds on a group of 66 lanes in development | The dev build is fast with it |
+
+Known and left alone:
+
+- UI SDK can show a popup as a bottom sheet, which we do not use. Its code is a separate
+  14 kB chunk (gzip) in the build that no page loads. Leaving it out would take a bundler
+  alias over a library file.
+- An open tree group is one element with its rows inside it, so a click sent to its
+  middle lands on a row. The journeys click the label (`press_row`).
+- Page Up and Page Down move ten rows in the lists, not one visible page.
+- `LaneGraph` measures itself in a second step, and Chrome logs a harmless
+  "ResizeObserver loop" error.
+- The dev build warns `HUGE_FAN_IN` on a register with thousands of variables: the
+  renderer tracks each row of a plain list.
+
+### What lint does not catch
+
+Oxlint runs `eslint-plugin-solid` with its Solid 2 rules, and jsx-a11y. Its `react/` rules
+are off but for three that hold for any JSX. A review has to look for these:
+
+- A signal written from an effect. The dev build warns (`EFFECT_RELAY_TEAR`), but only on
+  a path someone runs.
+- A ref or the clock read in a component's body: the body runs once, so the value is
+  stale.
+- `keyed={false}` on rows that have state of their own.
 
 ## Catalog pages
 

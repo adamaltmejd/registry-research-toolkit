@@ -73,7 +73,7 @@
 }
 .item[data-highlighted] {
   background: var(--surface-sunken);
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset var(--selection-bar-width) 0 0 var(--accent);
 }
 .label {
   display: flex;

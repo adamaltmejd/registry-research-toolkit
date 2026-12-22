@@ -6,7 +6,14 @@ import {
   TreeItemIndicator,
   TreeItemLabel,
 } from "@ui-sdk/solid/tree";
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  onSettled,
+  Show,
+} from "solid-js";
 import styles from "./BrowseTree.module.css";
 import {
   type BrowseNode,
@@ -19,12 +26,12 @@ import {
 import { catalogRootChildren, classFamiliesRead } from "./catalog_names";
 import { createCatalogRead, createRoute } from "./reactive";
 import { router } from "./router";
-import { strings, treeAnnouncement } from "./strings";
 import { isPlainArrow, isTypeahead } from "./typeahead";
 import { Button } from "./ui/Button";
 import columnStyles from "./ui/ColumnList.module.css";
 import { focusBrowseColumn } from "./ui/column_keys";
 import { followSelection } from "./ui/follow_selection";
+import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 
 /**
@@ -142,6 +149,29 @@ export function BrowseTree(props: {
       group.focus();
   }
 
+  // The open page's row comes into view when the page was reached from outside the
+  // tree (a load, a link, a search result, the history). By hand: the controller's
+  // `reveal` also opens the row's group and takes focus, and `scrollIntoView` would
+  // scroll the page too. A row in a collapsed group has nothing to show.
+  createEffect(
+    () => (loading() ? null : currentKey()),
+    (key) => {
+      if (key === null) return;
+      const frame = requestAnimationFrame(() => {
+        const row = box.querySelector(
+          '[data-slot="tree-label"][data-selected]',
+        );
+        if (!row || box.contains(document.activeElement)) return;
+        const at = row.getBoundingClientRect();
+        const view = box.getBoundingClientRect();
+        // A group's row sticks to the top, one row tall.
+        if (at.top < view.top + at.height || at.bottom > view.bottom)
+          box.scrollTop += at.top - view.top - (view.height - at.height) / 2;
+      });
+      return () => cancelAnimationFrame(frame);
+    },
+  );
+
   onSettled(() => {
     nav.addEventListener("keydown", onKeyDown, true);
     const unfollow = followSelection(box, bar);
@@ -178,9 +208,9 @@ export function BrowseTree(props: {
         <Show
           when={!loading()}
           fallback={
-            <p class={styles.note} aria-busy="true">
-              Loading the catalog…
-            </p>
+            <div class={styles.note} aria-busy="true">
+              <Skeleton count={8} />
+            </div>
           }
         >
           <Show
@@ -201,8 +231,6 @@ export function BrowseTree(props: {
               controller={controller}
               activation="automatic"
               expandOnPress={false}
-              announcement={treeAnnouncement}
-              pendingAnnouncement={strings().loading}
               value={currentKey()}
               onValueChange={(value, details) => {
                 if (isTypeahead(details)) details.cancel();

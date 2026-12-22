@@ -6,7 +6,6 @@ import {
 } from "@ui-sdk/solid/slider";
 import styles from "./PeriodThumbs.module.css";
 import type { ProjectStudyWindow } from "./project_data";
-import { strings } from "./strings";
 
 type Years = ProjectStudyWindow;
 
@@ -66,12 +65,12 @@ export function PeriodThumbs(props: {
         <SliderTrack class={styles.track}>
           <SliderThumb
             index={0}
-            aria-label={`${strings().fromYear} ${props.label}`}
+            aria-label={`From year ${props.label}`}
             class={[styles.thumb, styles.from]}
           />
           <SliderThumb
             index={1}
-            aria-label={`${strings().toYear} ${props.label}`}
+            aria-label={`To year ${props.label}`}
             class={[styles.thumb, styles.to]}
           />
         </SliderTrack>

@@ -1,21 +1,20 @@
 ---
 name: solid-ui-sdk
 description: >-
-  Register Research Toolkit rules for the `reg_webapp` SPA on Solid 2 and UI SDK (the
-  trial branch `trial/solid-spa`). Use before writing, changing or reviewing any `.tsx`
-  under `reg_webapp/frontend/`: it names the installed library docs to read and our own
-  rules on top of them.
+  Register Research Toolkit rules for the `reg_webapp` SPA on Solid 2 and UI SDK. Use
+  before writing, changing or reviewing any `.tsx` under `reg_webapp/frontend/`: it
+  names the installed library docs to read and our own rules on top of them.
 ---
 
 # Solid 2 + UI SDK in reg_webapp
 
-This is a trial (`reg_webapp/frontend/TRIAL.md`): main is still React. Neither library matches
-what you remember: Solid 2 is not Solid 1 and not React, and UI SDK is a beta. Read the
-installed docs, which match the pins; do not write from memory.
+Neither library matches what you remember: Solid 2 is not Solid 1 and not React, and
+UI SDK is a beta. Read the installed docs, which match the pins; do not write from memory.
 
 ## Read first (paths from `reg_webapp/frontend/`)
 
-1. `TRIAL.md`: decisions, workarounds and library bugs so far, and what is next.
+1. `../DESIGN.md` → "The SPA's stack": the decisions, and each workaround with its cause
+   and what would remove it.
 2. `node_modules/solid-js/CHEATSHEET.md` and `node_modules/solid-js/skills/solid-2.0/SKILL.md`.
    On a dev warning `[CODE]`, the section of that code in
    `node_modules/solid-js/skills/reactivity-diagnostics/SKILL.md`.
@@ -29,12 +28,13 @@ Missing dev dependencies: `bun install --frozen-lockfile` in `reg_webapp/fronten
 ## Our rules
 
 - **Pins.** `solid-js`, `@solidjs/web` and `@ui-sdk/*` are exact, and the two packages of
-  a pair move together. Seven-day release age, never lowered. Move up only for a fix we
-  need, and rerun the TRIAL.md checks that depend on it.
+  a pair move together. Seven-day release age, never lowered. On a move, check each
+  row of the workarounds table and delete the ones it makes unnecessary.
 - **No library source patches.** A workaround uses the documented API or our own CSS,
-  carries a comment that names its cause, and has a row in TRIAL.md. A behavior that
+  carries a comment that names its cause, and has a row in the workarounds table. A behavior that
   would need library code rewritten is a stop: write it down and report it.
-- **Library bugs** are drafted in TRIAL.md in UI SDK's own report format. Post nothing.
+- **Library bugs** are drafted in UI SDK's own report format in the main checkout's
+  `.local/`. Post nothing.
 - **An `<Errored>` boundary per column and pane.** An uncaught error in one computation
   stops every later update on the page, so no column renders outside a boundary.
 - **State.** Shared state stays in the plain-TS stores and the router; `from()` or an
@@ -42,8 +42,8 @@ Missing dev dependencies: `bun install --frozen-lockfile` in `reg_webapp/fronten
   outside tracking: give them current plain values, never a stale closure.
 - **Framework-free modules** (`api`, `period`, `lane_graph`, `router`, `reg_core`, …) are
   imported unchanged. Do not fork one to suit Solid.
-- **Strings.** Every label and announcement the library adds goes through our own table,
-  never its English default left in place.
+- **Strings.** The app and the library both speak English: leave an announcement of the
+  library's in place unless ours says more. A part that needs a name gets it from us.
 - **CSS Modules on the roles in `tokens.css`.** Style UI SDK state attributes
   (`data-selected`, `data-highlighted`, …) from our own classes; never import
   `@ui-sdk/core/web.css`. `@ui-sdk/core/layer.css` comes first.

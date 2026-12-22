@@ -81,11 +81,10 @@ gotchas" and "Solid 2 rules", and in `solid-ui-sdk`; a breach visible in the dif
 
 - `P2`: a hand-rolled widget UI SDK covers; UI SDK styled with one-off values or a global
   `[data-slot]` selector; any breach of the values, items, controlled-state, filtering,
-  labelling, pinning, Swedish-text or Tree rules; a library announcement left in its
-  English default; an effect that derives state, or one without cleanup; a prop or signal
-  read once where it changes; an ad-hoc fetch in an effect; a column or pane outside
-  `ui/Boundary`; a workaround with no comment and no row in TRIAL.md; a new state
-  library. `P1` where it causes user-visible breakage.
+  labelling, pinning, Swedish-text or Tree rules; an effect that derives state, or one
+  without cleanup; a prop or signal read once where it changes; an ad-hoc fetch in an
+  effect; a column or pane outside `ui/Boundary`; a workaround with no comment or no row
+  in `reg_webapp/DESIGN.md` → "Workarounds"; a new state library. `P1` where it causes user-visible breakage.
 - `P3`: `keyed={false}` over rows that hold state of their own; a dev warning
   (`[CODE]`) neither fixed nor explained.
 

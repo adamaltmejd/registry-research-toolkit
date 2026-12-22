@@ -56,9 +56,6 @@ a:not([class]):focus-visible,
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.error {
-  color: var(--err);
-}
 
 /* `.locate-flash` — briefly rings a /project finding when the validation
    panel's jump link lands on it; the panel toggles the class on the element. */

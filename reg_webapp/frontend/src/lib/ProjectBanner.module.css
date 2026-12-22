@@ -150,6 +150,8 @@ a.verdict {
   color: var(--text-muted);
 }
 .popover {
+  box-sizing: border-box;
+  max-width: calc(100vw - 2 * var(--space-4));
   padding: var(--space-3);
   color: var(--text);
   z-index: var(--z-popover);
@@ -158,8 +160,10 @@ a.verdict {
   background: var(--surface);
   box-shadow: var(--elevation-float);
 }
+/* It takes focus itself on opening. */
 .popover:focus-visible {
   outline: none;
+  box-shadow: var(--focus-ring), var(--elevation-float);
 }
 
 .window {

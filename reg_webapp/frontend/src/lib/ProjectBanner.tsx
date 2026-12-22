@@ -22,7 +22,6 @@ import type { ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import { createProject, createRoute } from "./reactive";
 import { router } from "./router";
-import { strings } from "./strings";
 import { Button, buttonClass } from "./ui/Button";
 import { FileButton } from "./ui/FileButton";
 import band from "./ui/WindowBand.module.css";
@@ -317,12 +316,12 @@ function StudyWindow(props: {
           </Show>
           <SliderThumb
             index={0}
-            aria-label={`${strings().fromYear} Study years`}
+            aria-label="From year Study years"
             class={band.thumb}
           />
           <SliderThumb
             index={1}
-            aria-label={`${strings().toYear} Study years`}
+            aria-label="To year Study years"
             class={band.thumb}
           />
         </SliderTrack>

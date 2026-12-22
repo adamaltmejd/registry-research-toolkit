@@ -12,7 +12,7 @@ description: >-
 
 Shape new or substantially reworked `reg_webapp` UI **before implementation**: write a
 design brief that composes the committed design language, check it against the closest
-existing view, then build to it. On this trial branch the stack is Solid 2, UI SDK
+existing view, then build to it. The stack is Solid 2, UI SDK
 for behavior, and CSS Modules reading the roles in `src/tokens.css`; load the
 `solid-ui-sdk` skill with this one for the library rules. The post-implementation
 pass is `reg-webapp-design-reviewer`.
@@ -96,9 +96,9 @@ Tailwind, shadcn or a second token system.
   through one handler.
 - **Filter by changing the items**, never by hiding rows with CSS.
 - **Listbox** wraps at its ends by default: our lists pass `loop={false}`.
-- **Labels.** The library ships English defaults for what it announces and no
-  translations: each goes through `src/lib/strings.ts`. A slider thumb needs its own
-  `aria-label`, with the group's name in it where a page has several sliders.
+- **Labels.** The library announces in English, as the app does: replace an announcement
+  only where ours says more. A slider thumb needs its own `aria-label`, with the group's
+  name in it where a page has several sliders.
 - **Keys.** The parts own the keyboard. A handler of ours runs before the library's, for a
   key the library does not have (← to the other column); it stops the event it takes.
 - **Element.** A `render` prop changes the element (a palette row is an `<a>`): spread the
@@ -135,7 +135,7 @@ Tailwind, shadcn or a second token system.
 - Real nesting gives push-sticky group headers with plain `position: sticky`, in a
   virtual list too, where each section is its own positioned box.
 - Closed groups unmount. With controlled `expanded`, several closed in one update can stay
-  mounted (TRIAL.md, B1): keep the `[data-closed]` rule in `BrowseTree.module.css`.
+  mounted (a library bug): keep the `[data-closed]` rule in `BrowseTree.module.css`.
 - A Space on the selected row asks to clear the selection (`value` is null): refuse it.
 - `current` opens the row's ancestors by itself. Our tree sets `aria-current` instead, so
   "Collapse all" holds.

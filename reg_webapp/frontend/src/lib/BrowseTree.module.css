@@ -22,8 +22,9 @@
 .item {
   outline: none;
 }
-/* TRIAL.md → B1: with controlled `expanded`, closing several groups at once
-   leaves all but the first mounted and visible. */
+/* A UI SDK bug: with controlled `expanded`, closing several groups at once
+   leaves all but the first mounted and visible (reg_webapp/DESIGN.md →
+   Workarounds). */
 .group[data-closed] {
   display: none;
 }

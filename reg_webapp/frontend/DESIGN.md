@@ -464,7 +464,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   opens nothing. Left on a group header collapses it, Right expands it; Right on a
   register row, or on the open provider row of a provider's page, moves to the variables
   column, and Left there moves back. Collapsing a group never changes the selection: the
-  detail pane keeps its page, and keyboard focus moves to the group row. On a provider's
+  detail pane keeps its page, and keyboard focus moves to the group row. In both columns
+  the open page's row comes into view when the page was reached from outside the column
+  (a load, a link, a search result, the history), and only the column scrolls for it (new
+  rule, proposed by the implementer). On a provider's
   page the second column lists every variable of its registers, one section per register
   under the register's name, in that column's order (maintainer 2026-11-05); the filter
   box filters each section as it filters a register's list, name hits first, and drops

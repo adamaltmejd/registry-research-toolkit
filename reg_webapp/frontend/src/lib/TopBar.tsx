@@ -6,6 +6,7 @@ import {
   AutocompleteInput,
   AutocompleteItem,
   AutocompleteList,
+  type ListAnnouncement,
 } from "@ui-sdk/solid/autocomplete";
 import {
   createEffect,
@@ -38,10 +39,10 @@ import { commandShortcutHint, isMacPlatform } from "./platform";
 import type { ProjectCheck } from "./project_check";
 import { createResource } from "./reactive";
 import { REGKIT_SITE } from "./site";
-import { resultsAnnouncement } from "./strings";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
 import { EntityPill } from "./ui/EntityPill";
+import { StatusRow } from "./ui/StatusRow";
 import { Wordmark } from "./Wordmark";
 
 const mac = isMacPlatform();
@@ -143,6 +144,14 @@ export function TopBar(props: {
   );
 }
 
+/** What a screen reader hears as results land. The palette's own status line says
+ * that it is searching and that nothing matches, so only a count is added. */
+function resultsAnnouncement(change: ListAnnouncement): string | null {
+  if (change.type !== "results" || change.loading || change.count === 0)
+    return null;
+  return `${change.count} ${change.count === 1 ? "result" : "results"}`;
+}
+
 /** The search field and the palette under it (DESIGN.md → Layout → Top bar): for
  * registers, variables and the app's places. The palette opens as the text reaches
  * the search minimum, and on Enter or ⌘K. Focus stays in the field and the arrow
@@ -205,7 +214,6 @@ function Search(props: { onChoose: () => void }) {
     typed().length >= SEARCH_MIN_QUERY_LENGTH &&
     (typed() !== query() || results().loading);
   const status = () => {
-    if (results().error) return `Search failed: ${results().error}`;
     if (pending()) return "Searching…";
     if (typed() !== "" && typed().length < SEARCH_MIN_QUERY_LENGTH)
       return `Type ${SEARCH_MIN_QUERY_LENGTH} characters to search.`;
@@ -278,13 +286,14 @@ function Search(props: { onChoose: () => void }) {
       >
         <div class={paletteStyles.body}>
           <output
-            class={[paletteStyles.status, { error: !!results().error }]}
+            class={paletteStyles.status}
             aria-busy={pending() ? "true" : undefined}
           >
-            <Show when={results().error}>
-              <span aria-hidden="true">✕ </span>
+            <Show when={results().error} fallback={status()}>
+              {(error) => (
+                <StatusRow tone="error">Search failed: {error()}</StatusRow>
+              )}
             </Show>
-            {status()}
           </output>
           <AutocompleteList
             aria-label="Registers, variables and places"
