@@ -28,10 +28,14 @@ release X. The gate's own notes are in [export-gate.md][gate], under "What chang
 "Schema migrations".
 
 The entries start from toolkit 0.119.0 (export gate 0.15.0, `project_data.json`
-`10.0.0`). An older project has no entries of its own: tell the user, then move it with
-the current `project-data` and `project-setup` skills. Keep its cell-key file and epoch:
-a state folder named `.regmeta/` is renamed `.regkit/` before the first run, on MONA too,
-or that run makes new keys.
+`10.0.0`). The earlier ones are in
+[UPGRADING.md as it last had them](https://github.com/adamaltmejd/registry-research-toolkit/blob/9b337e720d10baf8c5a715653b93c6da8473fa25/plugins/regkit/UPGRADING.md):
+for a project older than 0.119.0, tell the user and follow those before the entries here.
+Where they draft or rewrite a file, use the current `project-data`, `project-setup` and
+`mock-data` skills (write a version 2 `mock_rules.json` again with `mock-data`). Keep the
+project's cell-key file and epoch: a state folder named `.regmeta/` is renamed `.regkit/`
+before the first run, on MONA too, or that run makes new keys. The exception is a
+`cell_key.R` below 0.7.0 with non-ASCII ids: then the researcher decides on a new epoch.
 
 [gate]: skills/research/references/export-gate.md
 

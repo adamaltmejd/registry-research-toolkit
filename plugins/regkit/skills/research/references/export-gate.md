@@ -382,9 +382,11 @@ as a type the gate accepts for its schema type:
 A `float32` or decimal column is refused as `structure` (`column_type`). A dictionary
 column (an R factor) is read as its value type. A staging file, or its rewrite, over the
 policy's caps (8 MiB and 100,000 rows in the shipped policy) is refused as `structure`
-(`too_large`). A null cell is `NA`, never `NaN` or `Inf`: a `NaN` in any `double` column
-is refused as `disclosure` (`nan_value`). The gate writes `integer` columns as `int64`,
-`double` as `float64` and `date` as `date32`. It also refuses a published value shaped
+(`too_large`). A project's own policy may raise `max_file_bytes` and `max_rows`, to at
+most 64 MiB and 1,000,000 rows; the researcher decides that change. A null cell is `NA`,
+never `NaN` or `Inf`: a `NaN` in any `double` column is refused as `disclosure`
+(`nan_value`). The gate writes `integer` columns as `int64`, `double` as `float64` and
+`date` as `date32`. It also refuses a published value shaped
 like a personnummer in any string, integer, date or the whole-number part of a double
 (`backstop`, `identifier_pattern`). The run writes truths and cell keys as `integer` (a
 key is below 2^26) and statistics unrounded: the gate suppresses and rounds.
