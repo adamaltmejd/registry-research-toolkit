@@ -118,7 +118,13 @@ export function FamilyCodes(props: {
   const search = createSearch();
   return (
     <div class={styles.panel}>
-      <Show when={props.family.codes > SMALL_VALUE_SET}>
+      <Show
+        when={
+          props.family.codes > SMALL_VALUE_SET ||
+          props.family.next_cursor !== null ||
+          props.family.items.some((row) => row.run)
+        }
+      >
         <CodeSearch search={search} total={props.family.codes} />
       </Show>
       <For each={[search.query()]}>
@@ -193,7 +199,8 @@ function FamilyRowText(props: { row: FamilyRow }) {
   const label = () => {
     const of = run();
     if (!of) return props.row.label ?? "Not stated";
-    return of.unit ? `${code()} ${of.unit}` : code();
+    const range = `${BigInt(props.row.code)}–${BigInt(of.last)}`;
+    return of.unit ? `${range} ${of.unit}` : range;
   };
   /** The first leading-zero spelling of each length, where some number of the run
    * has two spellings. */

@@ -1301,7 +1301,10 @@ Time is the axis every relation is drawn on.
     it is not on all of them; a large one is a "Show 117 codes" button.
   - A family shown in 20 rows or fewer opens at once, else on demand (approved
     alternative A, maintainer 2026-12-22: "def A"; merged rows decide rather than the
-    number of codes); one of more than 20 codes has "Search codes". It shows 50 rows at a time
+    number of codes); one of more than 20 codes, with collapsed runs or with another
+    page has "Search codes", so individual pairs stay reachable. A run's label range
+    uses plain numbers; its code range keeps the code spellings (new rule, proposed by
+    the implementer). It shows 50 rows at a time
     before "Show more" (maintainer 2026-11-10, #2320). A hierarchical list is a family of
     its own, not merged: it is browsed level by level. A classification's page lists one
     version's codes (`ValueSetCodes`), unmerged.
