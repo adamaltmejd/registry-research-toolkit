@@ -45169,18 +45169,6 @@ evidence = "Beloppet avser transfereringar.\ncatalog:variable_text:18548:10957:1
 
 [[statement]]
 kind = "set"
-subject = "var:ovriga-skattepl-ersattningar-ku10-r16"
-fields = { "sets" = [] }
-evidence = "Kolumnen har flera periodberoende ägare.\ncatalog:occurrence:173235\ncatalog:occurrence:173895\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
-
-[[statement]]
-kind = "set"
-subject = "var:ovriga-skattepl-ersattningar-ku10-r16"
-fields = { "tags" = ["income"] }
-evidence = "Kolumnen har flera periodberoende ägare.\ncatalog:occurrence:173235\ncatalog:occurrence:173895\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
-
-[[statement]]
-kind = "set"
 subject = "var:ovriga-skattepliktiga-ers-tjanst"
 fields = { "sets" = [] }
 evidence = "Identitetskopplingen kräver granskning.\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
@@ -122107,3 +122095,9 @@ kind = "set"
 subject = "set:granskningsresultat"
 fields = { "description" = "Resultat av den interna granskningen i FRIDA: markeringar av underkända och avvikande observationer samt utfall och storlek för framräknade differensvariabler." }
 evidence = "COS 2026-12-22: keep group memberships and descriptions right for every id that is split or merged. Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\".\nOne description on the group (maintainer 2026-11-17, #2513).\ncatalog:occurrence:151946\ncatalog:occurrence:160496\ncatalog:occurrence:163172\ncatalog:occurrence:167601\ncatalog:occurrence:181918\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: tkuove"
+fields = { "variable" = "ovriga-skattepliktiga-ersattningar" }
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nTKUOVE 2016 has the same source key, name and unit as TKUOVR 2004-2006 (KU10 box R16), so it follows them. TKUOVR 2016 has another name and source key and stays separate.\ncatalog:occurrence:190458\ncatalog:occurrence:192630"

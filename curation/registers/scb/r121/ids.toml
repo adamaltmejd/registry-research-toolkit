@@ -2925,7 +2925,6 @@ public = "frida"
 "ovriga-rorelsekostnader" = ["Aktiebolag: V7517"]
 "ovriga-rorelsekostnader-ovrigt" = ["Finansbolag: VD51"]
 "ovriga-skattefria-transfereringar" = ["Individtabeller: IOVR"]
-"ovriga-skattepl-ersattningar-ku10-r16" = ["Individtabeller: TKUOVE"]
 "ovriga-skattepliktiga-ers-tjanst" = ["Individtabeller: TKUOVR @ 2016-01-01"]
 "ovriga-skattepliktiga-ersattningar" = ["Individtabeller: TKUOVR @ 2000-01-01"]
 "ovriga-skatteskulder" = ["Aktiebolag: V0301"]
