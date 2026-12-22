@@ -1,6 +1,6 @@
-/* What a fact is qualified by: the years one of several values holds over, or
-   the group members a special value is stated on. */
-.qualifier {
+/* A fact that differs across the variable's columns: each value with its
+   years, the years muted. */
+.years {
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -12,8 +12,13 @@
   font-size: var(--text-mono);
 }
 
-/* A special value beside its meaning, a wrapped meaning under itself; the
-   members it is limited to on their own line. */
+/* The group members a date fact is limited to, on their own line. */
+.members {
+  display: block;
+  color: var(--text-muted);
+}
+
+/* A special value beside its meaning, a wrapped meaning under itself. */
 .special {
   display: flex;
   align-items: baseline;
@@ -24,9 +29,4 @@
 }
 .special > span {
   min-width: 0;
-}
-.special .qualifier {
-  display: block;
-  /* Tabular figures also widen the punctuation between member names. */
-  font-variant-numeric: normal;
 }

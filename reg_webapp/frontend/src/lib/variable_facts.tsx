@@ -64,19 +64,6 @@ const facts = (
         : null;
     },
   },
-  // Only a date held as text or a number states one.
-  {
-    term: "Date format",
-    of: (row) => {
-      const format = row.date_encoding && DATE_FORMATS[row.date_encoding];
-      return format
-        ? {
-            key: format,
-            value: () => <code class={styles.code}>{format}</code>,
-          }
-        : null;
-    },
-  },
 ];
 
 /** The segments grouped by one fact's value, in first-seen order, and
@@ -102,7 +89,7 @@ export function groupFact<T>(
 
 /** A fact's years, muted, as a fact that differs by period lists them. */
 export function FactYears(props: { segments: readonly CatalogSegment[] }) {
-  return <span class={styles.qualifier}>{segmentYears(props.segments)}</span>;
+  return <span class={styles.years}>{segmentYears(props.segments)}</span>;
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no
@@ -166,26 +153,107 @@ export function segmentFacts(
   });
 }
 
+/** Each column as a date fact names it: its lane title, and where two members
+ * share one, the lane's second line too. */
+function memberNames(columns: readonly CoverageSubject[]): string[] {
+  const titles = columns.map((column) => column.lane?.name ?? column.name);
+  return titles.map((title, i) => {
+    const sub = columns[i].lane?.sub?.text;
+    return sub && titles.indexOf(title) !== titles.lastIndexOf(title)
+      ? `${title} (${sub})`
+      : title;
+  });
+}
+
+/** The group members a date fact is limited to, on their own line. */
+function OnlyIn(props: { names: readonly string[] }) {
+  return <span class={styles.members}>Only in {props.names.join("; ")}</span>;
+}
+
+/** How dates held as text or a number are written. On a variable's page the
+ * years follow where only some rows state a format. On a group page the members
+ * that write it are named unless all do in every row, since years pooled over
+ * members would not say which one. */
+function dateFormatFacts(
+  columns: readonly CoverageSubject[],
+  names: readonly string[],
+): Definition[] {
+  const formats = new Map<string, { name: string; years: string | null }[]>();
+  columns.forEach((column, i) => {
+    const { groups } = groupFact(column.segments, (row) =>
+      row.date_encoding
+        ? { key: DATE_FORMATS[row.date_encoding], value: null }
+        : null,
+    );
+    for (const [format, { segments }] of groups) {
+      const stating = formats.get(format) ?? [];
+      stating.push({
+        name: names[i],
+        years:
+          segments.length < column.segments.length
+            ? segmentYears(segments)
+            : null,
+      });
+      formats.set(format, stating);
+    }
+  });
+  if (formats.size === 0) return [];
+  return [
+    {
+      term: "Date format",
+      value: (
+        <ul class={pageStyles.plainList}>
+          <For each={[...formats]}>
+            {([format, stating]) => (
+              <li>
+                <code class={styles.code}>{format}</code>{" "}
+                <Show
+                  when={columns.length > 1}
+                  fallback={
+                    <span class={styles.years}>{stating[0].years}</span>
+                  }
+                >
+                  <Show
+                    when={
+                      stating.length < columns.length ||
+                      stating.some((member) => member.years)
+                    }
+                  >
+                    <OnlyIn
+                      names={stating.map(({ name, years }) =>
+                        years ? `${name} ${years}` : name,
+                      )}
+                    />
+                  </Show>
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      ),
+    },
+  ];
+}
+
 /** The values a date may hold in place of a date, each once. A column's list is
  * the same on every one of its rows, so it has no years; a value that not every
- * column of a group states names the columns that do.
- * simplify: named by lane title, which two members can share; add the lane's
- * second line when a group with special values has such a pair. */
-export function specialValueFacts(
+ * member of a group states names those that do. */
+function specialValueFacts(
   columns: readonly CoverageSubject[],
+  names: readonly string[],
 ): Definition[] {
   const values = new Map<
     string,
     { code: string; label?: string; names: string[] }
   >();
-  for (const column of columns) {
+  columns.forEach((column, i) => {
     for (const { code, label } of column.segments[0]?.special_values ?? []) {
       const key = JSON.stringify([code, label]);
       const value = values.get(key) ?? { code, label, names: [] };
-      value.names.push(column.lane?.name ?? column.name);
+      value.names.push(names[i]);
       values.set(key, value);
     }
-  }
+  });
   if (values.size === 0) return [];
   return [
     {
@@ -199,9 +267,7 @@ export function specialValueFacts(
                 <span>
                   {value.label}
                   <Show when={value.names.length < columns.length}>
-                    <span class={styles.qualifier}>
-                      In {value.names.join("; ")}
-                    </span>
+                    <OnlyIn names={value.names} />
                   </Show>
                 </span>
               </li>
@@ -210,5 +276,15 @@ export function specialValueFacts(
         </ul>
       ),
     },
+  ];
+}
+
+/** The two facts of a date, over a variable's one column of the drawing or a
+ * group's members (DESIGN.md → Detail pane). */
+export function dateFacts(columns: readonly CoverageSubject[]): Definition[] {
+  const names = memberNames(columns);
+  return [
+    ...dateFormatFacts(columns, names),
+    ...specialValueFacts(columns, names),
   ];
 }

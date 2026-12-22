@@ -360,7 +360,8 @@ Two families, both self-hosted woff2 under the SIL Open Font License, never a CD
 - **IBM Plex Mono** for every machine identifier: `mono` inline (FQIDs, slugs, years,
   counts, versions — relative, so it steps down inside any level), `column` for column
   names in chips and spans at weight 500, `axis` for axis years. Years and counts use
-  tabular numerals. Mono is for identifiers only, never for labels or body copy.
+  tabular numerals. Mono is for identifiers, and for a date's pattern and special values
+  (new rule, proposed by the implementer), never for labels or body copy.
 
 Two kinds of name, never confused: a **variable name** is descriptive Swedish prose in
 the text face ("Disponibel inkomst per konsumtionsenhet, familj"); a **column name** is
@@ -681,13 +682,16 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
   28 versions of one classification). Date format is how a date held as text or a number
-  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`), and follows the same rule as
-  the other facts. Special values lists each value that may stand in place of a date, with
-  its meaning when the catalog states one, and no years, since a column's list is the same
-  in all of them; on a group page a value that not every member states names those that
-  do, after "In" (new rule, proposed by the implementer). Both the pattern and the value
-  are `mono`; the value is the one in the catalog's notation (digits in year-month-day
-  order). The `Timeline` states the years and carries the
+  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`), and on a variable page takes
+  years like the other facts. Special values lists each value that may stand in place of a
+  date, with its meaning when the catalog states one, and no years, since a column's list
+  is the same in all of them. On a group page years would not say which member, so a format
+  that not every member writes in every year, and a special value that not every member
+  states, names its members after "Only in" (a member that writes the format in only some
+  years carries them); two members with one title add the lane's second line (new rule,
+  proposed by the implementer). Both the pattern and the value are `mono`; the value is
+  the one in the catalog's notation (digits in year-month-day order) (new rule, proposed
+  by the implementer). The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
   of columns under it; value sets have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page
@@ -1565,7 +1569,7 @@ grow new visual language meanwhile.
 - Do keep pine for ownership and reserve every other chromatic color for a meaning
   (status, type, data). Do not tint headings or emphasis.
 - Do pair every status with a glyph and text. Don't rely on hue.
-- Do chip every column name and never a variable name. Do use mono for identifiers only.
+- Do chip every column name and never a variable name. Do use mono for identifiers and date values only.
   Don't set labels, headings or copy in mono.
 - Do write labels and headings in sentence case at normal tracking. Don't use uppercase
   tracked eyebrows, numbered section markers, middle-dot meta strings, or trailing
