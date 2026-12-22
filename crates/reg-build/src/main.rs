@@ -63,6 +63,7 @@ use std::process::ExitCode;
 
 use crate::error::Result;
 use reg_frame::Record;
+use reg_readers::cleaning::Cleaning;
 use reg_readers::curation::Lines;
 use serde::{Deserialize, Serialize};
 
@@ -78,6 +79,8 @@ struct Manifest {
     /// The inputs repository and the commit the inputs root is checked out at.
     repo: String,
     commit: String,
+    /// The text cleaning list, relative to the inputs root (`reg_readers::cleaning`).
+    text_cleaning: Option<String>,
     provider: Vec<Provider>,
     input: Vec<reg_readers::Input>,
 }
@@ -223,6 +226,12 @@ fn read_all(args: &Args, manifest: &Manifest) -> Result<Vec<reg_readers::ReadOut
             &line.to_string(),
         )?;
     }
+    // Loaded first, so a bad list fails before the long reads.
+    let cleaning = manifest
+        .text_cleaning
+        .as_deref()
+        .map(|path| Cleaning::load(&args.inputs, path))
+        .transpose()?;
     let readers = args.curation.join("readers");
     let read_one = |input: &reg_readers::Input| {
         let output = reg_readers::read(&args.inputs, args.assets.as_deref(), &readers, input)?;
@@ -268,13 +277,22 @@ fn read_all(args: &Args, manifest: &Manifest) -> Result<Vec<reg_readers::ReadOut
             }
         }
     });
-    slots
+    let mut outputs = slots
         .into_iter()
         .map(|slot| {
             slot.expect("every input read")
                 .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
         })
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    // Every command reads through here, so texts are cleaned before anything uses them.
+    if let Some(cleaning) = cleaning {
+        let mut used = BTreeSet::new();
+        for output in &mut outputs {
+            cleaning.apply(&mut output.frame, &mut used);
+        }
+        cleaning.check_used(&used)?;
+    }
+    Ok(outputs)
 }
 
 /// An input's SHA-256 and size for the input table. A release asset is its pin (the reader
@@ -434,22 +452,21 @@ fn build_with_provenance(
         let t = std::time::Instant::now();
         let outputs = read_all(args, &manifest)?;
         timing::done("read inputs", t);
-        let digests = manifest
+        let mut digests = manifest
             .input
             .iter()
             .zip(&outputs)
             .map(|(input, output)| input_digest(args, input, output))
             .collect::<Result<Vec<_>>>()?;
+        // The cleaning list decides what is stored, so its digest follows the inputs'.
+        if let Some(path) = &manifest.text_cleaning {
+            digests.push(sha256_file(&args.inputs.join(path))?);
+        }
         let first = first.get_or_insert_with(|| digests.clone());
-        if let Some(input) = manifest
-            .input
-            .iter()
-            .zip(first.iter().zip(&digests))
-            .find_map(|(input, (a, b))| (a != b).then_some(input))
-        {
+        if let Some(i) = first.iter().zip(&digests).position(|(a, b)| a != b) {
+            let name = manifest.input.get(i).map_or("text_cleaning", |i| &i.name);
             return Err(format!(
-                "{}: input-changed: the input changed between curation passes; rebuild",
-                input.name
+                "{name}: input-changed: the input changed between curation passes; rebuild"
             )
             .into());
         }
@@ -480,7 +497,8 @@ fn build_with_provenance(
         base,
     )?;
     timing::done("read inputs and apply curation", t);
-    let (outputs, valueset_names, digests) = used.expect("curation read the inputs");
+    let (outputs, valueset_names, mut digests) = used.expect("curation read the inputs");
+    let cleaning_digest = digests.split_off(manifest.input.len());
     let t = std::time::Instant::now();
     if !args.release {
         for finding in &applied.findings {
@@ -718,6 +736,9 @@ fn build_with_provenance(
         .expect("write to String");
     }
     generation += &curation_digest;
+    for (sha256, _) in &cleaning_digest {
+        generation += sha256;
+    }
     if let Some(base) = base {
         generation += &base.generation;
         generation += &base.sha256;
@@ -838,6 +859,12 @@ fn lock(args: &Args) -> Result<()> {
     let tags = sets::vocabulary(&args.curation)?;
     sets::statements(&tags, &statements)?;
     let manifest: Manifest = toml_file(&args.curation.join("inputs.toml"))?;
+    // With a base this is a steward's supplemental manifest, which `holdings` refuses it in.
+    if base.is_some() && manifest.text_cleaning.is_some() {
+        return Err(
+            "holdings_input_invalid: a supplemental manifest takes no text_cleaning".into(),
+        );
+    }
     let applied = curation::run(
         &args.curation,
         &retired,

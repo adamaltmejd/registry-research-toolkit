@@ -1,0 +1,12 @@
+repo = "fixture"
+commit = "fixture"
+text_cleaning = "text-cleaning.toml"
+
+[[provider]]
+pid = "demo"
+name = "Demo"
+
+[[input]]
+name = "frame"
+reader = "frame"
+path = "frame"

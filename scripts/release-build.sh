@@ -22,11 +22,12 @@
 # script uploads nothing.
 #
 # With RELEASE_BUILD_PRIVATE=<dir> (GitHub Actions), the output of `reg-build build` and
-# `verify` and the build report, which can quote the private inputs, go to files in <dir>
-# instead of the terminal and the evidence: build.log, build-report.json,
-# catalog-verify.txt and catalog-verify.err. The
-# terminal then gets fixed lines only (steps, exit codes, counts). reg-build has no stable
-# error codes, so a failure names the step and its exit code.
+# `verify` and the build report, which can quote the private inputs, and the JSON diff,
+# which holds every changed text in full, go to files in <dir> instead of the terminal and
+# the evidence: build.log, build-report.json, catalog-verify.txt, catalog-verify.err and
+# catalog-diff.json. The evidence keeps the text diff, catalog-diff.txt. The terminal then
+# gets fixed lines only (steps, exit codes, counts). reg-build has no stable error codes,
+# so a failure names the step and its exit code.
 #
 # The evidence records 8a's choice in `8a` (`carried <tag> <commit>`, `carried candidate
 # <commit>` or `built`), 8c's in `8c` (`unchanged` or `changed`) and the reuse checks'
@@ -51,8 +52,8 @@ fail() {
 [ -z "$(git status --porcelain)" ] || { fail "the checkout is not clean"; exit 2; }
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
 
-# Where `build` and `verify` write (and the build report): the evidence and the terminal,
-# or the private folder.
+# Where `build` and `verify` write (and the build report and the JSON diff): the evidence
+# and the terminal, or the private folder.
 private=${RELEASE_BUILD_PRIVATE:-}
 if [ -n "$private" ]; then mkdir -p "$private"; private=$(cd "$private" && pwd); fi
 mkdir "$evidence"
@@ -151,7 +152,7 @@ verify_out=${private:-$evidence}
 	target/release/reg-build diff "$prev" "$db" > "$evidence/catalog-diff.txt" \
 		2> "$evidence/catalog-diff.err" || status=$?
 	json=0
-	target/release/reg-build diff "$prev" "$db" --json > "$evidence/catalog-diff.json" \
+	target/release/reg-build diff "$prev" "$db" --json > "$verify_out/catalog-diff.json" \
 		2>> "$evidence/catalog-diff.err" || json=$?
 	[ "$json" = "$status" ] || status=2
 	echo "$status" > "$evidence/.8c"

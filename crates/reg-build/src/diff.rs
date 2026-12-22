@@ -759,6 +759,20 @@ fn specials(conn: &Connection) -> Result<Specials> {
     Ok(out)
 }
 
+/// Each described variable's description, and whether curation wrote it. One a rule took
+/// from the provider's text (`description-default`) is printed by `--json` only.
+fn descriptions(conn: &Connection) -> Result<BTreeMap<String, (String, bool)>> {
+    let rows = query(
+        conn,
+        "SELECT v.pid, d.body, EXISTS (SELECT 1 FROM override o
+                 WHERE o.subject_kind = 'variable' AND o.subject_id = v.id
+                   AND o.field = 'description' AND o.prov = 'curated')
+         FROM variable v JOIN text d ON d.id = v.description_text",
+        |r| Ok((r.get::<_, String>(0)?, (r.get(1)?, r.get(2)?))),
+    )?;
+    Ok(rows.into_iter().collect())
+}
+
 fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     let pids = |c: &Connection| -> Result<BTreeSet<String>> {
         Ok(query(c, "SELECT pid FROM variable", |r| r.get(0))?
@@ -772,10 +786,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
         "SELECT v.pid, t.body FROM variable v JOIN text t ON t.id = v.label_text",
         |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
     )?;
-    let (old_descriptions, new_descriptions) = p.maps(
-        "SELECT v.pid, d.body FROM variable v LEFT JOIN text d ON d.id = v.description_text",
-        |r| Ok((r.get::<_, String>(0)?, r.get::<_, Option<String>>(1)?)),
-    )?;
+    let (old_descriptions, new_descriptions) = (descriptions(&p.old)?, descriptions(&p.new)?);
     let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
     let (mut items, mut changes) = (Vec::new(), Vec::new());
@@ -814,20 +825,19 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
                 show(label_new)
             ));
         }
-        let (description_old, description_new) = (
-            old_descriptions.get(pid).and_then(Option::as_ref),
-            new_descriptions.get(pid).and_then(Option::as_ref),
-        );
+        let (old, new) = (old_descriptions.get(pid), new_descriptions.get(pid));
+        let (description_old, description_new) = (old.map(|d| &d.0), new.map(|d| &d.0));
         if description_old != description_new {
             facets.insert(
                 "description".into(),
                 json!({"old": description_old, "new": description_new}),
             );
-            lines.push(format!(
-                "  description: {} → {}",
-                show(description_old),
-                show(description_new)
-            ));
+            lines.push(match (old, new) {
+                (Some((old, true)), Some((new, true))) => format!("  description: {old} → {new}"),
+                (None, _) => "  description: added".to_owned(),
+                (_, None) => "  description: removed".to_owned(),
+                _ => "  description: changed".to_owned(),
+            });
         }
         let (special_old, special_new) = (old_specials.get(pid), new_specials.get(pid));
         if special_old != special_new {

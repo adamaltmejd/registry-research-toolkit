@@ -390,6 +390,12 @@ fn consumed(root: &Path, config: &Config) -> Result<Vec<String>> {
             "holdings_input_invalid: supplemental inputs must be inside the pinned checkout".into(),
         );
     }
+    // The list would be read outside the pins and missed by a rebase.
+    if manifest.text_cleaning.is_some() {
+        return Err(
+            "holdings_input_invalid: a supplemental manifest takes no text_cleaning".into(),
+        );
+    }
     if config.inputs.census.is_some() != config.inputs.extract_config.is_some() {
         return Err(
             "holdings_config_invalid: inputs.census and inputs.extract_config go together".into(),
