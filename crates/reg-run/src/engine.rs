@@ -22,7 +22,7 @@ use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
-use crate::status::{Status, WaitReason};
+use crate::status::{Status, WaitReason, is_message};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
@@ -245,8 +245,16 @@ impl Engine {
         }
         let mut runs = store.load_runs()?;
         // Stored findings are served only while they still check against the run's
-        // status and pinned schema ([`gate::verify`]).
+        // status and pinned schema ([`gate::verify`]), a mismatch and a message only
+        // while they are well-formed for the status.
         for run in runs.values_mut() {
+            if run
+                .message
+                .as_ref()
+                .is_some_and(|m| !(is_message(m) && run.status.may_carry_message()))
+            {
+                run.message = None;
+            }
             if run.findings.as_ref().is_some_and(|f| {
                 !pinned_schema(&store, run).is_some_and(|s| gate::verify(f, &s, run.status))
             }) {

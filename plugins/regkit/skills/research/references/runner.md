@@ -240,6 +240,10 @@ code from the script that `run` starts, after the pipeline has finished
 child process. `reg-run local` has no list: it prints a 10-29 code and goes on after a
 10-19, so a mock run can test the export.
 
+R errors exit 1, so they never read as a message, but other tools use codes from 10 to
+29 (`rsync` 10-14 and 20-25, `curl` 22 and 28, `reg-export-gate check` 10-14). A `run`
+that ends in such a tool must turn its failure into 1: `rsync ... || exit 1`.
+
 ## Start approval
 
 A server approves each start by default, whoever submits it, in the web app (`start_approval` in its config). Turn it

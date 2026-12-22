@@ -53,8 +53,8 @@ pub enum Status {
     StartRejected,
     Cancelled,
     CodeError,
-    /// A job that exports nothing (`export = false`) exited 0: the run succeeded and
-    /// has nothing to release.
+    /// A job that exports nothing (`export = false`) succeeded: the run has nothing to
+    /// release.
     Finished,
     Timeout,
     OutOfMemory,

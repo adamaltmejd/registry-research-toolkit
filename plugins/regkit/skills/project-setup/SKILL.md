@@ -238,7 +238,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
 On a runner server a project can build row-level files that stay there, a dataset other
 projects read, rather than export aggregates. Its build job declares `export = false` in
 `runner.toml` and writes into `$REG_OUTPUT`, the project's output folder, kept across
-runs; it gets no `$REG_EXPORT` or `$REG_KEYS`, no gate runs, and exit 0 ends `finished`.
+runs; it gets no `$REG_EXPORT` or `$REG_KEYS`, no gate runs, and a job that succeeds ends `finished`.
 `runner.toml` declares `output = true` at its top level (before any table): without it
 no run gets `$REG_OUTPUT`. In a mock run `$REG_OUTPUT` is `.regkit/output/`.
 

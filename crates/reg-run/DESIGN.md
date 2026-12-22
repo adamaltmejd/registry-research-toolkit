@@ -282,10 +282,10 @@ checks it against the server's files ("The gate").
 - `$REG_KEYS`: the project's cell-key store ("Cell keys"), for an exporting job only.
 - **`export`** (default `true`): whether the job exports through the gate. A job with
   `export = false` gets no `$REG_EXPORT` or `$REG_KEYS`, no gate, seal, review or
-  package; exit 0 ends `finished`. `[gate]` is needed only by a project with an
-  exporting job: an exporting job without it, or on a project the server config gives no
-  `schema` and `policy`, ends `gate_config_mismatch` (with no mismatch detail when
-  `[gate]` is missing; the server's missing file is `unreadable`).
+  package; a job that succeeds ends `finished`. `[gate]` is needed only by a project
+  with an exporting job: an exporting job without it, or on a project the server config
+  gives no `schema` and `policy`, ends `gate_config_mismatch` (with no mismatch detail
+  when `[gate]` is missing; the server's missing file is `unreadable`).
 - **Exit status:** 0 is success. Any other is `code_error`, except a 10-19 the server
   config names ("Job messages").
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
@@ -298,15 +298,15 @@ checks it against the server's files ("The gate").
   the file is read. After the trial; where the job writes it is settled then.
 
 Read the data, use the cache and keys, write the declared output with its truths and
-cell keys to staging, exit 0: that is the whole contract. A job that exports
-nothing reads the data, uses the cache and writes its output folder.
+cell keys to staging, succeed (exit 0, or a listed 10-19): that is the whole contract.
+A job that exports nothing reads the data, uses the cache and writes its output folder.
 
 ### Job messages
 
 A job says how it went by its exit status, and the server config says what each code
 means (maintainer, 2026-12-21, from the trial): the agent learns it without waiting for
-a human, also when the export waits for review, and can submit another
-run because of it. It applies to every job, exporting or not.
+a human, also when the export waits for review, and can submit another run because of
+it. It applies to every job, exporting or not.
 
 ```toml
 [projects.p.messages]
@@ -318,8 +318,10 @@ run because of it. It applies to every job, exporting or not.
 - A listed 10-19 is success: an exporting job goes on to the gate and review as usual,
   another ends `finished`. A listed 20-29 ends `code_error`; nothing is gated or
   exported. Every other code is `code_error` with no message, and its number is on the
-  run page only. A crash never reads as a message: R exits 1 on an error, and a shell or
-  a signal gives 2 or 126 and up.
+  run page only. R exits 1 on an error, and shell errors and signals give 2 or 126 and
+  up, so none of these reads as a message. Other tools do use codes from 10 to 29
+  (`rsync` 10-14 and 20-25, `curl` 22 and 28, `reg-export-gate check` 10-14): a `run`
+  that can end in one must turn its failure into 1 (`rsync ... || exit 1`).
 - The list is read when the job ends, so a reload while it runs applies to it. The
   message is kept with the run and shown from then on: on the run page, in the agent
   API's `message` and by `reg-run wait`, also while the run is `awaiting_review` and
