@@ -11,13 +11,23 @@
 # `cargo xtask release-base-reuse --candidate`'s question, and whether the stewards
 # passed exactly this artifact is the commit status `steward-checks`.
 #
-# Needs GH_TOKEN (Actions: read) and GITHUB_REPOSITORY. Exit status: 0, or 2 on an API
-# failure (never a silently skipped candidate).
+# History is read from git, not GitHub's compare API, which answers 422 for a large diff.
+# Run in a clone of the repository that has <commit>: a shallow one (both callers') is
+# unshallowed from `origin`, without blobs.
+#
+# Needs GH_TOKEN (Actions: read) and GITHUB_REPOSITORY. Exit status: 0, or 2 on an API or
+# git failure (never a silently skipped candidate).
 set -euo pipefail
 trap 'exit 2' ERR
 
 [ "$#" -eq 1 ] || { echo "usage: bash scripts/find-candidate.sh <commit>" >&2; exit 2; }
 commit=$1
+
+shallow=$(git rev-parse --is-shallow-repository)
+if [ "$shallow" = true ]; then
+	git fetch -q --no-tags --filter=blob:none --unshallow origin "$commit"
+fi
+ancestors=$(git rev-list "$commit")
 
 # simplify: one page of 100 artifacts (30-day retention, a few a day); paginate if a
 # month ever holds more.
@@ -29,9 +39,8 @@ while read -r artifact run sha; do
 	[ -n "$artifact" ] || continue
 	origin=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run" --jq '"\(.path) \(.event)"')
 	[ "$origin" = ".github/workflows/candidate.yml push" ] || continue
-	compare=$(gh api "repos/$GITHUB_REPOSITORY/compare/$sha...$commit" --jq '"\(.status) \(.ahead_by)"')
-	read -r status behind <<< "$compare"
-	case $status in identical | ahead) ;; *) continue ;; esac
+	grep -qx "$sha" <<< "$ancestors" || continue
+	behind=$(git rev-list --count "$sha..$commit")
 	# Newest upload first, so a strict improvement keeps the newer of two at one commit.
 	if [ -z "$best" ] || [ "$behind" -lt "$best_behind" ]; then
 		best="$run $sha $artifact" best_behind=$behind
