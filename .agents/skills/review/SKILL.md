@@ -38,7 +38,7 @@ For a branch, review what would merge: take `git merge-base HEAD origin/main` an
 `git diff <merge-base>`, plus untracked files the branch adds. Read the whole diff before
 judging, and enough surrounding code, tests and call sites to confirm each finding.
 
-Report an issue only when the change introduces it and it is concrete and actionable.
+Report an issue only when it is concrete, actionable and within `REVIEW.md`'s scope.
 `REVIEW.md` says what is Important, what is a Nit, what to skip and what evidence a
 finding needs.
 

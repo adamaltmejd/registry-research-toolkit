@@ -16,7 +16,7 @@ cargo install cargo-machete --locked
 
 ```bash
 bash scripts/gate.sh all   # the full gate before a PR
-bash scripts/gate.sh rust  # the workspace build and conformance against the Rust server
+bash scripts/gate.sh rust  # build, determinism, conformance, release and runner suites
 cargo test --workspace     # the crates
 ```
 
@@ -24,8 +24,8 @@ Conformance checks on a real artifact run only with
 `REG_ARTIFACT_DIR=... cargo test -p reg-conformance --test release` (see
 `conformance/README.md`).
 
-There are no git hooks: CI (`ci.yml`) runs the gate on every PR to main, and merges
-require it green. Run the relevant steps locally before pushing.
+There are no git hooks: CI (`ci.yml`) runs the gate on every PR to main, and we merge
+only on green (GitHub does not enforce it). Run the relevant steps locally before pushing.
 
 ## Linting
 
@@ -37,5 +37,3 @@ cargo fmt --all             # fix Rust formatting
 ## Releasing
 
 Use the `release` skill (`.agents/skills/release/SKILL.md`, `/release` in Claude Code).
-It covers the version bump, the tag, building or copying forward the DB assets, and the
-release workflows.

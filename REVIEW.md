@@ -34,6 +34,10 @@ that no longer matches the behavior the change gives it.
 
 Style, naming and refactoring suggestions are Nit at most.
 
+A review checks the PR's stated goal: report what the PR breaks or states wrongly, and a
+guard failure in the code it changes; extensions, hardening, extra tests and older
+unrelated bugs stay out, except an older bug that can release personal data.
+
 ## Cap the nits
 
 Report at most five Nits per review.
@@ -41,13 +45,12 @@ Report at most five Nits per review.
 ## Do not report
 
 - What CI already enforces: rustfmt, clippy, shellcheck, the SPA's lint and type checks,
-  and the repo-policy lints in `crates/xtask/tests/` (skill aliases and issue reads,
-  provider vocabulary, test size, no Python, the plugin version bump).
+  and the repo-policy lints in `crates/xtask/tests/`.
 - Lockfiles (`Cargo.lock`, `bun.lock`, `rv.lock`, `curation.lock`), generated files
   (`openapi.json`, the schema snapshots `gate.sh regen` writes) and golden or corpus
   files whose change the PR states.
-- Problems the change did not introduce, intentional changes the PR describes, and
-  speculation.
+- Problems the change did not introduce (except as the scope rule above says),
+  intentional changes the PR describes, and speculation.
 
 ## Evidence
 

@@ -35,8 +35,7 @@ crate's `Cargo.toml` to a use in that crate's sources, tests, examples or `build
 
 ## 1. Mechanical checks
 
-These answer without judgment. Run them first, by one subagent on the tier below the
-family's mid tier (in Claude, Sonnet); the work is lookup.
+These answer without judgment. Run them first.
 
 - **Dependencies.** Rust: `cargo machete` (it also runs in `gate.sh crates`). The SPA:
   `reg_webapp/frontend/package.json` against its imports, scripts, build configuration
@@ -45,31 +44,28 @@ family's mid tier (in Claude, Sonnet); the work is lookup.
   of `reg_webapp/frontend/src` for a use. Confirm each hit with `rg` across the
   workspace before calling it dead.
 - **Trace tables**, kept in the scratchpad: every CLI flag and subcommand (the Rust
-  `parse_args` of `reg-build`, `reg-meta`, `reg-export-gate` and `xtask`; the steps of
-  `scripts/gate.sh`), to its README or DESIGN.md line, to a test; every `openapi.json`
-  path, to a conformance case; every curation-TOML key the loader accepts, to a
-  committed use. A gap is a finding: code without a stated behavior is YAGNI, and a
-  stated behavior without a test is either a gap or a line to cut.
+  `parse_args` of `reg-build`, `reg-meta`, `reg-mock`, `reg-run`, `reg-export-gate` and
+  `xtask`; the steps of `scripts/gate.sh`), to its README or DESIGN.md line, to a test;
+  every `openapi.json` path, to a conformance case; every curation-TOML key the loader
+  accepts, to a committed use. A gap is a finding: code without a stated behavior is
+  YAGNI, and a stated behavior without a test is either a gap or a line to cut.
 - **Deferrals.** `rg -n -i 'TODO|FIXME|XXX|revisit|simplify:'`. A `simplify:` whose
   named upgrade trigger has fired, or that names none, is a finding. So is a root
   tracker past its completion gate.
 
-## 2. Read, one agent per module, in parallel
+## 2. Read, module by module
 
-Do not read the modules yourself. Launch one subagent per module through the harness's
-subagent tool (in Claude Code, the Agent tool with the `general-purpose` type; Explore
-locates code and does not audit it), told to edit nothing. Launch as many at once as the
-harness allows and the rest in waves. Where the harness lets a call choose its model,
-set it on every call: the family's mid tier (in Claude, Opus) for code, the tier below
-for docs. Every tracked non-test source file (`git ls-files`, minus tests and committed
+Give each module to one read-only subagent (one that reads whole files, not a search-only
+locator), or read it yourself when it is small. Every tracked non-test source file
+(`git ls-files`, minus tests and committed
 data) belongs to exactly one module; a file the split below misses joins its nearest
 module. Today's split: `reg_webapp/edge` with the Dockerfile and deploy scripts;
 `reg_webapp/frontend` (the SPA) with `reg_webapp/dev`; `scripts/`; the `conformance/`
 case data (its runner, `crates/reg-conformance`, is in the `crates/` module);
 `plugins/regkit/`; the R packages `reg_mona_runner` and `reg_export_gate`;
 `curation/` (TOML, read for stale keys and entries); and `crates/` (Rust). The test
-trees are the `test-audit` skill's: run its sweep in the same waves and merge its list
-into step 3.
+trees are the `test-audit` skill's: run its sweep alongside and merge its list into
+step 3.
 
 Each prompt carries the module's paths, an instruction to read AGENTS.md,
 ARCHITECTURE.md and the package's DESIGN.md first and the module's files whole, the step
@@ -101,7 +97,7 @@ bugs (reproduce at a boundary and file them), test assertions, and wording of er
 logs. The agent ranks its list biggest cut first and ends `net: -<N> lines, -<M> deps.`
 or `Lean already.`
 
-In the same waves, one more agent reads what a user reads: the README files and each
+One more agent reads what a user reads: the README files and each
 CLI's usage text (`reg-build` and `reg-meta` have no `--help`; the usage is the module
 comment in `main.rs`). The bar: every sentence says how to use the current tooling, as
 briefly as it can. It hunts history, ticket references, restated design, and drift
@@ -110,8 +106,9 @@ and `drift:`.
 
 ## 3. Judge
 
-Merge the lists, dedup findings on the same mechanism, keep the ranking. Sort each into
-one of three piles.
+Confirm each finding against the code before landing it: a subagent's "unused" is a
+claim. Merge the lists, dedup findings on the same mechanism, keep the ranking. Sort
+each into one of three piles.
 
 - **Land it.** One module, no change at a public boundary, no test assertion changes,
   and it names what it removes. Test-audit deletions land through that skill's "Judge

@@ -1,13 +1,10 @@
 ---
 name: dogfood
 description: >-
-  Register Research Toolkit dogfooding session: the maintainer uses the tools (MCP,
-  builder, runners) and posts what they want fixed; the agent confirms, locates and logs
-  each finding, implements nothing, and at wrap-up drafts non-overlapping GitHub issues
-  for review, then files them. Use whenever a session is briefed or started as
-  dogfooding ("dogfood", "I'm dogfooding X", "log these and file issues at the end",
-  "collect findings, draft issues"), including when the Operator starts the session on
-  the maintainer's behalf.
+  Register Research Toolkit dogfooding session: the maintainer posts problems while using
+  the tools; log and confirm each, fix nothing, and draft GitHub issues for review at the
+  end. Use when a session is briefed as dogfooding or asked to collect findings and draft
+  issues.
 ---
 
 # Dogfood
@@ -16,9 +13,8 @@ The maintainer drives; you are the note-taker who also does the legwork. They po
 findings as they use the tools. You make each one precise enough to become an issue, and
 at the end you turn the whole set into issues they review before anything is filed.
 
-The point is a coherent set of issues across the whole session. Fixing things as they
-come in breaks that: an early fix pre-empts how later findings group, and the PR
-grouping is the maintainer's call, made from the filed issues.
+Fixing things as they come in pre-empts how later findings group; the PR grouping is the
+maintainer's call, made from the filed issues.
 
 ## Rules
 
@@ -89,14 +85,9 @@ grouping is known.
 
 ### 1. Group into drafts
 
-One issue per fix: one change someone would make as one piece of work.
-
-- Findings with the same root cause merge into one draft.
-- A finding with two independent causes splits into two drafts.
-- Drafts never overlap: each finding maps to exactly one draft or comment, and no two
-  drafts propose changing the same thing.
-- Several issues may well land in one PR; that grouping is the maintainer's. You may
-  suggest it in the summary.
+One issue per fix: findings with one root cause merge, a finding with two independent
+causes splits, and each finding maps to exactly one draft or comment. Several issues may
+land in one PR; you may suggest that grouping in the summary.
 
 ### 2. Search for duplicates
 
@@ -131,13 +122,12 @@ Then decide:
 
 ### 3. Relations
 
-- **Epics**: if an open `epic` issue covers a draft's goal, attach the draft as a native
-  sub-issue (`--parent <epic>`). Never create a new epic; if three or more drafts share
-  a goal no epic covers, suggest one in the summary.
+- **Epics**: a draft an open `epic` issue covers becomes its sub-issue
+  (`--parent <epic>`). Never create an epic; where several drafts share an uncovered goal,
+  suggest one in the summary.
 - **Order**: a draft that cannot land before another gets `--add-blocked-by <n>` and the
   `blocked` label.
-- **Siblings**: drafts from the same session that touch one surface or decision link
-  each other under "Related" (`#N`, filled in as you file).
+- **Siblings**: drafts that touch one surface or decision link each other under "Related".
 
 ### 4. Drafts for review
 
