@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use reg_core::Fqid;
 use rusqlite::{Connection, OptionalExtension, Row};
 
-use super::{Server, segments};
+use super::Server;
 use crate::{Code, Error, rows};
 
 /// The kinds [`names`] names. An implicit table shares its register's id, so a name is
@@ -55,10 +55,17 @@ pub fn names<'a>(
     server: &Server,
     fqids: impl IntoIterator<Item = &'a str>,
 ) -> Result<Names, Error> {
-    names_in(
-        &segments::origins(server, server.catalog.connect()?)?,
-        fqids,
-    )
+    let mut wanted = distinct(fqids);
+    let mut names = BTreeMap::new();
+    if !wanted.is_empty() {
+        take_names(&server.catalog.connect()?, &mut wanted, &mut names)?;
+    }
+    if !wanted.is_empty()
+        && let Some(extra) = server.catalog.connect_holdings()?
+    {
+        take_names(&extra, &mut wanted, &mut names)?;
+    }
+    Ok(Names(names))
 }
 
 /// [`names`] on origins the caller has open (`segments::origins`), so a list built one
@@ -67,19 +74,33 @@ pub(super) fn names_in<'a>(
     origins: &[Connection],
     fqids: impl IntoIterator<Item = &'a str>,
 ) -> Result<Names, Error> {
-    let mut wanted: Vec<&str> = fqids.into_iter().collect();
-    wanted.sort_unstable();
-    wanted.dedup();
+    let mut wanted = distinct(fqids);
     let mut names = BTreeMap::new();
     for conn in origins {
-        if wanted.is_empty() {
-            break;
+        if !wanted.is_empty() {
+            take_names(conn, &mut wanted, &mut names)?;
         }
-        names.extend(origin_names(conn, &wanted)?);
-        let found: BTreeSet<&str> = names.keys().map(|(_, fqid)| fqid.as_str()).collect();
-        wanted.retain(|f| !found.contains(f));
     }
     Ok(Names(names))
+}
+
+fn distinct<'a>(fqids: impl IntoIterator<Item = &'a str>) -> Vec<&'a str> {
+    let mut fqids: Vec<&str> = fqids.into_iter().collect();
+    fqids.sort_unstable();
+    fqids.dedup();
+    fqids
+}
+
+/// Add to `names` what `conn` names of `wanted`, which keeps the rest.
+fn take_names(
+    conn: &Connection,
+    wanted: &mut Vec<&str>,
+    names: &mut BTreeMap<(Named, String), String>,
+) -> Result<(), Error> {
+    names.extend(origin_names(conn, wanted)?);
+    let found: BTreeSet<&str> = names.keys().map(|(_, fqid)| fqid.as_str()).collect();
+    wanted.retain(|f| !found.contains(f));
+    Ok(())
 }
 
 /// [`names`] in one origin: one query over the four kinds.

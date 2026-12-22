@@ -1,14 +1,13 @@
 {
-  "note": "Fails if show refuses a classification (#2235/#2239) instead of summarizing it with every version, if a version loses its family, or if a version's variables keep the rows of the family's other version. Oracle: the fixture's classification `kind`: Edition binds `old` in 2018 and `new` in 2019, so `show` on `old` keeps only its 2018 row.",
+  "note": "Fails if show refuses a classification (#2235/#2239) instead of summarizing it with every version, if a version loses its family, if a variable's entry on a version takes the years of the family's other version, if a classification lists variables without limit, if a version's used flag follows the listed variables (the first step lists none), or if a cursor does not continue its variables or is taken without limit. Oracle: the fixture's classification `kind`: Edition and Local each bind `old` in 2018 and `new` in 2019.",
   "fixture": "classification-domains",
   "requests": [
-    {
-      "operation": "show",
-      "path": "/api/catalog/class/kind"
-    },
-    {
-      "operation": "show",
-      "path": "/api/catalog/class/kind/old"
-    }
+    {"operation":"show","path":"/api/catalog/class/kind"},
+    {"operation":"show","path":"/api/catalog/class/kind/old"},
+    {"operation":"show","path":"/api/catalog/class/kind/old","query":{"limit":1}},
+    {"operation":"show","path":"/api/catalog/class/kind/old","query":{"limit":1},"cursor_from":[2,"/data/next_cursor"]},
+    {"operation":"show","path":"/api/catalog/class/kind","query":{"limit":1}},
+    {"operation":"show","path":"/api/catalog/class/kind","query":{"limit":1},"cursor_from":[4,"/data/next_cursor"]},
+    {"operation":"show","path":"/api/catalog/class/kind","cursor_from":[4,"/data/next_cursor"]}
   ]
 }

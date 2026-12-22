@@ -91,15 +91,21 @@ note = """The summary for any ref; no ref is the catalog root. A provider lists 
 registers each with its variables, as the register's own summary lists them, so the \
 provider alone lists every variable of its registers. A register pages its \
 variables (#2708): `limit` and `cursor` page them in fqid order, with `variable_count` \
-over every page and `next_cursor`; with `limit` a provider lists each register briefly \
+over every page and `next_cursor`. A classification or a version of it counts the \
+variables that use it (`variable_count`) and lists them only under `limit`, paged the \
+same way, each as fqid, name, `period` (the days its rows carry the classification, one \
+string in the period grammar) and `versions` (those the rows carry), its rows being \
+`segments`'; without `limit` its `variables` is empty, which is what the SPA reads. With \
+`limit` a provider lists each register briefly \
 (fqid, name, `period` as one string in the period grammar, `table_count`, \
 `variable_count`, no description or variables). Cursors bind to `show` and decode \
 before the ref resolves, so a cursor of an earlier generation is stale_cursor even when \
-its register is gone. Without `limit` both are whole over HTTP, since the SPA filters \
+its register is gone. Without `limit` a register and a provider are whole over HTTP, since the SPA filters \
 them client-side; the MCP tool \
 sends `limit` 100 unless given (`Param::mcp_default`), the one operation default that \
 differs by transport. `limit` is validated on every kind but bounds only these; a `cursor` on \
-any other kind, the class index included, is invalid_parameter. A paged register (`limit`) omits its sets' member lists, which \
+any other kind, the class index included, or on a classification without `limit`, is \
+invalid_parameter. A paged register (`limit`) omits its sets' member lists, which \
 `show` of the set has; without `limit` they stay, as the SPA folds its list by them. Sets require \
 set/<provider>/<register>/<slug>; malformed set refs are invalid_ref. Heavy parts are other operations: a variable's segments \
 (`segments`), relations (`graph`), codes (`values`) and coverage \

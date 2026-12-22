@@ -172,12 +172,6 @@ pub struct StatementLocation {
     pub(super) line: i64,
 }
 
-impl Segment {
-    pub(super) fn classification(&self) -> Option<&str> {
-        self.classification.as_deref()
-    }
-}
-
 fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
     let conn = server.catalog.connect_for_shown_ref(params["ref"])?;
     let given = params["ref"];
@@ -266,6 +260,18 @@ pub(super) fn all(
     let mut rows = listed(origins, variable, None, None)?;
     sort(&mut rows);
     served(server, origins, rows, false)
+}
+
+/// The rows of `variable`'s list that carry a classification version, each as that
+/// version and its `[start, end)` days.
+pub(super) fn classified(
+    origins: &[Connection],
+    variable: &str,
+) -> Result<Vec<(String, i64, i64)>, Error> {
+    Ok(listed(origins, variable, None, None)?
+        .into_iter()
+        .filter_map(|row| Some((row.segment.classification?, row.start, row.end)))
+        .collect())
 }
 
 /// The variables `values` names, each resolved in its own origin (as a ref is), in
