@@ -182,14 +182,13 @@ binary is the reference the R check imitates, and ships with each `v*` release.
 
 ## Runner
 
-`reg-run` (being built: [`crates/reg-run/DESIGN.md`](crates/reg-run/DESIGN.md))
-runs a project's pipeline on a private research server that is not MONA: a queue, the
-export gate as a fixed step after the job, a human review, and an agent API through which
-agents push code, start runs, read status codes and receive approved packages. Its
-release is the second path by which results reach an agent; the bytes released are the
-bytes a human reviewed. Unlike `reg-meta serve` it is stateful: it owns repositories,
-runs, caches, cell keys and approvals on the server. MONA is unchanged: no agent runs
-there.
+`reg-run` ([`crates/reg-run/DESIGN.md`](crates/reg-run/DESIGN.md)) runs a project's
+pipeline on a private research server that is not MONA: a queue, the export gate as a
+fixed step after the job, a human review, and an agent API through which agents push
+code, start runs, read status codes and receive approved packages. Its release is the
+second path by which results reach an agent; the bytes released are the bytes a human
+reviewed. Unlike `reg-meta serve` it is stateful: it owns repositories, runs, caches,
+cell keys and approvals on the server. MONA is unchanged: no agent runs there.
 
 ## Repo-wide invariants
 
@@ -275,7 +274,7 @@ This is the complete list of boundaries a test may assert at.
   | Real artifact ↔ accepted inputs          | conformance artifact checks and explicit accepted-input table/cell census, spec and authored mappings                |
   | Repository tooling (`xtask`, `scripts`)  | the tool's own contract: the trust gate's output or refusal, a lint's verdict                                        |
   | SPA over the servers → rendered page     | fixture names in `reg_webapp/dev/journeys.sh`: text, roles, URL and the saved `project_data.json`                    |
-  | Runner: project + job → statuses, release | a `runner.toml` plus a fake job → expected status sequence; agent API request → response goldens and its OpenAPI snapshot (`crates/reg-run/DESIGN.md`; built so far: `reg-run local` and `reg-run serve` → statuses, the agent API goldens and `openapi.json`, `tests/runner/`) |
+  | Runner: project + job → statuses, release | a `runner.toml` plus a fake job → expected status sequence; agent API request → response goldens and its OpenAPI snapshot (`crates/reg-run/DESIGN.md`; `tests/runner/`, `openapi.json`) |
 
 The runner row has one decisive behavior at the agent socket: before approval it serves
 no package; after approval it serves exactly the reviewed bytes, checked against the
