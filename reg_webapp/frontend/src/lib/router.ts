@@ -108,16 +108,26 @@ class Router {
    * moves. */
   #search = window.location.search;
   #entry = entryId();
+  #popped = false;
   #listeners = new Set<() => void>();
 
   constructor() {
-    window.addEventListener("popstate", () => this.syncLocation());
+    window.addEventListener("popstate", () => {
+      this.#popped = true;
+      this.syncLocation();
+    });
   }
 
   /** This visit's id: the same after Back or Forward to it, new after a
    * `navigate`, so a view can keep what it showed per visit. */
   get entry(): string {
     return this.#entry;
+  }
+
+  /** Whether the location shown was reached by Back or Forward, not by
+   * `navigate`: a view may then show what it showed there before. */
+  get popped(): boolean {
+    return this.#popped;
   }
 
   get route(): Route {
@@ -180,6 +190,7 @@ class Router {
       target.hash === "";
     if (replace) window.history.replaceState(window.history.state, "", url);
     else window.history.pushState({ entry: newEntry() }, "", url);
+    this.#popped = false;
     this.syncLocation();
     if (newPage) window.scrollTo(0, 0);
   };

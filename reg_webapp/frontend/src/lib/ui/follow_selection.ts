@@ -14,8 +14,9 @@ const SELECTED =
  * It moves without a transition when the selected row stays the same (rows
  * above it moved), on the first placement (nothing animates on page load), when
  * the selection reappears after none and when the row it stood on has left the
- * list: from there the bar would hold a shortened list's scroll height open. The rows' CSS drops their own static bar
- * while the box carries `data-selection-bar`. Returns its removal.
+ * list: from there the bar would hold a shortened list's scroll height open. The
+ * rows' CSS drops their own static bar while the box carries
+ * `data-selection-bar`. Returns its removal.
  */
 export function followSelection(
   box: HTMLElement,
