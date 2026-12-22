@@ -30057,7 +30057,7 @@ evidence = "Födelseland hör till demografi.\ncatalog:variable_text:47359:18628
 kind = "set"
 subject = "var:fodelseland-alfabetisk-kod"
 fields = { "sets" = ["fodelseland"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Födelseland\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:55776:11688:12418\ncatalog:variable_text:55776:12418:16436"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Födelseland\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:55776:12418:16436"
 
 [[statement]]
 kind = "set"
@@ -93102,7 +93102,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:boendeform-harledd"
-fields = { "description" = "Urvalspersonens boendeform, till exempel vanlig bostad, inneboende, studentkorridor, gruppboende, servicelägenhet eller sjukhem. 2002–2007 antecknade intervjuaren boendeformen, och indelningen 2006–2007 avviker från övriga år; 2008–2015 härledd främst från frågan om personen bor i en vanlig bostad eller i någon annan boendeform och, för den som bor på sjukhem eller institution, om personen har eget rum. 2014 saknas kod 6 och 7 på grund av ett programmeringsfel. Indelningen ändrades 2016." }
+fields = { "description" = "Urvalspersonens boendeform, till exempel vanlig bostad, inneboende, studentkorridor, gruppboende, servicelägenhet eller sjukhem. 2002–2007 antecknade intervjuaren boendeformen, och indelningen 2006–2007 avviker från övriga år; 2008–2015 härledd främst från frågan om personen bor i en vanlig bostad eller i någon annan boendeform och, för den som bor på sjukhem eller institution, om personen har eget rum. 2014 saknas kod 6 och 7 på grund av ett programmeringsfel. Indelningen ändrades 2016, så att samma kod kan betyda olika saker före och efter." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the interviewer noted the form of housing in 2002-2007, not only in 2006, and the codes of both 2006 and 2007 deviate.\ncatalog:variable_text:57088:10592:11688\ncatalog:variable_text:55048:11688:13149\ncatalog:variable_text:55048:13149:13879\ncatalog:variable_text:55048:13879:16071\ncatalog:variable_text:55048:16071:16436\ncatalog:variable_text:55048:16436:16801\ncatalog:variable_text:55048:16801:18628"
 
 [[statement]]
@@ -94026,7 +94026,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:nagot-lagenhetsvald"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld i en bostad, den egna eller någon annans. 1984–1987 och 1989 härledd från uppgifterna om våld i den egna bostaden och i annans bostad. 1992–1993 omfattar variabeln även hot. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld i en bostad, den egna eller någon annans. Härledd från uppgifterna om våld i den egna bostaden och i annans bostad. 1992–1993 omfattar variabeln även hot. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the years from 2002, which count threats too, are now nagot-lagenhetsvald-hot.\ncatalog:variable_text:57946:2922:3287\ncatalog:variable_text:57946:5113:5844\ncatalog:variable_text:57946:7305:8035\ncatalog:variable_text:57946:8401:9496\ncatalog:variable_text:57946:9496:11688"
 
 [[statement]]
@@ -96957,15 +96957,6 @@ caveat = "Från 2009 ställs frågan till alla som inte kan springa 100 meter, i
 
 [[statement]]
 kind = "link"
-subject = "var:hjalpmedel-inomhus"
-relation = "continues"
-object = "scb/ulf/hjalpmedel-inom-bostaden"
-at = "2002-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP206: Same question on using mobility aids indoors (both sides carry Ja/Nej and aid-type codings), but from 2009 it is asked only of people 65+ who cannot board a bus or take a short walk."
-caveat = "Från 2009 ställs frågan bara till personer 65 år och äldre som inte kan stiga på en buss obehindrat eller ta en kortare promenad."
-
-[[statement]]
-kind = "link"
 subject = "var:ha0691"
 relation = "continues"
 object = "scb/ulf/hjalpmedel-utom-bostaden"
@@ -98205,15 +98196,6 @@ object = "scb/ulf/fodelseland-make-maka-num"
 at = "2006-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP98 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Codex re-review: kept (1994-2004) is the spouse's birth country; moved (2006-) states that it includes sambo."
 caveat = "Från 2006 ingår även sambo; tidigare avsåg uppgiften make eller maka."
-
-[[statement]]
-kind = "link"
-subject = "var:hjalp-av-nagon-utanfor-hushallet"
-relation = "continues"
-object = "scb/ulf/ha0992"
-at = "2008-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP214 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Codex re-review: the 2008 filter lists eight help items incl. dressing and eating and excludes group homes; the 1996-2004 filter rests on six named help questions."
-caveat = "Från 2008 ställs frågan till den som behöver hjälp med minst en av de sysslor som frågats om, bland dem att klä på och av sig och att äta, men inte till den som bor på institution eller i gruppboende; 1996–2004 byggde urvalet på frågorna HA1069, HA1009, HA1029, HA1049, HA1149 och HA1089."
 
 [[statement]]
 kind = "link"
@@ -130101,7 +130083,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:gymnasium"
-fields = { "description" = "Om urvalspersonen har gått i gymnasium, den nya gymnasieskolan inte medräknad. 1984–1985 räknas även den som går i gymnasium eller gymnasieskola när intervjun görs. 1996–1999 är koderna omkastade: 1 betyder nej och 2 ja." }
+fields = { "description" = "Om urvalspersonen har gått i gymnasium. Den nya gymnasieskolan räknas inte, utom 1984–1985, då uppgiften gäller den som har gått eller går i gymnasium eller gymnasieskola. 1996–1999 är koderna omkastade: 1 betyder nej och 2 ja." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the reversed codes of UT0077 are stated, since neither the name nor the axis carries them.\ncatalog:variable_text:56405:1826:2191\ncatalog:variable_text:56405:3287:3652\ncatalog:variable_text:56405:3652:4383\ncatalog:variable_text:56405:5113:5844\ncatalog:variable_text:56405:7305:8035\ncatalog:variable_text:56405:8401:9496\ncatalog:variable_text:56405:9496:10957"
 
 [[statement]]
@@ -130195,12 +130177,18 @@ fields = { "variable" = "fodelseland-make-maka-alfa" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. BM0310 is the partner's country of birth (BM is the partner prefix, as in BM0320, and the 1998-1999 rows of the same column say so); BA0310 is the respondent's."
 
 [[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BA0310 @2002..2003 where key = 'v47855'"
+fields = { "variable" = "fodelseland-alfabetiskt" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The 2002-2003 rows still have the older two-letter codes (AB = Etiopien, AG = Algeriet), as 1980-2001 do; the provider dates the ISO codes to 2004. #2709: the same question and code scale."
+
+[[statement]]
 kind = "link"
 subject = "var:fodelseland-alfabetisk-kod"
 relation = "continues"
 object = "scb/ulf/fodelseland-alfabetiskt"
 at = "2004-01-01.."
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider dates the change of codes to 2004 (\"Ändring av kod fr.o.m. 2004 (blir då ISO-kod)\"), and the 2002-2003 value set still has the older codes; the earlier link said 2006."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider dates the change of codes to 2004 (\"Ändring av kod fr.o.m. 2004 (blir då ISO-kod)\"), the earlier link said 2006."
 caveat = "Från 2004 anges födelselandet med ISO-koder i stället för Skatteverkets äldre tvåställiga koder, så samma kod kan avse olika länder före och efter."
 
 [[statement]]
@@ -130212,8 +130200,8 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:ha1707"
-fields = { "label" = "Hjälpmedel inom bostad (HA1707)" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Mirrors scb/ulf/ha1703, \"Hjälpmedel utom bostad\".\ncatalog:variable_text:56743:12053:12418"
+fields = { "label" = "Hjälpmedel inomhus, slag av hjälpmedel (HA1707)" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Named after its codes; scb/ulf/hjalpmedel-inomhus is yes or no.\ncatalog:variable_text:56743:12053:12418"
 
 [[statement]]
 kind = "set"
@@ -130242,8 +130230,8 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:ha1708"
-fields = { "label" = "Hjälpmedel inom bostad (HA1708)" }
-evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Mirrors scb/ulf/ha1704, \"Hjälpmedel utom bostad\".\ncatalog:variable_text:56743:12418:13149"
+fields = { "label" = "Hjälpmedel inomhus, slag av hjälpmedel (HA1708)" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Named after its codes; scb/ulf/hjalpmedel-inomhus is yes or no.\ncatalog:variable_text:56743:12418:13149"
 
 [[statement]]
 kind = "set"
@@ -130262,6 +130250,15 @@ kind = "set"
 subject = "var:ha1708"
 fields = { "facets" = { "plats" = { "value" = "inomhus", "label" = "Inomhus eller i bostaden" } } }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Hjälpmedel för att förflytta sig\", from the label and provider texts.\ncatalog:variable_text:56743:12418:13149"
+
+[[statement]]
+kind = "link"
+subject = "var:hjalpmedel-inomhus"
+relation = "continues"
+object = "scb/ulf/hjalpmedel-inom-bostaden"
+at = "2002-01-01.."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. HA0690 is yes or no in both; from 2002 the question goes to those who cannot run 100 metres, 55 years and older (65 from 2009). The earlier link was dated 2003 and gave only the 2009 step."
+caveat = "Från 2002 ställs frågan bara till personer 55 år och äldre som inte kan springa 100 meter, och från 2009 bara till personer 65 år och äldre som inte kan stiga på en buss obehindrat eller ta en kortare promenad."
 
 [[statement]]
 kind = "set"
@@ -130340,6 +130337,27 @@ object = "scb/ulf/hjalp-av-nagon-utanfor-hushallet-ha0309"
 at = "1996-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. HA0992 from 1996 asks how often; HA0309 in 1990-1991 only has yes."
 caveat = "Från 1996 anges hur ofta hjälpen ges; 1990–1991 bara att den ges. 1990–1991 finns en egen uppgift om hjälp av förälder, syskon, barn, svärdotter eller svärson utanför hushållet."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA0992 @2002..2005,2007 where key = 'v10994'"
+fields = { "variable" = "ha0992" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. #2709, judged pair by pair: HA0992 has the same question, scale and filter (HA1069, HA1009, HA1029, HA1049, HA1149, HA1089) in 2002-2007 as in 1996-2001; the filter changes in 2008, where the link already is."
+
+[[statement]]
+kind = "set"
+subject = "var:ha0992"
+fields = { "label" = "Hjälp av anhörig utanför hushållet eller bekant" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Named after the question; the provider's label is the same as for the years from 2008.\ncatalog:variable_text:56447:9496:11688\ncatalog:variable_text:56694:11688:13149\ncatalog:variable_text:56694:13514:13879"
+
+[[statement]]
+kind = "link"
+subject = "var:hjalp-av-nagon-utanfor-hushallet"
+relation = "continues"
+object = "scb/ulf/ha0992"
+at = "2008-01-01.."
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The filter changes in 2008. Residents of institutions were left out before that too, so the caveat names only sheltered group housing as new."
+caveat = "Från 2008 ställs frågan till den som behöver hjälp med minst en av de sysslor som frågats om, bland dem att klä på och av sig och att äta, och den ställs inte till den som bor i gruppboende; 1996–2007 byggde urvalet på frågorna HA1069, HA1009, HA1029, HA1049, HA1149 och HA1089."
 
 [[statement]]
 kind = "set"
@@ -130440,7 +130458,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-1-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 1 tillsammans från åldersår" }
+fields = { "label" = "Barn 1 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56031:8401:8766\ncatalog:variable_text:56031:10957:11323\ncatalog:variable_text:56031:11323:11688"
 
 [[statement]]
@@ -130479,7 +130497,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-2-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 2 tillsammans från åldersår" }
+fields = { "label" = "Barn 2 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56032:8401:8766\ncatalog:variable_text:56032:10957:11688"
 
 [[statement]]
@@ -130518,7 +130536,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-3-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 3 tillsammans från åldersår" }
+fields = { "label" = "Barn 3 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56033:8401:8766\ncatalog:variable_text:56033:10957:11323\ncatalog:variable_text:56033:11323:11688"
 
 [[statement]]
@@ -130557,7 +130575,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-4-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 4 tillsammans från åldersår" }
+fields = { "label" = "Barn 4 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56034:8401:8766\ncatalog:variable_text:56034:10957:11688"
 
 [[statement]]
@@ -130596,7 +130614,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-5-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 5 tillsammans från åldersår" }
+fields = { "label" = "Barn 5 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56035:8401:8766\ncatalog:variable_text:56035:10957:11688"
 
 [[statement]]
@@ -130635,7 +130653,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-6-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 6 tillsammans från åldersår" }
+fields = { "label" = "Barn 6 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56036:8401:8766\ncatalog:variable_text:56036:10957:11688"
 
 [[statement]]
@@ -130674,7 +130692,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:barn-7-tillsammans-fran-aldersar"
-fields = { "label" = "Barn 7 tillsammans från åldersår" }
+fields = { "label" = "Barn 7 tillsammans från ålder" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The provider's label says year; the column holds an age.\ncatalog:variable_text:56037:10957:11688"
 
 [[statement]]
@@ -130986,8 +131004,20 @@ caveat = "Från 2002 bygger variabeln på frågor om både våld och hot; tidiga
 [[statement]]
 kind = "set"
 subject = "var:nagot-lagenhetsvald-hot"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot i en bostad, den egna eller någon annans. Härledd från frågorna om hot respektive våld." }
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot i en bostad, den egna eller någon annans. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name does not say that both homes count.\ncatalog:variable_text:57946:11688:13879"
+
+[[statement]]
+kind = "set"
+subject = "var:nagot-gatuvald"
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld på tåg, buss eller station, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. 1992–1993 omfattar variabeln även hot. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:2922:3287\ncatalog:variable_text:57944:4383:5844\ncatalog:variable_text:57944:7305:8035\ncatalog:variable_text:57944:8401:8766\ncatalog:variable_text:57944:8766:9496\ncatalog:variable_text:57944:9496:11688"
+
+[[statement]]
+kind = "set"
+subject = "var:nagot-gatuvald-hot"
+fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på tåg, buss eller station, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:11688:13879"
 
 [[statement]]
 kind = "set"
@@ -131201,9 +131231,15 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 
 [[statement]]
 kind = "set"
-subject = "individer-16-84-ar-ulf: TR1273 @2000..2001 where key = 'v11288'"
+subject = "individer-16-84-ar-ulf: TR1273 @2001 where key = 'v11288'"
 fields = { "variable" = "sjukskriven-3-tr0012" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. TR1273 (2000-2001) is about event 3 with violence that did not need care (TR0012), like TR1271, beside TR1173 and TR1373; TR0133 (1982-1993) is about event 3 of any kind, like TR0113."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: TR1173 @2000 where key = 'v11288'"
+fields = { "variable" = "sjukskriven-3-tr0012" }
+evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. TR1273 (2000-2001) is about event 3 with violence that did not need care (TR0012), like TR1271, beside TR1173 and TR1373; TR0133 (1982-1993) is about event 3 of any kind, like TR0113. The provider lists the 2000 row under TR1173; the spelling is corrected after variables are assigned, so the selector names the provider's column."
 
 [[statement]]
 kind = "set"
@@ -131697,7 +131733,7 @@ caveat = "Från 2021 anges även hur ofta urvalspersonen har lyssnat; 2014–201
 [[statement]]
 kind = "set"
 subject = "var:lyssnat-pa-ljudbocker-hur-ofta"
-fields = { "description" = "Om, och hur ofta, urvalspersonen har lyssnat på ljudböcker på sin fritid under de senaste 12 månaderna. Härledd från frågan om personen har lyssnat och följdfrågan om hur ofta; alla typer av ljudböcker ingår. Svaren har sannolikt påverkats av bytet av insamlingsmetod 2022 och bör inte jämföras med tidigare år." }
+fields = { "description" = "Om, och hur ofta, urvalspersonen har lyssnat på ljudböcker på sin fritid under de senaste 12 månaderna. Härledd från frågan om personen har lyssnat och följdfrågan om hur ofta; alla typer av ljudböcker ingår. Svaren från 2022 har sannolikt påverkats av bytet av insamlingsmetod och bör inte jämföras med tidigare år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the change of collection method in 2022 is not carried by the name.\ncatalog:variable_text:57629:18628:18993\ncatalog:variable_text:57629:18993:19723\ncatalog:variable_text:57629:19723:20089\ncatalog:variable_text:57629:20089:20454"
 
 [[statement]]
@@ -131721,7 +131757,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:arbetsloshetstillfallen-ej-i-ak-senaste-5-ar"
-fields = { "label" = "Arbetslöshetstillfällen, ej i arbetskraften" }
+fields = { "label" = "Arbetslöshetstillfällen, ej i arbetskraften (klasser)" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Follows scb/ulf/arbetsloshetstillfallen-sysselsatta-senaste-5-ar.\ncatalog:variable_text:54322:12418:13879"
 
 [[statement]]
@@ -131729,6 +131765,12 @@ kind = "set"
 subject = "individer-16plus-ulf: HA0459 @2002..2003 where key = 'v48037'"
 fields = { "variable" = "lakarbesok" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. HA0459 holds the number of visits in 2002-2003 (97 = none, unit Antal gånger), as in every other year of the column; HA0459A (2008-2013) is yes or no."
+
+[[statement]]
+kind = "set"
+subject = "var:lakarbesok"
+fields = { "description" = "Antal gånger som urvalspersonen har besökt läkare på grund av egen sjukdom under de senaste tre månaderna. 2002–2003 betyder 97 inget besök." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: 97 would read as a count.\ncatalog:variable_text:57471:3287:3652\ncatalog:variable_text:57471:4383:5844\ncatalog:variable_text:57471:7305:8035\ncatalog:variable_text:57471:8401:9496\ncatalog:variable_text:57471:10227:11688\ncatalog:variable_text:57471:13514:13879\ncatalog:variable_text:57480:11688:12418"
 
 [[statement]]
 kind = "set"
@@ -132169,7 +132211,7 @@ relation = "continues"
 object = "scb/ulf/antal-med-kod-13-i-tablan-fran-1994"
 at = "2008-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same column; the relation behind code 13 changes in 2008, which is where the earlier link's caveat put it."
-caveat = "Från 2008 räknas urvalspersonens mormor eller morfar (kod 13) i stället för inneboende."
+caveat = "Från 2008 räknas urvalspersonens mormor eller morfar (kod 13) i stället för inneboende eller hyresvärd."
 
 [[statement]]
 kind = "set"
@@ -132241,7 +132283,7 @@ relation = "continues"
 object = "scb/ulf/antal-med-kod-12-i-tablan-1993"
 at = "1994-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same column; the relation behind code 12 changes."
-caveat = "Från 1994 räknas fosterbarn (kod 12) i stället för styvförälder."
+caveat = "Från 1994 räknas fosterbarn eller fostersyskon (kod 12) i stället för styvförälder."
 
 [[statement]]
 kind = "set"
@@ -132288,7 +132330,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:antal-med-kod-13-i-tablan-fran-1994"
-fields = { "label" = "Antal med kod 13: inneboende" }
+fields = { "label" = "Antal med kod 13: inneboende (från 2000 även hyresvärd)" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The label names the relation that the code means, which neither the name nor the group carries.\ncatalog:variable_text:54076:8766:9496\ncatalog:variable_text:54076:9496:11688"
 
 [[statement]]
