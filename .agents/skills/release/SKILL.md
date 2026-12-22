@@ -79,8 +79,7 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   different digest, or the draft changed before publication. See Recovery.
 - `image` (beside `publish`: builds, smoke-tests and pushes the server image from the
   run's catalog; `deploy` ships it later): a red one holds back only `deploy`. Re-run
-  it with
-  `gh run rerun <run> --failed`; `deploy` follows.
+  it with `gh run rerun <run> --failed`; `deploy` follows.
 - `deploy`, `stewards` or `homebrew`: the release is out. Re-run the failed job
   (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
   green CI on the tag's commit and ships the image `image` smoke-tested. `homebrew`
