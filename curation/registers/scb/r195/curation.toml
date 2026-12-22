@@ -2031,3 +2031,39 @@ subject = "var:upprakningsvikt"
 fields = { "coded" = false, "role" = "measure" }
 evidence = "viktA is a numeric survey weight, not a code. SCB's value set \"Vikt\" states, for each weight value, how many of the quarter's months were received (1 = \"Alla tre månader är inkomna och godkända\")."
 caveat = "From 2011 SCB attaches the value list \"Vikt\" to this weight, naming how many months each value stands for. The stored values are numeric weights."
+
+[[statement]]
+kind = "set"
+subject = "var:cfar-nummer"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column cfarnr of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:cfar-nummer-idnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column idnr of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:lopnummer-sjukfall"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for columns FALLID and Id of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:person-orgnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column peorgnrram of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:personnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column PERSONNR of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:radnummer"
+fields = { "sensitive" = false, "identifier" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 and Identitetsvariabel = 0, that is, not an identity variable, for column RadNummer of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". SCB names it \"Löpnummer\": \"Radnummer för varje rad som organisationen har i registret. För varje företag börjar nummerserien på nr 1.\" A row number that restarts at 1 for each company identifies nothing alone, so it is the one exception to keeping identifier when the sensitive mark is cleared (COS ruling 2026-12-22). Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10."

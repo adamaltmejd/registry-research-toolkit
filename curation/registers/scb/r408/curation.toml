@@ -2036,3 +2036,15 @@ kind = "set"
 subject = "set:anstallningsforekomst-och-status"
 fields = { "description" = "Anställningar enligt arbetsgivardeklarationen (AGI). En anställning är en unik kombination av en person och den arbetsgivare som har betalat ut kontant bruttolön till personen. Variablerna anger anställning en viss månad (referensmånaden, tidigare månader eller en kalendermånad), antal anställningar, och anställningens status mellan månaderna: påbörjad, pågående, avbruten, återupptagen eller återavbruten." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar bygger på anställningsbegreppet enligt AGI och skiljer sig i månad eller i statusövergång.\ncatalog:variable_text:11422:19723:20454\ncatalog:variable_text:11512:18262:20454\ncatalog:variable_text:11456:18262:20454\ncatalog:variable_text:11421:19723:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:person-organisationsnummer-juridiska-enheter"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column peorgnrram of Anställningar (ANST), \"Sjukfrånvaro under sjuklöneperioden (SuS)\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:personnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column personnr of Anställningar (ANST), \"Sjukfrånvaro under sjuklöneperioden (SuS)\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
