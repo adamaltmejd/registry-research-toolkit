@@ -670,7 +670,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   neighbour outside the group is a read-only lane with its arrows; a relation between
   two members is an arrow between their table rows. The facts are Type, Classification,
   Sensitive (only when yes; an identifier is its Type pill) and Topics (maintainer
-  2026-11-04); role, coding, state,
+  2026-11-04), and a date's Date format and Special values (#2674); role, coding, state,
   temporality, storage and period are not shown. They sit in the page's head on both
   pages, never in a lane (#2319). Type is one `TypePill` per type the columns are
   written as, with the years inside only where it changes over time, in the pill row
@@ -680,7 +680,13 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   list. Classification names the classification once, by its name, linking to its page,
   where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
-  28 versions of one classification). The `Timeline` states the years and carries the
+  28 versions of one classification). Date format is how a date held as text or a number
+  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`), and follows the same rule as
+  the other facts. Special values lists each value that may stand in place of a date, with
+  its meaning when the catalog states one, and no years, since a column's list is the same
+  in all of them; on a group page a value that not every member states names those that
+  do, after "In" (new rule, proposed by the implementer). Both the pattern and the value
+  are `mono`, as what a column holds. The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
   of columns under it; value sets have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page

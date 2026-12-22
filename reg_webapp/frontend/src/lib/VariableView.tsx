@@ -30,6 +30,7 @@ import {
   FactYears,
   groupFact,
   segmentFacts,
+  specialValueFacts,
   TypePills,
 } from "./variable_facts";
 
@@ -130,6 +131,7 @@ function VariablePage(props: {
   const rows = () => props.segments ?? [];
   const definitions = createMemo(() => [
     ...segmentFacts(rows(), families()),
+    ...specialValueFacts(props.subjects),
     ...(props.node.tags?.length
       ? [
           {

@@ -1,9 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import type { CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref } from "./catalog";
 import { segmentYears } from "./catalog_period";
+import type { CoverageSubject } from "./coverage_model";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -12,6 +13,17 @@ import styles from "./variable_facts.module.css";
  * does not state it, or states "no" for a fact shown only when yes, so the
  * row is left out rather than printed as "Not stated" or "No". */
 type SegmentFact<T> = { key: string; value: T } | null;
+
+/** How each stated date encoding reads on screen. */
+const DATE_FORMATS: Record<
+  NonNullable<CatalogSegment["date_encoding"]>,
+  string
+> = {
+  yyyymmdd: "YYYYMMDD",
+  date: "YYYY-MM-DD",
+  yyyymm: "YYYYMM",
+  year: "YYYY",
+};
 
 /** A classification version's family, by the version's ref: its name is the
  * server's, from the classifications list. */
@@ -52,6 +64,19 @@ const facts = (
         : null;
     },
   },
+  // Only a date held as text or a number states one.
+  {
+    term: "Date format",
+    of: (row) => {
+      const format = row.date_encoding && DATE_FORMATS[row.date_encoding];
+      return format
+        ? {
+            key: format,
+            value: () => <code class={styles.code}>{format}</code>,
+          }
+        : null;
+    },
+  },
 ];
 
 /** The segments grouped by one fact's value, in first-seen order, and
@@ -77,7 +102,7 @@ export function groupFact<T>(
 
 /** A fact's years, muted, as a fact that differs by period lists them. */
 export function FactYears(props: { segments: readonly CatalogSegment[] }) {
-  return <span class={styles.years}>{segmentYears(props.segments)}</span>;
+  return <span class={styles.qualifier}>{segmentYears(props.segments)}</span>;
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no
@@ -139,4 +164,51 @@ export function segmentFacts(
       },
     ];
   });
+}
+
+/** The values a date may hold in place of a date, each once. A column's list is
+ * the same on every one of its rows, so it has no years; a value that not every
+ * column of a group states names the columns that do.
+ * simplify: named by lane title, which two members can share; add the lane's
+ * second line when a group with special values has such a pair. */
+export function specialValueFacts(
+  columns: readonly CoverageSubject[],
+): Definition[] {
+  const values = new Map<
+    string,
+    { code: string; label?: string; names: string[] }
+  >();
+  for (const column of columns) {
+    for (const { code, label } of column.segments[0]?.special_values ?? []) {
+      const key = JSON.stringify([code, label]);
+      const value = values.get(key) ?? { code, label, names: [] };
+      value.names.push(column.lane?.name ?? column.name);
+      values.set(key, value);
+    }
+  }
+  if (values.size === 0) return [];
+  return [
+    {
+      term: "Special values",
+      value: (
+        <ul class={pageStyles.plainList}>
+          <For each={[...values.values()]}>
+            {(value) => (
+              <li class={styles.special}>
+                <code class={styles.code}>{value.code}</code>
+                <span>
+                  {value.label}
+                  <Show when={value.names.length < columns.length}>
+                    <span class={styles.qualifier}>
+                      In {value.names.join("; ")}
+                    </span>
+                  </Show>
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      ),
+    },
+  ];
 }
