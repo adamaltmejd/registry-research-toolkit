@@ -52965,7 +52965,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49692:1
 kind = "set"
 subject = "var:handelse-1-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:59080:4383:5844\ncatalog:variable_text:59080:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -53025,7 +53025,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49698:1
 kind = "set"
 subject = "var:handelse-2-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:59081:4383:5844\ncatalog:variable_text:59081:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -53085,7 +53085,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49704:1
 kind = "set"
 subject = "var:handelse-3-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:59082:4383:5844\ncatalog:variable_text:59082:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -53145,7 +53145,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49710:1
 kind = "set"
 subject = "var:handelse-4-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:59083:4383:5844\ncatalog:variable_text:59083:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -53205,7 +53205,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49716:1
 kind = "set"
 subject = "var:handelse-5-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:59084:4383:5844\ncatalog:variable_text:59084:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -53265,7 +53265,7 @@ evidence = "Variabeln avser vapen vid händelsen.\ncatalog:variable_text:49722:1
 kind = "set"
 subject = "var:handelse-6-var"
 fields = { "sets" = ["vald-eller-hot-plats-for-handelsen"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: group \"Våld eller hot: plats för händelsen\", placed on the label, provider texts, codes and years.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:59085:4383:5844\ncatalog:variable_text:59085:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
@@ -126621,7 +126621,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:vald-eller-hot-plats-for-handelsen"
-fields = { "description" = "Var händelsen inträffade: i en bostad, på arbetsplatsen, på tåg eller buss, på restaurang, på gatan eller på annan plats. 1978, 1982–1985 och 1993 gäller uppgifterna upp till sex händelser med våld eller hot av alla slag, 1990–1991 och från 1994 upp till sex för varje slag. Händelser via telefon, mobil eller internet har ett eget svarsalternativ 2008–2013, och från 2016 bara för hot." }
+fields = { "description" = "Var händelsen inträffade: i en bostad, på arbetsplatsen, på tåg eller buss, på restaurang, på gatan eller på annan plats. 1978, 1982–1985 och 1993 gäller uppgifterna upp till sex händelser med våld eller hot av alla slag, 1990–1991 och från 1994 upp till sex för varje slag. Från 2016 är våld utan synliga skador inte ett eget slag. Händelser via telefon, mobil eller internet har ett eget svarsalternativ 2008–2013, och från 2016 bara för hot." }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: one description on the group (maintainer 2026-11-17, #2513). TR0112-TR0162 of 1982-1993 join; their codes are kinds of place.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766"
 
 [[statement]]
@@ -129999,7 +129999,7 @@ evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the ra
 [[statement]]
 kind = "set"
 subject = "var:gymnasium-ut0330"
-fields = { "label" = "Gymnasium, typ av gymnasium" }
+fields = { "label" = "Typ av gymnasium" }
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. Named after its codes.\ncatalog:variable_text:56405:3652:4383\ncatalog:variable_text:56405:5113:5844\ncatalog:variable_text:56405:7305:8035\ncatalog:variable_text:56405:8401:9496"
 
 [[statement]]
@@ -130430,9 +130430,9 @@ kind = "link"
 subject = "var:barn-1-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0414"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130469,9 +130469,9 @@ kind = "link"
 subject = "var:barn-2-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0424"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130508,9 +130508,9 @@ kind = "link"
 subject = "var:barn-3-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0434"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130547,9 +130547,9 @@ kind = "link"
 subject = "var:barn-4-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0444"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130586,9 +130586,9 @@ kind = "link"
 subject = "var:barn-5-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0454"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130625,9 +130625,9 @@ kind = "link"
 subject = "var:barn-6-tillsammans-fran-aldersar"
 relation = "continues"
 object = "scb/ulf/fu0464"
-at = "1992-01-01.."
+at = "1993-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The same follow-up in both periods; the unit changes from calendar year to age, as for scb/ulf/barn-1-tillsammans."
-caveat = "Från 1992 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
+caveat = "Från 1993 anges från vilken ålder barnet bodde med urvalspersonen, inte från vilket år."
 
 [[statement]]
 kind = "set"
@@ -130950,8 +130950,8 @@ caveat = "Från 2002 bygger variabeln på frågor om både våld och hot; tidiga
 [[statement]]
 kind = "set"
 subject = "var:nagot-lagenhetsvald-hot"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot i en bostad, den egna eller någon annans. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name does not say that both homes count.\ncatalog:variable_text:57946:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot i en bostad, den egna eller någon annans. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name does not say that both homes count.\ncatalog:variable_text:57946:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
@@ -130962,8 +130962,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:nagot-gatuvald-hot"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, eller på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the name reads as the street only; the variable builds on TR0027, TR0028 and TR0029.\ncatalog:variable_text:57944:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
@@ -132494,15 +132494,21 @@ caveat = "Från 2002 ingår även sambo; tidigare avsåg uppgiften make eller ma
 
 [[statement]]
 kind = "set"
-subject = "var:handelse-1-var"
-fields = { "facets" = { "handelse" = { "value" = "1", "label" = "Händelse 1" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+subject = "var:fodelseland-make-maka-alfa"
+fields = { "description" = "Födelseland för urvalspersonens make eller maka, med alfabetisk landkod. 1994–1995 har kodlistan även sifferkoder för svenska län." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the 1994-1995 definition does not say whose country of birth it is.\ncatalog:variable_text:55780:10227:10957\ncatalog:variable_text:55776:8766:9496"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-1-var"
-fields = { "description" = "På vilket slags plats den första uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1111 (2000-2001). The codes of TR0112 are kinds of place, and TR0024 (violence in the own home) is derived from TR0112.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "facets" = { "handelse" = { "value" = "1", "label" = "Händelse 1" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:59080:4383:5844\ncatalog:variable_text:59080:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+
+[[statement]]
+kind = "set"
+subject = "var:handelse-1-var"
+fields = { "description" = "På vilket slags plats den första uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1111 (2000-2001). The codes of TR0112 are kinds of place, and TR0024 (violence in the own home) is derived from TR0112.\ncatalog:variable_text:56519:4383:5844\ncatalog:variable_text:56519:8401:8766\ncatalog:variable_text:59080:4383:5844\ncatalog:variable_text:59080:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132511,19 +132517,19 @@ relation = "continues"
 object = "scb/ulf/handelse-1-var-bostad"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1111. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-2-var"
 fields = { "facets" = { "handelse" = { "value" = "2", "label" = "Händelse 2" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:59081:4383:5844\ncatalog:variable_text:59081:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-2-var"
-fields = { "description" = "På vilket slags plats den andra uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1112 (2000-2001). The codes of TR0122 are kinds of place, and TR0024 (violence in the own home) is derived from TR0122.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "description" = "På vilket slags plats den andra uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1112 (2000-2001). The codes of TR0122 are kinds of place, and TR0024 (violence in the own home) is derived from TR0122.\ncatalog:variable_text:56529:4383:5844\ncatalog:variable_text:56529:8401:8766\ncatalog:variable_text:59081:4383:5844\ncatalog:variable_text:59081:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132532,19 +132538,19 @@ relation = "continues"
 object = "scb/ulf/handelse-2-var-bostad"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1112. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-3-var"
 fields = { "facets" = { "handelse" = { "value" = "3", "label" = "Händelse 3" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:59082:4383:5844\ncatalog:variable_text:59082:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-3-var"
-fields = { "description" = "På vilket slags plats den tredje uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1113 (2000-2001). The codes of TR0132 are kinds of place, and TR0024 (violence in the own home) is derived from TR0132.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "description" = "På vilket slags plats den tredje uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1113 (2000-2001). The codes of TR0132 are kinds of place, and TR0024 (violence in the own home) is derived from TR0132.\ncatalog:variable_text:56540:4383:5844\ncatalog:variable_text:56540:8401:8766\ncatalog:variable_text:59082:4383:5844\ncatalog:variable_text:59082:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132553,19 +132559,19 @@ relation = "continues"
 object = "scb/ulf/tr0132"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1113. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-4-var"
 fields = { "facets" = { "handelse" = { "value" = "4", "label" = "Händelse 4" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:59083:4383:5844\ncatalog:variable_text:59083:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-4-var"
-fields = { "description" = "På vilket slags plats den fjärde uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1114 (2000-2001). The codes of TR0142 are kinds of place, and TR0024 (violence in the own home) is derived from TR0142.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "description" = "På vilket slags plats den fjärde uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1114 (2000-2001). The codes of TR0142 are kinds of place, and TR0024 (violence in the own home) is derived from TR0142.\ncatalog:variable_text:56550:4383:5844\ncatalog:variable_text:56550:8401:8766\ncatalog:variable_text:59083:4383:5844\ncatalog:variable_text:59083:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132574,19 +132580,19 @@ relation = "continues"
 object = "scb/ulf/handelse-4-var-bostad"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1114. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-5-var"
 fields = { "facets" = { "handelse" = { "value" = "5", "label" = "Händelse 5" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:59084:4383:5844\ncatalog:variable_text:59084:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-5-var"
-fields = { "description" = "På vilket slags plats den femte uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1115 (2000-2001). The codes of TR0152 are kinds of place, and TR0024 (violence in the own home) is derived from TR0152.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "description" = "På vilket slags plats den femte uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1115 (2000-2001). The codes of TR0152 are kinds of place, and TR0024 (violence in the own home) is derived from TR0152.\ncatalog:variable_text:56561:4383:5844\ncatalog:variable_text:56561:8401:8766\ncatalog:variable_text:59084:4383:5844\ncatalog:variable_text:59084:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132595,19 +132601,19 @@ relation = "continues"
 object = "scb/ulf/handelse-5-var-bostad"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1115. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-6-var"
 fields = { "facets" = { "handelse" = { "value" = "6", "label" = "Händelse 6" }, "slag" = { "value" = "alla", "label" = "Våld eller hot, alla slag" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. #3049: coordinate in \"Våld eller hot: plats för händelsen\", from the label and provider texts.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:59085:4383:5844\ncatalog:variable_text:59085:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-6-var"
-fields = { "description" = "På vilket slags plats den sjätte uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1116 (2000-2001). The codes of TR0162 are kinds of place, and TR0024 (violence in the own home) is derived from TR0162.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
+fields = { "description" = "På vilket slags plats den sjätte uppgivna händelsen med våld eller hot inträffade: i den egna eller någon annans bostad, på den egna arbetsplatsen, på tåg, buss eller tunnelbana, på restaurang eller annat nöjesställe, på gata, torg eller annan allmän plats, eller på annan plats. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks about the area (own district, municipality, country), which is the text of TR1116 (2000-2001). The codes of TR0162 are kinds of place, and TR0024 (violence in the own home) is derived from TR0162.\ncatalog:variable_text:56571:4383:5844\ncatalog:variable_text:56571:8401:8766\ncatalog:variable_text:59085:4383:5844\ncatalog:variable_text:59085:8401:8766\ncatalog:variable_text:57948:4383:5844\ncatalog:variable_text:57948:7305:8035\ncatalog:variable_text:57948:8401:8766"
 
 [[statement]]
 kind = "link"
@@ -132616,42 +132622,42 @@ relation = "continues"
 object = "scb/ulf/handelse-6-var-bostad"
 at = "1982-01-01.."
 evidence = "#3049, a confirmed entry (COS go 2026-12-22), checked against the raw SCB export of 2026-12-07. The codes are the same in 1978 and 1982-1993 and give the kind of place. The earlier caveat described the area question, which belongs to TR1116. #2709, P277 and following."
-caveat = "Frågans ordalydelse ändras 1982, men svarskoderna är desamma och anger vilket slags plats det gäller."
+caveat = "Svarskoderna är desamma som 1978 och anger vilket slags plats det gäller."
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-1-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den första uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den första uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1271, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 1 of any kind (TR0111).\ncatalog:variable_text:56516:2922:3287\ncatalog:variable_text:56516:4383:5844\ncatalog:variable_text:56516:8401:8766\ncatalog:variable_text:59080:2922:3287\ncatalog:variable_text:59080:4383:5844\ncatalog:variable_text:59080:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-2-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den andra uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den andra uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1272, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 2 of any kind (TR0121).\ncatalog:variable_text:56526:2922:3287\ncatalog:variable_text:56526:4383:5844\ncatalog:variable_text:56526:8401:8766\ncatalog:variable_text:59081:2922:3287\ncatalog:variable_text:59081:4383:5844\ncatalog:variable_text:59081:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-3-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den tredje uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den tredje uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1273, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 3 of any kind (TR0131).\ncatalog:variable_text:56537:2922:3287\ncatalog:variable_text:56537:4383:5844\ncatalog:variable_text:56537:8401:8766\ncatalog:variable_text:59082:2922:3287\ncatalog:variable_text:59082:4383:5844\ncatalog:variable_text:59082:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-4-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den fjärde uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den fjärde uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1274, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 4 of any kind (TR0141).\ncatalog:variable_text:56547:2922:3287\ncatalog:variable_text:56547:4383:5844\ncatalog:variable_text:56547:8401:8766\ncatalog:variable_text:59083:2922:3287\ncatalog:variable_text:59083:4383:5844\ncatalog:variable_text:59083:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-5-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den femte uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den femte uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1275, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 5 of any kind (TR0151).\ncatalog:variable_text:56558:2922:3287\ncatalog:variable_text:56558:4383:5844\ncatalog:variable_text:56558:8401:8766\ncatalog:variable_text:59084:2922:3287\ncatalog:variable_text:59084:4383:5844\ncatalog:variable_text:59084:8401:8766"
 
 [[statement]]
 kind = "set"
 subject = "var:handelse-6-sjukskriven-dagar-1978"
-fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den sjätte uppgivna händelsen med våld eller hot. 1978 betyder 998 nej. Endast direkt intervjuade." }
+fields = { "description" = "Antal dagar som urvalspersonen var sjukskriven eller inte kunde utföra sina vanliga sysslor på grund av den sjätte uppgivna händelsen med våld eller hot. 1978 betyder 998 nej; från 1982 ställs frågan bara till den som svarat ja på att hen blev sjukskriven. Endast direkt intervjuade." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition refers to TR1276, which is violence that did not need care (2000-2001); the 1978-1993 column follows event 6 of any kind (TR0161).\ncatalog:variable_text:56568:2922:3287\ncatalog:variable_text:56568:4383:5844\ncatalog:variable_text:56568:8401:8766\ncatalog:variable_text:59085:2922:3287\ncatalog:variable_text:59085:4383:5844\ncatalog:variable_text:59085:8401:8766"
 
 [[statement]]
@@ -132675,37 +132681,37 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:barn-1-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 1 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 1 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56031:8401:8766\ncatalog:variable_text:56031:10957:11323\ncatalog:variable_text:56031:11323:11688\ncatalog:variable_text:54650:8401:8766\ncatalog:variable_text:54650:10957:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:barn-2-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 2 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 2 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56032:8401:8766\ncatalog:variable_text:56032:10957:11688\ncatalog:variable_text:54678:8401:8766\ncatalog:variable_text:54678:10957:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:barn-3-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 3 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 3 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56033:8401:8766\ncatalog:variable_text:56033:10957:11323\ncatalog:variable_text:56033:11323:11688\ncatalog:variable_text:54708:8401:8766\ncatalog:variable_text:54708:10957:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:barn-4-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 4 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 4 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56034:8401:8766\ncatalog:variable_text:56034:10957:11688\ncatalog:variable_text:54731:8401:8766\ncatalog:variable_text:54731:10957:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:barn-5-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 5 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 5 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56035:8401:8766\ncatalog:variable_text:56035:10957:11688\ncatalog:variable_text:54746:8401:8766\ncatalog:variable_text:54746:10957:11688"
 
 [[statement]]
 kind = "set"
 subject = "var:barn-6-tillsammans-fran-aldersar"
-fields = { "description" = "Från vilken ålder barn 6 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som tidigare har bott tillsammans med urvalspersonen." }
+fields = { "description" = "Från vilken ålder barn 6 bodde tillsammans med urvalspersonen. Gäller barn utanför hushållet som har bott tillsammans med urvalspersonen i 1–15 år." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition says from which year; the value is the child's age.\ncatalog:variable_text:56036:8401:8766\ncatalog:variable_text:56036:10957:11688\ncatalog:variable_text:54757:8401:8766\ncatalog:variable_text:54757:10957:11688"
 
 [[statement]]
@@ -132729,20 +132735,20 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:hjalp-av-slakting-ha1323"
-fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av annan släkting, granne, nära vän eller bekant. 1–7 är antalet dagar och 8 betyder nej." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56700:3652:5844"
+fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av annan släkting, granne, nära vän eller bekant. 1–7 är antalet dagar och 8 betyder nej. Gäller den som regelbundet, minst en gång i veckan, får hjälp eller tillsyn." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56700:3652:5844\ncatalog:variable_text:58471:2922:5844"
 
 [[statement]]
 kind = "set"
 subject = "var:hjalp-av-hemvardare-ha1324"
-fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av hemvårdare eller hemsamarit. 1–7 är antalet dagar och 8 betyder nej." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56683:3652:5844"
+fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av hemvårdare eller hemsamarit. 1–7 är antalet dagar och 8 betyder nej. Gäller den som regelbundet, minst en gång i veckan, får hjälp eller tillsyn." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56683:3652:5844\ncatalog:variable_text:58471:2922:5844"
 
 [[statement]]
 kind = "set"
 subject = "var:hjalp-av-personal-ha1325"
-fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av personal på vårdhem, ålderdomshem eller motsvarande. 1–7 är antalet dagar och 8 betyder nej." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56698:3652:5844"
+fields = { "description" = "Hur många dagar i veckan urvalspersonen får hjälp eller tillsyn av personal på vårdhem, ålderdomshem eller motsvarande. 1–7 är antalet dagar och 8 betyder nej. Gäller den som regelbundet, minst en gång i veckan, får hjälp eller tillsyn." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition asks whether help is given; the codes are days per week.\ncatalog:variable_text:56698:3652:5844\ncatalog:variable_text:58471:2922:5844"
 
 [[statement]]
 kind = "set"
@@ -132777,38 +132783,38 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-annans-bostad"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot i någon annans bostad. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57951:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot i någon annans bostad. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57951:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-egen-arbetsplats"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på sin arbetsplats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57953:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på sin arbetsplats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57953:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-tag-buss"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på tåg, buss eller tunnelbana. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57956:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på tåg, buss eller tunnelbana. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57956:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-restaurang"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på restaurang, dansställe, i folkpark eller liknande. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57955:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på restaurang, dansställe, i folkpark eller liknande. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57955:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-gator-torg"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57954:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på gata, torg eller annan allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57954:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
 subject = "var:nagot-vald-hot-annan-plats"
-fields = { "description" = "Om urvalspersonen har varit utsatt för våld eller hot på annan plats än i bostad, på arbetsplatsen, på tåg eller buss, på restaurang eller på allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57952:11688:13879"
+fields = { "description" = "Om urvalspersonen under det senaste året har varit utsatt för våld eller hot på annan plats än i bostad, på arbetsplatsen, på tåg eller buss, på restaurang eller på allmän plats. Härledd från frågorna om hot respektive våld. Endast direkt intervjuade." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the shown definition names violence only; the 2002-2007 variable is derived from the questions on threats and on violence.\ncatalog:variable_text:57952:11688:13879\ncatalog:variable_text:60219:11688:13879"
 
 [[statement]]
 kind = "set"
