@@ -61,14 +61,8 @@ impl Held {
         variable: &str,
         families: &Mutex<BTreeSet<String>>,
     ) -> Result<(), String> {
-        let mut cursor: Option<String> = None;
-        loop {
-            let mut query = vec![("limit", "200")];
-            if let Some(cursor) = &cursor {
-                query.push(("cursor", cursor));
-            }
-            let page = get(port, &target(&format!("/api/segments/{variable}"), &query))?;
-            self.check("segments", &page)?;
+        pages(port, &format!("/api/segments/{variable}"), |page| {
+            self.check("segments", page)?;
             for row in page["data"]["items"].as_array().into_iter().flatten() {
                 let pair = (
                     row["variable"].as_str().unwrap_or(variable).to_owned(),
@@ -87,11 +81,8 @@ impl Held {
                         .insert(family.to_owned());
                 }
             }
-            match page["data"]["next_cursor"].as_str() {
-                Some(next) => cursor = Some(next.to_owned()),
-                None => return Ok(()),
-            }
-        }
+            Ok(())
+        })
     }
 
     /// Every `fqid` in `document` that names a provider, register, table or variable
@@ -131,6 +122,27 @@ impl Held {
                 "{what}: {} unheld ids, first {first}",
                 leaked.len()
             )),
+        }
+    }
+}
+
+/// Every page of `path`, 200 at a time, handed to `check`.
+fn pages(
+    port: u16,
+    path: &str,
+    mut check: impl FnMut(&Value) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut cursor: Option<String> = None;
+    loop {
+        let mut query = vec![("limit", "200")];
+        if let Some(cursor) = &cursor {
+            query.push(("cursor", cursor));
+        }
+        let page = get(port, &target(path, &query))?;
+        check(&page)?;
+        match page["data"]["next_cursor"].as_str() {
+            Some(next) => cursor = Some(next.to_owned()),
+            None => return Ok(()),
         }
     }
 }
@@ -221,7 +233,9 @@ fn steward_serves_only_held() {
         .into_iter()
         .collect();
     run_all("held classifications", &families, Clone::clone, |family| {
-        held.check("show", &get(port, &format!("/api/catalog/{family}"))?)
+        pages(port, &format!("/api/catalog/{family}"), |page| {
+            held.check("show", page)
+        })
     });
     assert!(
         hits.load(Ordering::Relaxed) > 0,

@@ -1382,6 +1382,8 @@ Rules:
   when the agent gives none, declared on the parameter (`Param::mcp_default`) and
   published as the tool schema's `default`. The operation is one implementation; only
   the absent value differs by transport. `variable_count` gives the whole count.
+  A classification's `variables` page the same way, except that without `limit` there
+  are none: the site shows a classification's versions and codes, not its users.
 - **One parameter per concept and one result shape per operation**, independent of
   result count.
 - **Errors** are `{error, meta}` with
@@ -4155,7 +4157,9 @@ the first version's start to the last one's end. On a data holder's catalog it l
 only those the holder's variables use. `show` at `class/<family>` adds the publisher,
 and each version there, like `show` at `class/<family>/<version>`, carries its value
 set, its `part` and `succeeds`: the versions it directly succeeds by a curated edge, in
-id order. Both also list the variables that use the classification, with their rows.
+id order. Both also count the variables that use the classification (`variable_count`) and,
+under `limit` only, list a page of them with their rows. Listing them all made one answer
+of many megabytes, which no reader of the page used.
 
 The catalog has no code correspondence tables between versions (#795). What a reader can
 see is the difference of two code lists: `values` with `classification` and `compare`

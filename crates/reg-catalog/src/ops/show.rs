@@ -29,14 +29,17 @@ pub const OPERATIONS: &[Operation] = &[Operation {
         or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's \
         whole `segments` list, so no `segments` call per member is needed). A classification \
         (`class/<family>`) or one of its versions lists its versions, each with its part \
-        and the versions it succeeds, and the variables that use them, each with its rows \
-        that carry the classification; `class` lists the classifications with their \
-        versions. No `ref` lists the providers, each with its registers. A register lists its \
+        and the versions it succeeds, and counts the variables that use them \
+        (`variable_count`). With `limit` it lists those variables in fqid order, `limit` \
+        at a time from `cursor` (`next_cursor`), each with its rows that carry the \
+        classification; without `limit` it lists none. `class` lists the classifications \
+        with their versions. No `ref` lists the providers, each with its registers. A register lists its \
         variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
         `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
         has them). With `limit` a provider lists each register briefly (fqid, name, period, \
         `table_count`, `variable_count`); `show` the register for its variables. The MCP \
-        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary. \
+        tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a \
+        classification's variables aside. \
         `search` with `register=<ref>` finds a register's variables by name. Variables show \
         curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
         the provider's original texts, column names, curation locators and linked documents.",
@@ -270,7 +273,14 @@ pub enum Show {
         publisher: Option<String>,
         /// In start order.
         versions: Vec<ShowClassVersion>,
+        /// The variables that use it, in fqid order: a page under `limit`, else none.
         variables: Vec<ShowClassUser>,
+        /// How many variables use it, over every page.
+        variable_count: usize,
+        /// The cursor of the next page of `variables`; null on the last, and without
+        /// `limit`.
+        #[schema(required = true)]
+        next_cursor: Option<String>,
     },
     ClassVersion {
         fqid: String,
@@ -285,8 +295,15 @@ pub enum Show {
         part: Option<String>,
         /// The versions it directly succeeds, in fqid order.
         succeeds: Vec<String>,
-        /// The variables that use this version.
+        /// The variables that use this version, in fqid order: a page under `limit`,
+        /// else none.
         variables: Vec<ShowClassUser>,
+        /// How many variables use this version, over every page.
+        variable_count: usize,
+        /// The cursor of the next page of `variables`; null on the last, and without
+        /// `limit`.
+        #[schema(required = true)]
+        next_cursor: Option<String>,
     },
 }
 
@@ -544,9 +561,10 @@ pub struct ShowSetFacet {
 
 fn show(server: &Server, params: &Params) -> Result<Value, Error> {
     let evidence = flag(params, "evidence")?;
-    // `limit` is checked on every kind, though only a register's `variables` are paged
-    // and a provider turns brief under it. A cursor continues a register only: elsewhere
-    // it is invalid_parameter, once its generation is checked before the ref resolves
+    // `limit` is checked on every kind, though only a register's and a classification's
+    // `variables` are paged and a provider turns brief under it. A cursor continues those
+    // pages only (a classification has none without `limit`): elsewhere it is
+    // invalid_parameter, once its generation is checked before the ref resolves
     // (a cursor whose register a later generation dropped is stale_cursor).
     let limit = params
         .get("limit")
@@ -585,21 +603,25 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
         }
         Some(value) => {
             let entity = refs::resolve(&conn, value)?;
-            if cursor && entity.kind != "register" {
+            let paged = match entity.kind.as_str() {
+                "register" => true,
+                "class_family" | "class_version" => limit.is_some(),
+                _ => false,
+            };
+            if cursor && !paged {
                 return refuse_cursor();
             }
+            let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
+                .map_or(0, |(o, _)| o);
+            let paging = Paging { limit, offset };
             match entity.kind.as_str() {
                 "provider" => provider(server, limit.is_some(), &conn, &entity)?,
-                "register" => {
-                    let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
-                        .map_or(0, |(o, _)| o);
-                    register(server, params, &Paging { limit, offset }, &conn, &entity)?
-                }
+                "register" => register(server, params, &paging, &conn, &entity)?,
                 "table" => table(server, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
-                "class_family" => class_family(server, &conn, &entity)?,
-                "class_version" => class_version(server, &conn, &entity)?,
+                "class_family" => class_family(server, params, &paging, &conn, &entity)?,
+                "class_version" => class_version(server, params, &paging, &conn, &entity)?,
                 kind => {
                     return Err(Error::internal(format!(
                         "show has no summary for a {kind}."
@@ -891,8 +913,8 @@ fn register(
     })
 }
 
-/// A register `show`'s `limit` (absent: the whole list, as the SPA reads it) and the offset
-/// its `cursor` continues from.
+/// `show`'s `limit` and the offset its `cursor` continues from. Without `limit` a register
+/// lists every variable, as the SPA reads it, and a classification none.
 struct Paging {
     limit: Option<usize>,
     offset: usize,
@@ -1300,7 +1322,13 @@ fn table_variables(
         .collect()
 }
 
-fn class_family(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+fn class_family(
+    server: &Server,
+    params: &Params,
+    paging: &Paging,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     type Row = (String, String, i64, i64, i64, Option<String>);
     let (name, description, publisher): (String, Option<String>, Option<String>) = conn.query_row(
         "SELECT n.body, d.body, p.body FROM class_family f JOIN text n ON n.id = f.name_text
@@ -1334,16 +1362,12 @@ fn class_family(server: &Server, conn: &Connection, entity: &Entity) -> Result<S
         &entity.pid,
     )?;
     let pids: BTreeSet<String> = versions.iter().map(|v| v.0.clone()).collect();
-    let variables = class_users(server, &pids)?;
+    let users = class_users(server, params, paging, &pids)?;
     let versions = versions
         .into_iter()
         .map(|(fqid, name, start, end, valueset, part)| {
             Ok(ShowClassVersion {
-                used: variables.iter().any(|v| {
-                    v.segments
-                        .iter()
-                        .any(|s| s.classification() == Some(fqid.as_str()))
-                }),
+                used: users.used.contains(&fqid),
                 succeeds: succeeds.remove(&fqid).unwrap_or_default(),
                 fqid,
                 name,
@@ -1359,11 +1383,19 @@ fn class_family(server: &Server, conn: &Connection, entity: &Entity) -> Result<S
         description,
         publisher,
         versions,
-        variables,
+        variables: users.variables,
+        variable_count: users.variable_count,
+        next_cursor: users.next_cursor,
     })
 }
 
-fn class_version(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+fn class_version(
+    server: &Server,
+    params: &Params,
+    paging: &Paging,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     type Head = (String, i64, i64, i64, String, String, Option<String>);
     let (name, start, end, valueset, family, family_name, part): Head = conn.query_row(
         "SELECT n.body, c.start, c.end, c.valueset_id, f.pid, fam.body, p.body
@@ -1388,6 +1420,12 @@ fn class_version(server: &Server, conn: &Connection, entity: &Entity) -> Result<
     let succeeds = successions(conn, "WHERE s.pid = ?1", &entity.pid)?
         .remove(&entity.pid)
         .unwrap_or_default();
+    let users = class_users(
+        server,
+        params,
+        paging,
+        &BTreeSet::from([entity.pid.clone()]),
+    )?;
     Ok(Show::ClassVersion {
         fqid: entity.pid.clone(),
         name,
@@ -1399,7 +1437,9 @@ fn class_version(server: &Server, conn: &Connection, entity: &Entity) -> Result<
         },
         part,
         succeeds,
-        variables: class_users(server, &BTreeSet::from([entity.pid.clone()]))?,
+        variables: users.variables,
+        variable_count: users.variable_count,
+        next_cursor: users.next_cursor,
     })
 }
 
@@ -1517,42 +1557,79 @@ fn class_families(server: &Server) -> Result<Vec<ShowClassFamilyRef>, Error> {
     Ok(families.into_values().collect())
 }
 
-/// The served variables whose rows carry one of `versions`, each with those rows, in
-/// fqid order. Candidates come from both origins by version pid (row ids are per
-/// origin); the rows are the scoped `segments` list, so steward mode keeps only held
-/// placements over held years.
-fn class_users(server: &Server, versions: &BTreeSet<String>) -> Result<Vec<ShowClassUser>, Error> {
+/// A classification's variables, as `show` answers them.
+struct ClassUsers {
+    variables: Vec<ShowClassUser>,
+    variable_count: usize,
+    next_cursor: Option<String>,
+    /// The versions any of them uses, whatever the page.
+    used: BTreeSet<String>,
+}
+
+/// The served variables whose rows carry one of `versions`. `limit` pages them in fqid
+/// order, each with those rows; without it none is listed. Candidates come from both
+/// origins by version pid (row ids are per origin); the rows are the scoped `segments`
+/// list, so steward mode keeps only held placements over held years.
+fn class_users(
+    server: &Server,
+    params: &Params,
+    paging: &Paging,
+    versions: &BTreeSet<String>,
+) -> Result<ClassUsers, Error> {
     let origins = segments::origins(server, server.catalog.connect()?)?;
     let wanted = serde_json::Value::from(versions.iter().cloned().collect::<Vec<_>>()).to_string();
-    let mut candidates = BTreeSet::new();
+    // Each candidate variable with the versions its segments carry.
+    let mut users: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     for conn in &origins {
-        candidates.extend(rows(
+        for (variable, version) in rows(
             conn,
-            "SELECT DISTINCT v.pid FROM json_each(?1) x
+            "SELECT DISTINCT v.pid, c.pid FROM json_each(?1) x
                  JOIN class_version c ON c.pid = x.value
                  JOIN segment s ON s.class_version_id = c.id
                  JOIN variable v ON v.id = s.variable_id",
             [&wanted],
-            |row| row.get::<_, String>(0),
-        )?);
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+        )? {
+            users.entry(variable).or_default().insert(version);
+        }
     }
-    candidates.retain(|fqid| server.catalog.serves("variable", fqid));
-    let names = refs::names_in(&origins, candidates.iter().map(String::as_str))?;
-    // simplify: one segments list per candidate; batch by variable if a classification
-    // reaches hundreds of served users and show times it.
-    let mut users = Vec::new();
-    for fqid in candidates {
-        let mut segments = segments::all(server, &origins, &fqid)?;
-        segments.retain(|s| s.classification().is_some_and(|c| versions.contains(c)));
-        if !segments.is_empty() {
-            users.push(ShowClassUser {
+    users.retain(|fqid, _| server.catalog.serves("variable", fqid));
+    // A steward's rows are its held ones, which may carry fewer of a variable's
+    // versions, or none of them.
+    // simplify: one list per candidate; batch by variable if steward `show` times it.
+    if server.catalog.steward().is_some() {
+        for (fqid, carried) in &mut users {
+            *carried = segments::classifications(&origins, fqid)?;
+            carried.retain(|version| versions.contains(version));
+        }
+        users.retain(|_, carried| !carried.is_empty());
+    }
+    let used = users.values().flatten().cloned().collect();
+    let variable_count = users.len();
+    let (page, next_cursor) = if paging.limit.is_some() {
+        paging.page(server, params, users.into_keys().collect())
+    } else {
+        (vec![], None)
+    };
+    let names = refs::names_in(&origins, page.iter().map(String::as_str))?;
+    let variables = page
+        .into_iter()
+        .map(|fqid| {
+            let mut segments = segments::all(server, &origins, &fqid)?;
+            segments.retain(|s| s.classification().is_some_and(|c| versions.contains(c)));
+            Ok(ShowClassUser {
                 name: names.of(refs::Named::Variable, &fqid)?,
                 fqid,
                 segments,
-            });
-        }
-    }
-    Ok(users)
+            })
+        })
+        .collect::<Result<_, Error>>()?;
+    Ok(ClassUsers {
+        variables,
+        variable_count,
+        next_cursor,
+        used,
+    })
 }
 
 /// A table's row keys, the ones its orders carry: on the reference catalog the

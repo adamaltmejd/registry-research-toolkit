@@ -1,7 +1,7 @@
 //! `segments`: a variable's segments, the reader's main row (schema §1.2), with each
 //! segment's occurrences when `evidence` is asked for.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 use reg_core::SpecialValue;
 use reg_core::manifest::Encoding;
@@ -266,6 +266,17 @@ pub(super) fn all(
     let mut rows = listed(origins, variable, None, None)?;
     sort(&mut rows);
     served(server, origins, rows, false)
+}
+
+/// The classification versions the rows of `variable`'s list carry.
+pub(super) fn classifications(
+    origins: &[Connection],
+    variable: &str,
+) -> Result<BTreeSet<String>, Error> {
+    Ok(listed(origins, variable, None, None)?
+        .into_iter()
+        .filter_map(|row| row.segment.classification)
+        .collect())
 }
 
 /// The variables `values` names, each resolved in its own origin (as a ref is), in
