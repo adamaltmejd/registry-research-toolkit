@@ -2690,13 +2690,13 @@ evidence = "SUN2000NIVA definition 'Nivå på högsta utbilding enligt SUN2020' 
 [[statement]]
 kind = "set"
 subject = "var:yrkeskod"
-fields = { "description" = "Tvåställig bokstavskod för legitimationsyrke (22 yrken). I tabellerna med examensuppgifter ingår även socionom (SO), och i examenstabellen är fältet tomt för övriga. I förteckningen över legitimationer och specialbevis förekommer bara SJ, LK och TL, eftersom bara de yrkena har specialiteter." }
+fields = { "description" = "Tvåställig bokstavskod för legitimationsyrke (22 yrken). Även socionom (SO) ingår i examenstabellen och i tabellen över examenskoder; i examenstabellen är fältet tomt för övriga yrken. I styrtabellen för specialistbevis, legitimationer och specialsjuksköterskekompetenser förekommer bara SJ, LK och TL, eftersom bara de yrkena har specialiteter." }
 evidence = "One code, differing coverage per table: A_LOVA row 210 and A_LOVA_HOSP row 212 '22 legitimationsyrkena'; A_LOVA_EXAMEN row 211 '..., plus socionom. I övrigt tomt.'; A_LOVA_STYR_EXAMENSKODER row 213 'Legitimationsyrkena plus socionom (SO)'; A_LOVA_STYR_LEG_SPEC_EXAM_KOD row 214 'SJ, LK, TL. Inga leg andra har specialiteter'. Same variable, no conflict in meaning. The letter-code expansions (SJ, LK, TL) are deliberately not spelled out because no codebook is in the sources.\ncatalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx: 'Metadata - Variabelnivå' rows 210-214."
 
 [[statement]]
 kind = "set"
 subject = "var:yrkeskod"
-fields = { "definition" = "Kod för legitimationsyrke. I tabellerna med examensuppgifter ingår även socionom (SO)." }
+fields = { "definition" = "Kod för legitimationsyrke. I examenstabellen och tabellen över examenskoder ingår även socionom (SO)." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe variable-level definition was the specialty lookup table's note 'SJ, LK, TL. Inga leg andra har specilialteter' (row 214), which holds for that table only.\ncatalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx: 'Metadata - Variabelnivå' rows 210-214."
 
 [[statement]]

@@ -997,8 +997,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:regdatum"
-fields = { "label" = "Registreringsdatum" }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe column is labelled 'Registreringsdatum' in every table but deltidsveckor, whose 'Registreringsdatum för deltidsveckan' had become the variable's name.\ncatalog/source/transcriptions/iaf/astat.csv: rows with column regdatum."
+fields = { "label" = "Registreringsdatum (regdatum)" }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe column is labelled 'Registreringsdatum' in every table but deltidsveckor, whose 'Registreringsdatum för deltidsveckan' had become the variable's name. The column suffix keeps it apart from kassakort's regdat, also labelled 'Registreringsdatum'.\ncatalog/source/transcriptions/iaf/astat.csv: rows with column regdatum."
 
 [[statement]]
 kind = "set"
