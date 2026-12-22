@@ -256,6 +256,7 @@ function Search(props: { onChoose: () => void }) {
           class={styles.searchInput}
           placeholder="Search registers, variables…"
           autocomplete="off"
+          // The library's Escape only closes the palette; the next one clears.
           onKeyDown={(event: KeyboardEvent) => {
             if (event.key === "Escape" && !event.isComposing && !open())
               setText("");
@@ -274,7 +275,6 @@ function Search(props: { onChoose: () => void }) {
           paletteStyles.popover,
           state.open ? "motion-rise-in" : "motion-rise-out",
         ]}
-        style={{ "z-index": "var(--z-popover)" }}
       >
         <div class={paletteStyles.body}>
           <output

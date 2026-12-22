@@ -49,8 +49,9 @@ export function Disclosure(props: {
     <Collapsible
       class={props.class}
       open={open()}
-      onOpenChange={(next) => {
-        if (!props.held) setChosen(next);
+      onOpenChange={(next, details) => {
+        if (props.held) details.cancel();
+        else setChosen(next);
       }}
     >
       <Show when={props.headingClass} fallback={<Button />}>

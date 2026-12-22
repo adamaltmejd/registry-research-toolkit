@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, flush, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { type CatalogSegment, errMessage, type TableShow } from "./api";
 import { catalogHref } from "./catalog";
 import { CardFindings } from "./Finding";
@@ -398,7 +398,6 @@ export function SourceCard(props: {
         onRemove={({ binding }, removesSource) => {
           const { draft, sourceIndex, onRemoved } = props;
           setRemoving(null);
-          flush();
           const removed = edit(
             binding === null
               ? removeSource(draft, sourceIndex)

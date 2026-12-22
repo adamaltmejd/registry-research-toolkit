@@ -186,26 +186,6 @@
   border-top-color: transparent;
 }
 
-/* The in-project mark: a 6px accent dot and the count in accent-ink mono, the
-   only number in the list. */
-.inProject {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  color: var(--accent-ink);
-  font-family: var(--font-mono);
-  font-size: var(--text-column);
-  font-weight: var(--column-weight);
-  font-variant-numeric: tabular-nums;
-}
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
 /* The header's link (#2324): the link truncates itself, so its box, and the
    inset ring a clipping label needs, end at the label's edge; "Variables in"
    stays whole. */

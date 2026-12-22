@@ -205,6 +205,9 @@ export function ColumnList(
     nav.addEventListener("keydown", onKeyDown, true);
     return () => {
       nav.removeEventListener("keydown", onKeyDown, true);
+      stay();
+      cancelAnimationFrame(revealing);
+      cancelAnimationFrame(settling);
       unfollow();
       unsubscribe();
       disconnect();
@@ -220,6 +223,8 @@ export function ColumnList(
    * simplify: a frame loop capped at 30 frames; drop it if the virtualizer
    * gains a settle callback. */
   let revealing = 0;
+  /** The frame that waits for the open page's row to render. */
+  let settling = 0;
   function reveal(key: string): void {
     const at = drawn.byId.get(key);
     if (at === undefined) return;
@@ -298,7 +303,7 @@ export function ColumnList(
         virtual.refresh();
         sync();
         // The row renders in the flush after this one.
-        requestAnimationFrame(() => {
+        settling = requestAnimationFrame(() => {
           if (document.activeElement !== document.body && !listHasFocus())
             return;
           controller.highlight(target);
@@ -310,7 +315,7 @@ export function ColumnList(
         // Another page's row comes into view; the filter's changes under the
         // same page leave the list where the reader has it.
         const turned = key !== inView;
-        requestAnimationFrame(() => {
+        settling = requestAnimationFrame(() => {
           if (listHasFocus()) return;
           controller.highlight(key);
           if (turned) reveal(key);

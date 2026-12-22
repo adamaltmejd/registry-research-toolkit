@@ -244,6 +244,11 @@ a.nameText {
   height: 100%;
 }
 
+/* The ring is on the face. */
+.span:focus-visible {
+  outline: none;
+}
+
 .pick {
   padding: 0;
   border: 0;

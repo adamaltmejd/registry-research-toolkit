@@ -49,6 +49,7 @@
 }
 
 .tooltip {
+  z-index: var(--z-popover);
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

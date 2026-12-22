@@ -318,12 +318,12 @@ function StudyWindow(props: {
           <SliderThumb
             index={0}
             aria-label={`${strings().fromYear} Study years`}
-            class={[band.thumb, styles.thumb]}
+            class={band.thumb}
           />
           <SliderThumb
             index={1}
             aria-label={`${strings().toYear} Study years`}
-            class={[band.thumb, styles.thumb]}
+            class={band.thumb}
           />
         </SliderTrack>
       </SliderControl>

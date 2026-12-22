@@ -65,7 +65,6 @@ function FindingTitle(props: { title: string; code: string | null }) {
                 styles.tooltip,
                 state.open ? "motion-rise-in" : "motion-rise-out",
               ]}
-              style={{ "z-index": "var(--z-popover)" }}
             >
               <code class={styles.code}>{code()}</code>
               <span class={styles.copyHint}>

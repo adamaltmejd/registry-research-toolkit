@@ -13,8 +13,9 @@ workarounds are clearly fewer than React's.
 - Stage 1, the hard parts: done.
 - Stage 2, the port: done. Every view runs on Solid; the React half and its dependencies
   are deleted from this branch.
-- Stage 3, the comparison: measured below, except the four-width design review, which a
-  fresh agent does next. Then: check its findings, fix, and finish the recommendation.
+- Stage 3, the comparison: done. A fresh agent reviewed both apps at four widths; what
+  held of its findings is fixed or listed below. The recommendation is at the end of the
+  comparison. Next: the maintainer decides.
 
 Versions: solid-js and @solidjs/web 2.0.5, @ui-sdk/* 0.1.0-beta.25, exact.
 
@@ -43,14 +44,16 @@ project file. "Same" means one script drove both and compared the result.
 | Journeys (7, both fixtures) | pass on main's CI | pass |
 | Gate step `frontend` | passes on main's CI | passes |
 | axe-core, 8 page types | 0 violations | 0 violations |
-| JS at start, gzip | 214.1 kB | 206.4 kB |
+| JS at start, gzip | 214.1 kB | 205.3 kB |
 | JS loaded only for a bottom sheet, unused today | none | 14.1 kB |
 | CSS, gzip | 11.7 kB | 13.2 kB |
-| Code lines in `src/` (no comments, blanks, tests, generated) | 17,889 | 18,136 |
-| `ColumnList.tsx`, the hardest component, all lines | 526 | 543 |
+| Code lines in `src/` (no comments, blanks, tests, generated) | 17,889 | 18,130 |
+| `ColumnList.tsx`, the hardest component, code lines | 394 | 475 |
 | Runtime dependencies | 3 | 4 |
 | Packages in `bun.lock` | 294 | 312 |
-| Workaround lines (table below) | 252 | 150, or 106 without the translations |
+| Workaround lines (table below) | 252 | 206, or 162 without the translations |
+| The same with the code that draws the long list | 256 | 341, or 297 without the translations |
+| Separate workarounds, without that code | 11 | 11 |
 
 The bundle and the amount of code are the same for practical purposes. The React count
 includes `DataTable`, which nothing on main uses.
@@ -121,6 +124,10 @@ React is better:
 - Page Up and Page Down move by one visible page; here by ten rows. Fixable with a key
   handler of ours.
 - Back with focus in the tree moves it to the open page's row; here it stays.
+- RAC's virtualizer draws the long list from four lines; UI SDK's only computes, and we
+  draw it in about 135. For those lines we get the sticky headers and the bar above.
+- An error that reaches no boundary stops every later update in Solid, so `ui/Boundary` is
+  a rule to keep, not an extra.
 - The columns' tree is flat rows. UI SDK nests a group inside its item, so an open
   provider's box covers its registers. A tool that clicks the middle of the item hits a
   register; the journeys click the label instead. Check VoiceOver (checklist, step 2).
@@ -129,35 +136,43 @@ Neither: the search field is a `combobox` over a `listbox` (RAC: a menu), the tr
 `tree` (RAC: a `treegrid` with a button per group), Select's button is a `combobox`. Rows
 are 29.5 px in a long list, 30 in RAC, which rounds. LaneGraph measures itself in one more
 step: Chrome reports a harmless "ResizeObserver loop" error that React's scheduler avoids.
+The dev build warns `HUGE_FAN_IN` on /catalog/scb/ulf: the renderer itself tracks each of the
+7,027 rows of a plain list.
 
-### Workarounds, counted the same way
+### Workarounds, counted by one rule
 
 A workaround is code of ours that is there because the library or framework does not do
-what we need. Lines are ours, without comments and blanks. Same row, same need.
+what we need. Lines are ours, without comments, blanks and imports, and every line that
+serves the workaround counts, on both sides: its variables, its cleanup and the attribute it
+sets. Same row, same need. The first count gave Solid 150; the design review found lines
+missing, and this is the recount.
 
 | Need | React | lines | Solid | lines |
 | --- | --- | --- | --- | --- |
 | Tab stop and focus when a group collapses | `tree_focus.ts`: RAC has no controlled focused key, so we capture its state from a render prop | 40 | W2, `onFocusIn`: the tab stop goes to the first row, not the group | 13 |
 | Collapse all | | 0 | B1, a library bug: one CSS rule | 3 |
-| Focused row in a long list | the focused key is set by hand and unset before RAC's blur | 36 | W4: the virtualizer drops it on a long jump | 18 |
-| Hold a row in view while rows are measured | `revealAfterLayout` | 13 | W5, `reveal`; also brings the open page's row into view on load, which React lacks | 20 |
-| Focus after the list opens another register | an observer that waits for RAC's later passes | 41 | W6, `left` and `stay` | 25 |
+| Focused and open row in a long list | the focused key is set by hand and unset before RAC's blur | 36 | W4: the virtualizer drops both rows on a long jump, and the highlight is put back by hand | 34 |
+| Hold a row in view while rows are measured | `revealAfterLayout` | 13 | W5, `reveal` and its map of elements; also brings the open page's row into view on load, which React lacks | 27 |
+| Focus after the list opens another register | an observer that waits for RAC's later passes | 41 | W6, `left` and `stay` | 28 |
 | Tab into the list opens nothing | RAC selects the first row on focus | 27 | | 0 |
-| Arrows, typing and Space do not open what they pass | RAC gives no reason with a selection | 8 | W9: UI SDK selects while typing; W3: Space asks to clear the selection | 18 |
+| Arrows, typing and Space do not open what they pass | RAC gives no reason with a selection | 8 | W9: UI SDK selects while typing; W3: Space asks to clear the selection | 21 |
 | Press on the row already selected | no event for it | 10 | W10, in the list only | 7 |
-| Place in the list, current page | `aria-posinset` is wrong; `aria-current` only through `render` | 26 | | 0 |
+| Place in the list, current page | `aria-posinset` is wrong; `aria-current` only through `render` | 26 | W12: the place counts the whole list, not the section; the tree's own `current` reopens groups | 16 |
 | Not rebuilding the collection | memoized renderer, `dependencies` | 13 | | 0 |
-| Palette closing, layer, Escape | non-modal popover does not close itself | 35 | W7, the browser's padding on a popover | 1 |
+| Palette closing, layer, Escape | non-modal popover does not close itself | 35 | W7: the browser's padding on a popover; W13: Escape does not clear the field, and typing, Enter and leaving the window change whether it is open | 12 |
 | `aria-modal` | not forwarded | 3 | | 0 |
 | Swedish | shipped | 0 | W11, `strings.ts` | 44 |
 | Dev build speed | | 0 | W8, `performanceTracks: false` | 1 |
-| **Total** | 11 | **252** | 11 | **150** |
+| **Total** | 11 needs | **252** | 11 needs | **206** |
+| Drawing the long list | `<Virtualizer>` and its options | 4 | the row and box types, the mirror of the rows, `sync`, measuring, placing | 135 |
+| **Total with the drawing** | | **256** | 12 needs | **341** |
 
-Not in the count: about 40 lines in `ColumnList` that place sections and rows, because UI
-SDK's virtualizer only computes and RAC's draws. With them Solid has about 190.
+Without `strings.ts`, Solid has 162, or 297 with the drawing.
 
-So Solid has fewer workaround lines, but as many separate workarounds, and seven of the
-needs take code of ours in both.
+How it comes out: without the drawing Solid has a fifth fewer lines, and as many separate
+workarounds. With it Solid has a third more. Eight of the needs take code of ours in both.
+**"Clearly fewer workarounds than React" does not hold**, whichever way it is counted: fewer
+lines is true only when the drawing is left out, and fewer workarounds is not true at all.
 
 ### Not run, and the manual checklist
 
@@ -185,7 +200,24 @@ reader and a touch device. Do these by hand on a `dev.sh` of this branch.
 
 ## Recommendation
 
-Written after the design review.
+**Stay on React; do not switch now.** The rule asks for two things.
+
+- *Everything works:* yes in Chromium, and nothing met the fail criterion. Not known in
+  Safari, Firefox, with a screen reader or by touch: the checklist above is still open.
+- *Clearly fewer workarounds:* no. Both apps need eleven, and with the code that draws the
+  long list Solid has more lines.
+
+What a switch would give is speed: most page loads take about half to two thirds of the time,
+though /catalog/scb and /catalog/scb/lisa differ less and one click is slower. That is
+real, but it was not the question, and the bundle and the amount of code are the same. The
+price would be a beta library, a new framework, our own Swedish and our own list drawing.
+
+Do instead, on main: fix the faults listed below. Most are a few lines, and none needs Solid.
+
+Look again when UI SDK is stable and either draws a virtual list itself or keeps the
+focused and selected rows, and ships Swedish: that would remove W4, W11 and the drawing,
+213 of the 341 lines. This branch then needs main merged in, and every `.tsx` changed on
+main ported. If that is not planned, delete the branch; this file has the findings.
 
 ## Decisions
 
@@ -202,6 +234,11 @@ Written after the design review.
 - **Study years keep focus inside** (`modal="trap-focus"`), as RAC's popover did; UI SDK's
   default closes it when Tab leaves.
 - **A slider thumb's name carries its group's,** or a project page has several "From year".
+- **Refused changes call `details.cancel()`,** except two: the tooltip of a span whose text is
+  not cut keeps the wish, so it opens when the pointer reaches a part that is; and the
+  slider applies the clamped year (a controlled component ignores `cancel`).
+- **A pending focus in `ColumnList` is not cancelled when its effect runs again,** only when the
+  list goes: cancelling would lose the focus after a re-root.
 - **`DataTable` is not ported:** nothing on main uses it.
 - **Journeys:** only locators changed (`treeitem`, `option`, `combobox`), with
   `press_row` to click a tree row on its label.
@@ -241,6 +278,9 @@ alarm on this code, and accepts only callbacks passed to `create*` or `use*` fun
 
 ## Faults in the React app (fixed here, still on main)
 
+Of the first four, only 1 comes from RAC; 2, 3 and 4 are our own and say nothing about the
+library.
+
 1. After "Collapse all", Tab lands on the tree itself and ↓ opens an unrelated register.
 2. The period slider's thumbs sit 8 px above the centre of the coverage bar: `top: 12px` in
    `PeriodThumbs.module.css` no longer matches the 40 px row.
@@ -248,6 +288,27 @@ alarm on this code, and accepts only callbacks passed to `create*` or `use*` fun
    opens it). Fix: `z-index: 1` on `.breakMark`.
 4. The open page's row is not in view on load, in short lists too: on /catalog/scb/lisa/kon
    it is 6,358 px down.
+5. The classification select on a project page says its label twice: "… Classification for
+   Utbildningsnivå (3 positioner) in Individer Classification". Checked.
+
+The reviewer also saw the three graphs on /project disappear in React when one window was
+resized 375 → 768 → 1280 → 1920 px. **Not reproduced:** the same steps with the same project
+file showed all three, at the same heights as in Solid, at every width.
+
+## Faults in both apps (the design review's; not fixed here)
+
+Each was checked in both sources, except the last, which is the reviewer's.
+
+- `Pill.module.css`: the years of a column in the project use `--accent-bg`, a background
+  colour, as text.
+- The search palette's error is styled by hand, not a `ui/StatusRow`.
+- `ReportProblem.module.css` uses `display: contents`, which DESIGN.md forbids.
+- "More" and "Less" under a graph are a plain `<button>`, not `ui/Button`.
+- Both browse columns say "Loading…" in a plain paragraph instead of a `Skeleton`.
+- The study years popover has no focus ring when it takes focus itself.
+- The search field's ring is on `:focus`, not `:focus-visible`.
+- Reviewer's, not checked: raw px and rem where a token exists, in seven CSS modules; `min-width: 0` missing
+  in `AddBar`; `box-sizing` and a maximum width missing on the study years popover.
 
 ## Library bugs (drafts; nothing posted)
 

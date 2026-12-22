@@ -206,9 +206,6 @@ a.verdict {
   top: 0;
   bottom: 0;
 }
-.thumb {
-  top: 2px;
-}
 
 /* Where the header's side column is short, the rest gives way before the
    name: first the counts (they are on /project); then the verdict's slot holds

@@ -207,7 +207,8 @@ export function BrowseTree(props: {
               onValueChange={(value, details) => {
                 if (isTypeahead(details)) details.cancel();
                 else if (details.reason === "list-navigation") {
-                  if (value !== null) open(value);
+                  if (value === null) details.cancel();
+                  else open(value);
                 } else if (
                   // A click and Enter reach `onAction`; Space only selects, and
                   // on the selected row asks to unselect it.

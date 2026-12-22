@@ -22,12 +22,12 @@ export function focusBrowseColumn(column: "registers" | "variables"): boolean {
   if (!root || root.offsetParent === null) return false;
   const row =
     root.querySelector<HTMLElement>(
-      '[role="option"][data-selected], [role="row"][data-selected], [role="row"][aria-current], [role="treeitem"][aria-current]',
+      '[role="option"][data-selected], [role="treeitem"][aria-current]',
     ) ??
     (column === "registers"
       ? (root.querySelector<HTMLElement>("[data-holds-current]") ??
-        root.querySelector<HTMLElement>('[role="row"], [role="treeitem"]'))
-      : root.querySelector<HTMLElement>('[role="option"], [role="row"]'));
+        root.querySelector<HTMLElement>('[role="treeitem"]'))
+      : root.querySelector<HTMLElement>('[role="option"]'));
   if (!row) return false;
   row.focus();
   return true;

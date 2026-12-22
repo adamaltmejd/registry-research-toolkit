@@ -1,7 +1,7 @@
 /** A browse row that is selected: a listbox option, or the
  * label of a UI SDK tree item (whose item element also holds its children). */
 const SELECTED =
-  '[role="option"][data-selected], [role="row"][data-selected], [data-slot="tree-label"][data-selected]';
+  '[role="option"][data-selected], [data-slot="tree-label"][data-selected]';
 
 /**
  * The selection bar of a browse column (DESIGN.md → ColumnList): one 2px accent

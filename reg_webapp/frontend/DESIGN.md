@@ -1486,12 +1486,12 @@ grow new visual language meanwhile.
   when it appears after the reader has acted, and never on page load. Every failed load,
   refusal and verdict row is a StatusRow. With no tone it is a bare live region that
   holds no height, so a first message lands in a region the page already had.
-- **Dialog:** UI SDK `Dialog` (`role="alertdialog"`); `surface`, `md` radius,
+- **Dialog:** UI SDK `AlertDialog` (`role="alertdialog"`); `surface`, `md` radius,
   `--elevation-float`, over the scrim, on `--z-dialog-scrim` and `--z-dialog`. The title
   is an `h2` (`h2` size, weight 600, −0.01em tracking) and the body is `body-sm` in
   `text-muted`. Actions are right-aligned, Cancel first and the destructive one last as
   a `danger` Button. A click on the scrim does not answer it. A form in the same shell
-  (Report a problem) takes `role="dialog"`, is not read out whole as its description,
+  (Report a problem) is a UI SDK `Dialog`, is not read out whole as its description,
   and ends its form with its own actions (new rule, proposed by the implementer).
 - **Report a problem** (reg_webapp/DESIGN.md → "Feedback"). The maintainer's rulings
   (2026-12-17): readers report through a mail form that needs no account, with a link to

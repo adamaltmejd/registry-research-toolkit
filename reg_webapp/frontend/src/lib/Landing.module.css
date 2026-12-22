@@ -140,6 +140,7 @@
 /* What the export gate checks, at the panes' body size. It scrolls where the
    window is shorter than it. */
 .popover {
+  z-index: var(--z-popover);
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2 * var(--space-4)));
   max-height: var(--available-height);
@@ -152,6 +153,10 @@
   box-shadow: var(--elevation-float);
   font-size: 0.9375rem;
   line-height: 1.55;
+}
+.popover:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 .gate {
   display: flex;

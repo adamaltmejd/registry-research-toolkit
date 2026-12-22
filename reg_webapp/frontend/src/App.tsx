@@ -130,8 +130,8 @@ export function App() {
   const [openAt, setOpenAt] = createSignal<string | null>(null);
   const browserOpen = () => openAt() === routeKey();
   // Left behind by any other navigation, so the history never reopens it.
-  createEffect(browserOpen, (open) => {
-    if (!open) setOpenAt(null);
+  createEffect(routeKey, (key) => {
+    setOpenAt((at) => (at === key ? at : null));
   });
   let browserButton: HTMLButtonElement | undefined;
   /** Below the breakpoint, where the button is drawn. */
@@ -224,11 +224,13 @@ export function App() {
           />
         </Boundary>
         <main class={styles.detail}>
-          <Breadcrumbs
-            items={breadcrumbs()}
-            busy={trail().some(({ name }) => name.loading)}
-            class={styles.crumbs}
-          />
+          <Boundary what="The breadcrumbs" class={styles.crumbs}>
+            <Breadcrumbs
+              items={breadcrumbs()}
+              busy={trail().some(({ name }) => name.loading)}
+              class={styles.crumbs}
+            />
+          </Boundary>
           <div class={styles.routed}>
             {/* Another page starts afresh, after a failed one too. */}
             <Show when={routeKey()} keyed>
@@ -260,12 +262,18 @@ export function App() {
             </Show>
           </div>
           <Show when={onHome() ? null : reportVersion()}>
-            {(version) => <ReportProblem catalogVersion={version()} />}
+            {(version) => (
+              <Boundary what="Report a problem">
+                <ReportProblem catalogVersion={version()} />
+              </Boundary>
+            )}
           </Show>
         </main>
       </div>
       <Show when={REGKIT_SITE}>
-        <SiteFooter reportVersion={onHome() ? reportVersion() : null} />
+        <Boundary what="The footer">
+          <SiteFooter reportVersion={onHome() ? reportVersion() : null} />
+        </Boundary>
       </Show>
     </div>
   );

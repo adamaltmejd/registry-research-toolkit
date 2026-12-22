@@ -258,7 +258,6 @@ function createClassificationColumn(
       id: family.fqid,
       name: family.name,
       href: catalogHref(family.fqid),
-      inProject: 0,
     }));
     return [{ id: "classifications", label: null, items }];
   });

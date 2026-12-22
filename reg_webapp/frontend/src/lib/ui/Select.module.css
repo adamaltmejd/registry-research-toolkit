@@ -45,8 +45,6 @@
 .popover {
   z-index: var(--z-popover);
   box-sizing: border-box;
-  /* The browser pads a native popover. */
-  padding: 0;
   min-width: var(--anchor-width);
   max-width: calc(100vw - var(--space-4) * 2);
   border: 1px solid var(--border);

@@ -11,6 +11,7 @@ import {
   For,
   onSettled,
   Show,
+  untrack,
 } from "solid-js";
 import findingStyles from "./Finding.module.css";
 import styles from "./LaneGraph.module.css";
@@ -119,7 +120,8 @@ function createHeightObserver(
     observer.observe(element());
     return () => {
       observer.disconnect();
-      report(0);
+      // Outside tracking: `report` names its lane by the props.
+      untrack(() => report(0));
     };
   });
 }
@@ -298,18 +300,20 @@ export function LaneGraph(props: Props) {
                   />
                 )}
               </For>
-              <Show when={g().coverageY !== null && props.overlay}>
-                <div
-                  class={styles.overlay}
-                  style={{
-                    left: `${g().trackX}px`,
-                    top: `${g().coverageY}px`,
-                    width: `${g().trackWidth}px`,
-                    height: `${COVERAGE_HEIGHT}px`,
-                  }}
-                >
-                  {props.overlay}
-                </div>
+              <Show when={g().coverageY === null ? null : props.overlay}>
+                {(overlay) => (
+                  <div
+                    class={styles.overlay}
+                    style={{
+                      left: `${g().trackX}px`,
+                      top: `${g().coverageY}px`,
+                      width: `${g().trackWidth}px`,
+                      height: `${COVERAGE_HEIGHT}px`,
+                    }}
+                  >
+                    {overlay()}
+                  </div>
+                )}
               </Show>
               <Show when={!g().stacked && g().coverageY !== null}>
                 <span
@@ -556,28 +560,15 @@ function Marks(props: {
 }
 
 /** The tooltip's box, shared by the breaks and the spans. */
-function Tip(props: {
-  anchor?: () => HTMLElement;
-  side?: "top" | "bottom";
-  children: JSX.Element;
-}) {
+function Tip(props: { side?: "top" | "bottom"; children: JSX.Element }) {
   return (
     <TooltipContent
       side={props.side ?? "top"}
       sideOffset={6}
-      anchor={
-        props.anchor
-          ? {
-              getBoundingClientRect: () =>
-                (props.anchor as () => HTMLElement)().getBoundingClientRect(),
-            }
-          : undefined
-      }
       class={(state) => [
         findingStyles.tooltip,
         state.open ? "motion-rise-in" : "motion-rise-out",
       ]}
-      style={{ "z-index": "var(--z-popover)" }}
     >
       {props.children}
     </TooltipContent>
@@ -1008,7 +999,10 @@ function Span(props: {
       delay={0}
       closeDelay={0}
       open={wanted() && tip().shown}
-      onOpenChange={(open) => setWanted(open && !quiet)}
+      onOpenChange={(open, details) => {
+        if (open && quiet) details.cancel();
+        else setWanted(open);
+      }}
     >
       <TooltipTrigger
         {...activity}
@@ -1056,7 +1050,7 @@ function Span(props: {
           </Show>
         )}
       />
-      <Tip anchor={() => face} side={props.single ? "bottom" : "top"}>
+      <Tip side={props.single ? "bottom" : "top"}>
         <span>
           <Show
             when={props.span.name}

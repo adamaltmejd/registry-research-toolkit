@@ -167,7 +167,6 @@ function ExportGate() {
           styles.popover,
           state.open ? "motion-rise-in" : "motion-rise-out",
         ]}
-        style={{ "z-index": "var(--z-popover)" }}
       >
         <div class={styles.gate}>
           <PopoverTitle>What the export gate checks</PopoverTitle>

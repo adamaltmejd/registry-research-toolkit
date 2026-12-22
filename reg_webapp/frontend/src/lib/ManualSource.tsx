@@ -1,4 +1,4 @@
-import { createMemo, createSignal, flush, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import { errMessage } from "./api";
 import { sourcePeriodLabel } from "./catalog_period";
 import { CardFindings } from "./Finding";
@@ -175,7 +175,6 @@ export function ManualSourceCard(props: {
         onRemove={({ binding }, removesSource) => {
           const { draft, sourceIndex, onRemoved } = props;
           setRemoving(null);
-          flush();
           try {
             commitSourceEdit(
               binding === null

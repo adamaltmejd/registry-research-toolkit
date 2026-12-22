@@ -1,6 +1,7 @@
 /* A floating layer under the search bar (DESIGN.md → Elevation): the one shadow,
    no scrim, at the popover layer. */
 .popover {
+  z-index: var(--z-popover);
   box-sizing: border-box;
   /* Over the browser's own padding on a native popover. */
   padding: 0;
@@ -8,6 +9,7 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--surface);
+  color: var(--text);
   box-shadow: var(--elevation-float);
 }
 

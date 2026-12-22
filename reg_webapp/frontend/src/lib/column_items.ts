@@ -10,8 +10,6 @@ export interface ColumnItem {
    * apart (two variables of one name); the visible text stays `name`. */
   label?: string;
   href: string;
-  /** Columns of this item in the open project; 0 shows no mark. */
-  inProject: number;
   /** Opens a page outside the list's root (a variable on a provider's page,
    * under its register): on click or Enter only, never as the arrow keys pass,
    * so walking the list does not re-root it under the reader. */
@@ -61,7 +59,6 @@ export function variableItems(
         ? [row.name, catalogPeriodLabel(row.period)].filter(Boolean).join(", ")
         : undefined,
     href: catalogHref(row.fqid),
-    inProject: 0,
     leaves,
   }));
 }
