@@ -1033,9 +1033,13 @@ Time is the axis every relation is drawn on.
   #2343 and #2344).
   A table delivered in parallel files (releases that share days) keeps a row per file
   under its own: the file's name in `text-muted`, set in past the table pill, with that
-  file's spans. The name is the release qualifier ("Gifta"), or the release's name where
-  files that share days have the same qualifier or none ("2018 vårterminen" beside
-  "2018"). The table's row carries the file with
+  file's spans. The name is the release qualifier ("Gifta"). Where files that share days
+  have the same qualifier or none, it is the release's name less the year or years it
+  opens with, one row for every year's release of that name ("vårterminen" for "2018
+  vårterminen" and every other spring), never a row per year (from the maintainer,
+  2026-12-22; the rule proposed by the implementer); a name of another form is left as it
+  is, and one that is only years ("2018", "2000 - 2002") names no file. The table's row
+  carries the file with
   no name of its own (SCB's one yearly file from 1998), so it never reads as the
   continuation of a named one; a file row never shares spans with another file's
   (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of

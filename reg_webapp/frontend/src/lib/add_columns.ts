@@ -48,12 +48,19 @@ export interface VariableColumn {
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The file a segment is delivered in where its table has parallel files: its
- * release's qualifier ("Gifta"), or the release's name where it shares days with
- * a release of the same qualifier. "" for a single file with no qualifier and in
+ * release's qualifier ("Gifta"), or, where it shares days with a release of the
+ * same qualifier, its name less the year or years it opens with ("vårterminen"
+ * of "2018 vårterminen"), which every year's release of that name then takes.
+ * "" for a single file with no qualifier, for a name that is only years and in
  * every table without releases that share days. */
 export type FileOf = (
   segment: Pick<CatalogSegment, "table" | "release">,
 ) => string;
+
+/** A release name after the year or years it opens with: "vårterminen" of
+ * "2018 vårterminen", "" of "2000 - 2002". Any other name is left as it is. */
+const withoutYears = (release: string) =>
+  release.replace(/^\d{4}(\s*-\s*\d{4})?(\s+|$)/, "");
 
 /** `FileOf` over the tables' `show`. A data holder's catalog lists no releases,
  * so it names no file. */
@@ -74,6 +81,9 @@ export function fileOfReleases(
     const name = (release: string, file: string) =>
       files.set(JSON.stringify([table.fqid, release]), file);
     for (const [release, qualifier] of qualifiers) name(release, qualifier);
+    const byName = new Set<string>();
+    const kind = (release: string, qualifier: string) =>
+      JSON.stringify([qualifier, withoutYears(release)]);
     for (const { releases } of table.shared_release_days ?? [])
       for (const release of releases) {
         const qualifier = qualifiers.get(release);
@@ -83,8 +93,11 @@ export function fileOfReleases(
             (other) => other !== release && qualifiers.get(other) === qualifier,
           )
         )
-          name(release, release);
+          byName.add(kind(release, qualifier));
       }
+    for (const [release, qualifier] of qualifiers)
+      if (byName.has(kind(release, qualifier)))
+        name(release, withoutYears(release));
   }
   return (segment) =>
     files.get(JSON.stringify([segment.table, segment.release])) ?? "";
