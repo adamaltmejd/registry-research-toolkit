@@ -1277,6 +1277,9 @@ Time is the axis every relation is drawn on.
     columns or the files, whichever alone tells it apart, else each column's years by
     table. Exact dates distinguish lists sharing displayed years. Names are complete,
     with semicolons between table or file names (new rule, proposed by the implementer).
+    A tag over 160 characters or naming more than four tables, columns or files uses a
+    "Where used" disclosure under the label, containing the complete text (new rule,
+    proposed by the implementer).
     A line above says how many codes differ. Five or more consecutive whole
     numbers whose labels only repeat them read as one row, "0–20 poäng" (#2559), with a
     note where some are also written with leading zeros; search finds the single codes.
@@ -1291,8 +1294,8 @@ Time is the axis every relation is drawn on.
     has several (plain text, never pills, #2558): a name alone where the table has all of
     the heading's files, columns and years, else with its own, and tables with the same
     stand together, so the heading's pooled years are never read as any one table's. Then
-    its codes, then its other source names in one muted line. More than four table
-    entries or source names use a disclosure; every name stays reachable (new rule,
+    its codes, then its other source names in one muted line. More than four tables
+    or source names use a disclosure; every name stays reachable (new rule,
     proposed by the implementer).
   - A page with one family has no heading: its codes, with the columns and years only when
     it is not on all of them; a large one is a "Show 117 codes" button.

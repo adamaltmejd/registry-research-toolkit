@@ -632,7 +632,7 @@ function Tables(props: {
             .join("; ")}`}</p>
         }
       >
-        <Show when={entries().length <= 4}>
+        <Show when={tables().length <= 4}>
           <p>{`${label()}:`}</p>
         </Show>
         <ul class={pageStyles.plainList}>
@@ -655,7 +655,7 @@ function Tables(props: {
     </div>
   );
   return (
-    <Show when={entries().length > 4} fallback={contents()}>
+    <Show when={tables().length > 4} fallback={contents()}>
       <Disclosure buttonClass={styles.contextButton} label={label()}>
         {() => contents()}
       </Disclosure>
@@ -667,9 +667,9 @@ function Tables(props: {
 function RowWhere(props: { held: Held | null }) {
   return (
     <Show when={props.held} keyed>
-      {(held) => (
-        <span class={codeStyles.where}>
-          {"years" in held ? (
+      {(held) => {
+        const content = () =>
+          "years" in held ? (
             <Runs years={held.years} />
           ) : "names" in held ? (
             held.mono ? (
@@ -687,9 +687,41 @@ function RowWhere(props: { held: Held | null }) {
                 </>
               )}
             </For>
-          )}
-        </span>
-      )}
+          );
+        const length =
+          "years" in held
+            ? held.years.length
+            : "names" in held
+              ? held.names.join("; ").length
+              : held.scopes.reduce(
+                  (n, part) =>
+                    n +
+                    scope(part.uses, held.exactDates).reduce(
+                      (size, own) =>
+                        size +
+                        [part.table, own.files, ...own.columns, own.years].join(
+                          " ",
+                        ).length,
+                      0,
+                    ),
+                  0,
+                );
+        return (
+          <div class={codeStyles.where}>
+            <Show
+              when={length > 160 || ("names" in held && held.names.length > 4)}
+              fallback={content()}
+            >
+              <Disclosure
+                buttonClass={[styles.contextButton, codeStyles.whereButton]}
+                label="Where used"
+              >
+                {() => content()}
+              </Disclosure>
+            </Show>
+          </div>
+        );
+      }}
     </Show>
   );
 }
@@ -766,10 +798,7 @@ function FamilyBody(
             </p>
           }
         >
-          <Disclosure
-            buttonClass={styles.contextButton}
-            label="Source names"
-          >
+          <Disclosure buttonClass={styles.contextButton} label="Source names">
             {() => (
               <ul class={[pageStyles.plainList, styles.muted]}>
                 <For each={props.sources}>{(name) => <li>{name}</li>}</For>

@@ -35,6 +35,12 @@
 .familyRow .code {
   max-width: 100%;
 }
+.whereButton {
+  width: auto;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
 .code {
   flex-shrink: 0;
   overflow-wrap: anywhere;
