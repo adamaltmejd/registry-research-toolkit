@@ -806,15 +806,11 @@ fn provider(
             .unwrap_or_default()
             .into_iter()
             .map(|register| {
-                let variables =
-                    served_variables(server, conn, extra.as_ref(), &register.fqid, None)?;
-                // The register page's table filter offers the served tables a served
-                // variable sits in (`served_variables` keeps only those memberships).
-                let table_count = variables
-                    .iter()
-                    .flat_map(|v| &v.tables)
-                    .collect::<BTreeSet<_>>()
-                    .len();
+                // Counted from ids: a large provider's variable rows are most of
+                // the time its page took.
+                let pids = served_pids(server, conn, extra.as_ref(), &register.fqid)?;
+                let table_count =
+                    served_table_count(server, conn, extra.as_ref(), &register.fqid, &pids)?;
                 let spans = register_spans(server, conn, &register.fqid)?;
                 if brief {
                     return Ok(ShowProviderEntry::Brief(ShowProviderRegisterBrief {
@@ -824,22 +820,21 @@ fn provider(
                             server.period_text(&spans)
                         },
                         table_count,
-                        variable_count: variables.len(),
+                        variable_count: pids.len(),
                         not_orderable: register.not_orderable,
                         fqid: register.fqid,
                         name: register.name,
                     }));
                 }
-                let variable_count = variables.len();
                 let sets = served_sets(server, conn, extra.as_ref(), &register.fqid)?;
-                let rows = list_rows(variables, &sets);
-                listed += rows.len();
+                let row_count = row_count(&pids, &sets);
+                listed += row_count;
                 Ok(ShowProviderEntry::Whole(ShowProviderRegister {
                     description: register_description(conn, extra.as_ref(), &register.fqid)?,
                     table_count,
-                    variable_count,
-                    row_count: rows.len(),
-                    rows: Some(rows),
+                    variable_count: pids.len(),
+                    row_count,
+                    rows: None,
                     periods: spans
                         .into_iter()
                         .map(|(start, end)| server.period(start, end))
@@ -850,10 +845,10 @@ fn provider(
                 }))
             })
             .collect::<Result<_, Error>>()?;
-    if listed > ROWS_WITH_PROVIDER {
+    if listed <= ROWS_WITH_PROVIDER {
         for register in &mut registers {
             if let ShowProviderEntry::Whole(register) = register {
-                register.rows = None;
+                register.rows = Some(register_rows(server, conn, extra.as_ref(), &register.fqid)?);
             }
         }
     }
@@ -1074,13 +1069,34 @@ fn served_sets(
     Ok(sets)
 }
 
+/// The set each variable is in, by its id: what folds it into that set's list row.
+fn set_of(sets: &[ShowRegisterSet]) -> BTreeMap<&str, &ShowRegisterSet> {
+    sets.iter()
+        .flat_map(|set| set.members.iter().flatten().map(move |m| (m.as_str(), set)))
+        .collect()
+}
+
+/// How many rows `list_rows` makes of these variables.
+fn row_count(variables: &[String], sets: &[ShowRegisterSet]) -> usize {
+    let set_of = set_of(sets);
+    let mut folded = BTreeSet::new();
+    let alone = variables
+        .iter()
+        .filter(|variable| match set_of.get(variable.as_str()) {
+            Some(set) => {
+                folded.insert(&set.fqid);
+                false
+            }
+            None => true,
+        })
+        .count();
+    alone + folded.len()
+}
+
 /// A register's variables as list rows: each set one row holding its variables, at its
 /// first one's place, and every other variable a row of its own.
 fn list_rows(variables: Vec<ShowVariableRef>, sets: &[ShowRegisterSet]) -> Vec<ListRow> {
-    let set_of: BTreeMap<&str, &ShowRegisterSet> = sets
-        .iter()
-        .flat_map(|set| set.members.iter().flatten().map(move |m| (m.as_str(), set)))
-        .collect();
+    let set_of = set_of(sets);
     let slug = |fqid: &str| fqid.rsplit('/').next().unwrap_or(fqid).to_owned();
     let mut rows: Vec<ListRow> = Vec::new();
     let mut row_of: BTreeMap<&str, usize> = BTreeMap::new();
@@ -1121,6 +1137,18 @@ fn list_rows(variables: Vec<ShowVariableRef>, sets: &[ShowRegisterSet]) -> Vec<L
     rows
 }
 
+/// A register's variable list, folded.
+fn register_rows(
+    server: &Server,
+    conn: &Connection,
+    extra: Option<&Connection>,
+    register: &str,
+) -> Result<Vec<ListRow>, Error> {
+    let variables = served_variables(server, conn, extra, register, None)?;
+    let sets = served_sets(server, conn, extra, register)?;
+    Ok(list_rows(variables, &sets))
+}
+
 /// `rows`: the list of each of a provider's registers, or of one register.
 fn list(server: &Server, params: &Params) -> Result<Value, Error> {
     let value = params["ref"];
@@ -1140,10 +1168,8 @@ fn list(server: &Server, params: &Params) -> Result<Value, Error> {
     let registers = registers
         .into_iter()
         .map(|fqid| {
-            let variables = served_variables(server, &conn, extra.as_ref(), &fqid, None)?;
-            let sets = served_sets(server, &conn, extra.as_ref(), &fqid)?;
             Ok(RegisterRows {
-                rows: list_rows(variables, &sets),
+                rows: register_rows(server, &conn, extra.as_ref(), &fqid)?,
                 fqid,
             })
         })
@@ -1176,6 +1202,41 @@ fn served_pids(
     pids.dedup();
     pids.retain(|pid| server.catalog.serves("variable", pid));
     Ok(pids)
+}
+
+/// How many of a register's tables a served variable sits in: what the register page's
+/// table filter offers. `variables` are its served ids (`served_pids`).
+fn served_table_count(
+    server: &Server,
+    conn: &Connection,
+    extra: Option<&Connection>,
+    register: &str,
+    variables: &[String],
+) -> Result<usize, Error> {
+    let Some(extra) = extra else {
+        // Outside steward mode every variable and membership is served.
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(DISTINCT s.table_id) FROM register r
+             JOIN variable v ON v.register_id = r.id JOIN segment s ON s.variable_id = v.id
+             WHERE r.pid = ?",
+            [register],
+            |row| row.get(0),
+        )?;
+        return Ok(usize::try_from(count).expect("a count of tables fits"));
+    };
+    let mut tables = BTreeSet::new();
+    for origin in [conn, extra] {
+        for (variable, members) in register_memberships(origin, register, None)? {
+            if variables.binary_search(&variable).is_ok() {
+                tables.extend(
+                    members
+                        .into_iter()
+                        .filter(|table| server.catalog.serves_in(&variable, table)),
+                );
+            }
+        }
+    }
+    Ok(tables.len())
 }
 
 /// A register's served variables, both origins merged: a pid both define keeps the
@@ -1258,14 +1319,12 @@ fn register_tables(
         .collect()
 }
 
-/// A register's variables in one origin, each with the tables it appears in, by the
-/// register's public id.
-fn register_variables(
-    server: &Server,
+/// The tables each of a register's variables appears in, in one origin, by public id.
+fn register_memberships(
     conn: &Connection,
     register: &str,
     range: Option<(&str, &str)>,
-) -> Result<Vec<ShowVariableRef>, Error> {
+) -> Result<BTreeMap<String, Vec<String>>, Error> {
     let (first, last) = range.unzip();
     let mut members: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for row in conn
@@ -1283,6 +1342,19 @@ fn register_variables(
         let (variable, table) = row?;
         members.entry(variable).or_default().push(table);
     }
+    Ok(members)
+}
+
+/// A register's variables in one origin, each with the tables it appears in, by the
+/// register's public id.
+fn register_variables(
+    server: &Server,
+    conn: &Connection,
+    register: &str,
+    range: Option<(&str, &str)>,
+) -> Result<Vec<ShowVariableRef>, Error> {
+    let (first, last) = range.unzip();
+    let mut members = register_memberships(conn, register, range)?;
     Ok(rows(
         conn,
         "SELECT v.pid, l.body, v.start, v.end
