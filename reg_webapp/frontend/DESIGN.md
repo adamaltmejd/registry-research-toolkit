@@ -980,25 +980,33 @@ Time is the axis every relation is drawn on.
   deliveries read as delivered years with space between, which is all the catalog knows.
 
 - The **axis** spans the data a page draws, not the catalog: from the first to the last
-  year of that data, joined with the study window when one is set, rounded out to
-  multiples of 5 (#1831). A register page's data is its variants' deliveries, a concept
-  group's its members', a variable page's its columns and the lanes a succession
-  reaches. Anything else drawn on the axis counts too: the active window, a source
-  period as well as the study window. Data still delivered ends at the catalog's last
-  year, and data whose start is unknown begins at its first, where that data is drawn. A
-  year-independent span (no start and no end, a timeless table's) begins at the axis
-  start on a lane (and ends at its end, never past it), so its column stays pickable; a
-  `VariableRow` has no dated years for it, so it draws a bare track read as "No dated
-  delivery." and does not count toward the axis. A one-year axis widens by one step of
-  5, backward where forward would pass the catalog's last year. A page's drawings share
-  its one year range, so they compare by year, not pixel for pixel: a `VariableRow`'s
-  bar column and the `Timeline` each have their own gutters. A page
-  with several sources draws them on one range. The axis of a `LaneGraph` (the
-  `Timeline` and source timelines) and of a `VariableRow` list labels its
-  first and last year, at every width (maintainer 2026-11-05), each on its own cell
-  against the track's edge. On a `LaneGraph` a window bound whose label would touch an
-  end's hangs away from that end, and where they still touch, the bound's label is
-  dropped (the window's band still marks it); an end's label never moves or gives way.
+  year of that data, joined with the study window when one is set. A variable or group
+  page runs from the first to the last year of its register, so every page of one
+  register has one axis and an early end or a late start shows as empty track
+  ("timeline should run to the max of the register the variable is showing", maintainer,
+  2026-12-22; both ends proposed by the COS). A register page (and a table's, which is
+  its register's) is its tables' years. A page that is not one register's (a provider's,
+  a classification's, the project's) spans what it draws. The ends are never rounded
+  out: a label marks where its year starts, so a rounded end read as empty years
+  (maintainer, 2026-12-22, replacing the 5-year grid of #1831). A variable page also
+  draws its columns and the lanes a succession reaches, which extend the axis where they
+  pass the register's years. Anything else drawn on the axis counts too: the active
+  window, a source period as well as the study window. Data still delivered ends at the
+  catalog's last year, and data whose start is unknown begins at its first, where that
+  data is drawn. A year-independent span (no start and no end, a timeless table's)
+  begins at the axis start on a lane (and ends at its end, never past it), so its column
+  stays pickable; a `VariableRow` has no dated years for it, so it draws a bare track
+  read as "No dated delivery." and does not count toward the axis. A one-year axis takes
+  a second year, the one before where the one after would pass the catalog's last year.
+  A page's drawings share its one year range, so they compare by year, not pixel for
+  pixel: a `VariableRow`'s bar column and the `Timeline` each have their own gutters. A
+  page with several sources draws them on one range. The axis of a `LaneGraph` (the
+  `Timeline` and source timelines) and of a `VariableRow` list labels its first and last
+  year, at every width (maintainer 2026-11-05). On a `LaneGraph` every label is centred
+  where its year starts, the ends' too, so equal gaps are equal years (maintainer,
+  2026-12-22); a window bound or a year whose label would touch an end's is dropped (the
+  window's band still marks a bound), never the end's. A `VariableRow` list labels its
+  bar's two edges.
 
 - A **`Timeline`** is drawn on the page's axis, its coverage row captioned in the name
   column: by the variable's name on a variable page, which heads the drawing (#2319),
@@ -1033,15 +1041,16 @@ Time is the axis every relation is drawn on.
   #2343 and #2344).
   A table delivered in parallel files (releases that share days) keeps a row per file
   under its own: the file's name in `text-muted`, set in past the table pill, with that
-  file's spans. The name is the release qualifier ("Gifta"). Where files that share days
-  have the same qualifier or none, it is the release's name less the year or years it
-  opens with, one row for every year's release of that name ("vårterminen" for "2018
-  vårterminen" and every other spring), never a row per year (from the maintainer,
-  2026-12-22; the rule proposed by the implementer); a name of another form is left as it
-  is, and one that is only years ("2018", "2000 - 2002") names no file. The table's row
-  carries the file with
-  no name of its own (SCB's one yearly file from 1998), so it never reads as the
-  continuation of a named one; a file row never shares spans with another file's
+  file's spans. The name is the release qualifier ("Gifta"), the part of a release's name
+  that is not a period. Releases named by a period alone differ only in time, which is
+  the axis's job, so they take no row of their own: a year file and its two term files
+  ("2018", "2018 vårterminen", "2018 höstterminen") are one row, drawn by the days they
+  cover together, and a day several of them cover takes the strongest of their states.
+  Which of them serves a day is for the source card's "Deliveries" to ask (maintainer,
+  2026-12-22: "that's just time, it should be on the time dimension"). The table's row
+  carries the file with no name of its own (SCB's one yearly file from 1998), so it
+  never reads as the continuation of a named one; a file row never shares spans with
+  another file's
   (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
   them still picks the variable in that table. A steward site's catalog names no files,
   so there the rows are as the releases' years pack them.
@@ -1051,12 +1060,11 @@ Time is the axis every relation is drawn on.
   column pills on that row; only columns delivered side by side in one file (a slot's
   members, `ng2`–`ng5`) overlap, and each takes a row of its own; a later column joins
   a row only where exactly one row can take it, since sharing a slot member's row would
-  read as its rename (new rule, proposed by the implementer). Within one file of a table whose
-  releases share years, one column name in two releases is two columns, each over its
-  own release's years: they overlap on the shared years, so each takes a row there, and a
-  later release continues the free row that last had its name, so a table of
-  overlapping releases keeps two rows rather than one per release (new rule, proposed by
-  the implementer). Column names compare without regard to case, folded as `reg_core`
+  read as its rename (new rule, proposed by the implementer). One column name in releases
+  that share days is one row too, over all their days, and names that differ there take
+  a row each, a later release continuing the free row that last had its name (new rule,
+  proposed by the implementer). Column names compare without regard to case, folded as
+  `reg_core`
   folds a column's identity, since MONA's SQL Server reads them so: `Persid` and
   `PersId` in one table are one column, never a rename, and the merged column shows its
   latest delivery's spelling (the latest end, then the latest start, a tie taking the

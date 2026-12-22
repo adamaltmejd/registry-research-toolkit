@@ -12,18 +12,17 @@ import type { CatalogPeriod, CatalogSegment, Graph, VariableShow } from "./api";
 import { catalogHref } from "./catalog";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import { inDatabase, type Space } from "./databases";
-import type {
-  LaneEdgeModel,
-  LaneModel,
-  LaneSpanModel,
-  LaneSpanSegment,
+import {
+  type LaneEdgeModel,
+  type LaneModel,
+  type LaneSpanModel,
+  type LaneSpanSegment,
+  STATE_RANK,
 } from "./lane_model";
 import { periodCoverageUnion, periodWindowRelation } from "./period";
 import type { ProjectData, ProjectStudyWindow } from "./project_data";
 import { columnDateRuns, columnYearRuns, studyWindow } from "./study_window";
 import type { ColumnState } from "./ui/types";
-
-const RANK: Record<ColumnState, number> = { out: 0, default: 1, in: 2 };
 
 /** A variable's span, with the lane it is picked by (the variable in that table)
  * and the parallel file it draws, or "". */
@@ -261,7 +260,7 @@ export function variableSpans({
               : undefined,
           state: segments.reduce<ColumnState>(
             (best, segment) =>
-              segment.state && RANK[segment.state] > RANK[best]
+              segment.state && STATE_RANK[segment.state] > STATE_RANK[best]
                 ? segment.state
                 : best,
             "out",

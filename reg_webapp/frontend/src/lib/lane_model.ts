@@ -104,29 +104,48 @@ export interface LaneBreak {
   label: string;
 }
 
-/** A span whose abutting parts share a name, state and staging, as one part:
- * a column delivered in a file a year (SCB's yearly releases) is one run, so
- * its name sits once across the run, not cut in every year. */
+/** How strong a part's state is where parts lie over one another. */
+export const STATE_RANK: Record<ColumnState, number> = {
+  out: 0,
+  default: 1,
+  in: 2,
+};
+
+/** A span's parts as the runs it draws. Parts lie over one another where a year
+ * file and its term files hold one column: each stretch of days is drawn once,
+ * as the strongest part over it (by state, then staged). Abutting parts that
+ * share a name, state and staging are then one: a column delivered in a file a
+ * year (SCB's yearly releases) is one run, so its name sits once across the
+ * run, not cut in every year. */
 export function joinParts(span: LaneSpanModel): LaneSpanModel {
-  if (!span.segments || span.segments.length < 2) return span;
+  const { segments } = span;
+  if (!segments || segments.length < 2) return span;
+  const strength = (part: LaneSpanSegment) =>
+    STATE_RANK[part.state ?? "out"] * 2 + Number(!!part.staged);
+  const cuts = [
+    ...new Set(segments.flatMap((part) => [part.from, part.to])),
+  ].sort((a, b) => a - b);
   const parts: LaneSpanSegment[] = [];
-  for (const segment of span.segments) {
+  cuts.slice(1).forEach((to, i) => {
+    const from = cuts[i];
+    const [top] = segments
+      .filter((part) => part.from <= from && part.to >= to)
+      .sort((a, b) => strength(b) - strength(a));
+    if (!top) return;
     const last = parts.at(-1);
     if (
       last &&
-      Math.abs(last.to - segment.from) < 1e-6 &&
-      (last.name ?? span.name) === (segment.name ?? span.name) &&
-      last.state === segment.state &&
-      last.staged === segment.staged
+      from - last.to < 1e-6 &&
+      (last.name ?? span.name) === (top.name ?? span.name) &&
+      last.state === top.state &&
+      last.staged === top.staged
     ) {
-      parts[parts.length - 1] = { ...last, to: segment.to };
+      parts[parts.length - 1] = { ...last, to };
     } else {
-      parts.push(segment);
+      parts.push({ ...top, from, to });
     }
-  }
-  return parts.length < span.segments.length
-    ? { ...span, segments: parts }
-    : span;
+  });
+  return { ...span, segments: parts };
 }
 
 /** A day on the axis's scale of years: 1 July 2018 is about 2018.5. */
