@@ -408,7 +408,11 @@ export function ProviderColumn(props: {
         <TreeItemLabel class={[columnStyles.row, styles.leaf]}>
           <span class={columnStyles.name}>
             <span class={nodeStyles.variableLabel} lang="sv">
-              <Highlight text={item().label ?? item().name} needle={needle()} />
+              <Highlight
+                text={item().label ?? item().name}
+                needle={needle()}
+                wrapSlashes
+              />
               {item().matched !== undefined && (
                 <Matched name={item().matched ?? ""} needle={needle()} />
               )}
