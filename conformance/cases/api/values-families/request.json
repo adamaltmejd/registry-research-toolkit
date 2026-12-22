@@ -1,0 +1,105 @@
+{
+  "note": "`value_sets`. Fails if the two `poang` lists (14 shared pairs of 16 and 15) stop being one table, if the run 0..6 loses a zero-padded code, takes `07`'s neighbours `007`/`7` (two spellings with two labels) or a code one list alone has (`06`), if `q` answers a run instead of its codes, if a family's cursor does not continue that family, or if unrelated or hierarchical lists are merged.",
+  "fixture": "segments",
+  "requests": [
+    {
+      "operation": "segments",
+      "path": "/api/segments/demo/sg/poang"
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query_from": {
+        "value_sets": [
+          0,
+          "/data/items/*/value_set/hash"
+        ]
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query_from": {
+        "value_sets": [
+          0,
+          "/data/items/*/value_set/hash"
+        ]
+      },
+      "query": {
+        "q": "5"
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query_from": {
+        "value_sets": [
+          0,
+          "/data/items/*/value_set/hash"
+        ]
+      },
+      "query": {
+        "limit": 2
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query_from": {
+        "value_sets": [
+          0,
+          "/data/items/*/value_set/hash"
+        ]
+      },
+      "query": {
+        "limit": 2
+      },
+      "cursor_from": [
+        3,
+        "/data/families/0/next_cursor"
+      ]
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query": {
+        "value_sets": [
+          "0fb1ac8ebef54630068ea71de4c66a59621eee06480780902f46860fa0e45f39",
+          "ea8b45a7a3bcce09207d4b19c8b62ae680ab5e0d488dbf03cbf1506f55498c9b",
+          "15f9ccc559ffc8f0476ac053ea0b093ee522ac8328a527b5c8ed1b595d832316",
+          "0fb1ac8ebef54630068ea71de4c66a59621eee06480780902f46860fa0e45f39"
+        ]
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query": {
+        "value_sets": [
+          "15f9ccc559ffc8f0476ac053ea0b093ee522ac8328a527b5c8ed1b595d832316"
+        ],
+        "level": "1"
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query": {
+        "value_set": "15f9ccc559ffc8f0476ac053ea0b093ee522ac8328a527b5c8ed1b595d832316",
+        "value_sets": [
+          "0fb1ac8ebef54630068ea71de4c66a59621eee06480780902f46860fa0e45f39"
+        ]
+      }
+    },
+    {
+      "operation": "values",
+      "path": "/api/values",
+      "query": {
+        "value_sets": [
+          "15f9ccc559ffc8f0476ac053ea0b093ee522ac8328a527b5c8ed1b595d832316",
+          "0000000000000000000000000000000000000000000000000000000000000000"
+        ]
+      }
+    }
+  ]
+}

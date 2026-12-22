@@ -165,16 +165,28 @@ than `/api/catalog/{ref}/<facet>`, which a variable named `segments` could shado
 name = "values"
 http = ["GET /api/values"]
 tool = "values"
-params = { value_set = "hash?", classification = "ref?", compare = "ref?", code = "string?", label = "string?", level = "string?", parent = "string?", q = "string?", limit = "limit?", cursor = "cursor?" }
-result = "Page<ValueItem> plus `value_set` (ValueSetRef) and `total` (matches of `q` in the whole set); with `code`: Page<ValueSetRef>, ordered by hash; with `compare`: Page<ValueChange> plus `counts`, `classification` and `compare`"
+params = { value_set = "hash?", value_sets = "string[]?", classification = "ref?", compare = "ref?", code = "string?", label = "string?", level = "string?", parent = "string?", q = "string?", limit = "limit?", cursor = "cursor?" }
+result = "Page<ValueItem> plus `value_set` (ValueSetRef) and `total` (matches of `q` in the whole set); with `value_sets`: `families`, each its `value_sets` (ValueSetRef), `codes`, `differing`, a page of merged rows (`items`, `next_cursor`) and their `total`; with `code`: Page<ValueSetRef>, ordered by hash; with `compare`: Page<ValueChange> plus `counts`, `classification` and `compare`"
 errors = ["invalid_parameter", "invalid_ref", "not_found", "retired_ref", "ambiguous_ref", "invalid_cursor", "stale_cursor"]
-note = """Two modes. By content: one value set's items, by its hash or by a \
-classification version's ref (its `valueset_id`). By pair: `code` with an optional \
+note = """Three modes. By content: one value set's items, by its hash or by a \
+classification version's ref (its `valueset_id`). Merged: `value_sets`, up to 200 \
+hashes (repeats ignored), answered as families for display. Two lists are one family when \
+more than half of each one's (code, label) pairs are in the other, joined over chains; \
+never by name, and a hierarchical set stays alone with no rows. A family has one row per \
+pair, naming by index the lists that hold it, ordered by code number-aware, then by the \
+first list holding the row, then label. Without `q`, five or more consecutive whole \
+numbers held by the same lists, each labelled with its number and at most one same word \
+(in any case), \
+are one row with a `run`: its last number, that word and every code as spans of equally \
+long codes, so leading-zero spellings are kept. A number whose spellings are labelled \
+differently, and a sentinel, join no run. `q` matches code or label and finds single \
+codes. `limit` pages each family's rows; a family's `next_cursor` continues the request \
+whose `value_sets` are that family's hashes in the order given. By pair: `code` with an optional \
 `label` (absent = the item has no label) lists the value sets that some segment \
 references and that hold that (code, label) pair, as `[ValueSetRef]` ordered by hash \
 (`search_code_valueset`); this is the drill-down from a `code` search hit, and each \
 set's variables follow from `segments`' value set. Exactly one of `value_set`, \
-`classification` and `code`, otherwise `invalid_parameter`; `label` is valid only \
+`value_sets`, `classification` and `code`, otherwise `invalid_parameter`; `label` is valid only \
 with `code`; `level`, `parent` and `q` apply to the content mode only. In content \
 mode items are in \
 `ord` order (`vs_item` PK). The blank code `""` is an item like any other; a segment \

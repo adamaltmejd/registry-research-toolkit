@@ -1384,7 +1384,7 @@
     },
     "/api/values": {
       "get": {
-        "description": "The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version.",
+        "description": "The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `value_sets` (up to 200 hashes) to read many lists at once, for example all of one variable's: lists that are versions of one another come as one family with one table of (code, label) rows, each row naming the lists that hold it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version.",
         "operationId": "values",
         "parameters": [
           {
@@ -1394,6 +1394,18 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "value_sets",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 200
             }
           },
           {
@@ -1487,6 +1499,9 @@
                       "anyOf": [
                         {
                           "$ref": "#/components/schemas/ValueItemsPage"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ValueFamilies"
                         },
                         {
                           "$ref": "#/components/schemas/ValueSetsPage"
@@ -1588,6 +1603,47 @@
           }
         },
         "additionalProperties": false
+      },
+      "CodeRun": {
+        "type": "object",
+        "required": [
+          "last",
+          "unit",
+          "codes"
+        ],
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeSpan"
+            },
+            "description": "Every code the row stands for, by length and then number."
+          },
+          "last": {
+            "type": "string",
+            "description": "The run's last number, in its shortest spelling."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The word after the number in every label (`poäng`), in lower case; `\"\"` when the\nlabels are the numbers alone."
+          }
+        }
+      },
+      "CodeSpan": {
+        "type": "object",
+        "description": "Every whole number from `first` to `last`, each written with as many digits as they\nare: `00` to `99` is `00`, `01`, … `99`.",
+        "required": [
+          "first",
+          "last"
+        ],
+        "properties": {
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          }
+        }
       },
       "ColumnRef": {
         "type": "object",
@@ -2141,6 +2197,45 @@
           },
           "spelling": {
             "type": "string"
+          }
+        }
+      },
+      "FamilyRow": {
+        "type": "object",
+        "description": "A row of a family's merged table: one (code, label) pair, or a run of numbers.",
+        "required": [
+          "code",
+          "label",
+          "sentinel",
+          "value_sets"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "May be `\"\"`: a real code. On a run, its first code."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The label of `code`."
+          },
+          "run": {
+            "$ref": "#/components/schemas/CodeRun",
+            "description": "Present when the row stands for a run: five or more consecutive whole numbers,\nheld by the same lists, each labelled with nothing but its number and, on all of\nthem or none, one same word in any case. The same number written with leading zeros is part of\nthe run when its label is the same."
+          },
+          "sentinel": {
+            "type": "boolean",
+            "description": "Whether any list holding the row marks it a special code."
+          },
+          "value_sets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The lists that hold the row, as indices into the family's `value_sets`."
           }
         }
       },
@@ -4818,6 +4913,10 @@
             "type": "string",
             "description": "In a table whose releases share days, the name of the release the row belongs to\n(`show` lists them); absent elsewhere."
           },
+          "release_qualifier": {
+            "type": "string",
+            "description": "Which of the table's parallel files the row is in, as the provider names it\n(`Gifta`): the qualifier of `release`. Absent without one, and on a data holder's\ncatalog unless the holder's file is itself that release."
+          },
           "role": {
             "type": "string"
           },
@@ -6383,6 +6482,71 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ValueFamilies": {
+        "type": "object",
+        "required": [
+          "families"
+        ],
+        "properties": {
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueFamily"
+            },
+            "description": "By the first of `value_sets` each holds."
+          }
+        }
+      },
+      "ValueFamily": {
+        "type": "object",
+        "description": "Lists that are versions of one another (more than half of each one's (code, label)\npairs are in the other, over chains of such lists), as one table. A hierarchical set\nis a family of its own with no rows: read it by `value_set`.",
+        "required": [
+          "value_sets",
+          "codes",
+          "differing",
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "properties": {
+          "codes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The distinct codes over the family's lists."
+          },
+          "differing": {
+            "type": "integer",
+            "description": "The codes with a row that not every list of the family holds.",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyRow"
+            },
+            "description": "Codes by number, so `2` comes before `10`. Without `q`, runs of numbers are one\nrow each."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rows after `items`: the same request with `value_sets` set to this family's\nhashes, in this order, and this as `cursor`."
+          },
+          "total": {
+            "type": "integer",
+            "description": "The rows in the whole table, or those matching `q`.",
+            "minimum": 0
+          },
+          "value_sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueSetRef"
+            },
+            "description": "The family's lists, in the order they were asked for."
           }
         }
       },

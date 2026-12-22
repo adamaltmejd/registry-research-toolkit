@@ -350,7 +350,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version. */
+        /** @description The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `value_sets` (up to 200 hashes) to read many lists at once, for example all of one variable's: lists that are versions of one another come as one family with one table of (code, label) rows, each row naming the lists that hold it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version. */
         get: operations["values"];
         put?: never;
         post?: never;
@@ -384,6 +384,25 @@ export interface components {
             codes: string[];
             column: string;
             prefixes: string[];
+        };
+        CodeRun: {
+            /** @description Every code the row stands for, by length and then number. */
+            codes: components["schemas"]["CodeSpan"][];
+            /** @description The run's last number, in its shortest spelling. */
+            last: string;
+            /**
+             * @description The word after the number in every label (`poäng`), in lower case; `""` when the
+             *     labels are the numbers alone.
+             */
+            unit: string;
+        };
+        /**
+         * @description Every whole number from `first` to `last`, each written with as many digits as they
+         *     are: `00` to `99` is `00`, `01`, … `99`.
+         */
+        CodeSpan: {
+            first: string;
+            last: string;
         };
         /** @description A requested variable this column delivers. */
         ColumnRef: {
@@ -559,6 +578,24 @@ export interface components {
         EvidenceSpelling: {
             kind: string;
             spelling: string;
+        };
+        /** @description A row of a family's merged table: one (code, label) pair, or a run of numbers. */
+        FamilyRow: {
+            /** @description May be `""`: a real code. On a run, its first code. */
+            code: string;
+            /** @description The label of `code`. */
+            label: string | null;
+            /**
+             * @description Present when the row stands for a run: five or more consecutive whole numbers,
+             *     held by the same lists, each labelled with nothing but its number and, on all of
+             *     them or none, one same word in any case. The same number written with leading zeros is part of
+             *     the run when its label is the same.
+             */
+            run?: components["schemas"]["CodeRun"];
+            /** @description Whether any list holding the row marks it a special code. */
+            sentinel: boolean;
+            /** @description The lists that hold the row, as indices into the family's `value_sets`. */
+            value_sets: number[];
         };
         /** @description The focus, its nodes and the relations between them. */
         Graph: {
@@ -1468,6 +1505,12 @@ export interface components {
              *     (`show` lists them); absent elsewhere.
              */
             release?: string;
+            /**
+             * @description Which of the table's parallel files the row is in, as the provider names it
+             *     (`Gifta`): the qualifier of `release`. Absent without one, and on a data holder's
+             *     catalog unless the holder's file is itself that release.
+             */
+            release_qualifier?: string;
             role: string;
             sensitive?: boolean;
             /** @description On a data holder with several databases, the id of the database the file is in. */
@@ -1996,6 +2039,38 @@ export interface components {
             /** @description Added, then removed, then relabelled; by code within each. */
             items: components["schemas"]["ValueChange"][];
             next_cursor: string | null;
+        };
+        ValueFamilies: {
+            /** @description By the first of `value_sets` each holds. */
+            families: components["schemas"]["ValueFamily"][];
+        };
+        /**
+         * @description Lists that are versions of one another (more than half of each one's (code, label)
+         *     pairs are in the other, over chains of such lists), as one table. A hierarchical set
+         *     is a family of its own with no rows: read it by `value_set`.
+         */
+        ValueFamily: {
+            /**
+             * Format: int64
+             * @description The distinct codes over the family's lists.
+             */
+            codes: number;
+            /** @description The codes with a row that not every list of the family holds. */
+            differing: number;
+            /**
+             * @description Codes by number, so `2` comes before `10`. Without `q`, runs of numbers are one
+             *     row each.
+             */
+            items: components["schemas"]["FamilyRow"][];
+            /**
+             * @description The rows after `items`: the same request with `value_sets` set to this family's
+             *     hashes, in this order, and this as `cursor`.
+             */
+            next_cursor: string | null;
+            /** @description The rows in the whole table, or those matching `q`. */
+            total: number;
+            /** @description The family's lists, in the order they were asked for. */
+            value_sets: components["schemas"]["ValueSetRef"][];
         };
         ValueItem: {
             /**
@@ -2726,6 +2801,7 @@ export interface operations {
         parameters: {
             query?: {
                 value_set?: string;
+                value_sets?: string[];
                 classification?: string;
                 compare?: string;
                 code?: string;
@@ -2749,7 +2825,7 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
-                        data: components["schemas"]["ValueItemsPage"] | components["schemas"]["ValueSetsPage"] | components["schemas"]["ValueChangesPage"];
+                        data: components["schemas"]["ValueItemsPage"] | components["schemas"]["ValueFamilies"] | components["schemas"]["ValueSetsPage"] | components["schemas"]["ValueChangesPage"];
                         meta: components["schemas"]["Meta"];
                     };
                 };
