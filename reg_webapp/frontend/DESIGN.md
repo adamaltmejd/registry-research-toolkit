@@ -492,7 +492,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   register the second column is flat. On a group's page (or a member's, which shows that
   page) the same list stays and the group's row is selected. The members are lanes on
   that page, not rows in the column.
-  On a provider's page the second column is a tree of its registers, in the register
+  On a provider's page the second column is a tree of its registers, in the provider
   column's order (maintainer 2026-11-05): a heading per register with its number of rows,
   which opens and closes the register's list in place; the heading's name goes to the
   register (maintainer 2026-12-22: "a heading's name goes to the register"). With at most

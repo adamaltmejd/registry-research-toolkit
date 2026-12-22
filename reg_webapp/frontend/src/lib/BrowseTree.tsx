@@ -137,11 +137,18 @@ export function BrowseTree(props: {
         const row = box.querySelector(
           '[data-slot="tree-label"][data-selected]',
         );
-        if (!row || box.contains(document.activeElement)) return;
+        if (!row) return;
         const at = row.getBoundingClientRect();
         const view = box.getBoundingClientRect();
-        // A group's row sticks to the top, one row tall.
-        if (at.top < view.top + at.height || at.bottom > view.bottom)
+        // A group's row sticks to the top, one row tall. With focus in the
+        // column, a row partly in view stays put: it was just pressed or walked
+        // to. One that a list opening or closing moved out of view comes back.
+        const within = box.contains(document.activeElement);
+        const top = view.top + at.height;
+        if (
+          (within ? at.bottom : at.top) < top ||
+          (within ? at.top : at.bottom) > view.bottom
+        )
           box.scrollTop += at.top - view.top - (view.height - at.height) / 2;
       });
       return () => cancelAnimationFrame(frame);

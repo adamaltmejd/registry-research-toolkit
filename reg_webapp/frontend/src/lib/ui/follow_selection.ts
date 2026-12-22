@@ -12,8 +12,9 @@ const SELECTED =
  * positioned scroll box; this places it on the selected row whenever the box's DOM
  * changes, since a list renders its rows in passes of its own, after the column's.
  * It moves without a transition when the selected row stays the same (rows
- * above it moved), on the first placement (nothing animates on page load) and
- * when the selection reappears after none. The rows' CSS drops their own static bar
+ * above it moved), on the first placement (nothing animates on page load), when
+ * the selection reappears after none and when the row it stood on has left the
+ * list: from there the bar would hold a shortened list's scroll height open. The rows' CSS drops their own static bar
  * while the box carries `data-selection-bar`. Returns its removal.
  */
 export function followSelection(
@@ -32,7 +33,7 @@ export function followSelection(
       last = null;
       return;
     }
-    bar.style.transition = last !== null && last !== row ? "" : "none";
+    bar.style.transition = last?.isConnected && last !== row ? "" : "none";
     bar.hidden = false;
     // By rectangle, not `offsetTop`: a section's box can be the row's own
     // offset parent.

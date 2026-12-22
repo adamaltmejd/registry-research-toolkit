@@ -114,9 +114,9 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
 - **The route decides which provider is open** (`openProvider`): `BrowseTree` controls
   `expanded`, refuses the tree's own changes, and gives a closed provider no children,
   so nothing offers to open it. No open state is kept or stored.
-- **A provider's column comes back on Back** (`ProviderColumn`, `router.popped`): what it
-  showed is kept in memory when it unmounts, with the measured row heights, since the
-  virtualizer places a long list by them.
+- **A provider's column comes back on Back** (`ProviderColumn`, `router.entry`): what it
+  showed is kept in memory when it unmounts, under the history entry of that visit, with
+  the measured row heights, since the virtualizer places a long list by them.
 - **Study years keep focus inside** (`modal="trap-focus"`): by default the popover closes
   when Tab leaves it.
 - **A refused change calls `details.cancel()`.** Two do not: the tooltip of a text that is

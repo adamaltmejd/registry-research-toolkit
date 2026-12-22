@@ -13,7 +13,6 @@ import {
   onCleanup,
   onSettled,
   Show,
-  untrack,
 } from "solid-js";
 import { getRows, providerRegisters } from "./api";
 import browseStyles from "./BrowseTree.module.css";
@@ -55,7 +54,10 @@ interface Box {
   rows: Placed<Row>[];
 }
 
-/** What a provider's column showed when the reader left it, for Back. */
+/** What a provider's column showed when the reader left it, for Back, by the
+ * history entry of the visit. */
+// simplify: one snapshot per visit, kept until reload; drop the oldest if their
+// lists ever weigh.
 interface Left {
   needle: string;
   open: ReadonlySet<string>;
@@ -81,9 +83,9 @@ export function ProviderColumn(props: {
   class?: string;
 }) {
   let scroller!: HTMLDivElement;
-  const back = untrack(() =>
-    router.popped ? left.get(props.fqid) : undefined,
-  );
+  // Read once: by the time the column is torn down the router shows the next one.
+  const entry = router.entry;
+  const back = left.get(entry);
   const resource = createResource(
     () => props.fqid,
     (signal, fqid) => sharedShow(fqid, signal),
@@ -254,7 +256,7 @@ export function ProviderColumn(props: {
   });
   onCleanup(() => {
     if (!provider()) return;
-    left.set(props.fqid, {
+    left.set(entry, {
       needle: needle(),
       open: open(),
       shut: shut(),

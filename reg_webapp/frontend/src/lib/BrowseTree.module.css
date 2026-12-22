@@ -22,9 +22,10 @@
 .item {
   outline: none;
 }
-/* This column's items. A provider's sticks while its registers, in the same box,
-   scroll under it: the item and not its row, which fills only the item. */
-.entry[data-level="1"] {
+/* This column's items. The open provider's sticks while its registers, in the
+   same box, scroll under it: the item and not its row, which fills only the
+   item. Only the open one: the others would cover the selection bar. */
+.entry[data-level="1"][data-expanded] {
   position: sticky;
   top: 0;
   z-index: 2;
