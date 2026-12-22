@@ -294,6 +294,18 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `output/describe/export`, and writes review copies in `output/describe/review`. The
      user reviews the export and sends the approved package out through MONA's own
      export.
+   - **Disk, before the run:** a source of more than 100 million rows is first copied to
+     temporary Parquet files. It needs free disk of about 1.25 times the size of its used
+     columns as Parquet, plus 10 GiB; the run logs its estimate. In a test, 1.5 billion rows
+     with six columns used 22 GiB of disk and 10.5 GiB of memory, and took an hour. A number
+     column whose values nearly all differ needs more, about 35 GiB per billion rows. With
+     too little, that source gets `query_failed` and the log says what to do. On
+     MONA the files lie in the project's `.regkit/tmp-describe/`. To use a larger disk, set
+     `TEMP_DIR <- "<existing folder>"` in `run.R`, below `DATA_DIR`, and upload `run.R`
+     again; a local mock run ignores it. The folder must be one that only the project's
+     members can read, since the files hold rows. They are deleted when the run ends, and
+     after a killed run at the next start. If `TEMP_DIR` changes after a killed run, the
+     user deletes the project's `regkit-describe-*` folder in the old place by hand.
 3. **Read the approved package and propose edits.** `reg-mock` never reads the package
    directly. Read the approved `counts.parquet`, `quantiles.parquet` and
    `statistics.parquet`:
@@ -301,8 +313,11 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
      `undetermined` with no header line, column names or statistics; a headerless file
-     reports no header line or column names. Ask the user about any file or column the
-     catalog does not explain; never guess.
+     reports no header line or column names. A `describe_files` row with `group_4` =
+     `query_failed` is a source whose data could not be read through: it has its files and
+     columns but no figures, and the other sources are complete. The run's log names the
+     source's files, the column and the kind of error, never a value. Ask the user about any file or
+     column the catalog does not explain; never guess.
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
      shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,

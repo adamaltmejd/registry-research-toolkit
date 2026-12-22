@@ -268,6 +268,7 @@ This is the complete list of boundaries a test may assert at.
   | Project + answers + rules + lookup → mock spec or refusals | `crates/reg-mock/tests/fixtures/codes_from/`: project, answers, rules and lookup CSVs → expected spec codes or located refusals |
   | Mock spec → mock files                   | `crates/reg-mock/tests/fixtures/*.spec.json` → repeated `generate` bytes                                             |
   | Candidate output → export gate result    | `reg_export_gate/tests/cases/`: schema, policy, candidate, baseline → pass, receipt, review, or refusal and findings   |
+  | Rows + record keys → true counts and cell keys (`cell_key.R`) | sums worked out by hand from a small key file, met by both the R and the DuckDB form                       |
   | Curation TOML → load or located failure  | committed TOML must load; malformed cases name the locator                                                           |
   | FQID / period grammars, interval algebra | input → expected cases and round-trip snapshots in `crates/reg-core/tests/`                                          |
   | Real artifact ↔ accepted inputs          | conformance artifact checks and explicit accepted-input table/cell census, spec and authored mappings                |

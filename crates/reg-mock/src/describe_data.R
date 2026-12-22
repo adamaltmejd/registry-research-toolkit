@@ -16,6 +16,16 @@ options(echo = FALSE) # batch runner: keep code out of .Rout
 
 MIN_DUCKDB_VERSION <- "1.2.0"
 MAX_CODES <- 1000L
+# DuckDB's share of a machine this script knows nothing about (MONA is shared; a runner
+# job's memory is a budget line, not a limit): beyond it DuckDB spills to disk.
+MAX_DUCKDB_GIB <- 8
+MAX_DUCKDB_THREADS <- 8L
+# Rows grouped by person at once. DuckDB spills, but still runs out of memory on some 250
+# million rows of mostly distinct pairs under 6 GiB.
+MAX_GROUPED_ROWS <- 1e8
+# A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
+SAMPLE_ROWS <- 1e6
+SPILL_GIB <- 10
 TEXT_EXTS <- c("csv", "txt", "tsv", "dat")
 KNOWN_EXTS <- c("parquet", "dta", "sas7bdat", TEXT_EXTS)
 
@@ -676,7 +686,7 @@ read_run_r_literals <- function(path) {
         is.symbol(e[[2L]])
     ) {
       nm <- as.character(e[[2L]])
-      if (nm %in% c("DATA_DIR", "SCHEMA", "POLICY")) {
+      if (nm %in% c("DATA_DIR", "SCHEMA", "POLICY", "TEMP_DIR")) {
         val <- e[[3L]]
         if (!is.character(val) || length(val) != 1L) {
           stop(nm, " in run.R must be a single string literal")
@@ -771,8 +781,10 @@ sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 
 # Protected DuckDB wrappers: driver errors can quote row values, so every
 # post-registration query replaces any error with a value-free code naming only
-# structural context (file, source, column, table). On mock data, and only there,
-# the error's own text follows the code.
+# structural context (file, source, column, table) and the driver's error type from a
+# fixed list. On mock data, and only there, the error's own text follows the code. The
+# describe_query_failed class marks a failed read, which costs one source its figures;
+# every other error stops the run.
 #
 # run_input$mock is set from the `mock` that picked the data folder, and only once
 # check_input_files() has accepted the files there as mock.
@@ -787,11 +799,27 @@ say_mock_error <- function(rel, e) {
   if (run_input$mock) say("file:", rel, "error:", conditionMessage(e))
 }
 
+QUERY_ERROR_TYPES <- c("OUT_OF_MEMORY", "CONVERSION", "OUT_OF_RANGE", "INVALID_INPUT", "BINDER", "IO")
+
+query_failure <- function(code, ctx, e) {
+  type <- intersect(e$error_type, QUERY_ERROR_TYPES)
+  type <- if (length(type)) tolower(type[[1L]]) else "other"
+  describe_failure(paste0(code, ": ", ctx, " type=", type, mock_detail(e)))
+}
+
+# The error that costs one source its figures and lets the rest go on (run_describe()).
+describe_failure <- function(message) {
+  structure(
+    class = c("describe_query_failed", "error", "condition"),
+    list(message = message, call = NULL)
+  )
+}
+
 db_query_safe <- function(con, sql, ctx) {
   tryCatch(
     suppressWarnings(DBI::dbGetQuery(con, sql)),
     error = function(e) {
-      stop("duckdb_query_failed: ", ctx, mock_detail(e), call. = FALSE)
+      stop(query_failure("duckdb_query_failed", ctx, e))
     }
   )
 }
@@ -800,27 +828,78 @@ db_exec_safe <- function(con, sql, ctx) {
   tryCatch(
     suppressWarnings(DBI::dbExecute(con, sql)),
     error = function(e) {
-      stop("duckdb_exec_failed: ", ctx, mock_detail(e), call. = FALSE)
+      stop(query_failure("duckdb_exec_failed", ctx, e))
     }
   )
 }
 
-# Run floating-point reductions (AVG, STDDEV_SAMP, per-person SUM) single-threaded
+# Run floating-point reductions (AVG, STDDEV_SAMP) single-threaded
 # with insertion order preserved so parallel thread scheduling cannot perturb results.
+# Both settings are restored (configure_duckdb()).
 with_single_thread <- function(con, expr, ctx) {
   orig_t <- as.integer(db_query_safe(con, "SELECT current_setting('threads') AS t", ctx)$t[[1L]])
   db_exec_safe(con, "SET threads = 1", ctx)
   db_exec_safe(con, "SET preserve_insertion_order = true", ctx)
   on.exit(
-    if (!is.na(orig_t) && orig_t >= 1L) {
+    for (setting in c(paste0("threads = ", orig_t), "preserve_insertion_order = false")) {
       tryCatch(
-        suppressWarnings(DBI::dbExecute(con, paste0("SET threads = ", orig_t))),
+        suppressWarnings(DBI::dbExecute(con, paste("SET", setting))),
         error = function(e) NULL
       )
     },
     add = TRUE
   )
   force(expr)
+}
+
+# Remove temporary files, which hold rows. unlink() says nothing of a file it could not
+# remove (one still open, on Windows): `report` is told, stop() or say().
+clear_temp <- function(dir, report) {
+  unlink(dir, recursive = TRUE)
+  if (dir.exists(dir)) {
+    report("could not remove the temporary files, which hold rows; delete them by hand: ", dir)
+  }
+}
+
+duckdb_connect <- function() {
+  drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
+    duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
+  } else {
+    duckdb::duckdb(dbdir = ":memory:")
+  }
+  DBI::dbConnect(drv)
+}
+
+# A size as DuckDB's settings give it, "12.4 GiB", in GiB.
+duckdb_gib <- function(size) {
+  size <- strsplit(size, " ", fixed = TRUE)[[1L]]
+  as.numeric(size[[1L]]) * c(KiB = 2^-20, MiB = 2^-10, GiB = 1, TiB = 2^10)[[size[[2L]]]]
+}
+
+# Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
+# while the run lasts, so it lies where the project's own files do. Unordered insertion
+# keeps large scans within the limit: every fetched result states its own order.
+configure_duckdb <- function(con, temp_dir) {
+  cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
+  set <- db_query_safe(
+    con,
+    "SELECT current_setting('memory_limit') AS memory, current_setting('threads') AS threads",
+    "read_settings"
+  )
+  if (is.na(cpus) || cpus < 1L) {
+    cpus <- min(as.integer(set$threads), MAX_DUCKDB_THREADS)
+  }
+  # The default limit is 80% of the memory DuckDB detects.
+  limit <- floor(min(MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2) * 1024)
+  dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE, mode = "0700")
+  for (setting in c(
+    paste0("threads = ", cpus),
+    paste0("memory_limit = '", limit, "MiB'"),
+    paste0("temp_directory = ", sql_str(normalizePath(temp_dir, winslash = "/"))),
+    "preserve_insertion_order = false"
+  )) {
+    db_exec_safe(con, paste("SET", setting), "configure_duckdb")
+  }
 }
 
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
@@ -1517,6 +1596,778 @@ estimate_rewrite_bytes <- function(tbl, file_spec) {
   as.numeric(buf$size)
 }
 
+# ---- One source's counts and statistics -----------------------------------------
+
+# The cells of `rows_sql` (unit_id and the `by` columns) from cell_key.R, counted in
+# DuckDB: one row per cell is fetched, in `by` order. `rows_sql` may be several SELECTs that
+# share no person (describe_source()'s pool()). No key table means no readable
+# source holds a person, so no cell.
+count_cells <- function(con, rows_sql, by, keys_table, ctx) {
+  if (is.null(keys_table)) {
+    return(data.frame())
+  }
+  withCallingHandlers(
+    ck_key_sum_db(rows_sql, by, keys_table, function(sql) db_query_safe(con, sql, ctx)),
+    # A refusal stops the run and names no column itself.
+    cell_key_refusal = function(e) say("count refused:", ctx, e$code)
+  )
+}
+
+# count_row() with the four check-only figures of count_cells()'s cells, or zeros
+# where it found none.
+cells_rows <- function(cells, ...) {
+  if (!nrow(cells)) {
+    cells <- data.frame(n_true = 0L, n_key = 0L, rows_true = 0L, rows_key = 0L)
+  }
+  count_row(
+    ...,
+    unit = "row",
+    n_true = cells$n_true,
+    n_key = cells$n_key,
+    units_true = cells$rows_true,
+    units_key = cells$rows_key
+  )
+}
+
+# A person source file's describe_files row without counts; `status` says why a source
+# that was read has none.
+file_structure_row <- function(entry, status = NA_character_) {
+  count_row(
+    table = "describe_files",
+    year = entry$year,
+    group_1 = entry$rec$rel,
+    group_2 = entry$src$source,
+    group_3 = entry$rec$ext,
+    group_4 = status
+  )
+}
+
+# Ranks (from 1) and weights of a quantile over `n` sorted values, in whole-number
+# arithmetic: `pct` percent of them at or below (type 1, quantile_disc) or interpolated
+# (type 7, quantile_cont).
+quantile_ranks <- function(pct, n, discrete) {
+  if (discrete) {
+    rank <- max(1, (n * pct + 99) %/% 100)
+    return(list(low = rank, high = rank, weight = 0))
+  }
+  at <- (n - 1) * pct
+  list(low = at %/% 100 + 1, high = (at + 99) %/% 100 + 1, weight = (at %% 100) / 100)
+}
+
+# Exact quantiles of the `n` values `val` that `where` keeps in _src_col. DuckDB's own
+# quantile functions hold every value in memory and cannot spill; a count per distinct
+# value can, and so can its running total.
+source_quantiles <- function(con, pcts, n, discrete, where, ctx) {
+  ranks <- lapply(pcts, quantile_ranks, n = n, discrete = discrete)
+  wanted <- sort(unique(unlist(lapply(ranks, function(r) c(r$low, r$high)))))
+  picks <- paste0(
+    "MIN(val) FILTER (WHERE upto >= ", sprintf("%.0f", wanted), ") AS r", seq_along(wanted),
+    collapse = ", "
+  )
+  found <- unlist(db_query_safe(
+    con,
+    paste0(
+      "WITH h AS (SELECT val, COUNT(*) AS n FROM _src_col WHERE ", where, " GROUP BY val), ",
+      "c AS (SELECT val, SUM(n) OVER (ORDER BY val ROWS UNBOUNDED PRECEDING) AS upto FROM h) ",
+      "SELECT ", picks, " FROM c"
+    ),
+    ctx
+  ))
+  vapply(ranks, function(r) {
+    low <- found[[match(r$low, wanted)]]
+    high <- found[[match(r$high, wanted)]]
+    # Exact where both are equal.
+    low + (high - low) * r$weight
+  }, 0)
+}
+
+# disclosure.R's dominance_shares() for one cell, summed in DuckDB: the largest and the two
+# largest persons' shares of the total. `rows_sql` as in count_cells(), with the value as
+# `val`, none negative and `max_v` the largest. The values are summed as whole multiples of a
+# power of two, 2^60 or more of them in `max_v`: a sum of doubles would depend on the order of
+# the rows, and so on the threads and on how the source is split.
+source_dominance <- function(con, rows_sql, max_v, ctx) {
+  if (max_v == 0) {
+    return(c(0, 0))
+  }
+  scale <- 2^min(61 - ceiling(log2(max_v)), 1000)
+  db_exec_safe(
+    con,
+    "CREATE OR REPLACE TEMP TABLE _person_sums (total HUGEINT, top_1 HUGEINT, top_2 HUGEINT)",
+    ctx
+  )
+  for (part in rows_sql) {
+    db_exec_safe(
+      con,
+      paste0(
+        "INSERT INTO _person_sums SELECT SUM(v), MAX(v, 2)[1], MAX(v, 2)[2] FROM ",
+        "(SELECT unit_id, SUM(CAST(val * ", sprintf("%.17g", scale), "::DOUBLE AS BIGINT)) AS v FROM (",
+        part, ") WHERE val IS NOT NULL GROUP BY unit_id)"
+      ),
+      ctx
+    )
+  }
+  sums <- db_query_safe(
+    con,
+    paste0(
+      "SELECT CAST(MAX(v) AS DOUBLE) AS top_1, CAST(LIST_SUM(MAX(v, 2)) AS DOUBLE) AS top_2, ",
+      "(SELECT CAST(SUM(total) AS DOUBLE) FROM _person_sums) AS total ",
+      "FROM (SELECT UNNEST([top_1, top_2]) AS v FROM _person_sums)"
+    ),
+    ctx
+  )
+  c(sums$top_1, sums$top_2) / sums$total
+}
+
+# Free disk space in `dir` in GiB, or NA where it cannot be read. R has no function for it.
+# DuckDB does: its spill limit is 90% of the free space, worked out at its first spill.
+free_gib <- function(dir) {
+  probe <- file.path(dir, "probe")
+  con <- NULL
+  on.exit({
+    if (!is.null(con)) DBI::dbDisconnect(con, shutdown = TRUE)
+    unlink(probe, recursive = TRUE)
+  })
+  tryCatch(
+    {
+      con <- duckdb_connect()
+      for (sql in c(
+        "SET threads = 1",
+        "SET memory_limit = '20MiB'",
+        paste0("SET temp_directory = ", sql_str(probe)),
+        "CREATE TEMP TABLE spilled AS SELECT hash(i) AS h FROM range(5000000) r(i)"
+      )) {
+        DBI::dbExecute(con, sql)
+      }
+      limit <- DBI::dbGetQuery(con, "SELECT current_setting('max_temp_directory_size') AS size")
+      duckdb_gib(limit$size) / 0.9
+    },
+    error = function(e) NA_real_
+  )
+}
+
+# Split a source's files by person into `n_parts` for the queries that group by person:
+# each file's `columns` are written once under `temp$dir`, by a hash of the person's id, so
+# every person's rows lie in one part; rows without an id are in no count and are left out.
+# Returns the entries with `tables`, one view per part.
+split_source <- function(con, src_name, entries, columns, n_parts, temp) {
+  dir <- file.path(temp$dir, "split")
+  dir.create(dir, showWarnings = FALSE, mode = "0700")
+  # DuckDB renames a doubled column, and the parts' folders with it.
+  part_col <- "_describe_part"
+  while (part_col %in% tolower(unlist(columns))) {
+    part_col <- paste0(part_col, "_")
+  }
+  select <- function(i) {
+    e <- entries[[i]]
+    # Parquet has no 128-bit integer: DuckDB would write one as a double.
+    kept <- vapply(columns[[i]], function(col) {
+      if (e$rec$duck_types[[col]] %in% c("HUGEINT", "UHUGEINT")) {
+        paste0("CAST(", q_id(col), " AS DECIMAL(38, 0)) AS ", q_id(col))
+      } else {
+        q_id(col)
+      }
+    }, "")
+    paste0(
+      "SELECT ", paste(kept, collapse = ", "), ", hash(", e$uk_sql$expr, ") % ", n_parts,
+      " AS ", part_col, " FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
+    )
+  }
+  ctx <- function(i) paste0("file=", entries[[i]]$rec$rel, " source=", src_name, " table=split")
+
+  # The size of the parts, from the first rows of each file written the same way.
+  need <- sum(vapply(seq_along(entries), function(i) {
+    sample <- file.path(dir, "sample.parquet")
+    db_exec_safe(
+      con,
+      paste0(
+        "COPY (", select(i), " LIMIT ", sprintf("%.0f", SAMPLE_ROWS), ") TO ", sql_str(sample),
+        " (FORMAT parquet)"
+      ),
+      ctx(i)
+    )
+    size <- file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
+    unlink(sample)
+    size
+  }, 0)) / 2^30
+  need <- ceiling(need * 1.25 + SPILL_GIB)
+  free <- free_gib(dir)
+  ask <- paste0(
+    "source=", src_name, " needs about ", need, " GiB of free disk for temporary files in ",
+    temp$dir
+  )
+  say(ask)
+  if (!is.na(free) && free < need) {
+    stop(describe_failure(
+      paste0("disk_space: ", ask, ", which has ", floor(free), " GiB: ", temp$advice)
+    ))
+  }
+
+  for (i in seq_along(entries)) {
+    e <- entries[[i]]
+    out <- file.path(dir, e$rec$tbl)
+    db_exec_safe(
+      con,
+      paste0(
+        "COPY (", select(i), ") TO ", sql_str(out), " (FORMAT parquet, PARTITION_BY (", part_col, "))"
+      ),
+      ctx(i)
+    )
+    entries[[i]]$tables <- vapply(seq_len(n_parts), function(part) {
+      folder <- file.path(out, paste0(part_col, "=", part - 1L))
+      view <- paste0(e$rec$tbl, "_part_", part)
+      db_exec_safe(
+        con,
+        paste0(
+          "CREATE OR REPLACE TEMP VIEW ", view, " AS SELECT * FROM ",
+          if (dir.exists(folder)) {
+            paste0("read_parquet(", sql_str(file.path(folder, "*.parquet")), ", hive_partitioning = false)")
+          } else {
+            paste0(e$rec$tbl, " WHERE false")
+          }
+        ),
+        ctx(i)
+      )
+      view
+    }, "")
+  }
+  entries
+}
+
+# How many groups `rows` (a count per file) are taken in.
+groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
+
+# Every count and statistic of one source from its readable person files (`entries`):
+# a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
+# that fails ends it with a describe_query_failed error, so a source gives all its rows
+# or none.
+describe_source <- function(
+  con,
+  src_name,
+  entries,
+  file_protected_cols,
+  keys_table,
+  min_cell_count,
+  temp
+) {
+  parts <- list(files = list(), counts = list(), statistics = list(), quantiles = list())
+  add <- function(part, df) {
+    parts[[part]][[length(parts[[part]]) + 1L]] <<- df
+  }
+
+  # Collect every authorized column name and every column protected in any file of
+  # this source (or by any co-located source on the same physical file).
+  col_names_src <- character()
+  protected_cols <- character()
+  for (e in entries) {
+    if (!is.null(e$src$unit_key)) {
+      protected_cols <- c(protected_cols, tolower(e$src$unit_key))
+    }
+    f_prot <- file_protected_cols[[e$rec$rel]]
+    for (cs in e$src$columns) {
+      if (!(cs$name %in% col_names_src)) {
+        col_names_src <- c(col_names_src, cs$name)
+      }
+      cs_prot <- isTRUE(cs$key) || isTRUE(cs$lopnr) ||
+        tolower(cs$name) %in% f_prot ||
+        (!is.null(cs$stata_name) && tolower(cs$stata_name) %in% f_prot)
+      if (cs_prot) {
+        protected_cols <- c(protected_cols, tolower(cs$name))
+        if (!is.null(cs$stata_name)) {
+          protected_cols <- c(protected_cols, tolower(cs$stata_name))
+        }
+      }
+    }
+  }
+  protected_cols <- unique(protected_cols)
+
+  # Resolve occurrences strictly from each file's own authorized binding list.
+  gather_occ <- function(entry_list, col_name) {
+    occ <- list()
+    for (e in entry_list) {
+      cs_e <- Find(function(c) identical(c$name, col_name), e$src$columns)
+      if (is.null(cs_e)) next
+      actual <- resolve_file_col(cs_e, names(e$rec$duck_types), e$rec$ext)
+      if (!is.null(actual)) {
+        occ[[length(occ) + 1L]] <- list(
+          e = e,
+          cs = cs_e,
+          actual = actual,
+          dtype = e$rec$duck_types[[actual]]
+        )
+      }
+    }
+    occ
+  }
+
+  is_col_protected <- function(col_name, occ) {
+    tolower(col_name) %in% protected_cols ||
+      any(vapply(occ, function(o) {
+        isTRUE(o$cs$key) || isTRUE(o$cs$lopnr) ||
+          tolower(o$actual) %in% protected_cols
+      }, logical(1L)))
+  }
+
+  # The source split by person where its rows are too many to group at once: a query then
+  # reads as many parts together as fit.
+  for (i in seq_along(entries)) {
+    entries[[i]]$tables <- entries[[i]]$rec$tbl
+  }
+  n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
+  if (n_parts > 1) {
+    on.exit(clear_temp(file.path(temp$dir, "split"), say), add = TRUE)
+    used <- lapply(entries, function(e) {
+      cols <- unlist(lapply(col_names_src, function(col_name) {
+        occ <- gather_occ(list(e), col_name)
+        if (length(occ)) {
+          cs <- occ[[1L]]$cs
+          if (!identical(cs$statistics, "none") || isTRUE(cs$period) || is_col_protected(col_name, occ)) {
+            occ[[1L]]$actual
+          }
+        }
+      }))
+      unique(c(e$uk_actual, cols))
+    })
+    entries <- split_source(con, src_name, entries, used, n_parts, temp)
+  }
+
+  # The rows of every occurrence, as count_cells() takes them: `select(o)` gives the columns
+  # after unit_id and `where(o)` a further condition; an occurrence without a condition
+  # (NULL) is out. `whole` reads the delivered files themselves, in one SELECT and in their
+  # own order.
+  pool <- function(occ, select = function(o) NULL, where = function(o) "", whole = FALSE) {
+    conds <- lapply(occ, where)
+    occ <- occ[!vapply(conds, is.null, NA)]
+    conds <- Filter(Negate(is.null), conds)
+    if (!length(occ)) {
+      return(character())
+    }
+    one_select <- function(part) {
+      sql <- unlist(Map(function(o, cond) {
+        paste0(
+          "SELECT ", paste(c(paste0(o$e$uk_sql$expr, " AS unit_id"), select(o)), collapse = ", "),
+          " FROM ", if (whole) o$e$rec$tbl else o$e$tables[part], " WHERE ", o$e$uk_sql$where,
+          if (nzchar(cond)) paste0(" AND (", cond, ")")
+        )
+      }, occ, conds))
+      paste(sql, collapse = " UNION ALL ")
+    }
+    if (whole) {
+      return(one_select(NULL))
+    }
+    n_groups <- min(n_parts, groups_for(vapply(occ, function(o) o$e$rows, 0)))
+    group_of <- ceiling(seq_len(n_parts) * n_groups / n_parts)
+    unname(vapply(split(seq_len(n_parts), group_of), one_select, ""))
+  }
+
+  # describe_files: each file's own persons and rows.
+  for (entry in entries) {
+    cells <- count_cells(
+      con,
+      pool(list(list(e = entry))),
+      character(),
+      keys_table,
+      paste0("file=", entry$rec$rel, " source=", src_name, " table=describe_files")
+    )
+    add("files", cells_rows(
+      cells,
+      table = "describe_files",
+      year = entry$year,
+      group_1 = entry$rec$rel,
+      group_2 = src_name,
+      group_3 = entry$rec$ext
+    ))
+  }
+
+  # --- Per-(source, file_year) tables: describe_present, describe_dates, describe_keys ---
+  year_keys <- unique(vapply(entries, function(e) if (is.na(e$year)) "" else as.character(e$year), ""))
+  for (yk in year_keys) {
+    yr_val <- if (nzchar(yk)) as.integer(yk) else NA_integer_
+    yr_entries <- Filter(function(e) identical(if (is.na(e$year)) "" else as.character(e$year), yk), entries)
+
+    for (col_name in col_names_src) {
+      occ <- gather_occ(yr_entries, col_name)
+      if (!length(occ)) next
+      col_prot <- is_col_protected(col_name, occ)
+      ctx <- function(table) {
+        paste0(
+          "source=", src_name, if (nzchar(yk)) paste0(" year=", yk),
+          " column=", col_name, " table=", table
+        )
+      }
+
+      # 1. describe_present (authorized non-protected code, number, date occurrences)
+      if (!col_prot) {
+        pres_occ <- Filter(function(o) o$cs$statistics %in% c("code", "number", "date"), occ)
+        if (length(unique(vapply(pres_occ, function(o) o$cs$statistics, ""))) == 1L) {
+          cells <- count_cells(
+            con,
+            pool(pres_occ, select = function(o) {
+              c_sql <- q_id(o$actual)
+              if (identical(o$cs$statistics, "number")) {
+                val_sql <- number_val_sql(c_sql, o$dtype)
+                paste0(
+                  "CASE WHEN (", val_sql, ") IS NULL THEN 'missing' ",
+                  "WHEN (", val_sql, ") = 0 THEN 'zero' ELSE 'value' END AS grp"
+                )
+              } else {
+                paste0("CASE WHEN ", c_sql, " IS NULL THEN 'missing' ELSE 'value' END AS grp")
+              }
+            }),
+            "grp",
+            keys_table,
+            ctx("describe_present")
+          )
+          if (nrow(cells)) {
+            add("counts", cells_rows(
+              cells,
+              table = "describe_present",
+              year = yr_val,
+              group_1 = src_name,
+              group_2 = col_name,
+              group_3 = cells$grp
+            ))
+          }
+        }
+      }
+
+      # 2. describe_dates (authorized non-protected date and period occurrences)
+      if (!col_prot) {
+        date_occ <- Filter(function(o) identical(o$cs$statistics, "date") || isTRUE(o$cs$period), occ)
+        if (length(date_occ)) {
+          cells <- count_cells(
+            con,
+            pool(
+              date_occ,
+              select = function(o) paste0(date_encoding_sql(q_id(o$actual), o$dtype), " AS grp"),
+              where = function(o) paste0(q_id(o$actual), " IS NOT NULL")
+            ),
+            "grp",
+            keys_table,
+            ctx("describe_dates")
+          )
+          if (nrow(cells)) {
+            add("counts", cells_rows(
+              cells,
+              table = "describe_dates",
+              year = yr_val,
+              group_1 = src_name,
+              group_2 = col_name,
+              group_3 = cells$grp
+            ))
+          }
+        }
+      }
+
+      # 3. describe_keys (key/identifier columns)
+      if (col_prot) {
+        shape_names <- c("int64")
+        for (o in occ) {
+          preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
+          shape_names <- unique(c(shape_names, setdiff(names(preds), "not_bigint")))
+        }
+        shape_names <- c(shape_names, "repeated")
+
+        for (sh in shape_names) {
+          rows_sql <- if (sh == "repeated") {
+            k_sql <- function(o) {
+              sub_col(
+                key_expr(o$dtype, NA_integer_, isTRUE(o$cs$lopnr), dialect = "duckdb"),
+                q_id(o$actual)
+              )
+            }
+            keyed <- pool(
+              occ,
+              select = function(o) paste0("CAST(", k_sql(o), " AS VARCHAR) AS k_val"),
+              where = function(o) paste0("(", k_sql(o), ") IS NOT NULL")
+            )
+            # The repeated values first, a hash share at a time: they cross persons.
+            db_exec_safe(
+              con, "CREATE OR REPLACE TEMP TABLE _repeated (k_val VARCHAR)", ctx("describe_keys")
+            )
+            n_shares <- groups_for(vapply(occ, function(o) o$e$rows, 0))
+            for (share in seq_len(n_shares) - 1) {
+              db_exec_safe(
+                con,
+                paste0(
+                  "INSERT INTO _repeated SELECT k_val FROM (",
+                  paste(keyed, collapse = " UNION ALL "), ") WHERE hash(k_val) % ",
+                  n_shares, " = ", share, " GROUP BY k_val HAVING COUNT(*) > 1"
+                ),
+                ctx("describe_keys shape=repeated")
+              )
+            }
+            paste0(
+              "SELECT k.unit_id FROM (", keyed, ") k SEMI JOIN _repeated d ON k.k_val = d.k_val"
+            )
+          } else {
+            pool(occ, where = function(o) {
+              c_sql <- q_id(o$actual)
+              if (sh == "int64") {
+                k_sql <- sub_col(key_expr(o$dtype, NA_integer_, TRUE, dialect = "duckdb"), c_sql)
+                return(paste0("(", k_sql, ") IS NOT NULL"))
+              }
+              # A storage type without this shape holds no such row.
+              preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
+              if (sh %in% names(preds) && !is.na(preds[[sh]])) sub_col(preds[[sh]], c_sql)
+            })
+          }
+          cells <- if (length(rows_sql)) {
+            count_cells(
+              con, rows_sql, character(), keys_table,
+              ctx(paste0("describe_keys shape=", sh))
+            )
+          } else {
+            data.frame()
+          }
+          add("counts", cells_rows(
+            cells,
+            table = "describe_keys",
+            year = yr_val,
+            group_1 = src_name,
+            group_2 = col_name,
+            group_3 = sh
+          ))
+        }
+      }
+    }
+  }
+
+  # --- Pooled over the source's years: describe_codes, describe_coverage, quantiles, statistics ---
+  for (col_name in col_names_src) {
+    occ <- gather_occ(entries, col_name)
+    if (!length(occ)) next
+    if (is_col_protected(col_name, occ)) next
+    col_ctx <- paste0("source=", src_name, " column=", col_name)
+
+    non_none <- unique(vapply(
+      Filter(function(o) !identical(o$cs$statistics, "none"), occ),
+      function(o) o$cs$statistics,
+      ""
+    ))
+    if (length(non_none) > 1L) {
+      say("source:", src_name, "column:", col_name, "status: statistics_class_conflict")
+    } else if (length(non_none) == 1L) {
+      stat_class <- non_none[[1L]]
+      stat_occ <- Filter(function(o) identical(o$cs$statistics, stat_class), occ)
+
+      # 4. describe_codes (pooled, floored at min_cell_count, top 1000 sorted by code + (other))
+      if (identical(stat_class, "code")) {
+        codes_ctx <- paste0(col_ctx, " table=describe_codes")
+        codes_sql <- pool(
+          stat_occ,
+          select = function(o) paste0("CAST(", q_id(o$actual), " AS VARCHAR) AS code"),
+          where = function(o) paste0(q_id(o$actual), " IS NOT NULL")
+        )
+        # The kept codes first, by true persons; then one count with every other code in
+        # one group, so a person holding several of those is one person there.
+        db_exec_safe(
+          con, "CREATE OR REPLACE TEMP TABLE _code_persons (code VARCHAR, persons BIGINT)", codes_ctx
+        )
+        for (part in codes_sql) {
+          db_exec_safe(
+            con,
+            paste0(
+              "INSERT INTO _code_persons SELECT code, COUNT(*) FROM ",
+              "(SELECT DISTINCT code, unit_id FROM (", part, ")) GROUP BY code"
+            ),
+            codes_ctx
+          )
+        }
+        db_exec_safe(
+          con,
+          paste0(
+            "CREATE OR REPLACE TEMP TABLE _kept_codes AS SELECT code FROM _code_persons ",
+            "WHERE code <> '(other)' GROUP BY code HAVING SUM(persons) >= ", min_cell_count,
+            " ORDER BY SUM(persons) DESC, code LIMIT ", MAX_CODES
+          ),
+          codes_ctx
+        )
+        cells <- count_cells(
+          con,
+          paste0(
+            "SELECT c.unit_id, kept.code AS code FROM (", codes_sql, ") c ",
+            "LEFT JOIN _kept_codes kept ON c.code = kept.code"
+          ),
+          "code",
+          keys_table,
+          codes_ctx
+        )
+        # Sorted by code alone, never by true count, "(other)" (a missing code) last.
+        cells <- cells[!is.na(cells$code) | cells$n_true >= min_cell_count, , drop = FALSE]
+        if (nrow(cells)) {
+          add("counts", cells_rows(
+            cells,
+            table = "describe_codes",
+            group_1 = src_name,
+            group_2 = col_name,
+            group_3 = ifelse(is.na(cells$code), "(other)", cells$code)
+          ))
+        }
+      }
+
+      # 6. quantiles.parquet and statistics.parquet (number and date columns)
+      if (stat_class %in% c("number", "date")) {
+        # One discrete-scale decision for both quantiles (type = 1) and review_flag
+        # across statistics.parquet and quantiles.parquet, dates included.
+        is_discrete <- identical(stat_class, "date") ||
+          all(vapply(stat_occ, function(o) {
+            isTRUE(o$cs$integer) || identical(storage_class(o$dtype, dialect = "duckdb"), "integer")
+          }, logical(1L)))
+        rflag <- if (is_discrete) "discrete_outcome" else NA_character_
+
+        values_of <- function(whole) {
+          pool(
+            stat_occ,
+            select = function(o) {
+              c_sql <- q_id(o$actual)
+              v_sql <- if (identical(stat_class, "number")) {
+                number_val_sql(c_sql, o$dtype)
+              } else {
+                paste0("CAST(", date_day_number_sql(c_sql, o$dtype, o$cs$period_encoding), " AS DOUBLE)")
+              }
+              paste0(v_sql, " AS val")
+            },
+            whole = whole
+          )
+        }
+        db_exec_safe(
+          con,
+          paste0("CREATE OR REPLACE TEMP VIEW _src_col AS ", values_of(TRUE)),
+          paste0(col_ctx, " view=_src_col")
+        )
+        value_rows <- values_of(FALSE)
+        # The persons and rows of the values a statistic rests on.
+        value_cells <- function(where, table) {
+          count_cells(
+            con,
+            paste0("SELECT unit_id FROM (", value_rows, ") WHERE ", where),
+            character(),
+            keys_table,
+            paste0(col_ctx, " table=", table)
+          )
+        }
+
+        cells <- value_cells("val IS NOT NULL", "statistics_units")
+        if (nrow(cells)) {
+          # Mean and SD run single-threaded over the delivered rows for repeatability.
+          agg <- with_single_thread(
+            con,
+            db_query_safe(
+              con,
+              paste0(
+                "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v, ",
+                "MAX(val) AS max_v ",
+                "FROM _src_col WHERE val IS NOT NULL"
+              ),
+              paste0(col_ctx, " table=statistics")
+            ),
+            paste0(col_ctx, " table=statistics")
+          )
+          shares <- if (identical(stat_class, "number") && agg$min_v >= 0) {
+            source_dominance(con, value_rows, agg$max_v, paste0(col_ctx, " table=dominance"))
+          } else {
+            c(NA_real_, NA_real_)
+          }
+          add("statistics", data.frame(
+            table = "describe",
+            year = NA_integer_,
+            group_1 = src_name,
+            group_2 = col_name,
+            statistic = c("mean", "sd"),
+            n_true = cells$n_true,
+            n_key = cells$n_key,
+            top_1_share = c(shares[[1L]], NA_real_),
+            top_2_share = c(shares[[2L]], NA_real_),
+            review_flag = rflag,
+            value = c(as.double(agg$mean_v), as.double(agg$sd_v)),
+            stringsAsFactors = FALSE
+          ))
+        }
+
+        # Five quantiles: non-missing, non-zero for numbers; non-missing for dates.
+        q_where <- if (identical(stat_class, "number")) {
+          "val IS NOT NULL AND val <> 0"
+        } else {
+          "val IS NOT NULL"
+        }
+        cells <- value_cells(q_where, "quantiles_units")
+        if (nrow(cells)) {
+          pcts <- c(p10 = 10, p25 = 25, p50 = 50, p75 = 75, p90 = 90)
+          q_vals <- source_quantiles(
+            con, pcts, cells$rows_true, is_discrete, q_where,
+            paste0(col_ctx, " table=quantiles")
+          )
+          add("quantiles", data.frame(
+            table = "describe",
+            year = NA_integer_,
+            group_1 = src_name,
+            variable = col_name,
+            n_true = cells$n_true,
+            n_key = cells$n_key,
+            review_flag = rflag,
+            as.list(q_vals),
+            stringsAsFactors = FALSE
+          ))
+        }
+      }
+    }
+
+    # 5. describe_coverage (authorized non-protected period columns, floored at min_cell_count)
+    period_occ <- Filter(function(o) isTRUE(o$cs$period), occ)
+    if (length(period_occ)) {
+      y_sql <- function(o) coverage_year_sql(q_id(o$actual), o$dtype, o$cs$period_encoding)
+      cells <- count_cells(
+        con,
+        pool(
+          period_occ,
+          select = function(o) paste0("CAST(", y_sql(o), " AS INTEGER) AS yr"),
+          where = function(o) paste0("(", y_sql(o), ") IS NOT NULL")
+        ),
+        "yr",
+        keys_table,
+        paste0(col_ctx, " table=describe_coverage")
+      )
+      cells <- cells[cells$n_true >= min_cell_count, , drop = FALSE]
+      if (nrow(cells)) {
+        add("counts", cells_rows(
+          cells,
+          table = "describe_coverage",
+          year = cells$yr,
+          group_1 = src_name,
+          group_2 = col_name
+        ))
+      }
+    }
+  }
+  parts
+}
+
+path_within <- function(path, folder) {
+  same_path <- function(x) {
+    # A Windows drive root and a folder that does not exist keep a trailing slash.
+    x <- sub("/+$", "", normalizePath(x, winslash = "/", mustWork = FALSE))
+    if (.Platform$OS.type == "windows") tolower(x) else x
+  }
+  path <- same_path(path)
+  folder <- same_path(folder)
+  path == folder || startsWith(path, paste0(folder, "/"))
+}
+
+# run.R's optional TEMP_DIR: the project's own folder in it, so that clearing a killed
+# run's files never touches another project's. The files hold rows, so the place is
+# refused where people look for delivered or reviewed files (`not_in`).
+other_temp_dir <- function(folder, not_in) {
+  if (!dir.exists(folder)) {
+    stop("TEMP_DIR in run.R does not exist")
+  }
+  if (any(vapply(not_in, function(x) path_within(folder, x), NA))) {
+    stop("TEMP_DIR in run.R must not lie in DATA_DIR or output/")
+  }
+  own <- substr(sha256_bytes(charToRaw(normalizePath(getwd(), winslash = "/"))), 1L, 12L)
+  file.path(folder, paste0("regkit-describe-", own))
+}
+
 # ---- Main runner ----------------------------------------------------------------
 
 run_describe <- function() {
@@ -1565,16 +2416,8 @@ run_describe <- function() {
       )
     }
     mock <- !delivered
-    if (!mock) {
-      same_path <- function(x) {
-        x <- normalizePath(x, winslash = "/", mustWork = FALSE)
-        if (.Platform$OS.type == "windows") tolower(x) else x
-      }
-      del_norm <- same_path(cfg$DATA_DIR)
-      own_norm <- same_path(file.path(getwd(), "data"))
-      if (del_norm == own_norm || startsWith(del_norm, paste0(own_norm, "/"))) {
-        stop("DATA_DIR is the project's data/ folder or a folder in it")
-      }
+    if (!mock && path_within(cfg$DATA_DIR, file.path(getwd(), "data"))) {
+      stop("DATA_DIR is the project's data/ folder or a folder in it")
     }
     data_dir <- if (mock) mock_data else cfg$DATA_DIR
     state <- if (mock) file.path(".regkit", "mock-run") else ".regkit"
@@ -1586,7 +2429,16 @@ run_describe <- function() {
     dir.create(dirname(keys_file), recursive = TRUE, showWarnings = FALSE)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     clear_dir_pair(c(export_dir, review_dir))
+    temp_dir <- file.path(state, "tmp-describe")
+    temp_advice <- "free some, or set TEMP_DIR <- \"<folder on a larger disk>\" in run.R"
+  } else {
+    # The project is a read-only snapshot on a runner: the run's own TMPDIR.
+    temp_dir <- file.path(tempdir(), "duckdb-describe")
+    temp_advice <- "free some on the disk that holds the server's runs"
   }
+  # A killed run leaves its temporary files behind. On a runner this folder is new in every
+  # run, and the runner removes a killed job's.
+  clear_temp(temp_dir, stop)
 
   required_pkgs <- c("DBI", "duckdb", "data.table", "haven", "arrow", "jsonlite", "openssl")
   missing_pkgs <- required_pkgs[
@@ -1604,6 +2456,13 @@ run_describe <- function() {
     if (length(missing_pkgs)) {
       stop("could not install: ", paste(missing_pkgs, collapse = ", "))
     }
+  }
+
+  # A folder on the server: the same run.R makes the local mock run. After the packages,
+  # since the folder's name takes openssl.
+  if (mona_mode && !mock && !is.null(cfg$TEMP_DIR)) {
+    temp_dir <- other_temp_dir(cfg$TEMP_DIR, c(cfg$DATA_DIR, "output"))
+    clear_temp(temp_dir, stop)
   }
 
   duckdb_ver <- utils::packageVersion("duckdb")
@@ -1673,6 +2532,13 @@ run_describe <- function() {
     say(paste0("==== DESCRIBE (MONA, ", if (mock) "MOCK" else "REAL", ") ===="))
   }
 
+  if (!exists("ck_key_sum_db", mode = "function")) {
+    stop(
+      "src/cell_key.R is older than 0.8.0, which this describe_data.R needs: re-pin it ",
+      "from the regkit plugin (research skill, references/export-gate.md, \"What changed\")"
+    )
+  }
+
   # Share the project template's mock/real input check before any row scan.
   inputs_path <- file.path("src", "inputs.R")
   if (!file.exists(inputs_path)) {
@@ -1727,18 +2593,16 @@ run_describe <- function() {
   )
   run_input$mock <- mock
 
-  drv <- if ("shared_home" %in% names(formals(duckdb::duckdb))) {
-    duckdb::duckdb(dbdir = ":memory:", shared_home = FALSE)
-  } else {
-    duckdb::duckdb(dbdir = ":memory:")
-  }
-  con <- DBI::dbConnect(drv)
-  on.exit(DBI::dbDisconnect(con, shutdown = TRUE), add = TRUE)
-  cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
-  if (!is.na(cpus) && cpus >= 1L) {
-    db_exec_safe(con, paste0("SET threads = ", cpus), "set_threads")
-  }
-  registered_frames <- list()
+  con <- duckdb_connect()
+  on.exit(
+    # The spill folder holds row data: it goes even if the disconnect fails.
+    tryCatch(
+      DBI::dbDisconnect(con, shutdown = TRUE),
+      finally = clear_temp(temp_dir, say)
+    ),
+    add = TRUE
+  )
+  configure_duckdb(con, temp_dir)
 
   counts_parts <- list()
   add_counts <- function(df) {
@@ -1746,8 +2610,6 @@ run_describe <- function() {
       counts_parts[[length(counts_parts) + 1L]] <<- df
     }
   }
-  quantiles_parts <- list()
-  stats_parts <- list()
 
   file_records <- list()
 
@@ -1895,8 +2757,16 @@ run_describe <- function() {
                 }
                 df[[cn]] <- v
               }
-              registered_frames[[tbl_name]] <- df
-              duckdb::duckdb_register(con, tbl_name, registered_frames[[tbl_name]])
+              # A table of DuckDB's, which can spill: R holds one file at a time. Its row
+              # order is the file's, for the single-threaded sums.
+              duckdb::duckdb_register(con, "_dta_frame", df)
+              with_single_thread(
+                con,
+                DBI::dbExecute(con, paste0("CREATE TEMP TABLE ", tbl_name, " AS SELECT * FROM _dta_frame")),
+                "dta_table"
+              )
+              duckdb::duckdb_unregister(con, "_dta_frame")
+              rm(df)
               desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
               if (nrow(desc) == 0L) {
                 stop("empty_schema")
@@ -1919,10 +2789,12 @@ run_describe <- function() {
             error = function(e) {
               say_mock_error(rel, e)
               tryCatch(
-                suppressWarnings(duckdb::duckdb_unregister(con, tbl_name)),
+                suppressWarnings({
+                  duckdb::duckdb_unregister(con, "_dta_frame")
+                  DBI::dbExecute(con, paste0("DROP TABLE IF EXISTS ", tbl_name))
+                }),
                 error = function(e2) NULL
               )
-              registered_frames[[tbl_name]] <<- NULL
               FALSE
             }
           )
@@ -2110,7 +2982,6 @@ run_describe <- function() {
 
   # ---- Collect person ids across all readable matched person sources --------------
   person_source_entries <- list()
-  all_unit_ids <- character()
 
   for (rec in file_records) {
     sf <- rec$spec
@@ -2142,22 +3013,8 @@ run_describe <- function() {
       if (is.null(uk_sql)) {
         # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type:
         # structure row only (null truths).
-        add_counts(count_row(
-          table = "describe_files",
-          year = f_year,
-          group_1 = rec$rel,
-          group_2 = s$source,
-          group_3 = rec$ext
-        ))
+        add_counts(file_structure_row(list(rec = rec, src = s, year = f_year)))
       } else {
-        ids_df <- db_query_safe(
-          con,
-          paste0("SELECT DISTINCT ", uk_sql$expr, " AS unit_id FROM ", rec$tbl, " WHERE ", uk_sql$where),
-          paste0("file=", rec$rel, " source=", s$source, " column=", uk_actual)
-        )
-        if (nrow(ids_df) > 0L) {
-          all_unit_ids <- c(all_unit_ids, as.character(ids_df$unit_id))
-        }
         person_source_entries[[length(person_source_entries) + 1L]] <- list(
           rec = rec,
           src = s,
@@ -2169,68 +3026,66 @@ run_describe <- function() {
     }
   }
 
-  all_unit_ids <- unique(all_unit_ids)
-  keys <- NULL
-  if (length(all_unit_ids) > 0L) {
-    # Silence disclosure.R's "cell keys: added N ids" message so describe logs carry
-    # no exact population-change count, while preserving failures and epoch messages.
-    ck <- withCallingHandlers(
-      prepare_keys(all_unit_ids),
-      message = function(m) {
-        if (grepl("^cell keys: added ", conditionMessage(m))) {
-          invokeRestart("muffleMessage")
+  source_names <- vapply(person_source_entries, function(e) e$src$source, "")
+  sources <- split(person_source_entries, factor(source_names, unique(source_names)))
+  # Sources whose data could not be read, by name: the failed query's error.
+  failed <- list()
+
+  keys_table <- NULL
+  if (length(sources)) {
+    db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
+    # File by file, only the persons not seen yet: a distinct over a source's billion rows at
+    # once does not fit the memory limit, even spilling. A very large file is read a hash
+    # share of the ids at a time. A source that fails here may leave persons behind, who get
+    # a key that nothing uses.
+    for (src_name in names(sources)) {
+      tryCatch(
+        for (i in seq_along(sources[[src_name]])) {
+          e <- sources[[src_name]][[i]]
+          ctx <- paste0("file=", e$rec$rel, " source=", src_name, " table=unit_ids")
+          rows <- db_query_safe(
+            con,
+            paste0(
+              "SELECT CAST(COUNT(*) AS DOUBLE) AS n FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where
+            ),
+            ctx
+          )$n
+          sources[[src_name]][[i]]$rows <- rows
+          n_shares <- groups_for(rows)
+          for (share in seq_len(n_shares) - 1) {
+            db_exec_safe(
+              con,
+              paste0(
+                "INSERT INTO _unit_ids SELECT DISTINCT r.unit_id FROM (SELECT ",
+                e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl, " WHERE ", e$uk_sql$where,
+                if (n_shares > 1) paste0(" AND hash(", e$uk_sql$expr, ") % ", n_shares, " = ", share),
+                ") r ANTI JOIN _unit_ids seen ON r.unit_id = seen.unit_id"
+              ),
+              ctx
+            )
+          }
+        },
+        describe_query_failed = function(e) failed[[src_name]] <<- e
+      )
+    }
+    unit_ids <- db_query_safe(
+      con, "SELECT unit_id FROM _unit_ids ORDER BY unit_id", "table=unit_ids"
+    )$unit_id
+    db_exec_safe(con, "DROP TABLE _unit_ids", "table=unit_ids")
+    if (length(unit_ids)) {
+      # Silence disclosure.R's "cell keys: added N ids" message so describe logs carry
+      # no exact population-change count, while preserving failures and epoch messages.
+      ck <- withCallingHandlers(
+        prepare_keys(unit_ids),
+        message = function(m) {
+          if (grepl("^cell keys: added ", conditionMessage(m))) {
+            invokeRestart("muffleMessage")
+          }
         }
-      }
-    )
-    keys <- read_keys(ck)
-  }
-
-  # Helper: count (unit_id) or (unit_id, grp) with template cell_counts.
-  count_cells <- function(df, by = character()) {
-    if (is.null(df) || nrow(df) == 0L || is.null(keys)) {
-      return(NULL)
+      )
+      keys_table <- ck_key_table_db(con, read_keys(ck))
     }
-    cell_counts(df, by, keys, id = "unit_id", unit = "row", unit_rows = TRUE)
-  }
-
-  # ---- describe_files for matched person sources ----------------------------------
-  for (entry in person_source_entries) {
-    df <- db_query_safe(
-      con,
-      paste0(
-        "SELECT ", entry$uk_sql$expr, " AS unit_id FROM ",
-        entry$rec$tbl, " WHERE ", entry$uk_sql$where
-      ),
-      paste0("file=", entry$rec$rel, " source=", entry$src$source, " table=describe_files")
-    )
-    cc <- count_cells(df)
-    if (is.null(cc) || nrow(cc) == 0L) {
-      add_counts(count_row(
-        table = "describe_files",
-        year = entry$year,
-        group_1 = entry$rec$rel,
-        group_2 = entry$src$source,
-        group_3 = entry$rec$ext,
-        unit = "row",
-        n_true = 0L,
-        n_key = 0L,
-        units_true = 0L,
-        units_key = 0L
-      ))
-    } else {
-      add_counts(count_row(
-        table = "describe_files",
-        year = entry$year,
-        group_1 = entry$rec$rel,
-        group_2 = entry$src$source,
-        group_3 = entry$rec$ext,
-        unit = cc$unit,
-        n_true = cc$n_true,
-        n_key = cc$n_key,
-        units_true = cc$units_true,
-        units_key = cc$units_key
-      ))
-    }
+    rm(unit_ids)
   }
 
   # ---- Group matched person-source entries by source ------------------------------
@@ -2255,496 +3110,42 @@ run_describe <- function() {
     file_protected_cols[[rec$rel]] <- unique(prot)
   }
 
-  source_names <- unique(vapply(person_source_entries, function(e) e$src$source, ""))
-
-  for (src_name in source_names) {
-    entries <- Filter(function(e) identical(e$src$source, src_name), person_source_entries)
-    # Collect every authorized column name and every column protected in any file of
-    # this source (or by any co-located source on the same physical file).
-    col_names_src <- character()
-    protected_cols <- character()
-    for (e in entries) {
-      if (!is.null(e$src$unit_key)) {
-        protected_cols <- c(protected_cols, tolower(e$src$unit_key))
+  # Each source on its own: one whose query fails gives its structure rows and a status,
+  # and the rest go on. Only a failed query is caught; a missing record key, a bad key
+  # table or a disclosure rule stops the run.
+  per_source <- lapply(names(sources), function(src_name) {
+    tryCatch(
+      {
+        if (src_name %in% names(failed)) {
+          stop(failed[[src_name]])
+        }
+        describe_source(
+          con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count,
+          list(dir = temp_dir, advice = temp_advice)
+        )
+      },
+      describe_query_failed = function(e) {
+        # One query reads all of a source's files, so the log names them all.
+        files <- vapply(sources[[src_name]], function(entry) entry$rec$rel, "")
+        say(
+          "source:", src_name, "status: query_failed", conditionMessage(e),
+          "files:", paste(files, collapse = ", ")
+        )
+        if (grepl("type=(io|out_of_memory)", conditionMessage(e))) {
+          say("if the disk with", temp_dir, "is full:", temp_advice)
+        }
+        failed[[src_name]] <<- e
+        list(files = lapply(sources[[src_name]], file_structure_row, status = "query_failed"))
       }
-      f_prot <- file_protected_cols[[e$rec$rel]]
-      for (cs in e$src$columns) {
-        if (!(cs$name %in% col_names_src)) {
-          col_names_src <- c(col_names_src, cs$name)
-        }
-        cs_prot <- isTRUE(cs$key) || isTRUE(cs$lopnr) ||
-          tolower(cs$name) %in% f_prot ||
-          (!is.null(cs$stata_name) && tolower(cs$stata_name) %in% f_prot)
-        if (cs_prot) {
-          protected_cols <- c(protected_cols, tolower(cs$name))
-          if (!is.null(cs$stata_name)) {
-            protected_cols <- c(protected_cols, tolower(cs$stata_name))
-          }
-        }
-      }
-    }
-    protected_cols <- unique(protected_cols)
-
-    # Resolve occurrences strictly from each file's own authorized binding list.
-    gather_occ <- function(entry_list, col_name) {
-      occ <- list()
-      for (e in entry_list) {
-        cs_e <- Find(function(c) identical(c$name, col_name), e$src$columns)
-        if (is.null(cs_e)) next
-        actual <- resolve_file_col(cs_e, names(e$rec$duck_types), e$rec$ext)
-        if (!is.null(actual)) {
-          occ[[length(occ) + 1L]] <- list(
-            e = e,
-            cs = cs_e,
-            actual = actual,
-            dtype = e$rec$duck_types[[actual]]
-          )
-        }
-      }
-      occ
-    }
-
-    is_col_protected <- function(col_name, occ) {
-      tolower(col_name) %in% protected_cols ||
-        any(vapply(occ, function(o) {
-          isTRUE(o$cs$key) || isTRUE(o$cs$lopnr) ||
-            tolower(o$actual) %in% protected_cols
-        }, logical(1L)))
-    }
-
-    # --- Per-(source, file_year) tables: describe_present, describe_dates, describe_keys ---
-    year_keys <- unique(vapply(entries, function(e) if (is.na(e$year)) "" else as.character(e$year), ""))
-    for (yk in year_keys) {
-      yr_val <- if (nzchar(yk)) as.integer(yk) else NA_integer_
-      yr_entries <- Filter(function(e) identical(if (is.na(e$year)) "" else as.character(e$year), yk), entries)
-
-      for (col_name in col_names_src) {
-        occ <- gather_occ(yr_entries, col_name)
-        if (!length(occ)) next
-        col_prot <- is_col_protected(col_name, occ)
-
-        # 1. describe_present (authorized non-protected code, number, date occurrences)
-        if (!col_prot) {
-          pres_occ <- Filter(function(o) o$cs$statistics %in% c("code", "number", "date"), occ)
-          if (length(pres_occ)) {
-            pres_classes <- unique(vapply(pres_occ, function(o) o$cs$statistics, ""))
-            if (length(pres_classes) == 1L) {
-              parts <- lapply(pres_occ, function(o) {
-                c_sql <- q_id(o$actual)
-                grp_sql <- if (identical(o$cs$statistics, "number")) {
-                  val_sql <- number_val_sql(c_sql, o$dtype)
-                  paste0(
-                    "CASE WHEN (", val_sql, ") IS NULL THEN 'missing' ",
-                    "WHEN (", val_sql, ") = 0 THEN 'zero' ELSE 'value' END"
-                  )
-                } else {
-                  paste0("CASE WHEN ", c_sql, " IS NULL THEN 'missing' ELSE 'value' END")
-                }
-                db_query_safe(
-                  con,
-                  paste0(
-                    "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", grp_sql,
-                    " AS grp FROM ", o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
-                  ),
-                  paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_present")
-                )
-              })
-              df <- do.call(rbind, parts)
-              cc <- count_cells(df, "grp")
-              if (!is.null(cc) && nrow(cc) > 0L) {
-                add_counts(count_row(
-                  table = "describe_present",
-                  year = yr_val,
-                  group_1 = src_name,
-                  group_2 = col_name,
-                  group_3 = cc$grp,
-                  unit = cc$unit,
-                  n_true = cc$n_true,
-                  n_key = cc$n_key,
-                  units_true = cc$units_true,
-                  units_key = cc$units_key
-                ))
-              }
-            }
-          }
-        }
-
-        # 2. describe_dates (authorized non-protected date and period occurrences)
-        if (!col_prot) {
-          date_occ <- Filter(function(o) identical(o$cs$statistics, "date") || isTRUE(o$cs$period), occ)
-          if (length(date_occ)) {
-            parts <- lapply(date_occ, function(o) {
-              c_sql <- q_id(o$actual)
-              enc_sql <- date_encoding_sql(c_sql, o$dtype)
-              db_query_safe(
-                con,
-                paste0(
-                  "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", enc_sql,
-                  " AS grp FROM ", o$e$rec$tbl,
-                  " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
-                ),
-                paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_dates")
-              )
-            })
-            df <- do.call(rbind, parts)
-            cc <- count_cells(df, "grp")
-            if (!is.null(cc) && nrow(cc) > 0L) {
-              add_counts(count_row(
-                table = "describe_dates",
-                year = yr_val,
-                group_1 = src_name,
-                group_2 = col_name,
-                group_3 = cc$grp,
-                unit = cc$unit,
-                n_true = cc$n_true,
-                n_key = cc$n_key,
-                units_true = cc$units_true,
-                units_key = cc$units_key
-              ))
-            }
-          }
-        }
-
-        # 3. describe_keys (key/identifier columns)
-        if (col_prot) {
-          shape_names <- c("int64")
-          for (o in occ) {
-            preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
-            shape_names <- unique(c(shape_names, setdiff(names(preds), "not_bigint")))
-          }
-          shape_names <- c(shape_names, "repeated")
-
-          for (sh in shape_names) {
-            if (sh == "repeated") {
-              sub_q <- vapply(occ, function(o) {
-                c_sql <- q_id(o$actual)
-                k_sql <- sub_col(
-                  key_expr(o$dtype, NA_integer_, isTRUE(o$cs$lopnr), dialect = "duckdb"),
-                  c_sql
-                )
-                paste0(
-                  "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", k_sql,
-                  " AS VARCHAR) AS k_val FROM ", o$e$rec$tbl,
-                  " WHERE ", o$e$uk_sql$where, " AND (", k_sql, ") IS NOT NULL"
-                )
-              }, "")
-              union_q <- paste(sub_q, collapse = " UNION ALL ")
-              df <- db_query_safe(
-                con,
-                paste0(
-                  "WITH k AS (", union_q, "), ",
-                  "dup AS (SELECT k_val FROM k GROUP BY k_val HAVING COUNT(*) > 1) ",
-                  "SELECT k.unit_id FROM k INNER JOIN dup ON k.k_val = dup.k_val"
-                ),
-                paste0("source=", src_name, " column=", col_name, " table=describe_keys shape=repeated")
-              )
-            } else {
-              parts <- lapply(occ, function(o) {
-                c_sql <- q_id(o$actual)
-                cond <- if (sh == "int64") {
-                  k_sql <- sub_col(
-                    key_expr(o$dtype, NA_integer_, TRUE, dialect = "duckdb"),
-                    c_sql
-                  )
-                  paste0("(", k_sql, ") IS NOT NULL")
-                } else {
-                  preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
-                  if (!(sh %in% names(preds)) || is.na(preds[[sh]])) {
-                    return(data.frame(unit_id = character(), stringsAsFactors = FALSE))
-                  }
-                  sub_col(preds[[sh]], c_sql)
-                }
-                db_query_safe(
-                  con,
-                  paste0(
-                    "SELECT ", o$e$uk_sql$expr, " AS unit_id FROM ", o$e$rec$tbl,
-                    " WHERE ", o$e$uk_sql$where, " AND (", cond, ")"
-                  ),
-                  paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_keys shape=", sh)
-                )
-              })
-              df <- do.call(rbind, parts)
-            }
-            cc <- count_cells(df)
-            if (is.null(cc) || nrow(cc) == 0L) {
-              add_counts(count_row(
-                table = "describe_keys",
-                year = yr_val,
-                group_1 = src_name,
-                group_2 = col_name,
-                group_3 = sh,
-                unit = "row",
-                n_true = 0L,
-                n_key = 0L,
-                units_true = 0L,
-                units_key = 0L
-              ))
-            } else {
-              add_counts(count_row(
-                table = "describe_keys",
-                year = yr_val,
-                group_1 = src_name,
-                group_2 = col_name,
-                group_3 = sh,
-                unit = cc$unit,
-                n_true = cc$n_true,
-                n_key = cc$n_key,
-                units_true = cc$units_true,
-                units_key = cc$units_key
-              ))
-            }
-          }
-        }
-      }
-    }
-
-    # --- Pooled over the source's years: describe_codes, describe_coverage, quantiles, statistics ---
-    for (col_name in col_names_src) {
-      occ <- gather_occ(entries, col_name)
-      if (!length(occ)) next
-      if (is_col_protected(col_name, occ)) next
-
-      non_none <- unique(vapply(
-        Filter(function(o) !identical(o$cs$statistics, "none"), occ),
-        function(o) o$cs$statistics,
-        ""
-      ))
-      if (length(non_none) > 1L) {
-        say("source:", src_name, "column:", col_name, "status: statistics_class_conflict")
-      } else if (length(non_none) == 1L) {
-        stat_class <- non_none[[1L]]
-        stat_occ <- Filter(function(o) identical(o$cs$statistics, stat_class), occ)
-
-        # 4. describe_codes (pooled, floored at min_cell_count, top 1000 sorted by code + (other))
-        if (identical(stat_class, "code")) {
-          parts <- lapply(stat_occ, function(o) {
-            c_sql <- q_id(o$actual)
-            db_query_safe(
-              con,
-              paste0(
-                "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", c_sql,
-                " AS VARCHAR) AS code FROM ", o$e$rec$tbl,
-                " WHERE ", o$e$uk_sql$where, " AND ", c_sql, " IS NOT NULL"
-              ),
-              paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_codes")
-            )
-          })
-          df <- do.call(rbind, parts)
-          if (!is.null(df) && nrow(df) > 0L) {
-            cc <- count_cells(df, "code")
-            if (!is.null(cc) && nrow(cc) > 0L) {
-              elig <- cc[cc$n_true >= min_cell_count & cc$code != "(other)", , drop = FALSE]
-              if (nrow(elig) > 0L) {
-                ord <- order(-elig$n_true, elig$code, method = "radix")
-                top <- elig[utils::head(ord, MAX_CODES), , drop = FALSE]
-                # Sort staged codes by code alone, never by true count.
-                top <- top[order(top$code, method = "radix"), , drop = FALSE]
-                add_counts(count_row(
-                  table = "describe_codes",
-                  year = NA_integer_,
-                  group_1 = src_name,
-                  group_2 = col_name,
-                  group_3 = top$code,
-                  unit = top$unit,
-                  n_true = top$n_true,
-                  n_key = top$n_key,
-                  units_true = top$units_true,
-                  units_key = top$units_key
-                ))
-                kept_codes <- top$code
-              } else {
-                kept_codes <- character()
-              }
-              rest <- df[!(df$code %in% kept_codes), , drop = FALSE]
-              if (nrow(rest) > 0L) {
-                other <- count_cells(rest)
-                if (!is.null(other) && nrow(other) > 0L && other$n_true[[1L]] >= min_cell_count) {
-                  add_counts(count_row(
-                    table = "describe_codes",
-                    year = NA_integer_,
-                    group_1 = src_name,
-                    group_2 = col_name,
-                    group_3 = "(other)",
-                    unit = other$unit,
-                    n_true = other$n_true,
-                    n_key = other$n_key,
-                    units_true = other$units_true,
-                    units_key = other$units_key
-                  ))
-                }
-              }
-            }
-          }
-        }
-
-        # 6. quantiles.parquet and statistics.parquet (number and date columns)
-        if (stat_class %in% c("number", "date")) {
-          # One discrete-scale decision for both quantiles (type = 1) and review_flag
-          # across statistics.parquet and quantiles.parquet, dates included.
-          is_discrete <- identical(stat_class, "date") ||
-            all(vapply(stat_occ, function(o) {
-              isTRUE(o$cs$integer) || identical(storage_class(o$dtype, dialect = "duckdb"), "integer")
-            }, logical(1L)))
-          rflag <- if (is_discrete) "discrete_outcome" else NA_character_
-          q_fn <- if (is_discrete) "quantile_disc" else "quantile_cont"
-
-          sub_q <- vapply(stat_occ, function(o) {
-            c_sql <- q_id(o$actual)
-            v_sql <- if (identical(stat_class, "number")) {
-              number_val_sql(c_sql, o$dtype)
-            } else {
-              paste0("CAST(", date_day_number_sql(c_sql, o$dtype, o$cs$period_encoding), " AS DOUBLE)")
-            }
-            paste0(
-              "SELECT ", o$e$uk_sql$expr, " AS unit_id, ", v_sql, " AS val FROM ",
-              o$e$rec$tbl, " WHERE ", o$e$uk_sql$where
-            )
-          }, "")
-          col_ctx <- paste0("source=", src_name, " column=", col_name)
-          db_exec_safe(
-            con,
-            paste0("CREATE OR REPLACE TEMP VIEW _src_col AS ", paste(sub_q, collapse = " UNION ALL ")),
-            paste0(col_ctx, " view=_src_col")
-          )
-
-          # Mean, SD and per-person dominance sums run single-threaded for repeatability.
-          agg <- with_single_thread(
-            con,
-            db_query_safe(
-              con,
-              paste0(
-                "SELECT AVG(val) AS mean_v, STDDEV_SAMP(val) AS sd_v, MIN(val) AS min_v, ",
-                "COUNT(*) AS n_rows FROM _src_col WHERE val IS NOT NULL"
-              ),
-              paste0(col_ctx, " table=statistics")
-            ),
-            paste0(col_ctx, " table=statistics")
-          )
-          if (nrow(agg) == 1L && !is.na(agg$n_rows[[1L]]) && agg$n_rows[[1L]] > 0) {
-            u_df <- db_query_safe(
-              con,
-              "SELECT DISTINCT unit_id FROM _src_col WHERE val IS NOT NULL",
-              paste0(col_ctx, " table=statistics_units")
-            )
-            u_cc <- cell_counts(u_df, character(), keys, id = "unit_id")
-            top1 <- NA_real_
-            top2 <- NA_real_
-            if (identical(stat_class, "number") && !is.na(agg$min_v[[1L]]) && agg$min_v[[1L]] >= 0) {
-              dom_df <- with_single_thread(
-                con,
-                db_query_safe(
-                  con,
-                  "SELECT unit_id, SUM(val) AS val FROM _src_col WHERE val IS NOT NULL GROUP BY unit_id ORDER BY unit_id",
-                  paste0(col_ctx, " table=dominance")
-                ),
-                paste0(col_ctx, " table=dominance")
-              )
-              if (nrow(dom_df) > 0L) {
-                dom <- dominance_shares(dom_df, character(), "val", id = "unit_id")
-                top1 <- as.double(dom$top_1_share[[1L]])
-                top2 <- as.double(dom$top_2_share[[1L]])
-              }
-            }
-            stats_parts[[length(stats_parts) + 1L]] <- data.frame(
-              table = c("describe", "describe"),
-              year = c(NA_integer_, NA_integer_),
-              group_1 = c(src_name, src_name),
-              group_2 = c(col_name, col_name),
-              statistic = c("mean", "sd"),
-              n_true = c(u_cc$n_true[[1L]], u_cc$n_true[[1L]]),
-              n_key = c(u_cc$n_key[[1L]], u_cc$n_key[[1L]]),
-              top_1_share = c(top1, NA_real_),
-              top_2_share = c(top2, NA_real_),
-              review_flag = c(rflag, rflag),
-              value = c(as.double(agg$mean_v[[1L]]), as.double(agg$sd_v[[1L]])),
-              stringsAsFactors = FALSE
-            )
-          }
-
-          # Five quantiles: non-missing, non-zero for numbers; non-missing for dates.
-          q_where <- if (identical(stat_class, "number")) {
-            "val IS NOT NULL AND val <> 0"
-          } else {
-            "val IS NOT NULL"
-          }
-          q_res <- db_query_safe(
-            con,
-            paste0(
-              "SELECT ",
-              "CAST(", q_fn, "(val, 0.10) AS DOUBLE) AS p10, ",
-              "CAST(", q_fn, "(val, 0.25) AS DOUBLE) AS p25, ",
-              "CAST(", q_fn, "(val, 0.50) AS DOUBLE) AS p50, ",
-              "CAST(", q_fn, "(val, 0.75) AS DOUBLE) AS p75, ",
-              "CAST(", q_fn, "(val, 0.90) AS DOUBLE) AS p90, ",
-              "COUNT(*) AS n_rows FROM _src_col WHERE ", q_where
-            ),
-            paste0(col_ctx, " table=quantiles")
-          )
-          if (nrow(q_res) == 1L && !is.na(q_res$n_rows[[1L]]) && q_res$n_rows[[1L]] > 0) {
-            qu_df <- db_query_safe(
-              con,
-              paste0("SELECT DISTINCT unit_id FROM _src_col WHERE ", q_where),
-              paste0(col_ctx, " table=quantiles_units")
-            )
-            qu_cc <- cell_counts(qu_df, character(), keys, id = "unit_id")
-            quantiles_parts[[length(quantiles_parts) + 1L]] <- data.frame(
-              table = "describe",
-              year = NA_integer_,
-              group_1 = src_name,
-              variable = col_name,
-              n_true = qu_cc$n_true[[1L]],
-              n_key = qu_cc$n_key[[1L]],
-              review_flag = rflag,
-              p10 = as.double(q_res$p10[[1L]]),
-              p25 = as.double(q_res$p25[[1L]]),
-              p50 = as.double(q_res$p50[[1L]]),
-              p75 = as.double(q_res$p75[[1L]]),
-              p90 = as.double(q_res$p90[[1L]]),
-              stringsAsFactors = FALSE
-            )
-          }
-        }
-      }
-
-      # 5. describe_coverage (authorized non-protected period columns, floored at min_cell_count)
-      period_occ <- Filter(function(o) isTRUE(o$cs$period), occ)
-      if (length(period_occ)) {
-        parts <- lapply(period_occ, function(o) {
-          c_sql <- q_id(o$actual)
-          y_sql <- coverage_year_sql(c_sql, o$dtype, o$cs$period_encoding)
-          db_query_safe(
-            con,
-            paste0(
-              "SELECT ", o$e$uk_sql$expr, " AS unit_id, CAST(", y_sql,
-              " AS INTEGER) AS yr FROM ", o$e$rec$tbl,
-              " WHERE ", o$e$uk_sql$where, " AND (", y_sql, ") IS NOT NULL"
-            ),
-            paste0("file=", o$e$rec$rel, " source=", src_name, " column=", col_name, " table=describe_coverage")
-          )
-        })
-        df <- do.call(rbind, parts)
-        if (!is.null(df) && nrow(df) > 0L) {
-          cc <- count_cells(df, "yr")
-          if (!is.null(cc) && nrow(cc) > 0L) {
-            cc <- cc[cc$n_true >= min_cell_count, , drop = FALSE]
-            if (nrow(cc) > 0L) {
-              add_counts(count_row(
-                table = "describe_coverage",
-                year = as.integer(cc$yr),
-                group_1 = src_name,
-                group_2 = col_name,
-                unit = cc$unit,
-                n_true = cc$n_true,
-                n_key = cc$n_key,
-                units_true = cc$units_true,
-                units_key = cc$units_key
-              ))
-            }
-          }
-        }
-      }
+    )
+  })
+  for (part in c("files", "counts")) {
+    for (described in per_source) {
+      counts_parts <- c(counts_parts, described[[part]])
     }
   }
+  stats_parts <- unlist(lapply(per_source, `[[`, "statistics"), recursive = FALSE)
+  quantiles_parts <- unlist(lapply(per_source, `[[`, "quantiles"), recursive = FALSE)
 
   # ---- Combine tables and check row and uncompressed rewrite size caps ------------
   counts_df <- if (length(counts_parts)) do.call(rbind, counts_parts) else empty_counts()
@@ -2831,6 +3232,9 @@ run_describe <- function() {
     }
   } else {
     say("staged:", paste(written, collapse = ", "))
+  }
+  if (length(failed)) {
+    say("==== WARNING: no figures for source(s):", paste(names(failed), collapse = ", "), "(query_failed) ====")
   }
 }
 

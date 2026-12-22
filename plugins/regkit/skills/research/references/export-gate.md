@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate
 (`crates/reg-export-gate`, the `reg-export-gate` binary a runner server and
 `reg-run local` run), which is the reference and can be ahead of it.
 
-**Pinned version: export gate 0.15.0, cell key 0.7.0.** The files ship with this plugin,
+**Pinned version: export gate 0.15.0, cell key 0.8.0.** The files ship with this plugin,
 in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
 byte for byte: never from the network. The gate's version is the plugin's, independent
 of the catalog release a project orders from (`regkit_version` in
@@ -22,7 +22,7 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `export_gate.R` (0.15.0)       | `963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f` |
 | `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
 | `aggregates-min10.policy.json` (7) | `eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735` |
-| `cell_key.R` (0.7.0)           | `9a107425471989e8b7d7ad4a5f76cd045684751e42745d6ffa09bd07540435c9` |
+| `cell_key.R` (0.8.0)           | `fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54` |
 
 A schema or policy that uses a field a gate predates is refused as `setup`
 (`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
@@ -505,6 +505,20 @@ Each version of the gate or the template that a project re-pins to, newest first
 files to replace unchanged, what changes in the project's own code, and what the first
 review after it shows. Copy replaced files from the `project-setup` skill's `pinned/`
 and `template/`, never by hand.
+
+### Plugin 0.39.0: cell key 0.8.0
+
+- **Replace unchanged:** `cell_key.R` (0.8.0), and on MONA `run.R` for its `PINS` (upload
+  it again with all of `src/`, carrying the project's `DATA_DIR` and `PACKAGES` into it
+  first). The gate, schema and policy are unchanged, so `[gate]` in `runner.toml` stays.
+  Add `.regkit/staging-describe/` and `.regkit/tmp-describe/` to `.gitignore`.
+- **What changed:** `ck_key_sum()` is exact at any row count. Before, a cell of more than
+  2^27 rows (about 134 million) could get a wrong key, and so another key's noise. The
+  record keys, the key file and its epoch are unchanged, and so is every count below that
+  size. New: `ck_key_sum_db()` counts in DuckDB and fetches one row per cell
+  (`ck_key_table_db()` gives it the record keys). `describe_data.R` counts with it, so a
+  script generated from now on stops on an older `cell_key.R`.
+- **First review after it:** only a count of rows in a cell above that size can differ.
 
 ### Plugin 0.32.11: export gate 0.15.0, policy version 7
 
