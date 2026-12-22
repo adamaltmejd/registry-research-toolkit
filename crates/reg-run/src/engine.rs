@@ -1879,10 +1879,8 @@ impl Engine {
             State::Running => {
                 // A recorded cancel may not have reached the step (the runner died
                 // before writing the request, or the write failed): written again.
-                if run.cancel_requested
-                    && let Err(e) = backend::cancel(&dir)
-                {
-                    eprintln!("reg-run: run {}: the cancel request: {e}", run.id);
+                if run.cancel_requested {
+                    backend::cancel_again(&dir);
                 }
                 return;
             }
