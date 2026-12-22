@@ -1608,3 +1608,9 @@ kind = "set"
 subject = "var:skolkod-fritidshem"
 fields.identifier = true
 evidence = "Identifier: a school's serial number. A variable naming a unit is an identifier; school and class are named (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnummer för skolorna\""
+
+[[statement]]
+kind = "set"
+subject = "var:fritidshemsavdelningens-namn"
+fields.identifier = true
+evidence = "Identifier: the name of a department of an after-school centre, a unit, delivered as a serial number (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable). Definition: \"Fritidshemsavdelningens namn, löpnummer vid leverans\""

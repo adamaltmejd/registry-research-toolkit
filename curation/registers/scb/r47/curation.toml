@@ -4507,3 +4507,9 @@ kind = "set"
 subject = "var:lopnummer"
 fields.identifier = true
 evidence = "Identifier: Löpnummer identifies each employment (provider operational definition: \"Skapas för att kunna identifiera varje unik anställning.\") (maintainer ruling 2026-11-28, #2677: a bare Löpnummer with the unit unstated is an identifier unless it is a plain row number; flag-more only)."
+
+[[statement]]
+kind = "set"
+subject = "var:antagningsomgang"
+fields.identifier = false
+evidence = "Not an identifier: the column holds the admission round of an application, one of a short closed code list (first selection, second selection, summer courses and the like). SCB's identifier list and register-variable list mark it as an identity variable; its definition (\"Antagningsomgång vid ansökan.\") and codes show that it names no person, unit or record."

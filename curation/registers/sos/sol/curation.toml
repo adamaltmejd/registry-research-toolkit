@@ -1357,3 +1357,9 @@ kind = "set"
 subject = "sol-incr: var:period"
 fields.row_key = true
 evidence = "Row key: period (PERIOD) is the period of a row; one delivered file holds several periods, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:period"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Socialtjänstinsatser till äldre och personer med funktionsnedsättning (SOL)_webb.xlsx#Metadata - Variabelnivå!29 and !106. Kopplingsvariabel is set on PERIOD, the statistics period of a row (\"Statistikperiod, år och månad\"): a time value, not an identifier."
