@@ -1363,6 +1363,7 @@ impl<'a> Context<'a> {
             refs,
             &segments,
             &at,
+            delivery_column,
             refusals,
             warnings,
         );
@@ -1381,6 +1382,7 @@ impl<'a> Context<'a> {
         refs: &[Column<'_>],
         segments: &[&Segment],
         at: &str,
+        delivery_column: bool,
         refusals: &mut Vec<Refusal>,
         warnings: &mut Vec<Warning>,
     ) {
@@ -1445,23 +1447,28 @@ impl<'a> Context<'a> {
                 ));
             }
         } else if !dates::native(kind) {
-            let usable: Vec<Encoding> = catalog
-                .iter()
-                .copied()
-                .filter(|&e| dates::encoding_holds(column, self.format, e))
-                .collect();
-            if let [encoding] = usable[..] {
+            // Segments that state different encodings state none for this column: which
+            // one the storage holds says nothing about the delivery.
+            let only = catalog.first().copied().filter(|_| catalog.len() == 1);
+            if let Some(encoding) = only.filter(|&e| dates::encoding_holds(column, self.format, e))
+            {
                 column.encoding = Some(encoding);
             } else {
                 let names: Vec<&str> = catalog.iter().map(|e| e.as_str()).collect();
+                // `stored` is refused on a steward's catalog source.
+                let advice = if delivery_column {
+                    ""
+                } else {
+                    "; state the binding's stored.date_encoding (and stored.type) if the \
+                     delivery writes one"
+                };
                 warnings.push(Warning {
                     code: "date_encoding_unused",
                     at: at.to_owned(),
                     message: format!(
                         "the catalog's date encoding ({}) is not used: the column's storage \
                          cannot hold it, or the years it covers differ. It is not drawn or \
-                         described as a date; state the binding's stored.date_encoding (and \
-                         stored.type) if the delivery writes one",
+                         described as a date{advice}",
                         names.join(", ")
                     ),
                 });
@@ -3438,8 +3445,8 @@ fn check_draws(
         refusals.push(Refusal::new(
             "zero_rate_not_amount",
             at(),
-            "zero_rate applies to an amount: an integer or decimal column that is \
-             neither an identifier nor a unit attribute",
+            "zero_rate applies to an amount: an integer or decimal column that is not an \
+             identifier, a unit attribute or a date with an encoding",
         ));
     } else if column.zero_rate.is_some_and(|r| r > 0.0)
         && matches!(crate::generate::zero_code(file, column, format), Zero::None)
@@ -3895,6 +3902,7 @@ fn check_quantile_bounds(
 /// A column drawn as a number from its type: what `zero_rate` applies to.
 fn amount(column: &SpecColumn) -> bool {
     matches!(column.dtype, ColumnType::Integer | ColumnType::Decimal)
+        && column.encoding.is_none()
         && !column.identifier
         && column.attribute.is_none()
         && column.key.is_none()

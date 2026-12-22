@@ -6,7 +6,7 @@ use reg_core::manifest::Encoding;
 use reg_core::project::ExtractFormat;
 
 use crate::Refusal;
-use crate::generate::{Kind, holds, holds_exact};
+use crate::generate::{Kind, holds_exact};
 use crate::spec::SpecColumn;
 
 /// A day standing for any a column may draw, where only the written width and digits
@@ -64,9 +64,13 @@ fn dtype_of(kind: Kind) -> Option<&'static str> {
 }
 
 /// The column's text width: the storage's where the storage is stated, else the
-/// catalog's.
+/// catalog's. A length of -1 (`varchar(max)`) is no limit.
 fn width(column: &SpecColumn) -> Option<i64> {
-    column.storage.as_ref().map_or(column.length, |s| s.length)
+    column
+        .storage
+        .as_ref()
+        .map_or(column.length, |s| s.length)
+        .filter(|length| *length > 0)
 }
 
 /// Whether `column` in `format` can hold a date written in `encoding`. A native date
@@ -123,7 +127,7 @@ pub(crate) fn settle_special_values(
         };
         SpecialValue::is_code(code)
             && value.fits(dtype_of(kind), width(column), encoding)
-            && holds(column, format, &special_text(code, sample, encoding))
+            && holds_exact(column, format, &special_text(code, sample, encoding))
     };
     if stated && let Some(code) = column.special_values.iter().find(|c| !fits(c)) {
         let refusal = Refusal::new(

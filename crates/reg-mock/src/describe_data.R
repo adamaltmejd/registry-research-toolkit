@@ -1463,7 +1463,16 @@ special_value_predicates <- function(col_sql, duck_type, values) {
   }
   if (text) {
     value <- d$trim_blank(col_sql)
-    exact <- Map(function(v) named(v, paste0(value, " = ", sql_str(v))), values)
+    # Eight digits are read in either spelling, as their day numbers are.
+    spellings <- function(v, n) {
+      if (nchar(n) != 8L) {
+        return(v)
+      }
+      c(n, paste(substr(n, 1L, 4L), substr(n, 5L, 6L), substr(n, 7L, 8L), sep = "-"))
+    }
+    exact <- Map(function(v, n) {
+      named(v, paste0(value, " IN (", paste(vapply(spellings(v, n), sql_str, ""), collapse = ", "), ")"))
+    }, values, digits)
   } else {
     value <- paste0(
       "CASE WHEN ", col_sql, " = ", d$trunc(col_sql), " THEN CAST(",
@@ -2240,6 +2249,10 @@ describe_source <- function(
             keys_table,
             ctx("describe_dates")
           )
+          # A stated special value is a value of the data, so under the floor its group is
+          # dropped, as a code's is: the label alone would publish it.
+          stated <- unlist(lapply(date_occ, function(o) o$cs$special_values))
+          cells <- cells[!(cells$grp %in% stated) | cells$n_true >= min_cell_count, , drop = FALSE]
           if (nrow(cells)) {
             add("counts", cells_rows(
               cells,

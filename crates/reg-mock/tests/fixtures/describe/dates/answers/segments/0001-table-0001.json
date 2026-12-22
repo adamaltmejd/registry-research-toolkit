@@ -15,7 +15,7 @@
         "type": "text",
         "length": 10,
         "date_encoding": "date",
-        "special_values": [{ "code": "19000101", "label": "Inget avslutningsdatum" }, { "code": "YYYYMM00" }],
+        "special_values": [{ "code": "19000101", "label": "Inget avslutningsdatum" }, { "code": "19000102" }, { "code": "YYYYMM00" }],
         "identifier": false
       }
     ]

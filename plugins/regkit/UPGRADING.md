@@ -171,11 +171,19 @@ locked.
 
 `project_data.json` is read at `10.1.0` only, and `mock_spec.json` at version 3.
 
-1. Set `schema_version` to `10.1.0`. The project's hash changes.
-2. Run `reg-mock fetch` again, then `reg-mock compile` and `reg-mock generate`, as in the
+1. Check that the serving catalog answers `meta.project_schema_version` `10.1.0`. If it
+   does not, stop and tell the user, and change nothing: a steward's server on an older
+   toolkit reads `10.0.0` only.
+2. Set `schema_version` to `10.1.0`. The project's hash changes.
+3. Remove `zero_rate` from a column the catalog or `delivery.period` writes with a date
+   encoding (`zero_rate_not_amount`): it is a date, not an amount.
+4. Run `reg-mock fetch` again, then `reg-mock compile` and `reg-mock generate`, as in the
    [mock-data](skills/mock-data/SKILL.md) skill. Commit the answers and `mock_spec.json`.
-3. A column the catalog or `delivery.period` writes as `yyyymmdd` or `date` is now a date.
-   Where `compile` refuses its `quantiles` (`quantiles_invalid`), remove them or take them
-   from a new `describe_data.R` export.
-4. A `map` on a period column with encoding `date` takes keys written `YYYY-MM-DD`, not
+5. A column written as `yyyymmdd` or `date` is now a date. Where `compile` refuses its
+   `quantiles` (`quantiles_invalid`), remove them or take them from a new
+   `describe_data.R` export.
+6. A `map` on a period column with encoding `date` takes keys written `YYYY-MM-DD`, not
    `YYYYMMDD`.
+7. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
+   ([project-data](skills/project-data/references/delivered-data.md), "Delivered data"),
+   and have the old copy on MONA replaced too.

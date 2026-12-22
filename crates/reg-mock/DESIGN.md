@@ -388,7 +388,7 @@ every date from them.
   column 10 characters (`period_encoding_incompatible`, `date_storage_incompatible`,
   and `date_encoding_incompatible` for a drawn date or a stated encoding).
 - **Drawn dates.** A column with an encoding and no other source of values draws a day in
-  the row's year.
+  the row's year. A column with an encoding is no amount, so `zero_rate` is refused on it.
 - **Special values.** A missing draw takes one of the column's special values, each
   equally often, in place of a missing code or NULL, so `null_rate` is their share. A
   form (`YYYYMM00`, `YYYY0000`, `YYYY00`) keeps the known part of a day drawn in the
@@ -599,7 +599,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`, `YYYY-00-00`), stated or not. Quantiles, mean
   and SD leave all of these out. A CSV column with a value in bare digits is read as
   text, so `00000000` stays itself. These counts pass the same floor and cell key as
-  every other row. A stated `date_encoding` on the `delivery.period` column is refused
+  every other row. A stated value held by fewer than `min_cell_count` persons gets no
+  row, since its label alone would publish that somebody holds it; the form names stay.
+  A stated `date_encoding` on the `delivery.period` column is refused
   (`date_encoding_period_column`), by `compile` too.
 - **Dates.** A time-zone timestamp counts as its UTC day and year: DuckDB cannot cast it
   without the ICU extension, which MONA cannot download (`facts.R` `date_value`). Day
@@ -659,7 +661,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (`prepare_keys`, `read_keys`, `release_tables`), `src/inputs.R` (`check_input_files`) and
   `src/staging.R` (`write_staging`) over the shared key store. Stages into `aggregates`
   v5 (`counts.parquet`, `quantiles.parquet`, `statistics.parquet`): structure rows carry
-  null truths; data-derived dimensions (codes, coverage years) are floored at the
+  null truths; data-derived dimensions (codes, stated special values, coverage years) are floored at the
   policy's `min_cell_count`; codes are capped at 1,000 per column (staged sorted by code,
   never by true count) with `(other)`; one discrete-scale decision governs `type = 1`
   quantiles and `discrete_outcome` across numbers and dates; floating aggregates run

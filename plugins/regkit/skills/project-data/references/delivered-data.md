@@ -232,8 +232,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `not_digits`, `repeated`). A date column's `describe_dates` rows also count, by name,
      each special value the catalog or `stored.special_values` states and each date with
      an unknown month or day, stated or not (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`,
-     `YYYY-00-00`); its quantiles, mean and SD leave all of them out. Propose an unstated
-     form in `stored.special_values`, with the values already stated.
+     `YYYY-00-00`); its quantiles, mean and SD leave all of them out. A stated value that
+     fewer persons than the floor hold has no row at all, so a missing row does not say
+     the delivery lacks it. Propose an unstated form in `stored.special_values`, with the
+     values already stated.
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
      `mock_rules.json` (`mock-data` skill). A column missing from one chosen year's file does
