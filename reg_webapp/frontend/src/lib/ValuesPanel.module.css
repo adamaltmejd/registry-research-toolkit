@@ -1,9 +1,3 @@
-.panelTitle {
-  margin: 0;
-  font-size: var(--text-sm);
-  font-weight: var(--heading-weight);
-}
-
 /* A date's pattern and its special values, above the code lists. */
 .dates {
   display: flex;

@@ -354,7 +354,7 @@ export function ValuesPanel(props: {
   });
   return (
     <Show when={dated() || hashes().length > 0}>
-      <Panel title={<span class={styles.panelTitle}>Values</span>}>
+      <Panel title="Values">
         <Show when={dated()}>
           <div class={styles.dates}>
             <For each={formats()} keyed={false}>
