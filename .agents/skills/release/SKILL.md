@@ -178,8 +178,8 @@ against the new base with that release's `reg-build`
 - `publish` failed before publication: a draft may exist (a failure before
   `Create the draft` leaves none). Retry first with `gh run rerun <run> --failed`: it
   reuses the run's artifacts, so every digest matches. A fresh dispatch rebuilds the
-  binaries, and some (the Windows `reg-mock`) are not byte-reproducible, so its uploads
-  refuse an earlier draft's assets. Only when the draft is unusable, delete it, and
+  binaries, and its upload of one that differs by a byte refuses the earlier draft's
+  asset. Only when the draft is unusable, delete it, and
   only after `gh release view vX.Y.Z --json isDraft --jq .isDraft` says `true` for that
   explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.

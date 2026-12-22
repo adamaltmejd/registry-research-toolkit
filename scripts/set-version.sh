@@ -43,10 +43,9 @@ if [ -z "$version" ]; then
 	version=$major.$((minor + 1)).0
 fi
 # The manifest's first `version` line is [package]'s; in the lockfile, the line after
-# `name = "reg-meta"`. A Windows checkout may end lines in CR LF: matched without the CR,
-# written back with it.
-read_manifest='{ sub(/\r$/, "") } /^version = "/ { print; exit }'
-read_lock='{ sub(/\r$/, "") } p && /^version = "/ { print; exit } { p = ($0 == "name = \"reg-meta\"") }'
+# `name = "reg-meta"`.
+read_manifest='/^version = "/ { print; exit }'
+read_lock='p && /^version = "/ { print; exit } { p = ($0 == "name = \"reg-meta\"") }'
 have=$(awk "$read_manifest" "$manifest")
 have_lock=$(awk "$read_lock" "$lock")
 [ "$have" = "$have_lock" ] || fail "$manifest has $have but $lock has $have_lock"
@@ -62,16 +61,9 @@ edit() {
 	awk -v want="version = \"$version\"" "$2" "$1" > "$1.set-version"
 	mv "$1.set-version" "$1"
 }
-edit "$manifest" '{
-	line = $0; cr = sub(/\r$/, "", line) ? "\r" : ""
-	if (!done && line ~ /^version = "/) { print want cr; done = 1; next }
-	print
-}'
-edit "$lock" '{
-	line = $0; cr = sub(/\r$/, "", line) ? "\r" : ""
-	if (p && line ~ /^version = "/) { print want cr; p = 0; next }
-	p = (line == "name = \"reg-meta\""); print
-}'
+edit "$manifest" '!done && /^version = "/ { print want; done = 1; next } { print }'
+edit "$lock" 'p && /^version = "/ { print want; p = 0; next }
+	{ p = ($0 == "name = \"reg-meta\""); print }'
 
 # Exactly one line changed in each file.
 changed=$(git diff --numstat -- "$manifest" "$lock" | awk '$1 == 1 && $2 == 1' | wc -l)

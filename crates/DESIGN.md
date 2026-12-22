@@ -141,8 +141,8 @@ verified against GitHub's per-asset SHA-256 digest:
 - the export gate's `reg-export-gate` for macOS arm64 and Linux x86_64 and arm64, every
   platform the runner ships for, named by the gate crate's own version
   (`reg-export-gate-<version>-<target>`), for the data servers and `reg-run local`;
-- `reg-mock` for macOS arm64, Linux x86_64, Linux arm64 and Windows x86_64 (`.exe`), local mock data
-  on the researcher's machine;
+- `reg-mock` for macOS arm64, Linux x86_64 and Linux arm64, local mock data on the
+  researcher's machine (on Windows, under WSL);
 - `reg-run` for macOS arm64 (the laptop: `connect`, `packages`) and Linux x86_64 and arm64
   (the data server; the agent box: `wait`, `submit`, `local`), the runner for private
   research servers;
@@ -151,11 +151,12 @@ verified against GitHub's per-asset SHA-256 digest:
 - the release conformance tests built as one Linux x86_64 test binary
   (`reg-conformance-release-x86_64-unknown-linux-gnu`), which a steward build runs on
   its pair instead of compiling the crate;
-- `install.sh` (the plugin's `scripts/install.sh`, which installs `reg-mock`, `reg-run` and
-  `reg-export-gate` on a researcher's machine and checks them against the latest
-  release) and `SHA256SUMS` over the binaries, the bundle and `install.sh`, uploaded
-  last, so its presence marks a complete release. Each binary carries a build
-  provenance attestation.
+- `SHA256SUMS` over the binaries and the bundle, uploaded last, so its presence marks a
+  complete release. Each binary carries a build provenance attestation.
+
+The plugin's `scripts/install.sh` installs `reg-mock`, `reg-run` and `reg-export-gate` on
+a researcher's machine and checks them against the latest release. It ships with the
+plugin and is not a release asset.
 
 The formula `regkit` in the shared Homebrew tap `adamaltmejd/homebrew-tap` installs
 `reg-mock`, `reg-run` and `reg-export-gate` from the newest release (`brew install

@@ -31,9 +31,8 @@ name: Release
 # Recovery:
 # - `publish` failed before publication: a draft may exist. Retry first with
 #   `gh run rerun <run> --failed`, which reuses this run's artifacts so every upload
-#   finds its digest. A fresh dispatch rebuilds binaries that are not byte-reproducible
-#   (the Windows `reg-mock`) and its uploads refuse an earlier draft's. Delete an
-#   unusable draft only after `gh release view vX.Y.Z --json isDraft` says true for that
+#   finds its digest. A fresh dispatch rebuilds them, and a binary that differs by a byte
+#   makes its upload refuse the earlier draft's. Delete an unusable draft only after `gh release view vX.Y.Z --json isDraft` says true for that
 #   tag: `gh release delete vX.Y.Z --yes`.
 # - `publish` failed after publication (its tag check, a lost response): no resume, a
 #   re-run refuses the published tag, and `deploy`, `stewards` and `homebrew` never ran.
@@ -65,8 +64,8 @@ on:
 
 permissions: {}
 
-# Every `run` step under `bash -eo pipefail` (Git Bash on the Windows runner): a failed
-# command inside a pipe fails the step.
+# Every `run` step under `bash -eo pipefail`: a failed command inside a pipe fails the
+# step.
 defaults:
   run:
     shell: bash
@@ -159,10 +158,6 @@ jobs:
           - os: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
             bins: reg-export-gate reg-mock reg-run
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            bins: reg-mock
-            exe: .exe
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -171,7 +166,6 @@ jobs:
     env:
       BINS: ${{ matrix.bins }}
       TARGET: ${{ matrix.target }}
-      EXE: ${{ matrix.exe }}
       VERSION: ${{ needs.resolve.outputs.version }}
     steps:
       # Everything but `curation/` (the catalog's sources, nearly all of the tree's bytes),
@@ -214,10 +208,10 @@ jobs:
           mkdir dist
           for bin in $BINS; do
             case $bin in
-              reg-export-gate) name="reg-export-gate-$gate_version-$TARGET$EXE" ;;
-              *) name="$bin-$TARGET$EXE" ;;
+              reg-export-gate) name="reg-export-gate-$gate_version-$TARGET" ;;
+              *) name="$bin-$TARGET" ;;
             esac
-            cp "target/release/$bin$EXE" "dist/$name"
+            cp "target/release/$bin" "dist/$name"
           done
       # The `release` test target (crates/reg-conformance), built once here and run by a
       # steward build on its pair, with REG_META_BIN, REG_ARTIFACT_DIR and
@@ -244,8 +238,8 @@ jobs:
             case ${path#dist/} in
               reg-meta-* | reg-mock-* | reg-run-*)
                 bin=${path#dist/}
-                bin=${bin%-"$TARGET$EXE"}
-                test "$("$path" --version | tr -d '\r')" = "$bin $VERSION" ||
+                bin=${bin%-"$TARGET"}
+                test "$("$path" --version)" = "$bin $VERSION" ||
                   { echo "::error::$path --version is not $bin $VERSION"; exit 1; } ;;
             esac
             case ${path#dist/} in
@@ -371,11 +365,6 @@ jobs:
       CATALOG_NOTES: ${{ needs.catalog.outputs.notes }}
       STOP_AT_DRAFT: ${{ inputs.stop_at_draft }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.resolve.outputs.sha }}
-          sparse-checkout: plugins/regkit/scripts/install.sh
-          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: binaries-*
@@ -395,7 +384,7 @@ jobs:
             reg-export-gate-*-x86_64-unknown-linux-gnu reg-mock-x86_64-unknown-linux-gnu
             reg-run-x86_64-unknown-linux-gnu reg-export-gate-*-aarch64-unknown-linux-gnu
             reg-mock-aarch64-unknown-linux-gnu reg-run-aarch64-unknown-linux-gnu
-            reg-mock-x86_64-pc-windows-msvc.exe reg-webapp-spa-$VERSION.tar.zst
+            reg-webapp-spa-$VERSION.tar.zst
             reg-conformance-release-x86_64-unknown-linux-gnu"
           for pattern in $want; do
             # Unquoted: the pattern globs; an unmatched one stays literal and fails -f.
@@ -403,11 +392,10 @@ jobs:
               test -f "$path" || { echo "::error::no artifact matches $pattern"; exit 1; }
             done
           done
-          test "$(find dist -type f | wc -l)" -eq 15 || { ls dist; echo "::error::expected 15 artifacts"; exit 1; }
+          test "$(find dist -type f | wc -l)" -eq 14 || { ls dist; echo "::error::expected 14 artifacts"; exit 1; }
           (cd catalog && sed 's|  .*/|  |' assets.sha256 | shasum -a 256 -c -)
       - name: Write SHA256SUMS
         run: |
-          cp plugins/regkit/scripts/install.sh dist/
           mkdir sums
           (cd dist && sha256sum -- *) > sums/SHA256SUMS
           cat sums/SHA256SUMS

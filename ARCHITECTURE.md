@@ -199,8 +199,8 @@ mechanisms are documented in the owning DESIGN.md and only summarized here.
 - **Build / runtime cleanly separated.** `reg-build` is the catalog writer;
   `reg-catalog` and `reg-meta` read the artifact.
 - **Latest tooling.** Newest stable versions of languages, crates, packages and SDKs,
-  and modern methods; no compatibility work for older toolchains. Windows is served by
-  hosted MCP unless a local binary builds without special effort.
+  and modern methods; no compatibility work for older toolchains. No release binary
+  targets native Windows: Windows users have hosted MCP, and WSL for the local tools.
 - **Stateless server.** `reg-meta serve` keeps no process-local caches that change
   behavior across requests, and opens the catalog DB read-only. The runner is stateful
   by design ("Runner"); this rule does not cover it.
