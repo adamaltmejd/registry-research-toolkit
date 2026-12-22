@@ -1854,6 +1854,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
   # The size of the parts still to write, from the first rows of each file written the same way.
   need <- sum(vapply(todo, function(i) {
     sample <- file.path(dir, "sample.parquet")
+    on.exit(unlink(sample), add = TRUE)
     db_exec_safe(
       con,
       paste0(
@@ -1862,9 +1863,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
       ),
       ctx(i)
     )
-    size <- file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
-    unlink(sample)
-    size
+    file.size(sample) * max(1, entries[[i]]$rows / SAMPLE_ROWS)
   }, 0)) / 2^30
   need <- ceiling(need * 1.25 + SPILL_GIB)
   free <- free_gib(dir)
@@ -3451,6 +3450,9 @@ run_describe <- function() {
           # they take disk. From here each source splits its own, as if none were shared.
           say("source:", src_name, "retried without shared copies:", conditionMessage(e))
           clear_temp(file.path(temp_dir, "split"), say)
+          # DuckDB took its spill limit from the free space at its first spill, perhaps with a
+          # shared copy on disk.
+          db_exec_safe(con, "RESET max_temp_directory_size", paste0("source=", src_name, " table=retry"))
           splits$wanted <- list()
           splits$copies <- list()
           splits$shared <- FALSE
