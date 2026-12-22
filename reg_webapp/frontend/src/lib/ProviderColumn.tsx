@@ -194,8 +194,6 @@ export function ProviderColumn(props: {
     registers().reduce((sum, register) => sum + register.row_count, 0);
   const view = createVirtualRows<Row>({
     estimate: (row) => (row.kind === "register" ? 31 : 29),
-    findable: (row) =>
-      row.kind === "row" ? (row.item.label ?? row.item.name) : "",
   });
   const [boxes, setBoxes] = createSignal<Box[]>([]);
   const [height, setHeight] = createSignal(0);

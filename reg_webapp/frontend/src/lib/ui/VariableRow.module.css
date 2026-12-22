@@ -41,9 +41,17 @@
   list-style: none;
 }
 
+/* A row out of view skips style, layout and paint; find-in-page still reaches it
+   (ULF draws 1,138 rows). The size is the content height assumed until the row
+   has been seen, so the scrollbar is about right. */
 .row {
   border-bottom: 1px solid var(--border);
   transition: background var(--duration-quick) var(--ease-standard);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 21px;
+}
+.withCounts .row {
+  contain-intrinsic-block-size: auto 82px;
 }
 .row:hover {
   background: var(--surface-hover);
@@ -143,6 +151,9 @@
   .rows {
     --variable-row-columns: 6px minmax(0, 1fr);
   }
+  .row {
+    contain-intrinsic-block-size: auto 35px;
+  }
   .bar {
     grid-row: 1;
     grid-column: 2;
@@ -176,6 +187,9 @@
   .axisRow,
   .row {
     grid-template-columns: 6px minmax(0, 1fr);
+  }
+  .withCounts .row {
+    contain-intrinsic-block-size: auto 121px;
   }
   .bar {
     grid-row: 1;

@@ -1,7 +1,7 @@
 import { createVirtualizer } from "@ui-sdk/core";
 
-/** Over this many rows only the rows in view render: 31,344 on /catalog/scb. Under
- * it every row does, so find-in-page works in every browser. */
+/** Over this many rows only the rows in view render, and find-in-page reaches only
+ * those: the column has its own filter box. Under it every row does. */
 const VIRTUALIZE_OVER = 1500;
 
 export interface Placed<R> {
@@ -18,7 +18,6 @@ export interface Placed<R> {
  */
 export function createVirtualRows<R extends { key: string }>(options: {
   estimate: (row: R) => number;
-  findable: (row: R) => string;
 }) {
   let rows: readonly R[] = [];
   let byKey = new Map<string, number>();
@@ -43,7 +42,6 @@ export function createVirtualRows<R extends { key: string }>(options: {
             ...pinned,
             ...[held.highlighted, held.focused].flatMap((key) => at(key) ?? []),
           ],
-    findable: (index) => options.findable(rows[index]),
   });
   const elements = new Map<string, HTMLElement>();
   /** simplify: a frame loop capped at 30 frames; drop it if the virtualizer
@@ -82,7 +80,7 @@ export function createVirtualRows<R extends { key: string }>(options: {
     },
     /** Follow `scroller`, calling `sync` when the rows to draw change. */
     connect(scroller: HTMLElement, sync: () => void): () => void {
-      const disconnect = virtual.connect(scroller, { findable: true });
+      const disconnect = virtual.connect(scroller);
       const unsubscribe = virtual.subscribe(sync);
       return () => {
         cancelAnimationFrame(revealing);
