@@ -9,9 +9,9 @@ use crate::common::steward::edit;
 
 #[test]
 fn listed_texts_are_cleaned_before_storage() {
-    // Fails if a listed definition or value label is stored (also as a value set whose
-    // address no longer matches its items, which verify refuses), or if an entry that
-    // matches nothing is let through or quoted.
+    // Fails if a listed definition, value label, or label of an occurrence with no column
+    // is stored (also as a value set whose address no longer matches its items, which
+    // verify refuses), or if an entry that matches nothing is let through or quoted.
     let fixture = cases().join("text-cleaning");
     let dir = Scratch::new("text-cleaning").unwrap();
     let (inputs, curation) = (dir.path().join("inputs"), fixture.join("curation"));

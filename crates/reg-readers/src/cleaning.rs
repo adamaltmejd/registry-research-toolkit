@@ -120,11 +120,19 @@ impl Cleaning {
                 let Record::Occurrence(o) = record else {
                     continue;
                 };
-                let population_sets = o.population_valuesets.iter_mut().map(|p| &mut p.valueset);
-                for hash in o.valueset.iter_mut().chain(population_sets) {
-                    if let Some(new) = rehashed.get(hash) {
-                        hash.clone_from(new);
+                if let Some(new) = o.valueset.as_ref().and_then(|hash| rehashed.get(hash)) {
+                    o.valueset = Some(new.clone());
+                }
+                let mut moved = false;
+                for p in &mut o.population_valuesets {
+                    if let Some(new) = rehashed.get(&p.valueset) {
+                        p.valueset.clone_from(new);
+                        moved = true;
                     }
+                }
+                if moved {
+                    o.population_valuesets.sort();
+                    o.population_valuesets.dedup();
                 }
             }
         }

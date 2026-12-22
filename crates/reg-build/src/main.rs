@@ -859,6 +859,12 @@ fn lock(args: &Args) -> Result<()> {
     let tags = sets::vocabulary(&args.curation)?;
     sets::statements(&tags, &statements)?;
     let manifest: Manifest = toml_file(&args.curation.join("inputs.toml"))?;
+    // With a base this is a steward's supplemental manifest, which `holdings` refuses it in.
+    if base.is_some() && manifest.text_cleaning.is_some() {
+        return Err(
+            "holdings_input_invalid: a supplemental manifest takes no text_cleaning".into(),
+        );
+    }
     let applied = curation::run(
         &args.curation,
         &retired,
