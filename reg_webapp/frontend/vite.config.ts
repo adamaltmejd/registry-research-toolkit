@@ -107,6 +107,7 @@ export default defineConfig(({ mode }) => ({
   server: {
     // Dev proxy: the Rust server answers every /api route.
     proxy: {
+      "/proto": { target: "http://127.0.0.1:5493" },
       "/api": {
         target: rustServerUrl,
         changeOrigin: true,

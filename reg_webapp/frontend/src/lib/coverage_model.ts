@@ -349,8 +349,22 @@ export function coverageModel({
       current,
       removes.map(({ subject, table }) => ({ variable: subject.fqid, table })),
     );
+  // Every member in the same one table: a member is one row, and the table is
+  // named once in the page's head (#2561).
+  const oneTable =
+    subjects.length > 1 &&
+    new Set(bindings.map((binding) => binding.table)).size === 1;
   const lanes = [
     ...subjects.flatMap((subject): LaneModel[] => {
+      const only = bindings.find((binding) => binding.subject === subject);
+      if (oneTable && subject.lane && only)
+        return [
+          {
+            ...subject.lane,
+            id: only.key,
+            relations: neighbours.relations.get(only.key),
+          },
+        ];
       // A lane per table, titled by the table; a group member heads its tables
       // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
       // #2395).

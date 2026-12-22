@@ -8,6 +8,7 @@ import {
   type VariableShow,
 } from "./api";
 import styles from "./CatalogNodeView.module.css";
+import { catalogHref } from "./catalog";
 import {
   classFamiliesRead,
   loadRegister,
@@ -22,7 +23,8 @@ import { SeriesBreaks } from "./SeriesBreaks";
 import { laneBreaks, type PlacedBreak, placeBreaks } from "./series_breaks";
 import { Definitions } from "./ui/Definitions";
 import { Panel } from "./ui/Panel";
-import { ValueSetView } from "./ValueSetView";
+import { ProtoValues } from "./ProtoValues";
+import { EntityPill } from "./ui/EntityPill";
 import { createSuccession, VariableCoverage } from "./VariableCoverage";
 import variableStyles from "./VariableView.module.css";
 import {
@@ -128,7 +130,26 @@ function VariablePage(props: {
       ]),
   );
   const rows = () => props.segments ?? [];
+  /** The one table every member of a group is in, or null (#2561). */
+  const oneTable = () => {
+    const tables = new Set(rows().map((row) => row.table));
+    return group() && tables.size === 1 ? [...tables][0] : null;
+  };
   const definitions = createMemo(() => [
+    ...(oneTable()
+      ? [
+          {
+            term: "Table",
+            value: (
+              <EntityPill
+                entity="table"
+                name={names().get(oneTable() as string) ?? "…"}
+                href={catalogHref(oneTable() as string)}
+              />
+            ),
+          },
+        ]
+      : []),
     ...segmentFacts(rows(), families()),
     ...(props.node.tags?.length
       ? [
@@ -173,7 +194,7 @@ function VariablePage(props: {
         onRetry={() => props.onRetry()}
       >
         <Show when={props.segments}>
-          {(segments) => <ValueSetView segments={segments()} names={names()} />}
+          {(segments) => <ProtoValues segments={segments()} names={names()} />}
         </Show>
         <RelatedDocumentsPanel
           fqid={props.node.fqid}
@@ -240,7 +261,10 @@ export function GroupView(props: {
         sub,
         // A member's name and line wrap whether or not it has a description.
         wrap: true,
-        description: member.description ?? undefined,
+        description:
+          member.description === member.name
+            ? undefined
+            : (member.description ?? undefined),
       },
     })),
   );
