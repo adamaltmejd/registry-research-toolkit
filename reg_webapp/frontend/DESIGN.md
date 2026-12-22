@@ -466,9 +466,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   or not at all, never with a provider still loading (#2232). The two column headers
   share one height, so their rules line up. A provider's registers are indented
   `spacing.3` from its name, not a full column (indent maintainer-decided 2026-10-22). A
-  provider row is the `label` level at weight 500 in `text-muted` on `bg`, with no
-  triangle and no rule under it; the open one sticks to the top while its registers
-  scroll. Rows are selectable options, not links. On a variable or group page its
+  provider's name is a row like any other, in the same size and colour (COS 2026-12-22);
+  the open one heads its registers at the `label` level, weight 500, with no rule under
+  it, and in the side column sticks to the top while they scroll. No row has a triangle. Rows are
+  selectable options, not links. On a variable or group page its
   register's row stays selected, and pressing it opens the register. Selection moves
   with arrow keys across columns, and selecting a row opens its page; type-ahead moves
   focus only, and focus arriving in a column from outside it (Tab, →) lands on a row but

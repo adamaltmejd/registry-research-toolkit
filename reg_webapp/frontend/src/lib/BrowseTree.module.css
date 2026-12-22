@@ -48,14 +48,11 @@
   padding-left: calc(var(--tree-level) * var(--space-3));
 }
 
-/* A provider row: the `label` level in text-muted, with no rule under it
-   (maintainer ruling 2026-10-22). */
-.row[data-level="1"] {
+/* The open provider heads its registers, at the `label` level with no rule under
+   it (maintainer ruling 2026-10-22); a closed one is a row like any other. */
+.row[data-expanded] {
   font-size: var(--text-micro);
   font-weight: var(--column-weight);
-}
-.row[data-level="1"]:not([data-selected]) {
-  color: var(--text-muted);
 }
 
 /* The Classifications row sits below the providers under the list's section
