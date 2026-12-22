@@ -12,7 +12,11 @@ export default defineConfig({
   root: new URL(".", import.meta.url).pathname,
   publicDir: "../public",
   plugins: [
-    solid({ exclude: [/\.react\.tsx$/, /\/src\//] }),
+    solid({
+      exclude: [/\.react\.tsx$/, /\/src\//],
+      // Recording every memo run took seconds on a group of 66 lanes.
+      performanceTracks: false,
+    }),
     react({ include: [/\.react\.tsx$/] }),
   ],
   // UI SDK's Solid notes: the app and the parts share one copy of the core.

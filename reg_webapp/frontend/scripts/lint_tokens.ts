@@ -148,7 +148,7 @@ if (flaggedLines(CSS_SELF_CHECK, "X.module.css") !== "2") {
 
 // tokens.css is the one file whose job is to hold the literals.
 const disciplinedFiles = [
-  ...new Bun.Glob("src/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
+  ...new Bun.Glob("{src,solid}/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
 ]
   .filter((file) => file !== "src/tokens.css")
   .sort();
@@ -305,6 +305,9 @@ const CROSS_FILE: Record<string, string> = {
     "set inline by React Aria's Tree on each row, read by BrowseTree",
   "--trigger-width":
     "set inline by React Aria's Popover under a Select, read by ProjectEditor's format select",
+  "--tree-level": "set inline by UI SDK's Tree on each row, read by BrowseTree",
+  "--anchor-width":
+    "set inline by UI SDK's popups on their content, read by CommandPalette",
   "--top-bar-height":
     "measured by TopBar onto :root, read by the shell's browse column",
   "--data-table-columns":
@@ -358,7 +361,7 @@ if (referenceSelfCheck !== "3,5") {
 }
 
 const styledFiles = [
-  ...new Bun.Glob("src/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
+  ...new Bun.Glob("{src,solid}/**/*.{css,tsx}").scanSync({ cwd: ROOT }),
 ].sort();
 for (const file of styledFiles) {
   const source = await Bun.file(`${ROOT}/${file}`).text();

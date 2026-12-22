@@ -504,7 +504,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   24 px padding from 481 px would mint a breakpoint). Do not mint new breakpoints.
 - **Search.** The top-bar field searches and filters nothing (#2398, maintainer
   2026-11-11): typing never changes the browse columns or the open page. Its results, the
-  command palette (RAC `Autocomplete`), open under it as you type once the text reaches
+  command palette (UI SDK `Autocomplete`), open under it as you type once the text reaches
   the search minimum (two characters, `SEARCH_MIN_QUERY_LENGTH`), and on Enter or `⌘K`
   (with an empty field, `⌘K` shows the places). This replaces the 2026-10-22 redesign's
   "Search filters in place" and its rules (#1827, #1828, #1830): the register column's
@@ -1086,7 +1086,7 @@ Time is the axis every relation is drawn on.
   on one line, the years at the right and wrapping between runs, and the spans on a
   full-width track below, 16 px in, past the line. A lane's spans start just under its
   name. Hovering or focusing a span
-  shows a RAC `Tooltip` with no delay only where the span's own text is cut off
+  shows a UI SDK `Tooltip` with no delay only where the span's own text is cut off
   (maintainer, dogfood 2026-11-05, #2321; the strict reading, maintainer ruling,
   2026-11-10): on a column span where the pill cuts a name, with the whole name and its
   years. A whole name with only its years, which the axis already gives, opens none:
@@ -1253,8 +1253,8 @@ Motion explains where things come from; state changes are near-instant.
 
 ## Components
 
-Behavior comes from React Aria Components (RAC, the sanctioned headless primitives
-dependency); visuals come from each component's CSS Module reading semantic roles. The
+Behavior comes from UI SDK (`@ui-sdk/solid`, the sanctioned headless primitives
+dependency) on Solid 2; visuals come from each component's CSS Module reading semantic roles. The
 target set, composed before anything new is styled: `Button`, `ProjectBanner`, `Search`,
 `ColumnList`, `Pill` (`EntityPill`, `TypeTag`, `TypePill`), `FilterChip`, `VariableRow`,
 `Timeline`, `LaneGraph`, `StatusRow`, `Definitions`, `Dialog`, `Skeleton`, `EmptyState`.
@@ -1273,7 +1273,7 @@ grow new visual language meanwhile.
   only). A disabled button takes
   `--opacity-disabled`. There is no success variant. A button says what happens: "Add
   column to project", never "Submit".
-- **Select:** a labelled RAC `Select` with `Popover` and scrolling `ListBox`, on
+- **Select:** a labelled UI SDK `Select` with a scrolling list, on
   `surface` with a `border-strong` hairline and `sm` radius. Text uses `body-sm`; focus
   uses the shared ring. Options use plain names, and the overlay uses `--z-popover`.
   Type and classification controls compose this shared primitive; a choice of several
@@ -1314,7 +1314,7 @@ grow new visual language meanwhile.
   are a quiet `mono` `text-muted` "unsaved", never a status hue. The study window is a
   small ghost button, "Study years" in `text-muted` and the years as its readout, that
   opens the period picker in a `Popover` (maintainer rulings 2026-12-17): a two-thumb
-  RAC `Slider` bounded by the viewed catalog's first and
+  UI SDK `Slider` bounded by the viewed catalog's first and
   last year, drawn as the Timeline's study-window band (see Time: `accent-bg` between
   `accent` bounds, the thumbs on those bounds) on a `surface` strip, its years an
   `accent-ink` `mono` readout, with a "Clear" ghost action; the label, the readout and
@@ -1436,15 +1436,12 @@ grow new visual language meanwhile.
   variables column a name, and a section's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A list of up to
   1,500 rows renders every row, so find-in-page works. A longer one (a provider's page:
-  4,378 rows on /catalog/scb) renders only the rows in view, with RAC's `Virtualizer`
-  and `ListLayout`: whole, it took about 3.2 s to paint and 820 ms an arrow key at 6×
-  CPU throttling on a production build; virtualized, 1.0 s and 22 ms. There its register
-  headers scroll with the rows (RAC 1.22.1's `ListLayout` cannot keep them sticky) and
-  find-in-page sees only the rows in view; the filter box covers it. The global
-  catalog's largest registers (ULF, FRIDA, HEK) pass the threshold too; in a virtualized
-  list the selected row draws its own static bar, since the layout places rows where the
-  moving bar cannot measure them. The unfiltered list's size decides, so a filter never
-  switches a list between the two (that remounts it and drops focus).
+  4,378 rows on /catalog/scb) renders only the rows in view, with
+  UI SDK's `createVirtualizer`, and every register header with its section's box, so the
+  headers stay sticky and the one moving bar works there too. Find-in-page sees only the
+  rows in view; the filter box covers it. The global catalog's largest registers (ULF,
+  FRIDA, HEK) pass the threshold too. The unfiltered list's size decides, so a filter
+  never switches a list between the two.
 - **Pill (`ui/Pill`):** the one pill, built once (#2317, #2399): a 12 px glyph (a
   14 px box) in its hue's ink, the name, and years in micro mono `text-muted` where a
   caller has them, in an `sm`-radius box: 0.75 rem at weight 500, line-height 1.4,
@@ -1489,7 +1486,7 @@ grow new visual language meanwhile.
   when it appears after the reader has acted, and never on page load. Every failed load,
   refusal and verdict row is a StatusRow. With no tone it is a bare live region that
   holds no height, so a first message lands in a region the page already had.
-- **Dialog:** RAC `Modal` + `Dialog` (`role="alertdialog"`); `surface`, `md` radius,
+- **Dialog:** UI SDK `Dialog` (`role="alertdialog"`); `surface`, `md` radius,
   `--elevation-float`, over the scrim, on `--z-dialog-scrim` and `--z-dialog`. The title
   is an `h2` (`h2` size, weight 600, −0.01em tracking) and the body is `body-sm` in
   `text-muted`. Actions are right-aligned, Cancel first and the destructive one last as
@@ -1563,7 +1560,7 @@ grow new visual language meanwhile.
   tracked eyebrows, numbered section markers, middle-dot meta strings, or trailing
   arrows on links and buttons.
 - Do draw relations on the time axis. Don't draw a free-form node graph.
-- Do compose `lib/ui` primitives and RAC behavior. Don't hand-roll a widget RAC covers
+- Do compose `lib/ui` primitives and UI SDK behavior. Don't hand-roll a widget it covers
   (combobox, menu, dialog, popover, tooltip, slider, tabs, accordion, tree, listbox) or
   a near-duplicate of a primitive.
 - Do keep one `primary` button per pane. Don't add counters, hero sections, decorative
@@ -1572,7 +1569,7 @@ grow new visual language meanwhile.
   fixture and on a real steward pair (`REG_META_DB` with `REG_META_CATALOG`), with a
   fresh-agent rendered review before merge. Don't add breakpoints or `display: contents`
   (it strips accessibility roles).
-- Do keep focus visible via `:focus-visible` (or `[data-focus-visible]` on RAC parts)
+- Do keep focus visible via `:focus-visible`
   `{ box-shadow: var(--focus-ring) }` in each component's own CSS, and respect
   `prefers-reduced-motion`. Motion answers a user action at the three durations above;
   nothing animates on page load.

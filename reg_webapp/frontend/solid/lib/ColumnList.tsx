@@ -180,7 +180,9 @@ export function ColumnList(
         next.push({
           section: drawn.sections[section++],
           header: row.kind === "header" ? index : null,
-          top: start,
+          // A list without sections has no box of its own: its rows are placed
+          // in the list.
+          top: row.kind === "header" ? start : 0,
           height: 0,
           rows: [],
         });

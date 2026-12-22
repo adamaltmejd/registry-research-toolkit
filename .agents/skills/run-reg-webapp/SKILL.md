@@ -1,7 +1,6 @@
 ---
 name: run-reg-webapp
-description: Run, screenshot, and drive the reg_webapp dev setup (Rust server + React
-  SPA). Use when asked to run/start the webapp, verify a webapp
+description: Run, screenshot, and drive the reg_webapp dev setup (Rust server + SPA). Use when asked to run/start the webapp, verify a webapp
   change in the running app, screenshot the SPA, or smoke-test catalog browsing locally.
 ---
 
@@ -19,6 +18,13 @@ Run it as `bash reg_webapp/dev/dev.sh <flags> [mode]` from the repo or worktree 
 Pass only the flags below: ports, the cargo target and the shots directory are automatic
 and per-run, so concurrent runs never collide.
 `bash reg_webapp/dev/dev.sh --help` prints the usage.
+
+On this trial branch `dev.sh` still serves the React app in `src/`. For the Solid app, run
+`dev.sh`, read the Rust server's port from its output, and beside it, in
+`reg_webapp/frontend/`:
+`REG_META_SERVER_URL=http://127.0.0.1:<rust port> bun run dev:solid --port <free port> --strictPort`.
+It has no project controls yet: copy the React app's `reg_webapp:project_data` value into
+its `localStorage` to work on an open project.
 
 ## Prerequisites
 
@@ -133,7 +139,7 @@ vitest): `(cd reg_webapp/frontend && bun run test)`.
 
 ## Gotchas
 
-- **`networkidle` is not "rendered".** React swaps in data after the network settles.
+- **`networkidle` is not "rendered".** The app swaps in data after the network settles.
   `settled()` (in `dev.sh`, used by `journeys.sh`) waits for every `[aria-busy="true"]`
   to clear — by hand, `bash reg_webapp/dev/dev.sh ab wait --fn '!document.querySelector("[aria-busy=\"true\"]")'`
   after every navigation/click. Each loading placeholder carries `aria-busy="true"`; new
