@@ -218,11 +218,13 @@ only mock choices):
     tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
     Socialstyrelsen). Every field is optional and defaults to the runner's CSV:
     `extension` (`csv`|`txt`|`tsv`|`dat`, default `csv`), `separator` (`,`|`;`|`\t`|`|`,
-    default `,`), `header` (default `true`), `encoding` (`utf-8`|`windows-1252`, default
+    default `,`), `header` (default `true`, but see below), `encoding` (`utf-8`|`windows-1252`, default
     `utf-8`), `line_end` (`lf`|`crlf`, default `lf`), `quote` (`needed`|`none`, default
     `needed`), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
     refused with `,` separator), `date` (`iso`|`yyyymmdd` for date columns only, default
-    `iso`).
+    `iso`). Leave `header` out unless the user has confirmed it for every file of the
+    source: a written `true` makes `describe_data.R` publish each file's first line, which
+    in a file without a header is a person's record. Ask again when a file is added.
   - `period`: `{"column": "<name>", "end_column": "<name>", "encoding": "date"|"year"|"yyyymm"|"yyyymmdd"}`
     for the delivered period column and optional spell end column (`end_column` omitted for
     non-spell tables).
@@ -329,7 +331,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      source first.
      `group_4` of a `describe_files` row says why a source has no figures; the other
      sources are complete:
-     - `read_failed`: this file could not be read.
+     - `read_failed`: this file could not be read. Where the log says that a field starts
+       with a quote mark, ask the user whether the source's files quote their fields. State
+       `delivery.layout.quote` = `"none"` only if none of them does; a quoted file with a
+       stray quote mark has to be delivered again.
      - `header_unconfirmed`: as above.
      - `headerless`: this file has no header, so its columns cannot be told apart.
      - `source_incomplete`: this file was read, but another file of the source has one of
@@ -351,7 +356,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    time-zone timestamp counts as its UTC day.
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
-   per-year `delivery.files`, delimited text `delivery.layout`, `delivery.period`,
+   per-year `delivery.files`, delimited text `delivery.layout` (its `header`
+   only as "Recording delivery facts" says, never copied from the package), `delivery.period`,
    `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
    order file already gives), and any manual bindings or sources (step 5 above). Validate
    until `ok` is true. On a first delivery where files were unmatched (structure only),

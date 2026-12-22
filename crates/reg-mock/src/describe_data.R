@@ -2898,6 +2898,10 @@ run_describe <- function() {
           lay <- NULL
         }
       }
+      # A file whose quoting nobody stated and that only reads unquoted: a field that starts
+      # with a quote mark says it is quoted after all. Read on, 1 and "1" would be two persons.
+      quote_unsure <- !is.null(lay) && is.null(declared_quote) && identical(lay$quote, "")
+      quote_marks <- quote_unsure && any(startsWith(trimws(parsed_first), "\""))
       if (!is.null(lay)) {
         # The first line is published, and its fields used as names, only where the project
         # confirms it is a header. Otherwise the file is read as headerless, so DuckDB's
@@ -2972,7 +2976,23 @@ run_describe <- function() {
               }
               # Full-column scan: forces DuckDB to parse and validate every column on every row.
               col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
-              DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
+              text_cols <- desc$column_name[desc$column_type == "VARCHAR"]
+              marks <- if (quote_unsure && length(text_cols)) {
+                paste0(
+                  "COUNT(*) FILTER (WHERE ",
+                  paste0("STARTS_WITH(LTRIM(", vapply(text_cols, q_id, ""), "), '\"')", collapse = " OR "),
+                  ")"
+                )
+              } else {
+                "0"
+              }
+              scan <- DBI::dbGetQuery(
+                con, paste0("SELECT ", marks, " AS marks, ", col_checks, " FROM ", tbl_name)
+              )
+              quote_marks <- quote_marks || scan$marks > 0
+              if (quote_marks) {
+                stop("quote_marks")
+              }
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
               rec$has_header <- isTRUE(lay$header)
@@ -2996,7 +3016,12 @@ run_describe <- function() {
         }
       }
       if (is.null(lay)) {
-        say("file:", rel, "status: undetermined")
+        say(
+          "file:", rel, "status: undetermined",
+          if (quote_marks) {
+            "(a field starts with a quote mark: delivery.layout.quote in project_data.json says whether fields are quoted)"
+          }
+        )
         rec$status <- "read_failed"
         add_counts(count_row(
           table = "describe_layout",
@@ -3095,15 +3120,15 @@ run_describe <- function() {
           uk_sql <- unit_key_sql(uk_actual, rec$duck_types[[uk_actual]])
         }
       }
-      if (is.null(uk_sql)) {
-        # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type:
-        # structure row only (null truths).
-        add_counts(file_structure_row(list(rec = rec, src = s, year = f_year), status = rec$status))
-      } else if (!is.null(incomplete[[s$source]])) {
-        add_counts(file_structure_row(
-          list(rec = rec, src = s, year = f_year),
-          status = "source_incomplete"
-        ))
+      status <- if (is.na(rec$status) && !is.null(incomplete[[s$source]])) {
+        "source_incomplete"
+      } else {
+        rec$status
+      }
+      if (is.null(uk_sql) || !is.na(status)) {
+        # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type, or
+        # another file of the source without data: structure row only (null truths).
+        add_counts(file_structure_row(list(rec = rec, src = s, year = f_year), status = status))
       } else {
         person_source_entries[[length(person_source_entries) + 1L]] <- list(
           rec = rec,

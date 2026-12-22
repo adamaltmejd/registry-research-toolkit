@@ -185,7 +185,8 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     }
 }
 
-/// One headerless year costs `visits` the figures of the year that reads.
+/// One headerless year costs `visits` the figures of the year that reads. In 2023 a stray
+/// quote mark leaves the ids quoted: read unquoted, each person would count as another one.
 fn assert_source_withheld(export_dir: &Path) {
     let mut files: Vec<(String, String)> = Vec::new();
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
@@ -204,6 +205,7 @@ fn assert_source_withheld(export_dir: &Path) {
         vec![
             ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
+            ("visits_2023.csv".to_owned(), "read_failed".to_owned()),
         ]
     );
 }
@@ -259,10 +261,10 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// non-ASCII one included. Beside it lies an all-text file without a header that the
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
-/// (`visits`) gets figures from its other year alone, or if `describe_data.R` leaks
-/// protected identifiers, unoverridden free text, or sub-floor codes into the gated
-/// Parquet export or review copies, matches column names by case, mis-sorts codes, or
-/// drops discrete quantiles / `discrete_outcome` review flags.
+/// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
+/// kept in the ids, or if `describe_data.R` leaks protected identifiers, unoverridden free
+/// text, or sub-floor codes into the gated Parquet export or review copies, matches column
+/// names by case, mis-sorts codes, or drops discrete quantiles / `discrete_outcome` review flags.
 #[test]
 #[ignore = "needs Rscript + DBI, duckdb, data.table, haven, arrow, jsonlite, openssl"]
 fn describe_gates_synthetic_csv_delivery() {
@@ -302,6 +304,7 @@ fn describe_gates_synthetic_csv_delivery() {
         "unlisted_headerless.csv",
         "visits_2021.csv",
         "visits_2022.csv",
+        "visits_2023.csv",
     ] {
         fs::copy(fixture(name), mock_dir.join(name)).unwrap();
         files.push(serde_json::json!({ "file": name }));

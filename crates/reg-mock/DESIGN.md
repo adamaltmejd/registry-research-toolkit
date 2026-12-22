@@ -581,6 +581,12 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   text, and its `describe_files` rows say `header_unconfirmed`. A file the project does not
   list is never confirmed: its column names are lost until someone lists it and states the
   header. A stated `header: false` stands in a file of text only.
+- **Quoting.** A file whose quoting the project does not state and that only reads unquoted
+  (a stray quote mark) keeps the marks in its values. If any field starts with one, the file
+  is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two
+  persons, and a group under the floor could pass it. A mark inside a field passes. The
+  full-column scan carries the check, so it reads no file a further time. A stated
+  `quote: none` is believed.
 - **Column matching.** A delivered column matches a spec column whatever its case, as in
   SQL Server (an exact match wins): a delivery may hold another of the catalog's
   spellings than the file's year takes (#2993). A name the project or the rules state
