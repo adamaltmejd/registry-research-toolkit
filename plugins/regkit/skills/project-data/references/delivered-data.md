@@ -143,18 +143,20 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      copies (every row is new), checks the size of `output\describe\export\` against
      MONA's monthly limit, zips it, `receipt.json` included, and sends it out through
      MONA's own export.
-   - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to 60 GiB
-     in a batch run on delivered data on MONA; the log says how much. To set another limit
-     there, write `MEMORY_GIB <- <number>` in `run.R`, below `DATA_DIR`, and upload `run.R`
-     again: lower if the job is stopped for memory, higher if a source gets `query_failed`
-     with `type=out_of_memory`. R itself needs a few GiB more. The figures are the same
-     whatever the limit; a local mock run ignores it.
-   - **Disk, before the run:** a source of more than 100 million rows is first copied to
-     temporary Parquet files. It needs free disk of about 1.25 times the size of its used
+   - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to
+     100 GiB (and 16 cores) in a batch run on delivered data on MONA; the log says how much.
+     **On a server that allows a job less, such as 80 GB, lower it first:** write
+     `MEMORY_GIB <- 60` in `run.R`, below `DATA_DIR`, and upload `run.R` again. R itself
+     needs a few GiB more. Also lower it if the job is stopped for memory; raise it if a
+     source gets `query_failed` with `type=out_of_memory`. The figures are the same whatever
+     the limit; a local mock run ignores it.
+   - **Disk, before the run:** a source of more than 10 million rows per GiB of that limit,
+     and never fewer than 100 million (1 billion at 100 GiB), is first copied to temporary
+     Parquet files. It needs free disk of about 1.25 times the size of its used
      columns as Parquet, plus 10 GiB; the run logs its estimate. Sources that read the same
      large file usually share one copy of the columns any of them uses, kept until the last
-     of them is done. In a test, 1.5 billion rows with six columns used 22 GiB of disk and
-     10.5 GiB of memory, and took an hour. A number column whose values nearly all differ needs
+     of them is done. In a test, 1.5 billion rows with six columns used 25 GiB of disk and
+     about 80 GiB of memory at the 100 GiB limit, and took 23 minutes on 16 cores. A number column whose values nearly all differ needs
      more, about 35 GiB per billion rows. With too little, that source gets `query_failed` and
      the log says what to do. On MONA the files lie in the project's `.regkit/tmp-describe/`. To use a larger disk, set
      `TEMP_DIR <- "<existing folder>"` in `run.R`, below `DATA_DIR`, and upload `run.R`
