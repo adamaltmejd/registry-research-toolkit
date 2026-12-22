@@ -7467,13 +7467,13 @@ evidence = "ASMA15 är en källkod utan läsbara ordstammar; etiketten anger ska
 kind = "set"
 subject = "var:ataganden"
 fields = { "sets" = [] }
-evidence = "Källkolumnens ägare ändras mellan observerade perioder.\ncatalog:occurrence:160671\ncatalog:occurrence:161307"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVA38 is one amount before and after its change of source key.\ncatalog:occurrence:177318"
 
 [[statement]]
 kind = "set"
 subject = "var:ataganden"
 fields = { "tags" = ["business"] }
-evidence = "Källkolumnens ägare ändras mellan observerade perioder.\ncatalog:occurrence:160671\ncatalog:occurrence:161307"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVA38 is one amount before and after its change of source key.\ncatalog:occurrence:177318"
 
 [[statement]]
 kind = "set"
@@ -13947,13 +13947,13 @@ evidence = "Avsättning till periodiseringsfond är en skattepost.\ncatalog:vari
 kind = "set"
 subject = "var:avsattning-till-reservfond"
 fields = { "sets" = [] }
-evidence = "Källkolumnen byter ägare och den kodade källans värden saknas.\ncatalog:valueset:2084\ncatalog:variable_text:15676:17167:18628\ncatalog:variable_text:15677:13514:16436"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVG46 is one amount 2007-2024; the coded column BAVRESF has its own id.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
 
 [[statement]]
 kind = "set"
 subject = "var:avsattning-till-reservfond"
 fields = { "tags" = ["business"] }
-evidence = "Källkolumnen byter ägare och den kodade källans värden saknas.\ncatalog:valueset:2084\ncatalog:variable_text:15676:17167:18628\ncatalog:variable_text:15677:13514:16436"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVG46 is one amount 2007-2024; the coded column BAVRESF has its own id.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
 
 [[statement]]
 kind = "set"
@@ -18801,7 +18801,7 @@ evidence = "COS 2026-12-22: keep group memberships and descriptions right for ev
 kind = "set"
 subject = "var:bminmin"
 fields = { "tags" = ["business"] }
-evidence = "Uppgiften är kodad under den äldre perioden och ett belopp under den senare.\ncatalog:variable_text:16134:13514:16436\ncatalog:variable_text:16134:16436:19723"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nA code for how the share capital was reduced; the amount from 2015 has its own id.\ncatalog:occurrence:165846"
 
 [[statement]]
 kind = "set"
@@ -20673,7 +20673,7 @@ evidence = "COS 2026-12-22: keep group memberships and descriptions right for ev
 kind = "set"
 subject = "var:civilstand-inkomstar"
 fields = { "tags" = ["family-household"] }
-evidence = "Källan anger civilstånd, men kopplade värdemängder omfattar även juridisk form.\ncatalog:valueset:1833\ncatalog:valueset:3881\ncatalog:variable_text:16316:10957:19723"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nA person's civil status; the company tables' legal-form codes have their own id.\ncatalog:occurrence:151967\ncatalog:occurrence:182152\ncatalog:occurrence:187303"
 
 [[statement]]
 kind = "set"
@@ -25323,25 +25323,25 @@ evidence = "Katalogen visar angränsande mappningar för AFAHHELX.\ncatalog:occu
 kind = "set"
 subject = "var:fastighetsskatt-hyreshus-lokal"
 fields = { "sets" = [] }
-evidence = "Samma kolumn har överlappande ägare.\ncatalog:occurrence:139110\ncatalog:occurrence:139111"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe joined columns hold the property tax base for premises.\ncatalog:occurrence:154042\ncatalog:occurrence:155063\ncatalog:occurrence:182137\ncatalog:occurrence:184793\ncatalog:occurrence:187181\ncatalog:occurrence:191965"
 
 [[statement]]
 kind = "set"
 subject = "var:fastighetsskatt-hyreshus-lokal"
 fields = { "tags" = ["property", "taxation"] }
-evidence = "Samma kolumn har överlappande ägare.\ncatalog:occurrence:139110\ncatalog:occurrence:139111"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe joined columns hold the property tax base for premises.\ncatalog:occurrence:154042\ncatalog:occurrence:155063\ncatalog:occurrence:182137\ncatalog:occurrence:184793\ncatalog:occurrence:187181\ncatalog:occurrence:191965"
 
 [[statement]]
 kind = "set"
 subject = "var:fastighetsskatt-industri"
 fields = { "sets" = [] }
-evidence = "Samma kolumn har överlappande ägare.\ncatalog:occurrence:139112\ncatalog:occurrence:139113"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe joined columns hold the property tax base for industry.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
 
 [[statement]]
 kind = "set"
 subject = "var:fastighetsskatt-industri"
 fields = { "tags" = ["property", "taxation"] }
-evidence = "Samma kolumn har överlappande ägare.\ncatalog:occurrence:139112\ncatalog:occurrence:139113"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe joined columns hold the property tax base for industry.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
 
 [[statement]]
 kind = "set"
@@ -26127,13 +26127,13 @@ evidence = "Variabeln avser fondemission.\ncatalog:variable_text:16792:17167:197
 kind = "set"
 subject = "var:fondemission"
 fields = { "sets" = [] }
-evidence = "Katalogen visar en perioduppdelning av VG41 och underlaget fastställer inte om innebörden är densamma.\ncatalog:occurrence:160975\ncatalog:occurrence:161610"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVG41 is one amount before and after its change of source key.\ncatalog:occurrence:177621"
 
 [[statement]]
 kind = "set"
 subject = "var:fondemission"
 fields = { "tags" = ["finance"] }
-evidence = "Katalogen visar en perioduppdelning av VG41 och underlaget fastställer inte om innebörden är densamma.\ncatalog:occurrence:160975\ncatalog:occurrence:161610"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nVG41 is one amount before and after its change of source key.\ncatalog:occurrence:177621"
 
 [[statement]]
 kind = "set"
@@ -27394,6 +27394,18 @@ kind = "set"
 subject = "var:forseningsavgift"
 fields = { "tags" = ["taxation"] }
 evidence = "Avgiften avser en för sent inlämnad deklaration.\ncatalog:variable_text:16917:16801:17167"
+
+[[statement]]
+kind = "set"
+subject = "var:forskott-anlaggningstillgangar"
+fields = { "sets" = [] }
+evidence = "Variabeln avser företagets förskott på anläggningstillgångar.\ncatalog:variable_text:16918:13514:19723"
+
+[[statement]]
+kind = "set"
+subject = "var:forskott-anlaggningstillgangar"
+fields = { "tags" = ["business"] }
+evidence = "Variabeln avser företagets förskott på anläggningstillgångar.\ncatalog:variable_text:16918:13514:19723"
 
 [[statement]]
 kind = "set"
@@ -32630,14 +32642,14 @@ evidence = "Den tidigare variabelns operationalisering anger också två år gam
 [[statement]]
 kind = "set"
 subject = "var:inkomst-naringsverksamhet-utanfor-eu"
-fields = { "sets" = [] }
-evidence = "Källan visar belopp respektive förekomstkodning.\ncatalog:valueset:3288\ncatalog:variable_text:17383:12784:13514\ncatalog:variable_text:17383:16801:19723"
+fields = { "sets" = ["inkomst-och-underskott-av-naringsverksamhet"] }
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nWhether there is passive business income outside the EU: a coding of the group's concept.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
 
 [[statement]]
 kind = "set"
 subject = "var:inkomst-naringsverksamhet-utanfor-eu"
 fields = { "tags" = ["income"] }
-evidence = "Källan visar belopp respektive förekomstkodning.\ncatalog:valueset:3288\ncatalog:variable_text:17383:12784:13514\ncatalog:variable_text:17383:16801:19723"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nWhether there is business income outside the EU; the amount has its own id.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
 
 [[statement]]
 kind = "set"
@@ -38749,6 +38761,18 @@ evidence = "Månadslön är inkomst.\ncatalog:variable_text:17940:16801:17167"
 
 [[statement]]
 kind = "set"
+subject = "var:mantalsskrivningslan-kommun-fors"
+fields = { "sets" = [] }
+evidence = "Variabeln anger geografisk tillhörighet.\ncatalog:variable_text:17942:17167:19723"
+
+[[statement]]
+kind = "set"
+subject = "var:mantalsskrivningslan-kommun-fors"
+fields = { "tags" = ["geography"] }
+evidence = "Variabeln anger geografisk tillhörighet.\ncatalog:variable_text:17942:17167:19723"
+
+[[statement]]
+kind = "set"
 subject = "var:mark"
 fields = { "sets" = ["byggnader-och-mark"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Byggnader och mark\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:25706:10957:14975"
@@ -43929,7 +43953,7 @@ evidence = "COS 2026-12-22: keep group memberships and descriptions right for ev
 kind = "set"
 subject = "var:omstallningspension"
 fields = { "tags" = ["transfers"] }
-evidence = "Värdemängd och enhet visar markering respektive belopp.\ncatalog:valueset:10571\ncatalog:variable_text:18393:10957:12053\ncatalog:variable_text:18393:12053:13514"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nWhether the person has the adjustment pension; the amount has its own id.\ncatalog:occurrence:187409\ncatalog:occurrence:189685"
 
 [[statement]]
 kind = "set"
@@ -45169,15 +45193,15 @@ evidence = "Beloppet avser transfereringar.\ncatalog:variable_text:18548:10957:1
 
 [[statement]]
 kind = "set"
-subject = "var:ovriga-skattepliktiga-ers-tjanst"
+subject = "var:ovriga-skattepl-ersattningar-ku10-r16"
 fields = { "sets" = [] }
-evidence = "Identitetskopplingen kräver granskning.\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
+evidence = "Kolumnen har flera periodberoende ägare.\ncatalog:occurrence:173235\ncatalog:occurrence:173895\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
 
 [[statement]]
 kind = "set"
-subject = "var:ovriga-skattepliktiga-ers-tjanst"
-fields = { "tags" = ["income", "taxation"] }
-evidence = "Identitetskopplingen kräver granskning.\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
+subject = "var:ovriga-skattepl-ersattningar-ku10-r16"
+fields = { "tags" = ["income"] }
+evidence = "Kolumnen har flera periodberoende ägare.\ncatalog:occurrence:173235\ncatalog:occurrence:173895\ncatalog:occurrence:175333\ncatalog:occurrence:176068"
 
 [[statement]]
 kind = "set"
@@ -72021,7 +72045,7 @@ evidence = "COS 2026-12-22: keep group memberships and descriptions right for ev
 kind = "set"
 subject = "var:vindvx"
 fields = { "tags" = ["methods"] }
-evidence = "Beloppsenhet och kodvärden pekar på olika innehåll.\ncatalog:valueset:587\ncatalog:variable_text:20924:17897:19723"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe approval code of the review's difference variable; the size in kronor has its own id.\ncatalog:occurrence:152739\ncatalog:occurrence:169166"
 
 [[statement]]
 kind = "set"
@@ -91127,7 +91151,7 @@ evidence = "#2102 same-label cluster 'Avkastningsskatt på utländska kapitalfö
 kind = "set"
 subject = "var:avsattning-till-reservfond"
 fields = { "label" = "Avsättning till reservfond (VG46)" }
-evidence = "#2102 same-label cluster 'Avsättning till reservfond' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; The first pid mixes BAVRESF (Bolagsverket, code list of the allocation source) with VG46 in finansbolag 2017-24 (KSEK); the second is VG46 in finansbolag 2007-15 (SEK)."
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe column code separates this amount (VG46) from the coded column BAVRESF.\ncatalog:occurrence:165813\ncatalog:occurrence:175854"
 
 [[statement]]
 kind = "set"
@@ -110135,8 +110159,8 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:inkomst-och-underskott-av-naringsverksamhet"
-fields = { "description" = "Inkomst eller underskott av näringsverksamhet hos enskilda näringsidkare och delägare i handelsbolag, sammanlagt och uppdelat på aktiv och passiv verksamhet. Omfattar även verksamhet i utlandet och allmänt avdrag för underskott. Några belopp är två eller tre år gamla." }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n35 members read; the cited texts carry the statement.\ncatalog:variable_text:22418:10957:13514\ncatalog:variable_text:22418:16801:17167\ncatalog:variable_text:24548:10957:13514\ncatalog:variable_text:24548:16801:17167\ncatalog:variable_text:25008:10957:13514\ncatalog:variable_text:25008:16801:17167\ncatalog:variable_text:25037:10957:13514\ncatalog:variable_text:25037:16801:17167\ncatalog:variable_text:25020:16801:17167\ncatalog:variable_text:25013:13149:13514\ncatalog:variable_text:25033:13149:13514\ncatalog:variable_text:27575:10957:20089"
+fields = { "description" = "Inkomst eller underskott av näringsverksamhet hos enskilda näringsidkare och delägare i handelsbolag, sammanlagt och uppdelat på aktiv och passiv verksamhet. Omfattar även verksamhet i utlandet och allmänt avdrag för underskott. För verksamhet utanför EU finns också en uppgift om sådan inkomst förekommer. Några belopp är två eller tre år gamla." }
+evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n35 members read; the cited texts carry the statement.\ncatalog:variable_text:22418:10957:13514\ncatalog:variable_text:22418:16801:17167\ncatalog:variable_text:24548:10957:13514\ncatalog:variable_text:24548:16801:17167\ncatalog:variable_text:25008:10957:13514\ncatalog:variable_text:25008:16801:17167\ncatalog:variable_text:25037:10957:13514\ncatalog:variable_text:25037:16801:17167\ncatalog:variable_text:25020:16801:17167\ncatalog:variable_text:25013:13149:13514\ncatalog:variable_text:25033:13149:13514\ncatalog:variable_text:27575:10957:20089\nCOS 2026-12-22: the presence marker for income outside the EU joined the group.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
 
 [[statement]]
 kind = "set"
@@ -121776,7 +121800,7 @@ evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-col
 kind = "set"
 subject = "individtabeller: tkuovr @2004-01-01..2006-12-31 where key = 'v27070'"
 fields = { "variable" = "ovriga-skattepliktiga-ersattningar" }
-evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nTKUOVR 2004-2006 continues TKUOVR 2000-2003: other taxable remuneration in kronor (KU10 box R16).\ncatalog:occurrence:187800\ncatalog:occurrence:190458\ncatalog:occurrence:192630"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nTKUOVR 2004-2006 continues TKUOVR 2000-2003: other taxable remuneration in kronor.\ncatalog:occurrence:187800\ncatalog:occurrence:190458"
 
 [[statement]]
 kind = "set"
@@ -121801,12 +121825,6 @@ kind = "set"
 subject = "aktiebolag: aind05 where key = 'v629'"
 fields = { "variable" = "none" }
 evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nSecond listing of AIND05 in the table and year 2009; the other listing carries the variable.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
-
-[[statement]]
-kind = "set"
-subject = "aktiebolag: blkfnov"
-fields = { "variable" = "lan-kommun-och-forsamling" }
-evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nBLKFNOV is the company's county, municipality and parish in both company tables, with the same kind of code list.\ncatalog:occurrence:185271\ncatalog:occurrence:185434\ncatalog:occurrence:155908"
 
 [[statement]]
 kind = "set"
@@ -121849,12 +121867,6 @@ kind = "set"
 subject = "handelsbolag: v7216"
 fields = { "variable" = "forbattringsutgifter-pa-annans-fastighet" }
 evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nOne column under two ids: the question and the code scale or unit agree.\ncatalog:occurrence:153896\ncatalog:occurrence:184543"
-
-[[statement]]
-kind = "set"
-subject = "aktiebolag: v7217"
-fields = { "variable" = "pagaende-nyanlaggningar-materiella" }
-evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nOne column under two ids: the question and the code scale or unit agree.\ncatalog:occurrence:184544\ncatalog:occurrence:153897"
 
 [[statement]]
 kind = "set"
@@ -122074,6 +122086,12 @@ evidence = "COS 2026-12-22: keep group memberships and descriptions right for ev
 
 [[statement]]
 kind = "set"
-subject = "individtabeller: tkuove"
+subject = "individtabeller: tkuovr @2016-01-01..2016-12-31 where key = 'v1196'"
 fields = { "variable" = "ovriga-skattepliktiga-ersattningar" }
-evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nTKUOVE 2016 has the same source key, name and unit as TKUOVR 2004-2006 (KU10 box R16), so it follows them. TKUOVR 2016 has another name and source key and stays separate.\ncatalog:occurrence:190458\ncatalog:occurrence:192630"
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nTKUOVR and TKUOVE stand side by side in Individtabeller 2016, so they are two columns (#2701). SCB's IoT register documents TKUOVR 1993-2018 as one variable and TKUOVE as another, so TKUOVR 2016 continues the column and the KU10 R16 text on TKUOVE 2016 looks copied from TKUOVR 2004-2006.\ncatalog:occurrence:192630\ncatalog:occurrence:192631\ncatalog:occurrence:279433\ncatalog:occurrence:285442"
+
+[[statement]]
+kind = "set"
+subject = "var:inkomst-naringsverksamhet-utanfor-eu"
+fields = { "facets" = { "aktiv-passiv" = { "value" = "passiv", "label" = "Passiv näringsverksamhet" }, "inkomst-underskott" = { "value" = "inkomst", "label" = "Inkomst" } } }
+evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe provider's definition places it in passive business activity.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
