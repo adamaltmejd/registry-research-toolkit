@@ -16,15 +16,18 @@ options(echo = FALSE) # batch runner: keep code out of .Rout
 
 MIN_DUCKDB_VERSION <- "1.2.0"
 MAX_CODES <- 1000L
-# DuckDB's memory limit, in GiB and at most half of the machine's: beyond it DuckDB spills
-# to disk. A batch run of run.R's project on delivered data may take more, and MEMORY_GIB in
-# run.R states another limit.
+# DuckDB's memory limit (GiB, at most half of the machine's; beyond it DuckDB spills to disk)
+# and threads. A batch run of run.R's project on delivered data takes more of both;
+# MEMORY_GIB in run.R states another limit.
 MAX_DUCKDB_GIB <- 8
-MAX_BATCH_GIB <- 60
+MAX_BATCH_GIB <- 100
 MAX_DUCKDB_THREADS <- 8L
-# Rows grouped by person at once, whatever that limit. DuckDB spills, but still runs out of
-# memory on some 250 million rows of mostly distinct pairs under 6 GiB.
-MAX_GROUPED_ROWS <- 1e8
+MAX_BATCH_THREADS <- 16L
+# Rows grouped by person at once: ROWS_PER_GIB for each GiB of the memory limit, up to the
+# run's default limit, and never fewer than MIN_GROUPED_ROWS. DuckDB spills, but still runs
+# out of memory on some 250 million rows of mostly distinct pairs under 6 GiB.
+MIN_GROUPED_ROWS <- 1e8
+ROWS_PER_GIB <- 1e7
 # A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
 SAMPLE_ROWS <- 1e6
 SPILL_GIB <- 10
@@ -794,8 +797,9 @@ sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 # describe_query_failed class marks a failed read, which costs one source its figures;
 # every other error stops the run.
 #
-# run_input$mock is set from the `mock` that picked the data folder, and only once
-# check_input_files() has accepted the files there as mock.
+# What a run settles before it scans rows. run_input$mock is set from the `mock` that picked
+# the data folder, and only once check_input_files() has accepted the files there as mock;
+# configure_duckdb() sets grouped_rows from the memory limit.
 run_input <- new.env()
 run_input$mock <- FALSE
 
@@ -888,8 +892,8 @@ duckdb_gib <- function(size) {
 # Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
 # while the run lasts, so it lies where the project's own files do. Unordered insertion
 # keeps large scans within the limit: every fetched result states its own order. The memory
-# limit is `gib` where stated, else at most `max_gib`.
-configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
+# limit is `gib` where stated, else at most the run's own (`batch` or not).
+configure_duckdb <- function(con, temp_dir, batch, gib = NULL) {
   cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
   set <- db_query_safe(
     con,
@@ -897,11 +901,12 @@ configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
     "read_settings"
   )
   if (is.na(cpus) || cpus < 1L) {
-    cpus <- min(as.integer(set$threads), MAX_DUCKDB_THREADS)
+    cpus <- min(as.integer(set$threads), if (batch) MAX_BATCH_THREADS else MAX_DUCKDB_THREADS)
   }
   # The default limit is 80% of the memory DuckDB detects.
+  default_gib <- min(if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2)
   if (is.null(gib)) {
-    gib <- min(max_gib, duckdb_gib(set$memory) / 0.8 / 2)
+    gib <- default_gib
   }
   # Never as 1e+05, which DuckDB does not read.
   limit <- sprintf("%.0f", floor(gib * 1024))
@@ -914,7 +919,9 @@ configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   )) {
     db_exec_safe(con, paste("SET", setting), "configure_duckdb")
   }
-  say("DuckDB memory limit:", round(gib, 1), "GiB")
+  # A stated limit above the default is spare room, not a larger part.
+  run_input$grouped_rows <- max(MIN_GROUPED_ROWS, min(gib, default_gib) * ROWS_PER_GIB)
+  say("DuckDB memory limit:", round(gib, 1), "GiB, threads:", cpus)
 }
 
 # White space in a text id, as a regex class: every Unicode space and separator, control and
@@ -1929,7 +1936,7 @@ release_splits <- function(splits, src_name) {
 }
 
 # How many groups `rows` (a count per file) are taken in.
-groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
+groups_for <- function(rows) max(1, ceiling(sum(rows) / run_input$grouped_rows))
 
 # A source's column names, each name's occurrences among some of its files, and whether it is
 # protected in this source.
@@ -2038,7 +2045,9 @@ describe_source <- function(
   n_parts <- groups_for(vapply(entries, function(e) e$rows, 0))
   if (n_parts > 1) {
     used <- split_columns(entries, file_protected_cols)
+    say("source:", src_name, "splitting by person")
     entries <- split_source(con, src_name, entries, used, n_parts, temp)
+    say("source:", src_name, "split done")
   }
 
   # The rows of every occurrence, as count_cells() takes them: `select(o)` gives the columns
@@ -2810,12 +2819,10 @@ run_describe <- function() {
     ),
     add = TRUE
   )
-  # An interactive session keeps the lower limit, and so does a runner job, which cannot see
+  # An interactive session keeps the lower limits, and so does a runner job, which cannot see
   # its own `memory`.
   batch <- mona_mode && !mock && !interactive()
-  configure_duckdb(
-    con, temp_dir, if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, if (!mock) cfg$MEMORY_GIB
-  )
+  configure_duckdb(con, temp_dir, batch, if (!mock) cfg$MEMORY_GIB)
 
   counts_parts <- list()
   add_counts <- function(df) {
@@ -2826,6 +2833,7 @@ run_describe <- function() {
 
   file_records <- list()
 
+  say("phase: reading files")
   for (fi in seq_along(listed)) {
     rel <- listed[[fi]]
     full_path <- normalizePath(file.path(data_dir, rel), winslash = "/", mustWork = TRUE)
@@ -3345,6 +3353,7 @@ run_describe <- function() {
 
   keys_table <- NULL
   if (length(sources)) {
+    say("phase: person ids")
     db_exec_safe(con, "CREATE TEMP TABLE _unit_ids (unit_id VARCHAR)", "table=unit_ids")
     # A source that fails here may leave persons behind, who get a key that nothing uses.
     for (src_name in names(sources)) {
@@ -3431,7 +3440,10 @@ run_describe <- function() {
   # Each source on its own: one whose query fails gives its structure rows and a status,
   # and the rest go on. Only a failed query is caught; a missing record key, a bad key
   # table or a disclosure rule stops the run.
-  per_source <- lapply(names(sources), function(src_name) {
+  say("phase: figures")
+  per_source <- lapply(seq_along(sources), function(at) {
+    src_name <- names(sources)[[at]]
+    say("source:", src_name, "figures,", at, "of", length(sources))
     describe <- function() {
       describe_source(
         con, src_name, sources[[src_name]], file_protected_cols, keys_table, min_cell_count, temp
@@ -3485,6 +3497,7 @@ run_describe <- function() {
   quantiles_parts <- unlist(lapply(per_source, `[[`, "quantiles"), recursive = FALSE)
 
   # ---- Combine tables and check row and uncompressed rewrite size caps ------------
+  say("phase: staging and export")
   counts_df <- if (length(counts_parts)) do.call(rbind, counts_parts) else empty_counts()
   stats_df <- if (length(stats_parts)) do.call(rbind, stats_parts) else NULL
   quantiles_df <- if (length(quantiles_parts)) do.call(rbind, quantiles_parts) else NULL

@@ -143,25 +143,31 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      copies (every row is new), checks the size of `output\describe\export\` against
      MONA's monthly limit, zips it, `receipt.json` included, and sends it out through
      MONA's own export.
-   - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to 60 GiB
-     in a batch run on delivered data on MONA; the log says how much. To set another limit
-     there, write `MEMORY_GIB <- <number>` in `run.R`, below `DATA_DIR`, and upload `run.R`
-     again: lower if the job is stopped for memory, higher if a source gets `query_failed`
-     with `type=out_of_memory`. R itself needs a few GiB more. The figures are the same
-     whatever the limit; a local mock run ignores it.
-   - **Disk, before the run:** a source of more than 100 million rows is first copied to
-     temporary Parquet files. It needs free disk of about 1.25 times the size of its used
-     columns as Parquet, plus 10 GiB; the run logs its estimate. Sources that read the same
-     large file usually share one copy of the columns any of them uses, kept until the last
-     of them is done. In a test, 1.5 billion rows with six columns used 22 GiB of disk and
-     10.5 GiB of memory, and took an hour. A number column whose values nearly all differ needs
-     more, about 35 GiB per billion rows. With too little, that source gets `query_failed` and
-     the log says what to do. On MONA the files lie in the project's `.regkit/tmp-describe/`. To use a larger disk, set
-     `TEMP_DIR <- "<existing folder>"` in `run.R`, below `DATA_DIR`, and upload `run.R`
-     again; a local mock run ignores it. The folder must be one that only the project's
-     members can read, since the files hold rows. They are deleted when the run ends, and
-     after a killed run at the next start. If `TEMP_DIR` changes after a killed run, the
-     user deletes the project's `regkit-describe-*` folder in the old place by hand.
+   - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to
+     100 GiB (and 16 cores) in a batch run on delivered data on MONA; the log says how much.
+     **On a server that allows a job less, such as 80 GB, lower it first:** write
+     `MEMORY_GIB <- 60` in `run.R`, below `DATA_DIR`, and upload `run.R` again. The job can
+     use more than the limit for a few minutes: 46 GiB at a limit of 32 in a test. Also lower
+     it if the job is stopped for memory. If a source gets `query_failed` with
+     `type=out_of_memory`, raise it above 100, on a server that allows that: the parts below
+     grow with the limit only up to there, so the rest is spare room. The figures are the
+     same whatever the limit; a local mock run ignores it.
+   - **Disk, before the run:** a source of more than 10 million rows per GiB of that limit,
+     and never fewer than 100 million (1 billion at 100 GiB or more), is first copied to
+     temporary Parquet files. It needs free disk of about 1.25 times the size of its used columns as
+     Parquet, plus 10 GiB; the run logs its estimate. Sources that read the same large file
+     usually share one copy of the columns any of them uses, kept until the last of them is
+     done. In a test, 1.5 billion rows with six columns used 25 GiB of disk and about 80 GiB
+     of memory at the 100 GiB limit, and took 23 minutes on 16 cores; a limit of 32 GiB took
+     the same time and 51 GiB of disk. A number column whose values nearly all differ needs
+     more, up to about 35 GiB per billion rows. With too little, that source gets
+     `query_failed` and the log says what to do. On MONA the files lie in the project's
+     `.regkit/tmp-describe/`. To use a larger disk, set `TEMP_DIR <- "<existing folder>"` in
+     `run.R`, below `DATA_DIR`, and upload `run.R` again; a local mock run ignores it. The
+     folder must be one that only the project's members can read, since the files hold rows.
+     They are deleted when the run ends, and after a killed run at the next start. If
+     `TEMP_DIR` changes after a killed run, the user deletes the project's
+     `regkit-describe-*` folder in the old place by hand.
 3. **Read the approved package and propose edits.** On MONA, once the user has approved
    it for model access, check it against its receipt
    ([export-gate.md](../../research/references/export-gate.md), "Importing an export"),

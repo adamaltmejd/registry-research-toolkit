@@ -24,7 +24,9 @@ code, catalog metadata and mock data. Everything on MONA is done by the research
 ## Writing code that runs there
 
 - Size a batch job for 80 GB of memory and 48 hours, and use at most 8 cores. Never size
-  from the memory or cores R detects: it sees the whole server.
+  from the memory or cores R detects: it sees the whole server. `describe_data.R` sets its
+  own limits ([project-data](../../project-data/references/delivered-data.md), "Delivered
+  data", "Memory").
 - A logged-in session is small (about 16 GB): run heavy steps as a batch job.
 - Save partial results: a job can be stopped by a restart.
 - Installed R packages may be older than the newest: do not require a very recent version.
@@ -63,9 +65,11 @@ Everything the project writes on MONA stays inside it.
    following its own instructions. A project whose data is already delivered starts
    from `describe_data.R` instead: the researcher runs `describe_data.R` beside `run.R` on
    MONA through the export gate, reviews and exports the package, and the agent matches it
-   to the catalog. Tell the researcher first how much free disk a register of more than
-   100 million rows needs, and how to point the temporary files elsewhere
-   ([project-data](../../project-data/references/delivered-data.md), "Delivered data", "Disk").
+   to the catalog. Tell the researcher first how much memory the run takes, and to lower it
+   on a server that allows a job less; how much free disk a very large register needs; and
+   how to point the temporary files elsewhere
+   ([project-data](../../project-data/references/delivered-data.md), "Delivered data", "Memory"
+   and "Disk").
 2. **Mock data** (`mock-data` skill). Files shaped like the delivery, in the project's
    `.regkit/mock-data/`. The pipeline is written and run on them first.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit

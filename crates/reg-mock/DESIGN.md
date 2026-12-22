@@ -665,26 +665,35 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **Reads.** A Parquet file's own check is its metadata. Its data are first read by the
   queries that use them, so an unused column is never read, and a damaged page in a used one
   fails a query and costs the source its figures (`query_failed`).
-- **Memory.** DuckDB gets at most half the memory it detects, up to 8 GiB, or up to 60 GiB
-  in a non-interactive run on delivered data in a `run.R` project, and `REG_CPUS` threads
-  (at most 8 where that is unset), then spills. `MEMORY_GIB` in `run.R` states another limit;
-  a mock run ignores it. A runner job keeps the 8 GiB: its `memory` is a budget figure that
-  nothing enforces and that the job cannot see (`reg-run` would have to pass it in a variable
-  as it does `REG_CPUS`). The spill folder holds row data, so it lies in the
-  project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
-  is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
+- **Memory and threads.** DuckDB gets at most half the memory it detects, up to 8 GiB, and
+  `REG_CPUS` threads (at most 8 where that is unset), then spills. A non-interactive run on
+  delivered data in a `run.R` project gets up to 100 GiB and 16 threads. `MEMORY_GIB` in
+  `run.R` states another limit, for a server that allows a job less; a mock run ignores it.
+  A runner job keeps the 8 GiB: its `memory` is a budget figure that nothing enforces and
+  that the job cannot see (`reg-run` would have to pass it in a variable as it does
+  `REG_CPUS`). The limit is DuckDB's: R's own memory, and memory freed but not yet given
+  back, come on top. On 1.5 billion rows at 100 GiB, 16 threads took 23 % less time than 8,
+  and 24 about the same as 16. The process peaked near 80 GiB; at a 32 GiB limit it was
+  above the limit for two minutes, 46 GiB at most. Both peaks were in the quantiles of a
+  column whose values all differ, which read the source whole whatever the parts. The spill
+  folder holds row data, so it lies in the project (`.regkit/tmp-describe`; under a runner
+  the run's own `TMPDIR`, as the project is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
   start of the next run on MONA; on a runner `reg-run` removes a job's `TMPDIR` when the
   job ends, however it ends. A folder that cannot be removed stops the start of a run and
   is named in the log at its end. Insertion order is not preserved, so every fetched
   result states its order; the single-threaded floating sums turn it back on.
 - **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
-  (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. A source
-  of more than 100 million rows (`MAX_GROUPED_ROWS`, whatever the memory limit: a failed
-  query costs a new run, a copy only minutes) is therefore written once to Parquet
-  in the spill folder, its used columns only, split by a hash of the person id, and
-  grouped one part at a time. No person has rows in two parts, so persons and keys add up
-  exactly and the counts do not depend on the split. Means, standard deviations and
-  quantiles need no grouping by person and read the delivered files whole. Dominance
+  (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. So rows are
+  grouped by person at most 10 million per GiB of the limit at once (`ROWS_PER_GIB`), and
+  never fewer than 100 million (`MIN_GROUPED_ROWS`): 1 billion at 100 GiB. A `MEMORY_GIB`
+  above the run's default limit does not enlarge the parts, so it is spare room. A source
+  above the part size is written once to Parquet in the spill folder, its used columns only,
+  split by a hash of the person id, and grouped one part at a time. A grouping takes about
+  70 bytes a row (750 million rows a part added up to 50 GiB), so a full part is some 70 %
+  of the limit: a failed query costs a new run, a copy only minutes. No person has rows in
+  two parts, so persons and keys add up exactly and the counts do not depend on the split.
+  Means, standard deviations and quantiles need no grouping by person and read the delivered
+  files whole. Dominance
   shares are summed as whole numbers (multiples of a power of two, about 2^60 of them in
   the largest value), since a sum of doubles follows the order of the rows. So the staged
   files are the same bytes with and without the split, and for any memory limit and thread
