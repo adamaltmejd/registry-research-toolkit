@@ -1,6 +1,5 @@
 import type { JSX } from "@solidjs/web";
 import {
-  createTreeController,
   Tree,
   TreeItem,
   TreeItemIndicator,
@@ -12,6 +11,7 @@ import {
   createSignal,
   For,
   onSettled,
+  Show,
 } from "solid-js";
 import { getRows, providerRegisters } from "./api";
 import browseStyles from "./BrowseTree.module.css";
@@ -65,7 +65,6 @@ export function ProviderColumn(props: {
   fqid: string;
   class?: string;
 }) {
-  const controller = createTreeController();
   let scroller!: HTMLDivElement;
   const resource = createResource(
     () => props.fqid,
@@ -319,9 +318,12 @@ export function ProviderColumn(props: {
             <div class={styles.loading}>
               <Skeleton />
             </div>
-            <StatusRow tone="error" class={styles.failed}>
-              The list did not load. Open it again to retry.
-            </StatusRow>
+            {/* The tree keeps a failed branch marked until its own load succeeds. */}
+            <Show when={!list(row().key)}>
+              <StatusRow tone="error" class={styles.failed}>
+                The list did not load. Open it again to retry.
+              </StatusRow>
+            </Show>
           </div>
           <span class={styles.count}>
             {row().count}
@@ -410,7 +412,6 @@ export function ProviderColumn(props: {
         aria-label={name()}
         class={browseStyles.tree}
         style={{ position: "relative", height: `${height()}px` }}
-        controller={controller}
         items={items()}
         activation="manual"
         value={null}

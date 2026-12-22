@@ -112,11 +112,11 @@ export function matchRows<R extends BrowseRow>(rows: R[], needle: string): R[] {
   const own: R[] = [];
   const through: R[] = [];
   for (const row of ranked) {
+    // A name match is named first: only a name can be marked.
     const member = matchesFilter(needle, row.name)
       ? undefined
-      : row.members?.find((m) =>
-          matchesFilter(needle, m.name, leafSlug(m.fqid)),
-        );
+      : (row.members?.find((m) => matchesFilter(needle, m.name)) ??
+        row.members?.find((m) => matchesFilter(needle, leafSlug(m.fqid))));
     if (member) through.push({ ...row, matched: member.name });
     else own.push(row);
   }
