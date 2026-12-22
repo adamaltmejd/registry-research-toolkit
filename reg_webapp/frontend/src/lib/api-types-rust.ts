@@ -1148,11 +1148,23 @@ export interface components {
         ProjectStatisticsClass: "code" | "number" | "date";
         /**
          * @description Delivered storage facts for a catalog binding (`binding.stored`): the column name
-         *     and/or physical storage type in the delivered file.
+         *     and/or physical storage type in the delivered file, and what the delivery says about a
+         *     date it holds.
          */
         ProjectStoredColumn: {
+            /**
+             * @description How the delivery writes a date it holds as text or a number, over the catalog's
+             *     `date_encoding`. Never on the period column, which `delivery.period.encoding`
+             *     states, or on a native date.
+             */
+            date_encoding?: components["schemas"]["Encoding"];
             /** @description The column name as the delivery spells it. */
             name?: string;
+            /**
+             * @description The values the delivery holds in place of a date. They replace the catalog's list;
+             *     an empty list says there are none.
+             */
+            special_values?: components["schemas"]["SpecialValue"][];
             /** @description The column's physical storage type in the delivery. */
             type?: components["schemas"]["ProjectStoredType"];
         };

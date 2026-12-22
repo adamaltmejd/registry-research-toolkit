@@ -31,6 +31,7 @@ use crate::project::{
     ColumnType, DateFormat, DecimalMark, ExtractFormat, LineEnd, MissingText, Quote, Separator,
     StatisticsClass, StoredType, StrEnum, TextEncoding, TextExtension, Unit,
 };
+use crate::special::SpecialValue;
 use crate::validation::{IssueLevel, ValidationIssue, ValidationResult};
 
 const PROJECT_REQUIRED: [&str; 6] = [
@@ -63,7 +64,8 @@ const MANUAL_BINDING_KEYS: [&str; 4] = ["manual", "display_name", "stored", "sta
 const MANUAL_COLUMN_KEYS: [&str; 3] = ["column", "type", "codes"];
 const MANUAL_CODE_KEYS: [&str; 3] = ["code", "label", "sentinel"];
 const MANUAL_STORED_KEYS: [&str; 1] = ["type"];
-const STORED_KEYS: [&str; 2] = ["name", "type"];
+const STORED_KEYS: [&str; 4] = ["name", "type", "date_encoding", "special_values"];
+const SPECIAL_VALUE_KEYS: [&str; 2] = ["code", "label"];
 const BINDING_KEYS: [&str; 8] = [
     "variable",
     "follow_successor",
@@ -1308,7 +1310,9 @@ fn check_stored(stored: &Value, sbase: &str, issues: &mut Issues) {
         issues.error(
             "invalid_field_type",
             sbase.into(),
-            "binding 'stored' must be an object {'name': <name>, 'type': <stored_type>}".into(),
+            "binding 'stored' must be an object {'name': <name>, 'type': <stored_type>, \
+             'date_encoding': <encoding>, 'special_values': [...]}"
+                .into(),
         );
         return;
     };
@@ -1317,7 +1321,7 @@ fn check_stored(stored: &Value, sbase: &str, issues: &mut Issues) {
         issues.error(
             "stored_empty",
             sbase.into(),
-            "binding 'stored' needs 'name' or 'type'".into(),
+            "binding 'stored' needs 'name', 'type', 'date_encoding' or 'special_values'".into(),
         );
         return;
     }
@@ -1331,6 +1335,68 @@ fn check_stored(stored: &Value, sbase: &str, issues: &mut Issues) {
         );
     }
     check_optional_enum::<StoredType>(map, "type", sbase, "stored 'type'", issues);
+    if let Some(value) = map.get("date_encoding")
+        && value.as_str().and_then(Encoding::parse).is_none()
+    {
+        issues.error(
+            "invalid_enum_value",
+            format!("{sbase}/date_encoding"),
+            format!(
+                "stored 'date_encoding' must be one of {}",
+                allowed(Encoding::ALL.iter().map(|v| v.as_str()))
+            ),
+        );
+    }
+    if let Some(values) = map.get("special_values") {
+        check_special_values(values, &format!("{sbase}/special_values"), issues);
+    }
+}
+
+/// A `stored.special_values` list: closed `{code, label}` objects, each code once; empty
+/// when the delivery holds none.
+fn check_special_values(values: &Value, vbase: &str, issues: &mut Issues) {
+    let Some(values) = values.as_array() else {
+        issues.error(
+            "invalid_field_type",
+            vbase.into(),
+            "stored 'special_values' must be an array of {'code', 'label'} objects".into(),
+        );
+        return;
+    };
+    let mut seen: BTreeMap<&str, usize> = BTreeMap::new();
+    for (k, value) in values.iter().enumerate() {
+        let kbase = format!("{vbase}/{k}");
+        let Some(value) = value.as_object() else {
+            issues.error(
+                "invalid_field_type",
+                kbase,
+                "a special value must be an object {'code', 'label'}".into(),
+            );
+            continue;
+        };
+        check_unexpected_keys(value, &SPECIAL_VALUE_KEYS, &kbase, "special value", issues);
+        optional_string(value, "label", &kbase, "special value 'label'", issues);
+        let Some(code) = non_blank(value, "code", &kbase, "special value 'code'", issues) else {
+            continue;
+        };
+        if !SpecialValue::is_code(code) {
+            issues.error(
+                "invalid_special_value",
+                format!("{kbase}/code"),
+                format!(
+                    "a special value is digits in year-month-day order (0, 99999999, \
+                     19000101) or the form YYYYMM00, YYYY0000 or YYYY00; got {}",
+                    q(code)
+                ),
+            );
+        } else if let Some(first) = seen.insert(code, k) {
+            issues.error(
+                "duplicate_code",
+                format!("{kbase}/code"),
+                format!("code {} duplicates {vbase}/{first}", q(code)),
+            );
+        }
+    }
 }
 
 fn check_manual_stored(stored: &Value, sbase: &str, issues: &mut Issues) {

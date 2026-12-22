@@ -16,7 +16,7 @@
       "level": "error",
       "code": "stored_empty",
       "path": "/sources/0/bindings/0/stored",
-      "message": "binding 'stored' needs 'name' or 'type'"
+      "message": "binding 'stored' needs 'name', 'type', 'date_encoding' or 'special_values'"
     },
     {
       "level": "error",

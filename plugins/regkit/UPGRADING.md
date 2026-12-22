@@ -23,6 +23,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers  |
 | a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again |
 | `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                 |
+| `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0 |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -165,3 +166,27 @@ locked.
    base R only: call anything else there as `package::name`.
 2. A `runner.toml` job that calls `tar_make()` itself passes `callr_function = NULL`.
 3. `reg-run local pipeline`.
+
+## After 0.120.0: project 10.1.0
+
+`project_data.json` is read at `10.1.0` only, and `mock_spec.json` at version 3.
+
+1. Check that the serving catalog answers `meta.project_schema_version` `10.1.0`. If it
+   does not, stop and tell the user, and change nothing: a steward's server on an older
+   toolkit reads `10.0.0` only.
+2. Set `schema_version` to `10.1.0`. The project's hash changes.
+3. Remove `zero_rate` from a column the catalog or `delivery.period` writes with a date
+   encoding, `year` columns included (`zero_rate_not_amount`): it is a date, not an
+   amount. Its zeros go in as special value `0` (the catalog's, or in
+   `stored.special_values`, which replaces the catalog's list) with their share in
+   `null_rate`.
+4. Run `reg-mock fetch` again, then `reg-mock compile` and `reg-mock generate`, as in the
+   [mock-data](skills/mock-data/SKILL.md) skill. Commit the answers and `mock_spec.json`.
+5. A column written as `yyyymmdd` or `date` is now a date. Where `compile` refuses its
+   `quantiles` (`quantiles_invalid`), remove them or take them from a new
+   `describe_data.R` export.
+6. A `map` on a period column with encoding `date` takes keys written `YYYY-MM-DD`, not
+   `YYYYMMDD`.
+7. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
+   ([project-data](skills/project-data/references/delivered-data.md), "Delivered data"),
+   and have the old copy on MONA replaced too.

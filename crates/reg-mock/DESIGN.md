@@ -29,9 +29,9 @@ drives it lives in `plugins/regkit`.
   lookup file supplying them). Delivery facts
   (`unit`, `unit_key`, delivered file names and subfolders `delivery.{path,file,files}`,
   delimited text `delivery.layout`, `delivery.period`, and per-binding `stored` names and
-  types) live in `project_data.json` (schema 10.0.0), not in `mock_rules.json`; source
+  types and date facts) live in `project_data.json` (schema 10.1.0), not in `mock_rules.json`; source
   `unit`, `rename` and `layout` were removed in rules version 3 (#2597).
-- `mock_spec.json` (`spec.rs`): everything `generate` reads, compiled. Committed in the
+- `mock_spec.json` (`spec.rs`, version 3): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
 
 Both are closed and versioned (`deny_unknown_fields`). They live here, not in
@@ -294,7 +294,8 @@ per-year `files` overrides, delimited text `layout` resolved into `SpecFile.text
 `period: {column, end_column?, encoding}` setting `Attribute::Year`/`YearEnd` and
 `encoding`) and per-binding `stored` (`name` renaming the compiled column once per
 original physical column group, including unbound row keys across sources sharing the
-file, and `type` setting the column's physical storage). On any project, `source.unit`
+file, `type` setting the column's physical storage, and `date_encoding` and
+`special_values`, "Dates"). On any project, `source.unit`
 (required at compile; `SourceRules` has no `unit`) and `source.unit_key` set the file's
 unit and mark its `person_key`/`firm_key` column. In a steward's delivery layout, catalog
 sources' `delivery.{path,file,files,layout}`, `binding.stored`, and `delivery.period` on
@@ -372,6 +373,27 @@ stdout, exit 0) of an unmarked column named like another file's `person_key` or
 `firm_key` column (case ignored, across units: when a firm file appears to carry a person
 key, the warning advises checking the source's unit), since an unmarked id draws a random
 value and will not join (#2961).
+
+## Dates
+
+A date column is a native date or datetime, or one with a date encoding. `compile`
+settles the encoding and the special values ([../DESIGN.md](../DESIGN.md), "Date
+encodings", has the precedence) and writes them into the spec column; `dates.rs` spells
+every date from them.
+
+- **One writer.** Period columns, birth and death dates, key-pool dates, drawn dates and
+  date quantiles take the column's `encoding`, `date` as `YYYY-MM-DD`. Without one a
+  period column is a year and the others `YYYYMMDD`; a native date states none.
+- **Checks follow it.** The storage must hold what the column writes, a `date` text
+  column 10 characters (`period_encoding_incompatible`, `date_storage_incompatible`,
+  and `date_encoding_incompatible` for a drawn date or a stated encoding).
+- **Drawn dates.** A column with an encoding and no other source of values draws a day in
+  the row's year. A column with an encoding is no amount, so `zero_rate` is refused on it.
+- **Special values.** A missing draw takes one of the column's special values, each
+  equally often, in place of a missing code or NULL, so `null_rate` is their share. A
+  form (`YYYYMM00`, `YYYY0000`, `YYYY00`) keeps the known part of a day drawn in the
+  row's year. A period column is never missing and a spell's end is missing as NULL, so
+  neither draws one.
 
 ## Generate
 
@@ -458,14 +480,15 @@ into the tails; `compile` resolves semantic `quantile_scale` (`integer`, `contin
 `date`) from the same statistics class and integer flag `describe` uses so a binding
 `type` override cannot change how published quantiles are read (a catalog `integer` on
 float or `decimal(p,s)` storage draws integers clamped to the largest whole number that
-fits, and a catalog `date` on `int32`/text storage writes `YYYYMMDD` via `date_cell`),
+fits, and a date on `int32`/text storage is written in the column's encoding,
+`YYYYMMDD` without one),
 refusing a true conflict between a binding `type` override and the catalog statistics
 class as `quantiles_statistics_conflict` (prompting an explicit `statistics` override),
 with tails clamped to storage and output format bounds; refused on non-numeric/non-date,
 coded, identifier, protected-key, attribute, packed or key-pool columns as
 `quantiles_not_numeric`, when non-monotone as `quantiles_non_monotone`, and when
-non-finite, outside storage/format bounds, or on date storage that cannot hold `YYYYMMDD`
-accurately as `quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
+non-finite, outside storage/format bounds, or on date storage that cannot hold the
+column's encoding accurately as `quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that
@@ -541,7 +564,8 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **Statistics class (ruling 7).** Default eligibility comes from catalog semantics (not
   physical storage): columns with a catalog value set or explicit project codes get
   `code`; catalog `integer`/`decimal` columns get `number` (with semantic integer scale
-  carried independently of storage); catalog `date`/`datetime` columns get `date`;
+  carried independently of storage); catalog `date`/`datetime` columns, and columns whose
+  date encoding ("Dates") is `yyyymmdd` or `date`, get `date`;
   everything else (including manual columns without project codes, packed columns, and
   every identifier, row key, carried key, held löpnummer (`lopnr`) and `unit_key` column
   across all segments and files) gets structure only (`none`). A reference without a
@@ -569,6 +593,16 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   type or `statistics` override. When nothing else marked it, `describe` warns
   `identifier_flag_missing`, so the source gets fixed. Only in `describe` and only in
   this direction: catalog typing keeps exact names.
+- **Special values** (describe spec 2). The spec carries a `date` column's values spelled
+  as the column writes them. `describe_dates` counts each by name before the encodings,
+  on a native date too, and with them every form with an unknown month or day
+  (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`, `YYYY-00-00`), stated or not. Quantiles, mean
+  and SD leave all of these out. A CSV column with a value in bare digits is read as
+  text, so `00000000` stays itself. These counts pass the same floor and cell key as
+  every other row. A stated value held by fewer than `min_cell_count` persons gets no
+  row, since its label alone would publish that somebody holds it; the form names stay.
+  A stated `date_encoding` on the `delivery.period` column is refused
+  (`date_encoding_period_column`), by `compile` too.
 - **Dates.** A time-zone timestamp counts as its UTC day and year: DuckDB cannot cast it
   without the ICU extension, which MONA cannot download (`facts.R` `date_value`). Day
   numbers have five digits and the gate rounds statistics to four significant digits, so
@@ -627,7 +661,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (`prepare_keys`, `read_keys`, `release_tables`), `src/inputs.R` (`check_input_files`) and
   `src/staging.R` (`write_staging`) over the shared key store. Stages into `aggregates`
   v5 (`counts.parquet`, `quantiles.parquet`, `statistics.parquet`): structure rows carry
-  null truths; data-derived dimensions (codes, coverage years) are floored at the
+  null truths; data-derived dimensions (codes, stated special values, coverage years) are floored at the
   policy's `min_cell_count`; codes are capped at 1,000 per column (staged sorted by code,
   never by true count) with `(other)`; one discrete-scale decision governs `type = 1`
   quantiles and `discrete_outcome` across numbers and dates; floating aggregates run

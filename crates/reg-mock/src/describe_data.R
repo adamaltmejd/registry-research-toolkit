@@ -1442,6 +1442,82 @@ date_day_number_sql <- function(col_sql, duck_type, period_encoding = NULL) {
   "CAST(NULL AS BIGINT)"
 }
 
+# The values a date column counts by name before the encodings: the stated special values
+# (`values`, as the column writes them), then the forms with an unknown month or day,
+# stated or not. A list of (name, predicate) over `col_sql`.
+special_value_predicates <- function(col_sql, duck_type, values) {
+  cls <- storage_class(duck_type, dialect = "duckdb")
+  d <- fact_dialect("duckdb")
+  values <- as.character(unlist(values))
+  digits <- gsub("-", "", values, fixed = TRUE)
+  named <- function(name, predicate) list(name = name, predicate = predicate)
+  if (identical(cls, "date")) {
+    day <- paste0("STRFTIME(CAST(", d$date_value(col_sql, duck_type), " AS DATE), '%Y%m%d')")
+    return(unname(Map(function(v, n) named(v, paste0(day, " = ", sql_str(n))), values, digits)))
+  }
+  text <- !is.na(cls) && cls %in% c("padded_text", "text")
+  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
+    !(d$normalize_type(duck_type) %in% d$non_period_numbers)
+  if (!(num || text)) {
+    return(list())
+  }
+  if (text) {
+    value <- d$trim_blank(col_sql)
+    # Eight digits are read in either spelling, as their day numbers are.
+    spellings <- function(v, n) {
+      if (nchar(n) != 8L) {
+        return(v)
+      }
+      c(n, paste(substr(n, 1L, 4L), substr(n, 5L, 6L), substr(n, 7L, 8L), sep = "-"))
+    }
+    exact <- Map(function(v, n) {
+      named(v, paste0(value, " IN (", paste(vapply(spellings(v, n), sql_str, ""), collapse = ", "), ")"))
+    }, values, digits)
+  } else {
+    value <- paste0(
+      "CASE WHEN ", col_sql, " = ", d$trunc(col_sql), " THEN CAST(",
+      d$try_bigint(col_sql, numeric = TRUE), " AS VARCHAR) END"
+    )
+    exact <- Map(function(v, n) named(v, paste0(col_sql, " = ", n)), values, digits)
+  }
+  forms <- c(
+    "YYYYMM00" = "[0-9]{4}(0[1-9]|1[0-2])00",
+    "YYYY0000" = "[0-9]{4}0000",
+    "YYYY-MM-00" = "[0-9]{4}-(0[1-9]|1[0-2])-00",
+    "YYYY-00-00" = "[0-9]{4}-00-00"
+  )
+  unknown <- Map(function(name, pattern) {
+    named(name, paste0(
+      "REGEXP_FULL_MATCH(", value, ", '", pattern, "') AND NOT STARTS_WITH(", value, ", '0000')"
+    ))
+  }, names(forms), forms)
+  unname(c(exact, unknown))
+}
+
+# describe_dates' group of a date column's value: a special value's name, else its
+# encoding.
+date_group_sql <- function(col_sql, duck_type, values) {
+  encoding <- date_encoding_sql(col_sql, duck_type)
+  preds <- special_value_predicates(col_sql, duck_type, values)
+  if (!length(preds)) {
+    return(encoding)
+  }
+  whens <- vapply(preds, function(p) paste0("WHEN ", p$predicate, " THEN ", sql_str(p$name)), "")
+  paste0("CASE ", paste(whens, collapse = " "), " ELSE ", encoding, " END")
+}
+
+# date_day_number_sql() with the special values and unknown-part forms left out, for a
+# date column's quantiles, mean and SD.
+date_value_sql <- function(col_sql, duck_type, period_encoding, values) {
+  day <- date_day_number_sql(col_sql, duck_type, period_encoding)
+  preds <- special_value_predicates(col_sql, duck_type, values)
+  if (!length(preds)) {
+    return(day)
+  }
+  special <- paste0("(", vapply(preds, function(p) p$predicate, ""), ")", collapse = " OR ")
+  paste0("CASE WHEN ", special, " THEN NULL ELSE ", day, " END")
+}
+
 # Numeric value expression as finite DOUBLE (non-finite / non-numeric -> NULL).
 number_val_sql <- function(col_sql, duck_type) {
   cls <- storage_class(duck_type, dialect = "duckdb")
@@ -2158,13 +2234,25 @@ describe_source <- function(
             con,
             pool(
               date_occ,
-              select = function(o) paste0(date_encoding_sql(q_id(o$actual), o$dtype), " AS grp"),
+              select = function(o) {
+                c_sql <- q_id(o$actual)
+                grp <- if (identical(o$cs$statistics, "date")) {
+                  date_group_sql(c_sql, o$dtype, o$cs$special_values)
+                } else {
+                  date_encoding_sql(c_sql, o$dtype)
+                }
+                paste0(grp, " AS grp")
+              },
               where = function(o) paste0(q_id(o$actual), " IS NOT NULL")
             ),
             "grp",
             keys_table,
             ctx("describe_dates")
           )
+          # A stated special value is a value of the data, so under the floor its group is
+          # dropped, as a code's is: the label alone would publish it.
+          stated <- unlist(lapply(date_occ, function(o) o$cs$special_values))
+          cells <- cells[!(cells$grp %in% stated) | cells$n_true >= min_cell_count, , drop = FALSE]
           if (nrow(cells)) {
             add("counts", cells_rows(
               cells,
@@ -2343,7 +2431,11 @@ describe_source <- function(
               v_sql <- if (identical(stat_class, "number")) {
                 number_val_sql(c_sql, o$dtype)
               } else {
-                paste0("CAST(", date_day_number_sql(c_sql, o$dtype, o$cs$period_encoding), " AS DOUBLE)")
+                paste0(
+                  "CAST(",
+                  date_value_sql(c_sql, o$dtype, o$cs$period_encoding, o$cs$special_values),
+                  " AS DOUBLE)"
+                )
               }
               paste0(v_sql, " AS val")
             },
@@ -3106,7 +3198,9 @@ run_describe <- function() {
         if (lay$header && !is.null(sf)) {
           for (s in sf$sources) {
             for (cs in s$columns) {
-              if (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code")) {
+              # A special value in bare digits would read as a number: 00000000 as 0.
+              bare <- !all(grepl("-", unlist(cs$special_values), fixed = TRUE))
+              if (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code") || bare) {
                 force_varchar <- c(force_varchar, resolve_file_col(cs, parsed_first, "csv"))
               }
             }

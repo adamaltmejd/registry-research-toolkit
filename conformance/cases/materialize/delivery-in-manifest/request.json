@@ -1,7 +1,7 @@
 {
   "note": "Fails if a steward project accepts delivery/stored facts that the manifest already gives (path, file, files, layout, stored, or period on a row-filtered file), or refuses delivery.period on an unfiltered file or unit/unit_key on a steward source.",
   "project": {
-    "schema_version": "10.0.0",
+    "schema_version": "10.1.0",
     "extract_format": "parquet",
     "regkit_version": "0.71.0",
     "catalog": "fixture",

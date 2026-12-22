@@ -1,0 +1,5 @@
+{
+  "version": 3,
+  "null_rate": 0.4,
+  "sources": { "kurs": { "rows_per_unit": { "mean": 1, "reason": "one course per person" } } }
+}

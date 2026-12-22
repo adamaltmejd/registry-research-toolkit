@@ -45,6 +45,14 @@ only mock choices):
     `decimal`, `text`, `boolean`, `date`, `datetime`. Use this when a non-steward delivery
     spells a column differently from the catalog (e.g. `"lopnr"` for `LopNr`) or stores it
     in a specific physical type (e.g. `"int64"`).
+  - Also on a catalog binding, where the delivery writes a date otherwise than the catalog
+    says (`segments` gives `date_encoding` and `special_values`):
+    `"date_encoding": "date"|"year"|"yyyymm"|"yyyymmdd"` for a date held as text or a
+    number, never on the `delivery.period` column or a native date; and
+    `"special_values": [{"code": "19000101", "label": "no end date"}]`, what the column
+    holds in place of a date: digits in year-month-day order, or `YYYYMM00`, `YYYY0000`
+    or `YYYY00` for an unknown part. The list replaces the whole of the catalog's; `[]` says the
+    delivery has none.
   - On a manual binding: `{"type": "<stored_type>"}` only (`manual.column` already gives
     the delivered column name).
 - **Binding `statistics`:** optional `"code" | "number" | "date"` override on a catalog
@@ -221,7 +229,13 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
      shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
-     `not_digits`, `repeated`).
+     `not_digits`, `repeated`). A date column's `describe_dates` rows also count, by name,
+     each special value the catalog or `stored.special_values` states and each date with
+     an unknown month or day, stated or not (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`,
+     `YYYY-00-00`); its quantiles, mean and SD leave all of them out. A stated value that
+     fewer persons than the floor hold has no row at all, so a missing row does not say
+     the delivery lacks it. Propose an unstated form in `stored.special_values`, with the
+     values already stated.
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
      `mock_rules.json` (`mock-data` skill). A column missing from one chosen year's file does
@@ -229,7 +243,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      column's years in `describe_columns` and `describe_present` before you use them.
 
    The gate rounds statistics to four significant digits, and a date is a day number
-   since 1970-01-01, so a date quantile from 1997 on is to the nearest 10 days. A
+   since 1970-01-01, so a date quantile from 1997 on is to the nearest 10 days. A text
+   or number column with a `yyyymmdd` or `date` encoding is described as a date. A
    time-zone timestamp counts as its UTC day.
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /

@@ -4,6 +4,7 @@
 //! researcher's machine. Reads no data rows: only catalog metadata and the rules.
 
 pub mod compile;
+mod dates;
 pub mod describe;
 pub mod fetch;
 pub mod generate;
