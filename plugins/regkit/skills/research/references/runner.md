@@ -233,7 +233,8 @@ another run. It does not release anything: the package still needs approval.
 
 A message says what the job did or why it stopped, never what the data showed: agree
 with the researcher on the codes and their words with that rule. The runner never tells
-the agent the list, so write the agreed codes in the project's `AGENTS.md`. Exit with the
+the agent the list: ask the researcher which code means what, and keep no copy of the
+list in `runner.toml` or elsewhere in the project. Exit with the
 code from the script that `run` starts, after the pipeline has finished
 (`quit(save = "no", status = 10)` in R), never from inside a target, which runs in a
 child process. `reg-run local` has no list: it prints a 10-29 code and goes on after a
