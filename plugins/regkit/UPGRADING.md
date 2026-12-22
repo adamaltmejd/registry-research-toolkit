@@ -224,6 +224,8 @@ publish the first record of a text file without a header as its column names.
 4. A source with a file that has no header, or that cannot be read, now gets no figures at
    all. An older package may hold figures from the source's other files only: do not use
    them as the whole source's. Nor does it count persons right where a file with a stray
-   quote mark was read with the marks kept (`describe_layout`: `quote` = `none`).
+   quote mark was read with the marks kept (`describe_layout`: `quote` = `none`). A source
+   whose person ids start with a quote mark, or differ only by spaces, gets none either
+   (`unit_key_quotes`, `unit_key_spaces`).
 5. Codes from numeric columns are now whole numbers (`1`, not `1.0`). `weights` copied from
    an older package's `1.0` codes need the new form.

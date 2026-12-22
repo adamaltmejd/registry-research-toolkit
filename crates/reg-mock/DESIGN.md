@@ -586,7 +586,13 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two
   persons, and a group under the floor could pass it. A mark inside a field passes. The
   full-column scan carries the check, so it reads no file a further time. A stated
-  `quote: none` is believed.
+  `quote: none` is believed, except of person ids (next).
+- **One person, two ids.** Two spellings of an id are two persons, and can lift a group over
+  the floor. So a source gets no figures where a person id starts with a quote mark, also after
+  `=` or white space (`unit_key_quotes`), or where two of its ids differ only by the spaces
+  around them (`unit_key_spaces`); ids padded alike everywhere pass. No id is trimmed: the gate
+  keys ids as stored. The check reads the collected distinct ids, not the files, unless it
+  finds one.
 - **Column matching.** A delivered column matches a spec column whatever its case, as in
   SQL Server (an exact match wins): a delivery may hold another of the catalog's
   spellings than the file's year takes (#2993). A name the project or the rules state
@@ -665,9 +671,10 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   for 1.5 billion of them); that spill can fail later, for its source only. On MONA an
   optional `TEMP_DIR` in `run.R` moves the folder to another disk, into a subfolder named
   by a hash of the project's path so that clearing it touches no other project.
-- **A failed source.** A query that fails while a source is described costs that source
-  its figures only: its rows are kept together until it is done, then added or dropped
-  whole, and its `describe_files` rows say `query_failed` in `group_4`. The log names the
+- **A failed source.** A query that fails, or a person id that fails its check ("One person,
+  two ids"), costs that source its figures only: its rows are kept together until it is done,
+  then added or dropped whole, and its `describe_files` rows say `query_failed` (or the
+  check's own status) in `group_4`. The log names the
   source, column, table and DuckDB's error type from a fixed list. Only the failed-query
   error class is caught: a missing record key, a bad key table or a disclosure rule stops
   the run.

@@ -148,6 +148,8 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert_eq!(
         header_lines,
         [
+            "care_2021.csv: PersonNr,Vardform",
+            "care_2022.csv: PersonNr,Vardform",
             "lisa_2021.csv: PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr",
             "visits_2021.csv: PersonNr,Vardform",
         ]
@@ -187,14 +189,16 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
 
 /// One headerless year costs `visits` the figures of the year that reads. In 2023 a stray
 /// quote mark leaves the ids quoted: read unquoted, each person would count as another one.
-fn assert_source_withheld(export_dir: &Path) {
+/// `care` pads its ids with a space in 2022, which would do the same.
+fn assert_sources_withheld(export_dir: &Path) {
     let mut files: Vec<(String, String)> = Vec::new();
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
         let [tbl, g1, g2, g4] =
             ["table", "group_1", "group_2", "group_4"].map(|name| string_col(&batch, name));
         for i in 0..batch.num_rows() {
-            assert_ne!(g1.value(i), "visits", "figures in {}", tbl.value(i));
-            if tbl.value(i) == "describe_files" && g2.value(i) == "visits" {
+            let withheld = |source| ["care", "visits"].contains(&source);
+            assert!(!withheld(g1.value(i)), "figures in {}", tbl.value(i));
+            if tbl.value(i) == "describe_files" && withheld(g2.value(i)) {
                 files.push((g1.value(i).to_owned(), g4.value(i).to_owned()));
             }
         }
@@ -203,6 +207,8 @@ fn assert_source_withheld(export_dir: &Path) {
     assert_eq!(
         files,
         vec![
+            ("care_2021.csv".to_owned(), "unit_key_spaces".to_owned()),
+            ("care_2022.csv".to_owned(), "unit_key_spaces".to_owned()),
             ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
             ("visits_2022.csv".to_owned(), "headerless".to_owned()),
             ("visits_2023.csv".to_owned(), "read_failed".to_owned()),
@@ -262,7 +268,8 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
 /// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
-/// kept in the ids, or if `describe_data.R` leaks protected identifiers, unoverridden free
+/// kept in the ids, if ids that differ only by a space (`care`) count one person twice, or
+/// if `describe_data.R` leaks protected identifiers, unoverridden free
 /// text, or sub-floor codes into the gated Parquet export or review copies, matches column
 /// names by case, mis-sorts codes, or drops discrete quantiles / `discrete_outcome` review flags.
 #[test]
@@ -300,6 +307,8 @@ fn describe_gates_synthetic_csv_delivery() {
 
     let mut files = Vec::new();
     for name in [
+        "care_2021.csv",
+        "care_2022.csv",
         "lisa_2021.csv",
         "unlisted_headerless.csv",
         "visits_2021.csv",
@@ -331,7 +340,7 @@ fn describe_gates_synthetic_csv_delivery() {
         &proj.join("output/mock/describe/export"),
         &proj.join("output/mock/describe/review"),
     );
-    assert_source_withheld(&proj.join("output/mock/describe/export"));
+    assert_sources_withheld(&proj.join("output/mock/describe/export"));
 
     let _ = fs::remove_dir_all(&dir);
 }

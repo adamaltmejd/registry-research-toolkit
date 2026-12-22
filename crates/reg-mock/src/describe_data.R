@@ -807,11 +807,12 @@ query_failure <- function(code, ctx, e) {
   describe_failure(paste0(code, ": ", ctx, " type=", type, mock_detail(e)))
 }
 
-# The error that costs one source its figures and lets the rest go on (run_describe()).
-describe_failure <- function(message) {
+# The error that costs one source its figures and lets the rest go on (run_describe());
+# `status` is what its describe_files rows say.
+describe_failure <- function(message, status = "query_failed") {
   structure(
     class = c("describe_query_failed", "error", "condition"),
-    list(message = message, call = NULL)
+    list(message = message, call = NULL, status = status)
   )
 }
 
@@ -2379,6 +2380,80 @@ describe_source <- function(
   parts
 }
 
+# The sources whose text ids would count one person as two, by name: the failure that
+# withholds each. An id either kept a quote mark ("1" beside 1), or two ids differ only by
+# the spaces around them. The export gate keys ids as stored, so none is trimmed here.
+# `_unit_ids` holds every source's ids once each: only where some are doubtful are the
+# sources' rows read, to see whose they are.
+doubled_persons <- function(con, sources) {
+  db_exec_safe(
+    con,
+    paste0(
+      "CREATE OR REPLACE TEMP TABLE _doubtful_ids AS WITH ids AS (SELECT unit_id, ",
+      "TRIM(unit_id, ' ' || chr(9) || chr(10) || chr(13) || chr(160)) AS bare FROM _unit_ids) ",
+      "SELECT unit_id, bare, REGEXP_MATCHES(unit_id, '^\\s*=?\"') AS quoted FROM ids WHERE quoted ",
+      "OR bare IN (SELECT bare FROM ids GROUP BY bare HAVING COUNT(*) > 1)"
+    ),
+    "table=doubtful_ids"
+  )
+  if (db_query_safe(con, "SELECT COUNT(*) AS n FROM _doubtful_ids", "table=doubtful_ids")$n == 0) {
+    return(list())
+  }
+  found <- list()
+  for (src_name in names(sources)) {
+    entries <- sources[[src_name]]
+    ctx <- paste0("source=", src_name, " table=doubtful_ids")
+    files_where <- function(condition) {
+      hit <- db_query_safe(
+        con,
+        paste0("SELECT DISTINCT file FROM _source_ids WHERE ", condition, " ORDER BY file"),
+        ctx
+      )$file
+      vapply(entries[hit], function(e) e$rec$rel, "")
+    }
+    found[[src_name]] <- tryCatch(
+      {
+        rows <- vapply(seq_along(entries), function(i) {
+          e <- entries[[i]]
+          paste0(
+            "SELECT ", i, " AS file, ", e$uk_sql$expr, " AS unit_id FROM ", e$rec$tbl,
+            " WHERE ", e$uk_sql$where
+          )
+        }, "")
+        db_exec_safe(
+          con,
+          paste0(
+            "CREATE OR REPLACE TEMP TABLE _source_ids AS SELECT DISTINCT r.file, d.* FROM (",
+            paste(rows, collapse = " UNION ALL "), ") r JOIN _doubtful_ids d ON r.unit_id = d.unit_id"
+          ),
+          ctx
+        )
+        quoted <- files_where("quoted")
+        spaced <- files_where(paste0(
+          "unit_id <> bare AND bare IN ",
+          "(SELECT bare FROM _source_ids GROUP BY bare HAVING COUNT(DISTINCT unit_id) > 1)"
+        ))
+        if (length(quoted)) {
+          describe_failure(
+            paste("person ids start with a quote mark in", paste(quoted, collapse = ", ")),
+            "unit_key_quotes"
+          )
+        } else if (length(spaced)) {
+          describe_failure(
+            paste(
+              "person ids differ only by the spaces around them, which are in",
+              paste(spaced, collapse = ", ")
+            ),
+            "unit_key_spaces"
+          )
+        }
+      },
+      describe_query_failed = identity
+    )
+  }
+  found
+}
+
 path_within <- function(path, folder) {
   same_path <- function(x) {
     # A Windows drive root and a folder that does not exist keep a trailing slash.
@@ -3144,7 +3219,7 @@ run_describe <- function() {
 
   source_names <- vapply(person_source_entries, function(e) e$src$source, "")
   sources <- split(person_source_entries, factor(source_names, unique(source_names)))
-  # Sources whose data could not be read, by name: the failed query's error.
+  # Sources without figures, by name: the failed query's error, or doubled_persons()'s.
   failed <- list()
 
   keys_table <- NULL
@@ -3184,6 +3259,7 @@ run_describe <- function() {
         describe_query_failed = function(e) failed[[src_name]] <<- e
       )
     }
+    failed <- c(failed, doubled_persons(con, sources[setdiff(names(sources), names(failed))]))
     unit_ids <- db_query_safe(
       con, "SELECT unit_id FROM _unit_ids ORDER BY unit_id", "table=unit_ids"
     )$unit_id
@@ -3244,14 +3320,14 @@ run_describe <- function() {
         # One query reads all of a source's files, so the log names them all.
         files <- vapply(sources[[src_name]], function(entry) entry$rec$rel, "")
         say(
-          "source:", src_name, "status: query_failed", conditionMessage(e),
+          "source:", src_name, "status:", e$status, conditionMessage(e),
           "files:", paste(files, collapse = ", ")
         )
         if (grepl("type=(io|out_of_memory)", conditionMessage(e))) {
           say("if the disk with", temp_dir, "is full:", temp_advice)
         }
         failed[[src_name]] <<- e
-        list(files = lapply(sources[[src_name]], file_structure_row, status = "query_failed"))
+        list(files = lapply(sources[[src_name]], file_structure_row, status = e$status))
       }
     )
   })
@@ -3349,7 +3425,7 @@ run_describe <- function() {
   } else {
     say("staged:", paste(written, collapse = ", "))
   }
-  no_figures <- c(incomplete, lapply(failed, function(e) "query_failed"))
+  no_figures <- c(incomplete, lapply(failed, `[[`, "status"))
   if (length(no_figures)) {
     why <- vapply(no_figures, paste, "", collapse = ", ")
     say(

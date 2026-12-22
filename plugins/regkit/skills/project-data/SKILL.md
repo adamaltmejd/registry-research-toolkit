@@ -347,6 +347,12 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      - `source_incomplete`: this file was read, but another file of the source has one of
        the three reasons above.
      - `query_failed`: the source's data could not be read through.
+     - `unit_key_quotes`: a person id starts with a quote mark, so the same person would
+       count twice. The log names the files. Check `delivery.layout.quote` with the user; if it
+       is right, the file has to be delivered again.
+     - `unit_key_spaces`: two person ids differ only by the spaces around them, so the same
+       person may count twice. The log names the files with the spaces. Ask the data holder
+       to deliver them with one spelling. A pipeline that joins on the id has the same problem.
 
      The run's log names the source's files, the column and the kind of error, never a
      value. Ask the user about any file or column the catalog does not explain; never guess.
