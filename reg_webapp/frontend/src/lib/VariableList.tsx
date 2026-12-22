@@ -65,18 +65,17 @@ export function VariableList(props: {
   selectedFqid: string | null;
   class?: string;
 }) {
-  const root = () =>
-    props.registerFqid ??
-    props.providerFqid ??
-    (props.classPath === null ? null : CLASSIFICATIONS);
-  // Belongs to its root: another root's text does not count.
-  const [filter, setFilter] = createSignal<{
-    root: string | null;
-    text: string;
-  }>({ root: null, text: "" });
-  const needle = createMemo(() =>
-    filter().root === root() ? filter().text : "",
+  const root = createMemo(
+    () =>
+      props.registerFqid ??
+      props.providerFqid ??
+      (props.classPath === null ? null : CLASSIFICATIONS),
   );
+  // Emptied when the root changes.
+  const [needle, setNeedle] = createSignal(() => {
+    root();
+    return "";
+  });
   const register = createRegisterColumn(
     () => props.registerFqid,
     () => props.selectedFqid,
@@ -100,7 +99,7 @@ export function VariableList(props: {
       filter={
         <FilterInput
           value={needle()}
-          onChange={(text) => setFilter({ root: root(), text })}
+          onChange={setNeedle}
           total={column().rows?.total ?? 0}
           shown={column().rows?.shown ?? null}
           label={`Filter ${label().toLowerCase()}`}

@@ -129,18 +129,17 @@ Tailwind, shadcn or a second token system.
 
 ## Tree and sticky-list gotchas
 
-- The `Tree` DOM is nested: a `treeitem` holds its row (`TreeItemLabel`) and its
-  `TreeGroup`. The item takes the focus, the label is the row you style. Indent by
-  `var(--tree-level)`, never by nesting padding.
-- Real nesting gives push-sticky group headers with plain `position: sticky`, in a
-  virtual list too, where each section is its own positioned box.
-- Closed groups unmount. With controlled `expanded`, several closed in one update can stay
-  mounted (a library bug): keep the `[data-closed]` rule in `BrowseTree.module.css`.
+- Our `Tree` rows are flat: `items` gives the library the hierarchy, a group's children
+  follow its row, and no `TreeGroup` is used (reg_webapp/DESIGN.md → "The SPA's stack").
+  The item takes the focus, its label (`TreeItemLabel`) is the row you style. Indent by
+  `var(--tree-level)`.
+- A `role="none"` box around each group and its children gives push-sticky group headers
+  with plain `position: sticky`. In a virtual list each section is its own positioned box.
 - A Space on the selected row asks to clear the selection (`value` is null): refuse it.
 - `current` opens the row's ancestors by itself. Our tree sets `aria-current` instead, so
   "Collapse all" holds.
-- A collapse can hide the row that has the tab stop. Focus then enters at the group that
-  holds the open page, not at the first row (`onFocusIn` in `BrowseTree`).
+- The library's tab stop does not follow the open page. Tab enters at the open page's row,
+  or at the collapsed group that hides it (`onFocusIn` in `BrowseTree`).
 - Selection does not follow ←-to-parent, type-ahead or collapse. Selection drives the
   detail pane, so the brief states what collapse does to it.
 - Inside a scroll container with sticky rows, focus rings are inset

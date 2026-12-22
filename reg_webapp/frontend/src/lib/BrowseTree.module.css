@@ -22,12 +22,6 @@
 .item {
   outline: none;
 }
-/* A UI SDK bug: with controlled `expanded`, closing several groups at once
-   leaves all but the first mounted and visible (reg_webapp/DESIGN.md →
-   Workarounds). */
-.group[data-closed] {
-  display: none;
-}
 .name {
   composes: name from "./ui/ColumnList.module.css";
 }

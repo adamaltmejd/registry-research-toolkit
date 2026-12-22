@@ -102,6 +102,10 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
 - **One code path in `ColumnList`:** always the virtualizer, which keeps every row up to
   1,500 rows, so find-in-page works.
 - **`Autocomplete`, not `Command`,** for the search: it opens under the field in the bar.
+- **The browse tree's rows are flat:** a group's registers follow its row instead of
+  sitting inside its item in a `TreeGroup`. WebKit sends a screen reader's press to the
+  middle of the item, which in an open group is a register. It also avoids a library bug
+  that leaves groups mounted when one update closes several.
 - **`aria-current` is set by hand,** not with Tree's `current`, which reopens groups the
   reader closed.
 - **Study years keep focus inside** (`modal="trap-focus"`): by default the popover closes
@@ -122,8 +126,7 @@ Solid 2.0.5.
 
   | Where | Cause | Remove when |
   | ----- | ----- | ----------- |
-  | `BrowseTree.module.css`, `.group[data-closed]` | Bug: with controlled `expanded`, one update that closes several groups leaves all but the first mounted and visible | "Collapse all" hides every group without the rule |
-  | `BrowseTree`, `onFocusIn` | When a collapse hides the row with the tab stop, the stop goes to the first row, not to the group | Tab after a collapse lands on the group |
+  | `BrowseTree`, `onFocusIn` | The tab stop stays on the row last focused, also when another page opens from elsewhere, and goes to the first row when a collapse removes it | The tab stop can be set without moving focus |
   | `BrowseTree`, `onValueChange` | Space on the selected row asks to clear the selection | A tree can require a selection |
   | `BrowseTree`, the effect that scrolls | The controller's `reveal` also opens groups and takes focus | It can scroll only |
   | `typeahead.ts` | Type-ahead selects what it passes, and selecting opens a page | Type-ahead can move focus only |
@@ -141,8 +144,6 @@ Known and left alone:
 - UI SDK can show a popup as a bottom sheet, which we do not use. Its code is a separate
   14 kB chunk (gzip) in the build that no page loads. Leaving it out would take a bundler
   alias over a library file.
-- An open tree group is one element with its rows inside it, so a click sent to its
-  middle lands on a row. The journeys click the label (`press_row`).
 - Page Up and Page Down move ten rows in the lists, not one visible page.
 - `LaneGraph` measures itself in a second step, and Chrome logs a harmless
   "ResizeObserver loop" error.

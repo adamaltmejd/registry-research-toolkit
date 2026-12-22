@@ -163,6 +163,12 @@ function Search(props: { onChoose: () => void }) {
   const [field, setField] = createSignal<HTMLDivElement | null>(null);
   const [text, setText] = createSignal("");
   const [open, setOpen] = createSignal(false);
+  /** Raised when the palette opens on a failed search, which then runs again. */
+  const [attempt, setAttempt] = createSignal(0);
+  const show = () => {
+    if (!open() && results().error) setAttempt((n) => n + 1);
+    setOpen(true);
+  };
 
   onSettled(() => {
     // ⌘K on macOS, Ctrl+K elsewhere; Shift+⌘K is a different chord.
@@ -172,7 +178,7 @@ function Search(props: { onChoose: () => void }) {
       if ((event.metaKey && mac) || (event.ctrlKey && !mac)) {
         event.preventDefault();
         input.focus();
-        setOpen(true);
+        show();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -187,10 +193,13 @@ function Search(props: { onChoose: () => void }) {
     return () => clearTimeout(timer);
   });
   const results = createResource(
-    () => (query().length >= SEARCH_MIN_QUERY_LENGTH ? query() : null),
-    (signal, asked) =>
+    () =>
+      query().length >= SEARCH_MIN_QUERY_LENGTH
+        ? `${attempt()}:${query()}`
+        : null,
+    (signal) =>
       Promise.all(
-        ARMS.map((type) => search(asked, { signal, type, limit: ARM_LIMIT })),
+        ARMS.map((type) => search(query(), { signal, type, limit: ARM_LIMIT })),
       ),
   );
   const groups = createMemo(() =>
@@ -235,7 +244,7 @@ function Search(props: { onChoose: () => void }) {
           return;
         }
         setText(next);
-        if (next.trim().length >= SEARCH_MIN_QUERY_LENGTH) setOpen(true);
+        if (next.trim().length >= SEARCH_MIN_QUERY_LENGTH) show();
       }}
       open={open()}
       onOpenChange={(next, details) => {
@@ -247,9 +256,10 @@ function Search(props: { onChoose: () => void }) {
           details.reason === "window-blur"
         )
           details.cancel();
-        else setOpen(next);
+        else if (next) show();
+        else setOpen(false);
       }}
-      onSubmit={() => setOpen(true)}
+      onSubmit={show}
       filter={false}
       status={results().error ? "error" : pending() ? "loading" : "idle"}
       announcement={resultsAnnouncement}

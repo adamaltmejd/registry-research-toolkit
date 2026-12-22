@@ -23,16 +23,6 @@ press() {
 	see "$1" "$2" || return 1
 	ab find role "$1" click --name "$2" --exact >/dev/null || fail "could not click $1 \"$2\""
 }
-# Pointer click on the browse tree's row with this name. An open branch's treeitem holds
-# its children too, so its middle is one of them: click the label that names it.
-press_row() {
-	see treeitem "$1" || return 1
-	local id
-	id=$(ab eval "[...document.querySelectorAll('[role=treeitem]')]
-		.map((item) => document.getElementById(item.getAttribute('aria-labelledby')))
-		.find((label) => label.textContent.trim() === '$1').id") || fail "no label for treeitem \"$1\"" || return 1
-	ab click "[id=$id]" >/dev/null || fail "could not click treeitem \"$1\""
-}
 # The element with this role and exact name is on the page, within 10 s.
 see() {
 	local tries=50
@@ -103,9 +93,9 @@ WEBAPP_PROJECT=$root/conformance/cases/fixtures/webapp-dev/project_data.json
 j_browse() {
 	visit /catalog && [ "$(ab get url)" = "$dev_url/" ] ||
 		fail "/catalog did not become / (maintainer 2026-11-11, #2403)" || return 1
-	press_row "Demoleverantören" && wait_url "**/catalog/demo" &&
+	press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
 		see listbox "Variables in Demoleverantören" &&
-		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" &&
 		tree 'checkbox "Familjer" \[checked=false' &&
 		press checkbox "Familjer" && wait_text "1 of 5 variables shown" &&
@@ -137,7 +127,7 @@ j_search() {
 		wait_url "**/catalog/demo/bas/kon" && see heading "Kön" &&
 		fill searchbox "Filter variables" in && wait_text "3 of 9" &&
 		see option "Inkomstmått" && no_tree 'option "Kön"' &&
-		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see option "Antal personer" &&
 		no_tree 'searchbox "Filter variables".*: ' && shot
 }
@@ -224,12 +214,12 @@ j_narrow() {
 		tree 'button "Browse registers" \[expanded=false' &&
 		press button "Browse registers" &&
 		tree 'button "Browse registers" \[expanded=true' &&
-		press_row "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" && no_tree 'treeitem "Basregistret"' &&
 		no_tree 'listbox "Variables' &&
 		fill searchbox "Filter this register's variables" bransch && wait_text "1 of 5" &&
 		see link "Bransch" && no_tree 'link "Namn"' &&
-		press button "Browse registers" && press_row "Demoleverantören" &&
+		press button "Browse registers" && press treeitem "Demoleverantören" &&
 		wait_url "**/catalog/demo" && see heading "Demoleverantören" &&
 		no_tree 'treeitem "Hushållsregistret"' && shot
 }

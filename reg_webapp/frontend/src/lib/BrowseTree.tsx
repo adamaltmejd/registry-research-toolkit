@@ -1,7 +1,6 @@
 import {
   createTreeController,
   Tree,
-  TreeGroup,
   TreeItem,
   TreeItemIndicator,
   TreeItemLabel,
@@ -75,6 +74,16 @@ export function BrowseTree(props: {
         ),
       ),
   );
+  /** The hierarchy: the rows themselves are drawn flat. */
+  const items = createMemo(() =>
+    nodes().map(({ id, name, children }) => ({
+      value: id,
+      label: name,
+      children: children.length
+        ? children.map((child) => ({ value: child.id, label: child.name }))
+        : undefined,
+    })),
+  );
   const expandable = createMemo(() =>
     loading()
       ? []
@@ -132,21 +141,14 @@ export function BrowseTree(props: {
     }
   }
 
-  /** Tab into a tree whose open page's row is hidden in a collapsed group lands on
-   * that group: the library gives the tab stop to the first row. Not on a press,
-   * which goes where the pointer is. */
+  /** Tab into the tree lands on the open page's row, or on the collapsed group that
+   * hides it: the library keeps the tab stop on the row last focused, or gives it to
+   * the first. Not on a press, which goes where the pointer is. */
   function onFocusIn(event: FocusEvent): void {
     const { target, relatedTarget } = event;
     if (relatedTarget instanceof Node && box.contains(relatedTarget)) return;
-    const group = box.querySelector<HTMLElement>(
-      '[data-holds-current][aria-expanded="false"]',
-    );
-    if (
-      group &&
-      target !== group &&
-      (target as Element).matches(":focus-visible")
-    )
-      group.focus();
+    if (currentKey() !== null && (target as Element).matches(":focus-visible"))
+      focusBrowseColumn("registers");
   }
 
   // The open page's row comes into view when the page was reached from outside the
@@ -154,9 +156,10 @@ export function BrowseTree(props: {
   // `reveal` also opens the row's group and takes focus, and `scrollIntoView` would
   // scroll the page too. A row in a collapsed group has nothing to show.
   createEffect(
-    () => (loading() ? null : currentKey()),
-    (key) => {
-      if (key === null) return;
+    // The route, not the row: another page under the same register counts too.
+    () => (loading() ? null : route()),
+    (at) => {
+      if (at === null) return;
       const frame = requestAnimationFrame(() => {
         const row = box.querySelector(
           '[data-slot="tree-label"][data-selected]',
@@ -229,6 +232,7 @@ export function BrowseTree(props: {
               }
               class={styles.tree}
               controller={controller}
+              items={items()}
               activation="automatic"
               expandOnPress={false}
               value={currentKey()}
@@ -253,7 +257,22 @@ export function BrowseTree(props: {
               onAction={press}
             >
               <For each={nodes()} keyed={(node) => node.id}>
-                {(node) => <BrowseItem node={node()} current={current()} />}
+                {(node) => (
+                  // A box per group, so its row sticks only as long as its registers
+                  // last. The registers are beside the group's row, not inside its
+                  // item as in a `TreeGroup`: a screen reader's click on an open
+                  // group goes to the middle of its item.
+                  <div role="none">
+                    <BrowseItem node={node()} current={current()} />
+                    <Show when={expanded().includes(node().id)}>
+                      <For each={node().children} keyed={(child) => child.id}>
+                        {(child) => (
+                          <BrowseItem node={child()} current={current()} />
+                        )}
+                      </For>
+                    </Show>
+                  </div>
+                )}
               </For>
             </Tree>
             <Show when={families().value === null}>
@@ -308,13 +327,6 @@ function BrowseItem(props: { node: BrowseNode; current: CurrentRow | null }) {
         </Show>
         <span class={styles.name}>{props.node.name}</span>
       </TreeItemLabel>
-      <Show when={branch()}>
-        <TreeGroup class={styles.group}>
-          <For each={props.node.children} keyed={(child) => child.id}>
-            {(child) => <BrowseItem node={child()} current={props.current} />}
-          </For>
-        </TreeGroup>
-      </Show>
     </TreeItem>
   );
 }
