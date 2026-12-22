@@ -63,7 +63,7 @@ download; 2026-12-09: only where an extract runner reads it, no dialog, named af
 project), so a steward's coordinator makes it where researchers make the project rather
 than by calling the API: "Generate order", last on the page, posts the draft to
 `materialize_order` and saves the answer's `data`, the file the extract runner reads, as
-the project's name made file-safe (`long-covid-follow-up.json`). It is inert while the
+the project's name made file-safe (`commuting-and-earnings.json`). It is inert while the
 project has no name or the check refuses it (the same check already runs the holdings
 stage), and an `order_blocked` refusal there, should the order have changed since, lists
 its findings located as the verdict's are. A steward's `order_instructions`, when it

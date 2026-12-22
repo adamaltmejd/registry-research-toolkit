@@ -1394,7 +1394,7 @@ grow new visual language meanwhile.
   its right edge: the order file the extract runner reads, downloaded with no dialog as
   the project's name made file-safe (lowercase, accents dropped, every other run of
   characters one hyphen, at most 64 characters, a Windows device name such as `aux` with
-  `-order` added: "Long COVID follow-up" is `long-covid-follow-up.json`). It is
+  `-order` added: "Commuting and earnings" is `commuting-and-earnings.json`). It is
   inert while the project has no name, no database or no table, or the check refuses it
   or has not answered, and says why in a plain `text-muted` line above it, since the rows
   that explain it are far up the page: "Name the project first.", "Choose a database

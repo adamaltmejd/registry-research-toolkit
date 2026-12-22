@@ -1614,7 +1614,7 @@ the order check's to state in its own tests; the rules that shape them:
   version; it cannot turn them into coverage clips.
 - The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
-  2026-11-13, socialprefs feedback). A successful `order` (not `validate`, not
+  2026-11-13, a trial project's feedback). A successful `order` (not `validate`, not
   `materialize_order`) adds one info, `sensitive_variables`, at path `""` with every
   coordinate `null`, when some ordered entry is flagged sensitive: each such variable
   once with the tables it comes from, then the note that research processing such data
@@ -2427,8 +2427,8 @@ it, and the steward would have to drop the rename for every table.
 
 An SCB löpnummer is a key SCB pseudonymised (person, firm and the like). It is always a
 whole number, but MONA stores it as `int`, `bigint`, `decimal`, `float` or text,
-differing between tables, loads and years of one table: one long-COVID delivery held one
-person key as int32, double, decimal and string (#2648). The runner writes these
+differing between tables, loads and years of one table: one trial project's delivery held
+one person key as int32, double, decimal and string (#2648). The runner writes these
 columns as int64 whatever their storage, so every file of an order joins on them without
 a cast (maintainer ruling 2026-11-24). A holder's own serial (SIR's `lopnrSiri`, a
 tumour's number in `sos/can/lopnr`) keeps its stored type.
@@ -3211,7 +3211,7 @@ to resolve against.
 #2604 (overnight 2026-11-24; "ruling N" is the Operator's numbered ruling, under the
 maintainer's delegation), awaiting the maintainer's review.
 
-An order selects rows by period only. The long-COVID extract (2026-11-24) delivered
+An order selects rows by period only. A trial project's extract (2026-11-24) delivered
 prescriptions (LMED) 2015–2026 as one file of about 1.5 billion rows, most of 33 GB,
 for a project that needs a few ATC groups. A code filter only removes rows from a file
 the order already plans: it changes no file, column, key, reference or clip. Spell
@@ -3411,8 +3411,8 @@ one filtered variable per source, ranges and negation.
 
 #2608. A spell table (sickness or disability benefit) has a start and an end per row.
 Filtered on its start, it loses spells that began before the request; on its end, spells
-that end after it or are open. Such tables were delivered whole (from 1994 in the
-long-COVID trial). The maintainer's 2026-11-25 ruling reverses the 2026-11-21 "spell tables stay
+that end after it or are open. Such tables were delivered whole (from 1994 in a trial
+project's order). The maintainer's 2026-11-25 ruling reverses the 2026-11-21 "spell tables stay
 unfiltered" ruling and builds the overlap filter.
 
 **The invariant.** A spell-filtered file is resolved exactly as an unfiltered file is,
@@ -3833,10 +3833,10 @@ setting `schema_version`; 6.2.0 below holds otherwise.
 ### Project document 6.2.0
 
 `schema_version` `6.2.0` adds manual items: data the catalog does not document, entered
-by hand (socialprefs report, maintainer 2026-11-13). A binding with `manual` in place of
-`variable` is a column the delivery has that the catalog does not describe; a source
-with `manual` in place of `table` is a file or years the catalog has no table for. The
-shape and structural rules are in [reg-core/DESIGN.md](reg-core/DESIGN.md) ("Manual
+by hand (a trial project's report, maintainer 2026-11-13). A binding with `manual` in
+place of `variable` is a column the delivery has that the catalog does not describe; a
+source with `manual` in place of `table` is a file or years the catalog has no table for.
+The shape and structural rules are in [reg-core/DESIGN.md](reg-core/DESIGN.md) ("Manual
 items"). What each tool does with them:
 
 - **Order check.** A catalog source is checked over its catalog bindings, and keeps at
@@ -4008,7 +4008,7 @@ returns one ranked list.
    whose definition says vikt.
    When no row matches every term (after the filters), `search` falls back to rows
    matching any distinct term, most terms matched first, then by the sum over terms of
-   each term's best score in either index (socialprefs feedback, 2026-11-13: a
+   each term's best score in either index (a trial project's feedback, 2026-11-13: a
    five-word query returned nothing). The choice is made per query (per result group on a steward
    server, each group deciding alone), so every page of it agrees; a query some row matches whole is answered exactly as before.
 3. **Ties.** Then `search_item.kind` in SQL text order (`code`, `document`, `register`,

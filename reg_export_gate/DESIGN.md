@@ -55,11 +55,11 @@ rendered review, and releases only an approved package, whose every file it veri
 against the receipt ("Private-server runner"). The receipt records the SHA-256 of each
 file the gate writes, so a changed byte voids the approval and needs a new check.
 
-The prior art is the education-returns `server.sh` (adamaltmejd/education-returns#18).
-It stops three times: before code reaches the data server, before checked output is
-transferred, and before results are published to git. It stages output with SHA-256
-checksums. The gate takes over the second stop. Carrying code into the data side (the
-first stop) is the runner's (`crates/reg-run/DESIGN.md`).
+The prior art is a trial project's `server.sh`. It stops three times: before code
+reaches the data server, before checked output is transferred, and before results are
+published to git. It stages output with SHA-256 checksums. The gate takes over the
+second stop. Carrying code into the data side (the first stop) is the runner's
+(`crates/reg-run/DESIGN.md`).
 
 ## Schemas
 
@@ -79,10 +79,11 @@ policy (maintainer, 2026-11-17). The method is fixed: every count is the gate's,
 truth and cell key (maintainer, 2026-12-09; "The disclosure control"). The schema in
 force is identified by name, version and content hash, and every check records them.
 
-The code under check must not also define what the check accepts. In education-returns
-each script brought its own schema (`schemas/<script>.R`) and its checks were project R
-(`src/export.R`, `EXPORT_COLUMNS`). An agent writing the analysis could widen the gate
-in the same commit. So schemas and policy are toolkit files, never project code.
+The code under check must not also define what the check accepts. In a trial project's
+earlier server flow each script brought its own schema (`schemas/<script>.R`) and its
+checks were project R (`src/export.R`, `EXPORT_COLUMNS`). An agent writing the analysis
+could widen the gate in the same commit. So schemas and policy are toolkit files, never
+project code.
 
 The choice of schema is configuration, kept in two places by mode:
 
@@ -2721,8 +2722,8 @@ tree hash's fixture (files, paths, the shell's hash), which both gates' suites c
 - Mock data generation (metadata-only, from a `project_data.json`): `reg-mock`
   (`crates/reg-mock/DESIGN.md`).
 - Changes to the MONA extract runner.
-- Carrying code into the data side (the first stop of the education-returns flow): the
-  runner's.
+- Carrying code into the data side (the first stop, before code reaches the data server):
+  the runner's.
 - A disclosure rule across exports (differencing a changed figure against an approved
   one); the review only lists the change ("Review"). The perturbed N protects such a pair
   as it does nested samples ("N stays perturbed everywhere").
