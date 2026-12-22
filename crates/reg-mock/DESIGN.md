@@ -673,12 +673,11 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   that the job cannot see (`reg-run` would have to pass it in a variable as it does
   `REG_CPUS`). The limit is DuckDB's: R's own memory, and memory freed but not yet given
   back, come on top. On 1.5 billion rows at 100 GiB, 16 threads took 23 % less time than 8,
-  and 24 took no less than 16. The process peaked near 80 GiB, and at a 32 GiB limit at
-  46 GiB for two minutes, both times in the quantiles of a column whose values all differ,
-  which read the source whole whatever the parts. The spill folder holds row data, so it
-  lies in the
-  project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
-  is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
+  and 24 about the same as 16. The process peaked near 80 GiB; at a 32 GiB limit it was
+  above the limit for two minutes, 46 GiB at most. Both peaks were in the quantiles of a
+  column whose values all differ, which read the source whole whatever the parts. The spill
+  folder holds row data, so it lies in the project (`.regkit/tmp-describe`; under a runner
+  the run's own `TMPDIR`, as the project is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
   start of the next run on MONA; on a runner `reg-run` removes a job's `TMPDIR` when the
   job ends, however it ends. A folder that cannot be removed stops the start of a run and
   is named in the log at its end. Insertion order is not preserved, so every fetched
@@ -686,12 +685,13 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
   (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. So rows are
   grouped by person at most 10 million per GiB of the limit at once (`ROWS_PER_GIB`), and
-  never fewer than 100 million (`MIN_GROUPED_ROWS`): 1 billion at 100 GiB. A source above
-  that is written once to Parquet in the spill folder, its used columns only, split by a
-  hash of the person id, and grouped one part at a time. A grouping takes about 70 bytes a
-  row (750 million rows a part added up to 48 GiB), so a full part is some 70 % of the
-  limit: a failed query costs a new run, a copy only minutes. No person has rows in two
-  parts, so persons and keys add up exactly and the counts do not depend on the split.
+  never fewer than 100 million (`MIN_GROUPED_ROWS`): 1 billion at 100 GiB. A `MEMORY_GIB`
+  above the run's default limit does not enlarge the parts, so it is spare room. A source
+  above the part size is written once to Parquet in the spill folder, its used columns only,
+  split by a hash of the person id, and grouped one part at a time. A grouping takes about
+  70 bytes a row (750 million rows a part added up to 50 GiB), so a full part is some 70 %
+  of the limit: a failed query costs a new run, a copy only minutes. No person has rows in
+  two parts, so persons and keys add up exactly and the counts do not depend on the split.
   Means, standard deviations and quantiles need no grouping by person and read the delivered
   files whole. Dominance
   shares are summed as whole numbers (multiples of a power of two, about 2^60 of them in

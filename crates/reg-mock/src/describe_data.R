@@ -23,9 +23,9 @@ MAX_DUCKDB_GIB <- 8
 MAX_BATCH_GIB <- 100
 MAX_DUCKDB_THREADS <- 8L
 MAX_BATCH_THREADS <- 16L
-# Rows grouped by person at once: ROWS_PER_GIB for each GiB of the memory limit, and never
-# fewer than MIN_GROUPED_ROWS. DuckDB spills, but still runs out of memory on some 250
-# million rows of mostly distinct pairs under 6 GiB.
+# Rows grouped by person at once: ROWS_PER_GIB for each GiB of the memory limit, up to the
+# run's default limit, and never fewer than MIN_GROUPED_ROWS. DuckDB spills, but still runs
+# out of memory on some 250 million rows of mostly distinct pairs under 6 GiB.
 MIN_GROUPED_ROWS <- 1e8
 ROWS_PER_GIB <- 1e7
 # A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
@@ -904,8 +904,9 @@ configure_duckdb <- function(con, temp_dir, batch, gib = NULL) {
     cpus <- min(as.integer(set$threads), if (batch) MAX_BATCH_THREADS else MAX_DUCKDB_THREADS)
   }
   # The default limit is 80% of the memory DuckDB detects.
+  default_gib <- min(if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2)
   if (is.null(gib)) {
-    gib <- min(if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2)
+    gib <- default_gib
   }
   # Never as 1e+05, which DuckDB does not read.
   limit <- sprintf("%.0f", floor(gib * 1024))
@@ -918,7 +919,8 @@ configure_duckdb <- function(con, temp_dir, batch, gib = NULL) {
   )) {
     db_exec_safe(con, paste("SET", setting), "configure_duckdb")
   }
-  run_input$grouped_rows <- max(MIN_GROUPED_ROWS, gib * ROWS_PER_GIB)
+  # A stated limit above the default is spare room, not a larger part.
+  run_input$grouped_rows <- max(MIN_GROUPED_ROWS, min(gib, default_gib) * ROWS_PER_GIB)
   say("DuckDB memory limit:", round(gib, 1), "GiB, threads:", cpus)
 }
 

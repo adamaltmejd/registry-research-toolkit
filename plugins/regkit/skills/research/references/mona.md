@@ -24,7 +24,9 @@ code, catalog metadata and mock data. Everything on MONA is done by the research
 ## Writing code that runs there
 
 - Size a batch job for 80 GB of memory and 48 hours, and use at most 8 cores. Never size
-  from the memory or cores R detects: it sees the whole server.
+  from the memory or cores R detects: it sees the whole server. `describe_data.R` sets its
+  own limits ([project-data](../../project-data/references/delivered-data.md), "Delivered
+  data", "Memory").
 - A logged-in session is small (about 16 GB): run heavy steps as a batch job.
 - Save partial results: a job can be stopped by a restart.
 - Installed R packages may be older than the newest: do not require a very recent version.

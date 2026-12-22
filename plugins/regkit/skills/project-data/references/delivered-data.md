@@ -148,12 +148,13 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      **On a server that allows a job less, such as 80 GB, lower it first:** write
      `MEMORY_GIB <- 60` in `run.R`, below `DATA_DIR`, and upload `run.R` again. The job can
      use more than the limit for a few minutes: 46 GiB at a limit of 32 in a test. Also lower
-     it if the job is stopped for memory; raise it if a source gets `query_failed` with
-     `type=out_of_memory`. The figures are the same whatever the limit; a local mock run
-     ignores it.
+     it if the job is stopped for memory. If a source gets `query_failed` with
+     `type=out_of_memory`, raise it above 100, on a server that allows that: the parts below
+     grow with the limit only up to there, so the rest is spare room. The figures are the
+     same whatever the limit; a local mock run ignores it.
    - **Disk, before the run:** a source of more than 10 million rows per GiB of that limit,
-     and never fewer than 100 million (1 billion at 100 GiB), is first copied to temporary
-     Parquet files. It needs free disk of about 1.25 times the size of its used columns as
+     and never fewer than 100 million (1 billion at 100 GiB or more), is first copied to
+     temporary Parquet files. It needs free disk of about 1.25 times the size of its used columns as
      Parquet, plus 10 GiB; the run logs its estimate. Sources that read the same large file
      usually share one copy of the columns any of them uses, kept until the last of them is
      done. In a test, 1.5 billion rows with six columns used 25 GiB of disk and about 80 GiB
