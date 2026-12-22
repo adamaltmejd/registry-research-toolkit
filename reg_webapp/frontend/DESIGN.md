@@ -686,7 +686,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   its meaning when the catalog states one, and no years, since a column's list is the same
   in all of them; on a group page a value that not every member states names those that
   do, after "In" (new rule, proposed by the implementer). Both the pattern and the value
-  are `mono`, as what a column holds. The `Timeline` states the years and carries the
+  are `mono`; the value is the one in the catalog's notation (digits in year-month-day
+  order). The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
   of columns under it; value sets have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page

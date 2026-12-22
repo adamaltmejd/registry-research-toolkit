@@ -5,7 +5,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A date pattern or a special value: what a column holds, as written. */
+/* A date pattern, or a special value in the catalog's notation (digits in
+   year-month-day order). */
 .code {
   font-family: var(--font-mono);
   font-size: var(--text-mono);
@@ -26,4 +27,6 @@
 }
 .special .qualifier {
   display: block;
+  /* Tabular figures also widen the punctuation between member names. */
+  font-variant-numeric: normal;
 }
