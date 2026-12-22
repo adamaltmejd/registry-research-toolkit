@@ -516,7 +516,7 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
                         .iter()
                         .find_map(|(s, b)| b.filter(|_| s == src_name))
                     {
-                        structure_only.insert(at, (b, col.packed.is_some()));
+                        structure_only.entry(at).or_insert((b, false)).1 |= col.packed.is_some();
                     }
                 }
 
@@ -553,9 +553,11 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
         let why = if packed {
             "it holds several codes in one cell, which no `statistics` override covers"
         } else {
-            "it has no code list, and no number or date type in the catalog. If its values \
-             may be exported, set `statistics` (\"code\", \"number\" or \"date\") on its \
-             binding"
+            "it has no code list, and no number or date type in the catalog. Set \
+             `statistics` (\"code\", \"number\" or \"date\") on its binding only if it is \
+             known to hold non-identifying codes, numbers or dates that the user wants \
+             exported. Free text (notes, names, addresses) stays structure only: never set \
+             \"code\" on it"
         };
         warnings.push(Warning {
             code: "structure_only",
