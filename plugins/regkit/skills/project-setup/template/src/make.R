@@ -28,6 +28,8 @@ ALLOWED_WARNINGS <- list()
 # Not in a `callr` child (tar_make()'s default), which is a process group of its own,
 # so stopping the job would not stop it.
 local({
+  # The script runs in the global environment, where the list is: copied before that.
+  allowed_warnings <- ALLOWED_WARNINGS
   args <- commandArgs(TRUE)
   project <- Sys.getenv("TAR_PROJECT")
   script <- if (length(args)) {
@@ -95,7 +97,7 @@ local({
       all(vapply(
         pieces,
         function(piece) {
-          any(vapply(ALLOWED_WARNINGS[[name]], grepl, NA, x = piece))
+          any(vapply(allowed_warnings[[name]], grepl, NA, x = piece))
         },
         NA
       ))

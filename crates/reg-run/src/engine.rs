@@ -1613,6 +1613,10 @@ impl Engine {
         let envs = self.store.root.join("envs");
         // The hold in the name too: a quick retry never shares a dying sync's folder.
         let tmp = envs.join(format!(".{}.tmp-{}-{hold}", info.key, std::process::id()));
+        // The sync's mark, as a run's step carries its folder's, and its first process.
+        let mark = tmp.to_string_lossy().into_owned();
+        let mut first = None;
+        let mut timed_out = false;
         let log = self.store.env_log(&info.key);
         let mut log_file = None;
         let built = (|| -> io::Result<Result<(), &'static str>> {
@@ -1632,16 +1636,22 @@ impl Engine {
             if !fsx::library_path_free(&tmp.join("project"), &info.library)? {
                 return Ok(Err("library_committed"));
             }
+            let mut vars = self.sync_env(config, &tmp.join("home"), proxy)?;
+            vars.push((backend::MARKER.to_owned(), mark.clone()));
             let step = Step {
                 argv: env.sync.clone(),
                 cwd: tmp.join("project"),
                 base_env: BaseEnv::Empty,
-                env: self.sync_env(config, &tmp.join("home"), proxy)?,
+                env: vars,
                 timeout: SYNC_TIMEOUT,
                 stdout: Some(log.clone()),
                 stderr: Some(log.clone()),
             };
-            match backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |_| {})? {
+            let end = backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |pid| {
+                first = backend::Proc::of(pid);
+            })?;
+            timed_out = end == End::Timeout;
+            match end {
                 End::Exited { code: 0 } => {}
                 End::Cancelled => return Ok(Err("sync_cancelled")),
                 _ => return Ok(Err("sync_failed")),
@@ -1685,6 +1695,17 @@ impl Engine {
             fsx::sync_dir(&self.store.root.join("envs"));
             Ok(Ok(()))
         })();
+        // A cancelled or timed-out sync may have left a process outside its group: it
+        // goes before the folder it writes to and the install's slot do.
+        if first.is_some() && (timed_out || self.sync_cancelled(hold)) {
+            while !backend::kill_marked(&tmp, &mark, first.as_ref()) {
+                // The slot lasts as long as the wait.
+                if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == hold) {
+                    h.until = h.until.max(Instant::now() + HOLD);
+                }
+                std::thread::sleep(TICK);
+            }
+        }
         let _ = fsx::remove(&tmp);
         match built {
             Ok(Ok(())) => Ok(info.key.clone()),

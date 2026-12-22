@@ -251,14 +251,14 @@ fn cancel_stops_a_running_job() {
     pushed(
         &server,
         &Job {
-            run: "setsid sleep 60 & echo $!; wait",
+            run: "setsid sh -c 'echo $$; exec sleep 60' & wait",
             ..Job::default()
         },
     );
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
     let log = server.run_dir(id).join("job/log");
     let deadline = Instant::now() + Duration::from_secs(10);
-    // The pid of the `sleep`, once the job has said it.
+    // The pid of the `sleep`, which says it once it has left the job's group.
     let left: u32 = loop {
         let said = fs::read_to_string(&log).unwrap_or_default();
         if let Some(pid) = said.strip_suffix('\n') {

@@ -100,7 +100,7 @@ guards against accidents:
 
 - a scrubbed environment: only the job variables below (`REG_DATA`, `REG_EXPORT`, `REG_OUTPUT`, `REG_CACHE`, `REG_KEYS`, `REG_MODE`, `REG_NEW_EPOCH`, `REG_CPUS`), a fixed `PATH` from the
   server config, the locale, the environment's library variable, and `REG_RUN_STEP`,
-  the runner's mark for a lost step's cleanup (a reserved name);
+  the runner's mark for cleaning up after a lost or stopped step (a reserved name);
 - `HOME` and `TMPDIR` in a scratch folder for the run, the latter removed when the job
   ends ("Retention"); the working directory is the read-only snapshot, where the job
   finds its code (its store is `$REG_CACHE`);
@@ -2307,7 +2307,10 @@ Settled with `keys new-epoch` and `connect`:
   the sync, and says the laptop could not reach a package host (trial, 2026-12-14: on a
   phone's connection the sync went on without an end). Ctrl-C does the same: a hold
   released while its sync runs stops the sync (`sync_cancelled`), so the next
-  `packages` is not refused `held` by the one stopped. A
+  `packages` is not refused `held` by the one stopped. A sync stopped this way, or at its
+  time limit, may have left a process outside its group: the sync carries
+  `REG_RUN_STEP=<its temporary folder>`, what holds that entry is killed as for a run's
+  step, and only then are the folder removed and the hold given up. A
   proxy URL with a path, a bad port or an unencoded `/` in its password is refused
   before the approval, never echoed.
   A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,

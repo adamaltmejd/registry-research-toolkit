@@ -124,7 +124,7 @@ pub struct Proc {
 
 impl Proc {
     /// The process `pid`, a zombie included: its start time is still its own.
-    fn of(pid: u32) -> Option<Proc> {
+    pub(crate) fn of(pid: u32) -> Option<Proc> {
         started(pid).map(|(_, start)| Proc { pid, start })
     }
 
@@ -366,8 +366,9 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
 }
 
 /// The environment variable every process of a launched step carries, set to the
-/// step's folder: unique to each attempt and each state folder, and inherited by
-/// whatever the step starts, so what a lost or stopped step left behind is found by it.
+/// step's folder, and of a package sync, set to its temporary folder: unique to each
+/// attempt and each state folder, and inherited by whatever the step starts, so what a
+/// lost or stopped one left behind is found by it.
 pub const MARKER: &str = "REG_RUN_STEP";
 
 /// The variables the runner sets for a job; the runner owns these names.
@@ -385,12 +386,8 @@ pub const JOB_VARS: [&str; 8] = [
 /// Kills what is left of a step that is lost, or was cancelled or timed out, and
 /// says whether nothing of it is left.
 ///
-/// On Linux: every process of the runner's own account whose environment holds the
-/// step's [`MARKER`] entry, as `spec.json` records it, whatever its process group
-/// (a job's background worker outlives its shell). After a reboot nothing carries
-/// the marker. Whatever cannot be told apart counts as left and is named in the
-/// log. A job that clears its environment for a child escapes this; the container
-/// backend is the stronger plan (DESIGN.md).
+/// On Linux: see [`kill_marked`], by the step's [`MARKER`] entry as `spec.json` records
+/// it. After a reboot nothing carries the marker.
 #[cfg(target_os = "linux")]
 #[must_use]
 pub fn kill_left(dir: &Path) -> bool {
@@ -423,16 +420,27 @@ pub fn kill_left(dir: &Path) -> bool {
     {
         return true;
     }
-    let Some((key, value)) = spec.step.env.iter().find(|(k, _)| k == MARKER) else {
+    let Some((_, mark)) = spec.step.env.iter().find(|(k, _)| k == MARKER) else {
         say(dir, "its spec.json names no marker");
         return false;
     };
+    kill_marked(dir, mark, read_json::<Proc>(&dir.join(SUPERVISOR)).as_ref())
+}
+
+/// Kills every process of the runner's own account whose environment holds the
+/// [`MARKER`] entry `mark`, whatever its process group (a job's background worker
+/// outlives its shell), and says whether none is left. A process that started before
+/// `first` cannot hold it. Whatever cannot be told apart counts as left and is named in
+/// the log under `dir`. A job that clears its environment for a child escapes this;
+/// the container backend is the stronger plan (DESIGN.md).
+#[cfg(target_os = "linux")]
+#[must_use]
+pub fn kill_marked(dir: &Path, mark: &str, first: Option<&Proc>) -> bool {
     let scan = Scan {
         dir,
-        entry: format!("{key}={value}").into_bytes(),
+        entry: format!("{MARKER}={mark}").into_bytes(),
         me: nix::unistd::getuid().as_raw(),
-        // A process that started before the step cannot hold its marker.
-        start: read_json::<Proc>(&dir.join(SUPERVISOR)).and_then(|p| p.start.parse().ok()),
+        start: first.and_then(|p| p.start.parse().ok()),
     };
     for _ in 0..PASSES {
         match scan.pass() {
@@ -670,5 +678,12 @@ pub fn kill_left(dir: &Path) -> bool {
     {
         let _ = killpg(Pid::from_raw(pid), Signal::SIGKILL);
     }
+    true
+}
+
+/// Nothing is scanned elsewhere: the step's group is all that is stopped.
+#[cfg(not(target_os = "linux"))]
+#[must_use]
+pub fn kill_marked(_dir: &Path, _mark: &str, _first: Option<&Proc>) -> bool {
     true
 }
