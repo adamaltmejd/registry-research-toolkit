@@ -100,7 +100,7 @@ string in the period grammar) and `versions` (those the rows carry), its rows be
 (fqid, name, `period` as one string in the period grammar, `table_count`, \
 `variable_count`, no description or variables). Cursors bind to `show` and decode \
 before the ref resolves, so a cursor of an earlier generation is stale_cursor even when \
-its register is gone. Without `limit` both are whole over HTTP, since the SPA filters \
+its register is gone. Without `limit` a register and a provider are whole over HTTP, since the SPA filters \
 them client-side; the MCP tool \
 sends `limit` 100 unless given (`Param::mcp_default`), the one operation default that \
 differs by transport. `limit` is validated on every kind but bounds only these; a `cursor` on \

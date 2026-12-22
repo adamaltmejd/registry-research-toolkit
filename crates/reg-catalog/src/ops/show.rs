@@ -370,7 +370,7 @@ pub struct ShowClassVersion {
     part: Option<String>,
     /// The versions it directly succeeds, in fqid order.
     succeeds: Vec<String>,
-    /// Whether one of `variables` uses this version.
+    /// Whether any served variable uses this version, over every page.
     used: bool,
 }
 

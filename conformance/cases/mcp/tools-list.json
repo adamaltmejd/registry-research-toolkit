@@ -1741,7 +1741,7 @@
               "type": "array"
             },
             "used": {
-              "description": "Whether one of `variables` uses this version.",
+              "description": "Whether any served variable uses this version, over every page.",
               "type": "boolean"
             },
             "value_set": {

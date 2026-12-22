@@ -1643,7 +1643,7 @@ export interface components {
             period: components["schemas"]["Period"];
             /** @description The versions it directly succeeds, in fqid order. */
             succeeds: string[];
-            /** @description Whether one of `variables` uses this version. */
+            /** @description Whether any served variable uses this version, over every page. */
             used: boolean;
             value_set: components["schemas"]["ValueSetRef"];
         };
