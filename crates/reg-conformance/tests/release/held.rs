@@ -14,13 +14,13 @@ use serde_json::Value;
 use crate::common::run_all;
 use crate::{artifact, get, rows, target};
 
+/// `show`'s bound on the rows a provider's page is sent with (`operations.toml`).
+const ROWS_WITH_PROVIDER: u64 = 200;
+
 /// What the holdings file places, read from it alone: every placed table and variable,
 /// every table a blocked file routes to (shown with its reason, crates/DESIGN.md,
 /// "Held tables that cannot be ordered"), the registers and providers above the tables
 /// (their pid prefixes), and the (variable, table) pairs.
-/// `show`'s bound on the rows a provider's page is sent with (`operations.toml`).
-const ROWS_WITH_PROVIDER: u64 = 200;
-
 struct Held {
     ids: HashSet<String>,
     pairs: HashSet<(String, String)>,

@@ -90,6 +90,8 @@ export function createVirtualRows<R extends { key: string }>(options: {
         disconnect();
       };
     },
+    /** Leave the list where it is: a reveal still running is dropped. */
+    stay: () => cancelAnimationFrame(revealing),
     /** Bring a row into view and hold it there until it stops moving: rows are
      * measured only once rendered (names wrap), and each measurement moves the
      * rows after it. */

@@ -88,10 +88,10 @@ export function ColumnList(
   }
 
   const listHasFocus = () => scroller.contains(document.activeElement);
-  /** The open page's row, brought into view when it became so. A filter that
-   * hides it leaves it here, so that its return is no new page. */
+  /** The open page's row, brought into view when it became so. */
   let inView: string | null = null;
-  let wasFiltered = false;
+  /** The filter's text as last drawn. */
+  let filtered = "";
   /** The frame that waits for the open page's row to render. */
   let settling = 0;
   /** The one that moves focus to a row after a press elsewhere. It outlives a
@@ -112,13 +112,16 @@ export function ColumnList(
       rows: rows(),
       selected: props.selectedId,
       size: props.size,
-      filtered: props.needle.trim() !== "",
+      needle: props.needle.trim(),
     }),
     (next) => {
-      // Clearing the filter brings the open page's row back into view.
-      if (wasFiltered && !next.filtered) inView = null;
-      wasFiltered = next.filtered;
-      const hidden = next.selected === null && next.filtered;
+      // A filtered list is read from its first hits: new text keeps the list
+      // there, and clearing it brings the open page's row back into view.
+      if (next.needle !== filtered) {
+        filtered = next.needle;
+        inView = next.needle ? next.selected : null;
+        list.stay();
+      }
       list.set(
         next.rows,
         next.size,
@@ -128,7 +131,7 @@ export function ColumnList(
       cancelAnimationFrame(settling);
       if (next.rows.length === 0) {
         // The list goes, and its scroll position with it.
-        if (!hidden) inView = null;
+        inView = null;
         return;
       }
       const target = next.selected ?? next.rows[0].key;
@@ -157,7 +160,7 @@ export function ColumnList(
           controller.highlight(key);
           if (turned) list.reveal(key);
         });
-      } else if (!hidden) inView = next.selected;
+      } else inView = next.selected;
     },
   );
 
