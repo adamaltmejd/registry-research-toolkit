@@ -166,13 +166,12 @@ function FamilyPage(props: {
           ref={pages.listRef}
           tabindex={-1}
           aria-label="Codes"
-          class={[pageStyles.plainList, styles.list]}
+          class={[pageStyles.plainList, styles.list, styles.familyList]}
         >
           <For each={pages.items()}>
             {(row) => (
               <li class={[styles.row, styles.familyRow]}>
-                <FamilyRowText row={row} />
-                {props.where(row)}
+                <FamilyRowText row={row} where={props.where(row)} />
               </li>
             )}
           </For>
@@ -189,7 +188,7 @@ function FamilyPage(props: {
 
 /** A run reads as its range, "0–20 poäng"; a number it also writes with leading
  * zeros (`00`) keeps that said, for who matches text values. */
-function FamilyRowText(props: { row: FamilyRow }) {
+function FamilyRowText(props: { row: FamilyRow; where: JSX.Element }) {
   const run = () => props.row.run;
   const code = () => {
     const last = run()?.last;
@@ -219,25 +218,28 @@ function FamilyRowText(props: { row: FamilyRow }) {
   return (
     <>
       <code class={styles.code}>{code()}</code>
-      <span class={styles.label}>
-        <span>{label()}</span>
-        <Show when={padded().length > 0}>
-          <span class={styles.note}>
-            Also written with leading zeros:{" "}
-            <For each={padded()}>
-              {(spelling, i) => (
-                <>
-                  {i() > 0 ? ", " : ""}
-                  <code>{spelling}</code>
-                </>
-              )}
-            </For>
-          </span>
-        </Show>
-        <Show when={props.row.sentinel}>
-          <span class={styles.note}>Special code</span>
-        </Show>
-      </span>
+      <div class={styles.familyContent}>
+        <span class={styles.label}>
+          <span>{label()}</span>
+          <Show when={padded().length > 0}>
+            <span class={styles.note}>
+              Also written with leading zeros:{" "}
+              <For each={padded()}>
+                {(spelling, i) => (
+                  <>
+                    {i() > 0 ? ", " : ""}
+                    <code>{spelling}</code>
+                  </>
+                )}
+              </For>
+            </span>
+          </Show>
+          <Show when={props.row.sentinel}>
+            <span class={styles.note}>Special code</span>
+          </Show>
+        </span>
+        {props.where}
+      </div>
     </>
   );
 }

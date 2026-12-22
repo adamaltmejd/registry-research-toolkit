@@ -54,6 +54,7 @@
 }
 /* A table's years wrap between runs, never inside one. */
 .run {
+  font-family: var(--font-mono);
   white-space: nowrap;
 }
 .only {

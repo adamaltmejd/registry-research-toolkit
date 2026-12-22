@@ -1272,8 +1272,12 @@ Time is the axis every relation is drawn on.
     "Merged value lists"): lists that are versions of one another, by content and never
     by name (new rule, proposed by the implementer; maintainer ruling 2026-12-22:
     "yes to automatic grouping"). A row is a (code, label) pair once, codes ordered
-    as numbers; a row that does not hold everywhere in its family says where, at its end,
-    under its label, and claims no more than holds: the years, else the tables, the
+    as numbers. Each list has one code column, as wide as its longest displayed code
+    up to 12ch, then wrapping; rows use the classification list's density (new rule,
+    proposed by the implementer). A row that does not hold everywhere in its family
+    says where, at its right when it fits and under its label otherwise, with years
+    and column names in mono (maintainer instruction, release design fixes,
+    2026-12-22). It claims no more than holds: the years, else the tables, the
     columns or the files, whichever alone tells it apart, else each column's years by
     table. Exact dates distinguish lists sharing displayed years. Names are complete,
     with semicolons between table or file names (new rule, proposed by the implementer).
