@@ -63,9 +63,11 @@ Everything the project writes on MONA stays inside it.
    following its own instructions. A project whose data is already delivered starts
    from `describe_data.R` instead: the researcher runs `describe_data.R` beside `run.R` on
    MONA through the export gate, reviews and exports the package, and the agent matches it
-   to the catalog. Tell the researcher first how much free disk a register of more than
-   100 million rows needs, and how to point the temporary files elsewhere
-   ([project-data](../../project-data/references/delivered-data.md), "Delivered data", "Disk").
+   to the catalog. Tell the researcher first how much memory the run takes, and to lower it
+   on a server that allows a job less; how much free disk a very large register needs; and
+   how to point the temporary files elsewhere
+   ([project-data](../../project-data/references/delivered-data.md), "Delivered data", "Memory"
+   and "Disk").
 2. **Mock data** (`mock-data` skill). Files shaped like the delivery, in the project's
    `.regkit/mock-data/`. The pipeline is written and run on them first.
 3. **A batch.** The agent finishes the batch locally: a mock run from a clean commit
