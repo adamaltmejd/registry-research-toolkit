@@ -122095,3 +122095,39 @@ kind = "set"
 subject = "var:inkomst-naringsverksamhet-utanfor-eu"
 fields = { "facets" = { "aktiv-passiv" = { "value" = "passiv", "label" = "Passiv näringsverksamhet" }, "inkomst-underskott" = { "value" = "inkomst", "label" = "Inkomst" } } }
 evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nThe provider's definition places it in passive business activity.\ncatalog:occurrence:170881\ncatalog:occurrence:190974"
+
+[[statement]]
+kind = "set"
+subject = "var:ovriga-skattepliktiga-ersattningar"
+fields = { "label" = "Övriga skattepliktiga ersättningar" }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text.\ncatalog:occurrence:187800"
+
+[[statement]]
+kind = "set"
+subject = "var:ovriga-skattepliktiga-ersattningar"
+fields = { "description" = "Övriga skattepliktiga ersättningar, i kronor." }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text.\ncatalog:occurrence:187800"
+
+[[statement]]
+kind = "set"
+subject = "var:forekomst-taxeringsinformation"
+fields = { "label" = "Förekomst i taxeringsinformation" }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text.\ncatalog:occurrence:151979"
+
+[[statement]]
+kind = "set"
+subject = "var:forekomst-taxeringsinformation"
+fields = { "description" = "Om företaget förekommer i taxeringsinformationen." }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text.\ncatalog:occurrence:151979"
+
+[[statement]]
+kind = "set"
+subject = "var:fastighetsskatt-industri"
+fields = { "label" = "Underlag för fastighetsskatt avseende industri" }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
+
+[[statement]]
+kind = "set"
+subject = "var:fastighetsskatt-industri"
+fields = { "description" = "Underlag för fastighetsskatt avseende industri. För aktiebolag omfattar det industribyggnader och elproduktion." }
+evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text. The Aktiebolag column's text states a tax rate; the other tables' texts state no rate.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
