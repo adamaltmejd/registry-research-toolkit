@@ -7,7 +7,11 @@
   left: 0;
 }
 
-/* Focus and scrolling into view stop short of the sticky heading. */
+/* Focus and scrolling into view stop short of the sticky heading, whose height
+   the box is given. */
+.box {
+  --head-height: 0px;
+}
 .leafItem {
   scroll-margin-top: var(--head-height);
 }
