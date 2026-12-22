@@ -1842,14 +1842,23 @@ impl Engine {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
         };
+        // What a lost, cancelled or timed-out step left is stopped first: the run
+        // stays running, and so its project and budget taken, until nothing of it is
+        // left. The supervisor stops the job's process group; a process that left
+        // the group (`targets`' `callr` child) is found here.
         let end = match backend::state(&dir) {
             State::Running => return,
-            State::Ended(end) => end,
-            // What a lost step left is stopped first: the run stays running, and so
-            // its project busy, until nothing of it is left to write. Then a gate
-            // step cut short is run again into a fresh folder (the gate is
+            State::Ended(end) => {
+                // A cancel can come just after the step's own end.
+                let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
+                if stopped && !backend::kill_left(&dir) {
+                    return;
+                }
+                end
+            }
+            // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !backend::kill_lost(&dir) => return,
+            State::Lost if !backend::kill_left(&dir) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {

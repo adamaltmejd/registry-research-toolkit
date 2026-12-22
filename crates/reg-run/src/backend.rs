@@ -281,7 +281,7 @@ pub fn supervise(
 
 /// Starts `step` under a supervisor, `exe supervise <dir>`, in a process group of
 /// its own so it outlives the runner. The step carries [`MARKER`] for
-/// [`kill_lost`]. `dir` must exist and be empty. The caller
+/// [`kill_left`]. `dir` must exist and be empty. The caller
 /// reaps the returned child; after a restart the supervisor is no one's child and
 /// [`state`] watches it by its [`Proc`].
 ///
@@ -367,7 +367,7 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
 
 /// The environment variable every process of a launched step carries, set to the
 /// step's folder: unique to each attempt and each state folder, and inherited by
-/// whatever the step starts, so what a lost step left behind is found by it.
+/// whatever the step starts, so what a lost or stopped step left behind is found by it.
 pub const MARKER: &str = "REG_RUN_STEP";
 
 /// The variables the runner sets for a job; the runner owns these names.
@@ -382,7 +382,8 @@ pub const JOB_VARS: [&str; 8] = [
     "REG_CPUS",
 ];
 
-/// Kills what is left of a lost step, and says whether nothing of it is left.
+/// Kills what is left of a step that is lost, or was cancelled or timed out, and
+/// says whether nothing of it is left.
 ///
 /// On Linux: every process of the runner's own account whose environment holds the
 /// step's [`MARKER`] entry, as `spec.json` records it, whatever its process group
@@ -392,7 +393,7 @@ pub const JOB_VARS: [&str; 8] = [
 /// backend is the stronger plan (DESIGN.md).
 #[cfg(target_os = "linux")]
 #[must_use]
-pub fn kill_lost(dir: &Path) -> bool {
+pub fn kill_left(dir: &Path) -> bool {
     // `spec.json` is written before the supervisor starts, so before anything
     // carries the marker: with neither confirmed absent, nothing was launched.
     let spec = match std::fs::read(dir.join(SPEC)) {
@@ -601,7 +602,7 @@ enum Class {
     Unknown(io::Error),
 }
 
-/// What `kill_lost` reads of a process's `stat`.
+/// What `kill_left` reads of a process's `stat`.
 #[cfg(target_os = "linux")]
 struct Stat {
     zombie: bool,
@@ -635,7 +636,7 @@ fn gone(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(nix::libc::ESRCH)
 }
 
-/// Names a process `kill_lost` cannot classify, once per process and step: the
+/// Names a process `kill_left` cannot classify, once per process and step: the
 /// runner looks again every tick.
 #[cfg(target_os = "linux")]
 fn unknown(pid: u32, dir: &Path, e: &io::Error) {
@@ -645,7 +646,7 @@ fn unknown(pid: u32, dir: &Path, e: &io::Error) {
     );
 }
 
-/// Says why a lost step counts as left, once per step and reason.
+/// Says why a step counts as left, once per step and reason.
 #[cfg(target_os = "linux")]
 fn say(dir: &Path, why: &str) {
     use std::collections::BTreeSet;
@@ -655,7 +656,7 @@ fn say(dir: &Path, why: &str) {
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if said.insert((dir.to_owned(), why.to_owned())) {
-        eprintln!("reg-run: lost step {}: {why}", dir.display());
+        eprintln!("reg-run: step {}: {why}", dir.display());
     }
 }
 
@@ -663,7 +664,7 @@ fn say(dir: &Path, why: &str) {
 /// runs.
 #[cfg(not(target_os = "linux"))]
 #[must_use]
-pub fn kill_lost(dir: &Path) -> bool {
+pub fn kill_left(dir: &Path) -> bool {
     if let Some(job) = read_json::<Proc>(&dir.join(JOB)).filter(Proc::alive)
         && let Ok(pid) = i32::try_from(job.pid)
     {

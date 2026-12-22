@@ -22,6 +22,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `"weights"` in `mock_rules.json`                                        | After 0.119.0                 |
 | no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers  |
 | a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again |
+| `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                 |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -150,3 +151,16 @@ publish the first record of a text file without a header as its column names.
    counts them as one more person.
 5. Codes from numeric columns are now whole numbers (`1`, not `1.0`). `weights` copied from
    an older package's `1.0` codes need the new form.
+
+## After 0.120.0: the job builds in its own process
+
+Runner projects only. `tar_make()` by default builds in a `callr` child, which is outside
+the job's process group: stopping the job (Ctrl-C in `reg-run local`, or a cancel or a
+timeout on a runner of 0.120.0 or older) can leave the pipeline running, with its store
+locked.
+
+1. Replace the job's `make.R` (`src/make.R`, or where the project keeps it) with the
+   template's [src/make.R](skills/project-setup/template/src/make.R). Carry over
+   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`.
+2. A `runner.toml` job that calls `tar_make()` itself passes `callr_function = NULL`.
+3. `reg-run local pipeline`.

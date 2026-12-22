@@ -80,6 +80,8 @@ One narrow interface: start, state, exit status, cancel.
   group, then `KILL`), waits until no process of the group is left, and writes the exit
   status to a file in the run's folder through a temporary file and a rename. Each
   process id (supervisor and job) is recorded with its start time, since ids are reused.
+  On the server, a cancel or a timeout then also kills what left the group, by the
+  step's `REG_RUN_STEP` entry ("Settled with `reg-run serve`").
 - **Apple Container backend, later.** Each job in a throwaway Linux VM: `--network
   none`, `--read-only`, data and snapshot mounted read-only, hard `--cpus` and
   `--memory` limits. For a future multi-user Mac server. Only this backend reports
@@ -217,14 +219,14 @@ lockfile = "rv.lock"
 library = "rv/library"
 
 [jobs.pipeline]
-run = "Rscript -e 'targets::tar_make(store = Sys.getenv(\"REG_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(callr_function = NULL, store = Sys.getenv(\"REG_CACHE\"))'"
 validate = "Rscript -e 'cat(targets::tar_manifest()$name, sep = \"\\n\")'"
 cpus = 8
 memory = "64G"
 timeout = "12h"
 
 [jobs.check-dates]
-run = "Rscript -e 'targets::tar_make(check_dates, store = Sys.getenv(\"REG_CACHE\"))'"
+run = "Rscript -e 'targets::tar_make(check_dates, callr_function = NULL, store = Sys.getenv(\"REG_CACHE\"))'"
 cache = "pipeline"
 cpus = 2
 memory = "16G"
@@ -925,7 +927,7 @@ never text from a run.
 which only a human gives (#2955). An agent cancels only a run submitted on the agent
 socket by the same account (the socket's peer, as the run's `submitter` records it), and
 only before `awaiting_review`: from there the output is the reviewer's. It is the human
-cancel, the same engine call: a running job's process group is stopped and the run ends
+cancel, the same engine call: a running job's processes are stopped and then the run ends
 `cancelled`. A human cancels any run, in the web app or with the human token on the human
 socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
 
@@ -2066,10 +2068,10 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - Every step the runner launches (`validate`, the job, each gate attempt) carries
   `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
   The step's `spec.json` records the entry as launched and the boot's id
-  (`/proc/sys/kernel/random/boot_id`). What a lost step left is found by that entry,
-  not by process group, since a job's background worker outlives its shell. On Linux
-  the runner reads the environment of each of its own account's processes (never
-  another account's) and kills those holding the entry.
+  (`/proc/sys/kernel/random/boot_id`). What a lost, cancelled or timed-out step left is
+  found by that entry, not by process group, since a job's background worker outlives its
+  shell. On Linux the runner reads the environment of each of its own account's processes
+  (never another account's) and kills those holding the entry.
   - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
     an ssh login's `sshd` session do) counts as left and is named in the log. Two
     exceptions: it started before the step, or its parent is another account's
@@ -2087,7 +2089,11 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
     the process is still there afterwards, alive with the same start time: one read
     as it exits can come back empty. Passes repeat while processes vanish, up to ten
     a tick.
-  - The run stays `running`, so its project stays busy, until then. Then a lost gate
+  - A cancelled or timed-out step is scanned the same way after its supervisor wrote
+    its end: its group is stopped by then, but a process that left the group (`targets`'
+    `callr` child does) is not.
+  - The run stays `running`, so its project and budget stay taken, until then. A
+    cancelled or timed-out run then ends as such. A lost gate
     attempt runs again and anything else lost is `interrupted`.
   - A job that clears its environment for a child escapes this; the container backend
     is the stronger guard. Elsewhere, where no server runs, the job's process group

@@ -241,25 +241,37 @@ timeout = "1m"
     );
 }
 
-/// Fails if cancelling a running run does not stop its job.
+/// Fails if cancelling a running run leaves a process of its job running, one that
+/// left the job's process group included (as `targets`' `callr` child does), or calls
+/// the run cancelled while that one runs.
+#[cfg(target_os = "linux")]
 #[test]
 fn cancel_stops_a_running_job() {
     let server = Server::start();
     pushed(
         &server,
         &Job {
-            run: "sleep 60",
+            run: "setsid sleep 60 & echo $!; wait",
             ..Job::default()
         },
     );
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let log = server.run_dir(id).join("job/log");
     let deadline = Instant::now() + Duration::from_secs(10);
-    while server.status(id) != "running" || !server.run_dir(id).join("job/job.json").exists() {
+    // The pid of the `sleep`, once the job has said it.
+    let left: u32 = loop {
+        let said = fs::read_to_string(&log).unwrap_or_default();
+        if let Some(pid) = said.strip_suffix('\n') {
+            break pid.parse().unwrap();
+        }
         assert!(Instant::now() < deadline);
         std::thread::sleep(Duration::from_millis(20));
-    }
+    };
     assert_eq!(server.api("POST", &format!("/runs/{id}/cancel"), "").0, 204);
     assert_eq!(server.settle(id).last().unwrap(), "cancelled");
+    // Gone, or a zombie its new parent has not reaped yet.
+    let stat = fs::read_to_string(format!("/proc/{left}/stat")).unwrap_or_default();
+    assert!(stat.is_empty() || stat.contains(") Z "), "{stat}");
 }
 
 /// Fails if the `tmp` of a job that died while the runner was down outlives the
