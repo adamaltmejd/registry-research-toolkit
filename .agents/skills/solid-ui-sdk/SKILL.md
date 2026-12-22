@@ -33,8 +33,9 @@ Missing dev dependencies: `bun install --frozen-lockfile` in `reg_webapp/fronten
 - **No library source patches.** A workaround uses the documented API or our own CSS,
   carries a comment that names its cause, and has a row in the workarounds table. A behavior that
   would need library code rewritten is a stop: write it down and report it.
-- **Library bugs** are drafted in UI SDK's own report format in the main checkout's
-  `.local/`. Post nothing.
+- **Library bugs** (UI SDK or Solid) and missing features go in the main checkout's
+  `.local/ui-sdk-log/LOG.md`, in the format it states; a confirmed bug gets a report text
+  in UI SDK's own format there. Post nothing.
 - **An `<Errored>` boundary per column and pane.** An uncaught error in one computation
   stops every later update on the page, so no column renders outside a boundary.
 - **State.** Shared state stays in the plain-TS stores and the router; `from()` or an

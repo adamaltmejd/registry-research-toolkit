@@ -121,8 +121,8 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
 
 ### Workarounds
 
-What our code does because the library does not. Checked against UI SDK 0.1.0-beta.25 and
-Solid 2.0.5.
+What our code does because the library does not. Checked against UI SDK 0.1.0-beta.26 and
+Solid 2.0.6.
 
   | Where | Cause | Remove when |
   | ----- | ----- | ----------- |
