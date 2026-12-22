@@ -380,7 +380,8 @@ The maintainer ruling of 2026-12-22 narrows that:
 
 A flag on a column that holds no id at all (a survey answer, an admission round, a
 period) is an error, whether the provider or a reader rule states it: curation sets
-`identifier = false` and cites what shows it.
+`identifier = false` and cites what shows it. The exception is the child's two birth
+dates in `sos/mfr`, which stay flagged although they are not ids.
 
 **Time.**
 

@@ -2844,3 +2844,81 @@ kind = "set"
 subject = "var:orgnr-foretaget"
 fields.identifier = true
 evidence = "Identifier: Företagets organisationsnummer holds an organisation number; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Företagets organisationsnummer\""
+
+[[statement]]
+kind = "set"
+subject = "var:agarkat"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!2, !3, !4. Provider definition: \"Kod för om arbetsstället är privat eller offentlig ägt\"; \"Om arbetsstället är privat eller offentlig ägt\"; \"Kod för ägande, statliga, kommunalt etc\". Kopplingsvariabel means a linking column, not an id: the column holds an ownership category."
+
+[[statement]]
+kind = "set"
+subject = "var:arb-mark-stat"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!9. Provider definition: \"Om individen är yrkesaktiv, ej yrkesaktiv eller ej sysselsatt\". Kopplingsvariabel means a linking column, not an id: the column holds a labour market status."
+
+[[statement]]
+kind = "set"
+subject = "var:arb-mark-stat-lisa"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!10. Provider definition: \"Om individen är yrkesaktiv, ej yrkesaktiv eller ej sysselsatt\". Kopplingsvariabel means a linking column, not an id: the column holds a labour market status."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsmarknadsstatus-kod"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!11. Provider definition: \"Kod för arbetsmarknadssatus, yrkesaktiv, ej yrkesaktiv, pensionerad etc.\". Kopplingsvariabel means a linking column, not an id: the column holds a labour market status code."
+
+[[statement]]
+kind = "set"
+subject = "var:kategori"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!81, !82, !83. Provider definition: \"Delar upp olika bevis i kategorier och LEG_SPEC_EXAM_NR är unikt per kategori\"; \"Kategori LEG = legitimation eller SPEC = specialitet\". Kopplingsvariabel means a linking column, not an id: the column holds the category of a certificate."
+
+[[statement]]
+kind = "set"
+subject = "var:landskod"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!99. Provider definition: \"Kod för landet\". Kopplingsvariabel means a linking column, not an id: the column holds a country code."
+
+[[statement]]
+kind = "set"
+subject = "var:leg-spec-exam-kod"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!104, !105. Provider definition: \"Aktuell legitimations-, specialitet,- eller examenskod\"; \"Utbildnings eller specialitetskod\". Kopplingsvariabel means a linking column, not an id: the column holds the code of a licence, specialty or degree."
+
+[[statement]]
+kind = "set"
+subject = "var:sektorkod"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!128, !129, !130. Provider definition: \"Bygger på data från SCB, fram till 2022 sektorkod, därefter sektorgrp. Därför tidseriebrott)\". Kopplingsvariabel means a linking column, not an id: the column holds a sector code."
+
+[[statement]]
+kind = "set"
+subject = "var:syssstat"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!166, !167, !168. Provider definition: \"Vilken typ av sysselsättning individen har aktuellt år i november\"; \"Sysselsättningsstatus, utan hänsyn taget till leg\"; \"Olika typer av förvärvsarbetande och ej förvärvsarbetande\". Kopplingsvariabel means a linking column, not an id: the column holds an employment status."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvardsregion"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!169, !170. Provider definition: \"Skapas i LOVA utifrån arbetställekommun\"; \"Bygger på den regions om tandläkaren gått sin ST-utbildningen\". Kopplingsvariabel means a linking column, not an id: the column holds a dental care region."
+
+[[statement]]
+kind = "set"
+subject = "var:utbland"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!181, !182. Provider definition: \"Enligt A_LOVA_STYR_LANDSKOD\"; \"Ubildningsland för underliggande examen för legitamationen/beviset\". Kopplingsvariabel means a linking column, not an id: the column holds a grouped country of education."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkeskod"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!210, !211, !212, !213. Provider definition: \"Kod unik för vart och ett av det 22 legitimationsyrkena\"; \"Kod unik för vart och ett av det 22 legitimationsyrkena, plus socionom. I övrigt tomt.\"; \"Legitmationsyrkena plus socionom (SO)\". Kopplingsvariabel means a linking column, not an id: the column holds an occupation code."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkstalln"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx#Metadata - Variabelnivå!215, !216, !217. Provider definition: \"Om indivividen är anställd eller företagare aktullt år i november\"; \"delar upp i Sjöman, Anställda (exkl. sjöman), Företag, Företagare i eget AB, utan kontrolluppgift\". Kopplingsvariabel means a linking column, not an id: the column holds a position in employment."

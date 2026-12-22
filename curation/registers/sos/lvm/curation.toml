@@ -458,3 +458,9 @@ kind = "set"
 subject = "tvangsvard-enligt-lagen-om-vard-av-missbrukare-i-vissa-fall-lvm: var:utdatum"
 fields.row_key = true
 evidence = "Row key: utdatum (UTDATUM) is the discharge date; a row records one discharge from LVM care and one person can be discharged several times, so the key is the person plus the discharge date (maintainer ruling 2026-11-14; #2479 re-review)."
+
+[[statement]]
+kind = "set"
+subject = "var:besdatumn"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Registret över tvångsvård enligt lagen om vård av missbrukare i vissa fall (LVM)_webb.xlsx#Metadata - Variabelnivå!7. Provider definition: \"Datum för förvaltningsrättens beslut\". Kopplingsvariabel means a linking column, not an id: the column holds the date of a decision."
