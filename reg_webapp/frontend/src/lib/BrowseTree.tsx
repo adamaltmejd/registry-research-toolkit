@@ -239,7 +239,14 @@ export function BrowseTree(props: {
               onValueChange={(value, details) => {
                 if (isTypeahead(details)) details.cancel();
                 else if (details.reason === "list-navigation") {
-                  if (value === null) details.cancel();
+                  // ← moves focus to the group's row and the page stays: ←, ←
+                  // folds the group.
+                  if (
+                    value === null ||
+                    (details.event instanceof KeyboardEvent &&
+                      details.event.key === "ArrowLeft")
+                  )
+                    details.cancel();
                   else open(value);
                 } else if (
                   // A click and Enter reach `onAction`; Space only selects, and

@@ -154,9 +154,10 @@
   font-size: 0.9375rem;
   line-height: 1.55;
 }
+/* It takes focus itself on opening. */
 .popover:focus-visible {
   outline: none;
-  box-shadow: var(--focus-ring);
+  box-shadow: var(--focus-ring), var(--elevation-float);
 }
 .gate {
   display: flex;

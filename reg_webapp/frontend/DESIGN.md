@@ -461,7 +461,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   register's row stays selected, and pressing it opens the register. Selection moves
   with arrow keys across columns, and selecting a row opens its page; type-ahead moves
   focus only, and focus arriving in a column from outside it (Tab, →) lands on a row but
-  opens nothing. Left on a group header collapses it, Right expands it; Right on a
+  opens nothing. Left on a register row moves focus to its group header and opens
+  nothing; Left on a group header collapses it, Right expands it; Right on a
   register row, or on the open provider row of a provider's page, moves to the variables
   column, and Left there moves back. Collapsing a group never changes the selection: the
   detail pane keeps its page, and keyboard focus moves to the group row. In both columns

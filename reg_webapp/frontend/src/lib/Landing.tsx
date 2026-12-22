@@ -161,6 +161,8 @@ function ExportGate() {
     <Popover>
       <PopoverTrigger class={styles.term}>export gate</PopoverTrigger>
       <PopoverContent
+        initialFocus="content"
+        sideOffset={8}
         // The edge gap the popover's CSS width leaves (spacing.4).
         collisionPadding={16}
         class={(state) => [

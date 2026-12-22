@@ -74,6 +74,7 @@ export function Select(
           <span aria-hidden="true">▾</span>
         </SelectTrigger>
         <SelectContent
+          sideOffset={8}
           class={(state) => [
             styles.popover,
             styles.list,

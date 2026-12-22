@@ -274,6 +274,7 @@ function StudyWindow(props: {
       min={min()}
       // A disabled one-year catalog still needs a non-zero drawing scale.
       max={Math.max(max(), min() + 1)}
+      largeStep={Math.max(1, Math.round((max() - min()) / 10))}
       disabled={props.foreign || props.bounds.min === props.bounds.max}
       format={{ useGrouping: false }}
       onValueChange={([from, to]) => setDragging({ from, to })}
