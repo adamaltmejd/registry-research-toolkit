@@ -110,7 +110,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
      `rv init --add targets --add arrow --add jsonlite --add openssl --add data.table --add haven --add duckdb`,
-     then `rv sync`.
+     then `rv sync`. `arrow` and `duckdb` may compile from source (seen on Linux arm64),
+     which takes up to half an hour: run it in the background, as `MAKEFLAGS=-j8 rv sync`.
      `rv init` takes its repositories from R's `repos` option; when that is empty it
      writes `repositories = []` and the sync fails. Then set one repository in
      `rproject.toml` before the sync:
@@ -135,8 +136,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      and [template/jarl.toml](template/jarl.toml). Both leave the pinned files,
      `describe_data.R` and `rv/` alone.
 
-   If `rv`, `air` or `jarl` is not installed, say which and give the user the install
-   command to run; do not install them yourself. A runner project also needs `reg-run`
+   If `rv` is not installed, say so and ask the user to install it from its page. `air`
+   and `jarl` are optional: if one is missing, say so and go on without it. Do not install
+   any of them yourself. A runner project also needs `reg-run`
    and `reg-export-gate`: [references/local-tools.md](references/local-tools.md) has the
    check and the install command. A project that already has a package manager (renv,
    its own `.Rprofile`) keeps it.
@@ -150,8 +152,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    `.gitattributes` (add to an existing one): the runner leaves `export-ignore` paths out
    of a run, so `.regkit/mock/answers/` stays out of the start review.
 7. **`AGENTS.md`**, from [template/AGENTS.md](template/AGENTS.md), with the project's
-   values filled in and only the batch section for where it runs (MONA's with its
-   project number and code folder, or the runner's with the project's name). It holds
+   values filled in and only what applies where it runs: the batch section (MONA's with its
+   project number and code folder, or the runner's with the project's name), and that
+   side's files and tools in "Layout" and "Pins". It holds
    pointers, not explanations: keep it that short. If the project already has an
    instructions file (`AGENTS.md` or `CLAUDE.md`), add to it; do not replace it or
    write a second one.

@@ -1,7 +1,7 @@
 # Register Research Toolkit
 
 Tools for working with Swedish register microdata on [SCB
-MONA](https://www.scb.se/mona).
+MONA](https://www.scb.se/mona) and private research servers.
 
   | Package                               | Description                                                                         |
   | ------------------------------------- | ----------------------------------------------------------------------------------- |

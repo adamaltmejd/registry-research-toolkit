@@ -1,11 +1,7 @@
 # Design: `reg-run`, the runner for private research servers
 
-Being built in the order of "Scope and order", item 1. Built so far: the process
-backend, `reg-run local`, and `reg-run serve` on the human socket (git, submission, the
-queue, the gate and sealing), with `log`, the agent socket with start approval,
-`submit`, the review, approval and release, the agent API and `wait`, `keys new-epoch`,
-`connect`, its laptop sessions (`session`, `open`) and `packages`. "Settled while
-building" records what the build decided.
+Item 1 of "Scope and order" is built. "Settled while building" records what the build
+decided.
 
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It

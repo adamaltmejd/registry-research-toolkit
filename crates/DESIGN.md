@@ -112,7 +112,7 @@ reg-meta serve: HTTP API + /mcp (hosted)
 - `reg-mock`: local mock data, the `reg-mock` binary on the researcher's machine. It
   reads catalog answers saved from the MCP, never a catalog file or the network. Its
   design is [reg-mock/DESIGN.md](reg-mock/DESIGN.md).
-- `reg-run` (being built): the runner for private research servers other than MONA,
+- `reg-run`: the runner for private research servers other than MONA,
   with a queue, the export gate as a child process, human review and an agent API, and
   `reg-run local`, its mock run. Its design is [reg-run/DESIGN.md](reg-run/DESIGN.md).
 - `xtask`: repository tooling, not shipped. `cargo xtask gh-issue` is the

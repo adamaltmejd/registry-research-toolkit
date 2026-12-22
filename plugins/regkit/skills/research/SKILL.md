@@ -212,8 +212,8 @@ A real run can take hours, and a human starts each one. Spend them with care:
 
 A batch is the committed `src/` and `data/` at one commit.
 
-1. `air format .` and `jarl check .`, then commit. From the clean checkout, run the
-   tests and a mock run that ends in a pass.
+1. `air format .` and `jarl check .` (where installed), then commit. From the clean
+   checkout, run the tests and a mock run that ends in a pass.
 2. Write the commit and the printed source id in the ticket. The id is a hash of
    `run.R` and every file in `src/` and, when the project has a `data/` folder, in it, so the real run prints the same id
    when the files on the server are the committed ones.
@@ -231,7 +231,7 @@ every file in `src/`: `run.R`'s `PINS` must match the files beside it.
 A batch is one commit, run as one job. [runner.md](references/runner.md) has the
 commands, the status codes and what each asks of the agent.
 
-1. `air format .` and `jarl check .`, then commit. Run the tests and
+1. `air format .` and `jarl check .` (where installed), then commit. Run the tests and
    `reg-run local <job>` (the job the batch runs, usually `pipeline`) until it ends
    `awaiting_review`, or `finished` for a job with `export = false`, which exports
    nothing.
@@ -265,7 +265,8 @@ approves it for model access. Then:
    against `receipt.json`, and the receipt against the pins in `run.R`
    ([export-gate.md](references/export-gate.md), "Importing an export"). A mismatch
    is a rejected import.
-2. Keep the export unchanged in `results/<date>/` and commit it. Append the SHA-256 of
+2. Keep the export unchanged in `results/<date>/` and commit it (a `describe_data.R`
+   package is imported as the `project-data` skill says instead). Append the SHA-256 of
    its `receipt.json` to `src/approved.txt` as a new last line and commit it with the
    export: the next run on the server then shows the researcher only what changed since
    this export.

@@ -91,8 +91,8 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
   "version": 3,
   "sources": {
     "lisa": {
-      "population": { "age_min": 16 },
-      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot of residents 16+" },
+      "population": { "age_min": 15 },
+      "rows_per_unit": { "mean": 1, "reason": "yearly snapshot of residents 15+" },
       "columns": {
         "Kon": { "attribute": "sex", "map": { "male": "1", "female": "2" } },
         "FodelseAr": { "attribute": "birth_year" },
@@ -246,7 +246,8 @@ approved and brought back to the laptop:
 
 The mock data is done when `compile` and `generate` exit 0 and the pipeline's mock run
 (`Rscript run.R` locally on MONA's template, `reg-run local pipeline` on a runner's) reads
-every file.
+every file. Right after setup the pipeline has no analysis and reads none: `compile` and
+`generate` are then enough.
 
 ## Limits
 

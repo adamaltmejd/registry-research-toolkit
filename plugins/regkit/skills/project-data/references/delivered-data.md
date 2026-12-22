@@ -132,13 +132,17 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `runner.toml` (`run = "Rscript describe_data.R"`). Commit `describe_data.R`, submit
      `describe` as any job (`reg-run submit`), and wait for the human's review, approval
      and release.
-   - **MONA:** the user uploads `describe_data.R` beside `run.R` (never in `src/`, which
-     `run.R` checks) and submits it to the batch runner. In a project re-pinned since the
-     last upload, they upload `run.R` and every file in `src/` too. It checks `run.R`'s `PINS`,
+   - **MONA:** first set `DATA_DIR` in `run.R` if it is empty or the files have moved: ask
+     the user for the folder (`project-setup` skill, question 4). The user uploads
+     `describe_data.R` beside `run.R` (never in `src/`, which `run.R` checks), every file
+     in `src/` into an emptied `src\`, and `run.R` the first time and whenever it changed,
+     then submits `describe_data.R` to the batch runner. It checks `run.R`'s `PINS`,
      takes the source hash of itself and `src/`, runs the pinned export gate into
      `output/describe/export`, and writes review copies in `output/describe/review`. The
-     user reviews the export and sends the approved package out through MONA's own
-     export.
+     user compares the source id with a local mock run's, where there was one, reviews the
+     copies (every row is new), checks the size of `output\describe\export\` against
+     MONA's monthly limit, zips it, `receipt.json` included, and sends it out through
+     MONA's own export.
    - **Memory:** the script takes at most half of the machine's memory, up to 8 GiB, or up to 60 GiB
      in a batch run on delivered data on MONA; the log says how much. To set another limit
      there, write `MEMORY_GIB <- <number>` in `run.R`, below `DATA_DIR`, and upload `run.R`
@@ -157,9 +161,16 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      members can read, since the files hold rows. They are deleted when the run ends, and
      after a killed run at the next start. If `TEMP_DIR` changes after a killed run, the
      user deletes the project's `regkit-describe-*` folder in the old place by hand.
-3. **Read the approved package and propose edits.** `reg-mock` never reads the package
-   directly. Read the approved `counts.parquet`, `quantiles.parquet` and
-   `statistics.parquet`:
+3. **Read the approved package and propose edits.** On MONA, once the user has approved
+   it for model access, check it against its receipt
+   ([export-gate.md](../../research/references/export-gate.md), "Importing an export"),
+   keep it unchanged in `results/<date>-describe/` and commit it. Do not add its receipt
+   to `src/approved.txt`: `run.R` compares with the last line there, which it finds only
+   among its own exports, so the next batch would review every row. On a runner server
+   `reg-run wait` installs the package in `results/<run>/`.
+
+   `reg-mock` never reads the package directly. Read the approved `counts.parquet`,
+   `quantiles.parquet` and `statistics.parquet`:
    - `describe_files`, `describe_columns`, `describe_layout`, `describe_headers`: match
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
