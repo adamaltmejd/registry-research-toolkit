@@ -1,5 +1,5 @@
 import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
-import type { FileOf } from "./add_columns";
+import { type FileOf, variableColumns } from "./add_columns";
 import {
   type CatalogSegment,
   type FamilyRow,
@@ -117,15 +117,21 @@ function usesBySet(
   fileOf: FileOf,
 ): Map<string, Use[]> {
   const sets = new Map<string, Use[]>();
+  // A column reads as the drawing spells it, whichever of its rows a tag covers.
+  const spellings = new Map(
+    variableColumns(segments).flatMap(({ spelling, segments: own }) =>
+      own.map((segment) => [segment, spelling]),
+    ),
+  );
   for (const segment of segments) {
-    const { value_set: valueSet, table, column, period } = segment;
+    const { value_set: valueSet, table, period } = segment;
     if (!valueSet) continue;
     const uses = sets.get(valueSet.hash) ?? [];
     sets.set(valueSet.hash, uses);
     uses.push({
       hash: valueSet.hash,
       table,
-      column,
+      column: spellings.get(segment) ?? segment.column,
       file: fileOf(segment),
       period,
     });
@@ -230,11 +236,12 @@ type Held =
   | { years: string }
   | { names: string[]; mono: boolean }
   | { scopes: { table: string | null; uses: Use[] }[] }
-  | { partly: true };
+  | { partly: string };
 
 /** The years of `part`, else its tables, columns or files, whichever alone tells
  * it from the rest; else each column's years, by table where a column is in
- * several. Null for a row that holds everywhere. */
+ * two; else the years some of whose files hold it, "" for timeless ones. Null
+ * for a row that holds everywhere. */
 function heldIn(
   part: readonly Use[],
   whole: readonly Use[],
@@ -272,14 +279,18 @@ function heldIn(
   const column = (use: Use) =>
     JSON.stringify([foldIdentity(use.column), use.file]);
   if (exact(column)) return { scopes: [{ table: null, uses: [...part] }] };
-  if (exact((use) => JSON.stringify([use.table, column(use)])))
+  const byTable = by(part, (use) => use.table);
+  if (
+    byTable.length <= 2 &&
+    exact((use) => JSON.stringify([use.table, column(use)]))
+  )
     return {
-      scopes: by(part, (use) => use.table).map(([table, uses]) => ({
+      scopes: byTable.map(([table, uses]) => ({
         table: tableName(table),
         uses,
       })),
     };
-  return { partly: true };
+  return { partly: years(part) };
 }
 
 /** What the cells of a variable's or a group's columns can hold (DESIGN.md →
@@ -669,6 +680,10 @@ function RowWhere(props: { held: Held | null }) {
                 </>
               )}
             </For>
+          ) : held.partly ? (
+            <>
+              In some files, <Runs years={held.partly} />
+            </>
           ) : (
             "Not in every file"
           )}
@@ -689,12 +704,15 @@ function FamilyBody(
 ) {
   const tableName = (table: string) =>
     props.names.get(table) ?? "Table name unavailable";
-  const differs = () =>
-    `${props.family.differing} of ${codeCount(props.family)} differ between ${
-      props.uses.some((use) => use.file)
-        ? "years, columns or files"
-        : "years or columns"
-    }; those rows say where.`;
+  const differs = () => {
+    const { differing, codes } = props.family;
+    const between = props.uses.some((use) => use.file)
+      ? "years, columns or files"
+      : "years or columns";
+    return differing === codes
+      ? `All ${codeCount(props.family)} differ between ${between}; each row says where.`
+      : `${differing} of ${codeCount(props.family)} differ between ${between}; those rows say where.`;
+  };
   const bySet = createMemo(() => new Map(by(props.uses, (use) => use.hash)));
   const where = (row: FamilyRow) => (
     <RowWhere
