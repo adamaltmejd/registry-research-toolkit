@@ -685,7 +685,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   table", maintainer rulings, 2026-11-10, #2395). Where every member is in one and the
   same table, the head names that table in a "Table" fact, and a member is one lane with
   its spans on it and no table row (#2561; alternative A of the variable page proposal,
-  approved 2026-12-22, which overrides "always one row per table" there). A member's
+  approved 2026-12-22, which overrides "always one row per table" there). That lane reads
+  the same with parallel files under it, with no rule between them. A member's
   curated description that only repeats its name is not shown. Its columns are spans to tick, with
   one coverage row, one "Years to add" and one add bar for the whole group. A succession
   neighbour outside the group is a read-only lane with its arrows; a relation between
@@ -1031,8 +1032,10 @@ Time is the axis every relation is drawn on.
   successor, so the page shows the check's verdict rather than its own (new rules, proposed by the implementer for
   #2343 and #2344).
   A table delivered in parallel files (releases that share days) keeps a row per file
-  under its own: the file's name (the release qualifier, "Gifta") in `text-muted`, set
-  in past the table pill, with that file's spans. The table's row carries the file with
+  under its own: the file's name in `text-muted`, set in past the table pill, with that
+  file's spans. The name is the release qualifier ("Gifta"), or the release's name where
+  files that share days have the same qualifier or none ("2018 vårterminen" beside
+  "2018"). The table's row carries the file with
   no name of its own (SCB's one yearly file from 1998), so it never reads as the
   continuation of a named one; a file row never shares spans with another file's
   (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
@@ -1240,7 +1243,10 @@ Time is the axis every relation is drawn on.
     not pills (the approved mock-up). Columns with the same years share them; a column is
     never given another's years. A column in a named parallel file is listed after the
     file ("Gifta: Kommun 1968–1997"). Opened, it lists the tables that use it where the
-    page has several (plain text, never pills, #2558), then its codes
+    page has several (plain text, never pills, #2558): a name alone where the table has
+    all of the heading's files, columns and years, else with its own, and tables with the
+    same stand together, so the heading's pooled years are never read as any one table's.
+    Then its codes
     (`ValueSetCodes`), then its other source names in one muted line.
   - A page with one list has no heading: its codes, with the columns and years only when
     the list is not on all of them; a large one is a "Show 117 codes" button.

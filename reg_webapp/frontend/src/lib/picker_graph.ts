@@ -268,9 +268,13 @@ export function variableSpans({
           ),
           selectable,
           isSelected: readOnly ? undefined : isSelected,
-          // Only a row the change takes columns of is marked "+" or "−": a
-          // file's row can lie wholly outside the years to add.
-          staged: segments.some((segment) => segment.staged) ? staged : null,
+          // A removal takes the whole binding, so every row of it. An add is
+          // marked on the rows it takes columns of: a file's row can lie wholly
+          // outside the years to add.
+          staged:
+            staged === "remove" || segments.some((segment) => segment.staged)
+              ? staged
+              : null,
           blocked: !readOnly && (relation === "disjoint" || unusable),
           accessibleName: [
             ...spellings,

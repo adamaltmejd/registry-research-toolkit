@@ -159,10 +159,24 @@ function scope(uses: readonly Use[]) {
     JSON.stringify([column.files, column.years]),
   ).map(([, same]) => ({
     files: same[0].files,
-    columns: same.map((column) => column.name).join(", "),
+    columns: same.map((column) => column.name),
     years: same[0].years,
   }));
 }
+
+/** Equal for uses of the same columns, files and years, in any order. */
+const scopeKey = (uses: readonly Use[]) =>
+  JSON.stringify(
+    scope(uses)
+      .map((part) =>
+        JSON.stringify([
+          part.files,
+          part.columns.map(foldIdentity).sort(),
+          part.years,
+        ]),
+      )
+      .sort(),
+  );
 
 /** What the cells of a variable's or a group's columns can hold (DESIGN.md →
  * Values): how a date is written and its special values, then one code list
@@ -380,7 +394,8 @@ function Scope(props: { uses: readonly Use[] }) {
           <>
             {i > 0 ? "; " : ""}
             {part().files ? `${part().files}: ` : ""}
-            <code>{part().columns}</code> <Runs years={part().years} />
+            <code>{part().columns.join(", ")}</code>{" "}
+            <Runs years={part().years} />
           </>
         )}
       </For>
@@ -401,6 +416,59 @@ function Runs(props: { years: string }) {
   );
 }
 
+/** The tables of a list: a name alone where the table has all of the list's
+ * columns, files and years, else with its own; tables with the same stand
+ * together. */
+function Tables(props: {
+  uses: readonly Use[];
+  names: ReadonlyMap<string, string>;
+}) {
+  const tables = () => by(props.uses, (use) => use.table);
+  const entries = () => {
+    const whole = scopeKey(props.uses);
+    return by(tables(), ([, uses]) => {
+      const own = scopeKey(uses);
+      return own === whole ? "" : own;
+    }).map(([own, same]) => ({
+      names: same
+        .map(([table]) => props.names.get(table) ?? "Table name unavailable")
+        .join("; "),
+      uses: own ? same[0][1] : null,
+    }));
+  };
+  const label = () => (tables().length === 1 ? "Table" : "Tables");
+  return (
+    <div class={styles.muted}>
+      <Show
+        when={entries().some((entry) => entry.uses)}
+        fallback={
+          <p>{`${label()}: ${entries()
+            .map((entry) => entry.names)
+            .join("; ")}`}</p>
+        }
+      >
+        <p>{`${label()}:`}</p>
+        <ul class={pageStyles.plainList}>
+          <For each={entries()} keyed={false}>
+            {(entry) => (
+              <li>
+                {entry().names}
+                <Show when={entry().uses}>
+                  {(uses) => (
+                    <>
+                      : <Scope uses={uses()} />
+                    </>
+                  )}
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      </Show>
+    </div>
+  );
+}
+
 /** A list opened: its tables where the page has several, its codes, then its
  * other source names. */
 function ListBody(
@@ -410,23 +478,10 @@ function ListBody(
     context: boolean;
   },
 ) {
-  /** Each table's name, with its years where they are not all the list's. */
-  const tables = () =>
-    by(props.uses, (use) => use.table).map(([table, uses]) => {
-      const own = years(uses);
-      return [
-        props.names.get(table) ?? "Table name unavailable",
-        own === years(props.uses) ? "" : own,
-      ]
-        .filter(Boolean)
-        .join(" ");
-    });
   return (
     <div class={styles.body}>
       <Show when={props.context && props.tables > 1}>
-        <p class={styles.muted}>
-          {`${tables().length === 1 ? "Table" : "Tables"}: ${tables().join("; ")}`}
-        </p>
+        <Tables uses={props.uses} names={props.names} />
       </Show>
       <Show when={props.opened}>
         <ValueSetCodes

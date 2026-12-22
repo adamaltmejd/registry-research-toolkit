@@ -134,23 +134,29 @@ function VariablePage(props: {
   );
   const rows = () => props.segments ?? [];
   // Where a table's releases share days, its parallel files are told apart by
-  // the release names in its `show`. An implicit table's address is its
-  // register's, which names none.
-  const parallel = createMemo(() =>
+  // the releases in its `show`. An implicit table's address is its register's,
+  // which names none.
+  const sharedTables = (segments: readonly CatalogSegment[]) =>
     distinct(
-      [
-        ...rows(),
-        ...[...succession().columns.values()].flatMap((columns) =>
-          columns.flatMap((column) => column.segments),
-        ),
-      ].flatMap((row) =>
+      segments.flatMap((row) =>
         row.release && row.table.split("/").length === 3 ? [row.table] : [],
       ),
-    ),
+    );
+  const ownShared = createMemo(() => sharedTables(rows()));
+  // A succession neighbour's tables: theirs never holds back the page's own.
+  const neighbourShared = createMemo(() =>
+    sharedTables(
+      [...succession().columns.values()].flatMap((columns) =>
+        columns.flatMap((column) => column.segments),
+      ),
+    ).filter((table) => !ownShared().includes(table)),
   );
   const deliveries = createCatalogRead(() =>
     Object.fromEntries(
-      parallel().map((table) => [table, tableShowRead(table)]),
+      [...ownShared(), ...neighbourShared()].map((table) => [
+        table,
+        tableShowRead(table),
+      ]),
     ),
   );
   const fileOf = createMemo(() =>
@@ -160,10 +166,22 @@ function VariablePage(props: {
       ),
     ),
   );
-  const filesLoading = () =>
-    Object.values(deliveries()).some((read) => read.loading);
-  const filesFailed = () =>
-    Object.values(deliveries()).some((read) => !read.loading && !read.value);
+  const filesLoading = (tables: readonly string[]) =>
+    tables.some((table) => deliveries()[table]?.loading);
+  const filesFailed = (tables: readonly string[]) =>
+    tables.some((table) => {
+      const read = deliveries()[table];
+      return read && !read.loading && !read.value;
+    });
+  const drawnSuccession = createMemo(() => ({
+    ...succession(),
+    loading: succession().loading || filesLoading(neighbourShared()),
+    error:
+      succession().error ??
+      (filesFailed(neighbourShared())
+        ? "Neighbour file names did not load."
+        : null),
+  }));
   /** The one table every member of a group is in: the head names it (#2561). */
   const oneTable = () => {
     const tables = distinct(rows().map((row) => row.table));
@@ -214,7 +232,7 @@ function VariablePage(props: {
         subjects={props.subjects}
         label={group() ? "Group members" : "Variable columns"}
         group={group() !== null}
-        succession={succession()}
+        succession={drawnSuccession()}
         names={names()}
         context={props.context}
         tables={register().data?.tables ?? null}
@@ -222,17 +240,19 @@ function VariablePage(props: {
         fileOf={fileOf()}
         focus={props.focus}
         breaks={laneBreaks(props.breaks)}
-        loading={register().loading || !!props.loading || filesLoading()}
+        loading={
+          register().loading || !!props.loading || filesLoading(ownShared())
+        }
         failed={
           register().error
             ? "Could not load the register's tables."
             : (props.failed ??
-              (filesFailed()
+              (filesFailed(ownShared())
                 ? "Could not load which file each column is in."
                 : null))
         }
         onRetry={() => {
-          for (const table of parallel()) retryTableShowRead(table);
+          for (const table of ownShared()) retryTableShowRead(table);
           props.onRetry();
         }}
       >

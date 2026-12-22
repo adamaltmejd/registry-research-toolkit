@@ -48,8 +48,9 @@ export interface VariableColumn {
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The file a segment is delivered in where its table has parallel files: its
- * release's qualifier ("Gifta"), and "" for a file with no name of its own and in
- * every table without them. */
+ * release's qualifier ("Gifta"), or the release's name where it shares days with
+ * a release of the same qualifier. "" for a single file with no qualifier and in
+ * every table without releases that share days. */
 export type FileOf = (
   segment: Pick<CatalogSegment, "table" | "release">,
 ) => string;
@@ -57,19 +58,34 @@ export type FileOf = (
 /** `FileOf` over the tables' `show`. A data holder's catalog lists no releases,
  * so it names no file. */
 export function fileOfReleases(
-  tables: readonly Pick<TableShow, "fqid" | "releases">[],
+  tables: readonly Pick<
+    TableShow,
+    "fqid" | "releases" | "shared_release_days"
+  >[],
 ): FileOf {
-  const files = new Map(
-    tables.flatMap((table) =>
-      (table.releases ?? []).map(
-        (release) =>
-          [
-            JSON.stringify([table.fqid, release.name]),
-            release.qualifier,
-          ] as const,
-      ),
-    ),
-  );
+  const files = new Map<string, string>();
+  for (const table of tables) {
+    const qualifiers = new Map(
+      (table.releases ?? []).map((release) => [
+        release.name,
+        release.qualifier,
+      ]),
+    );
+    const name = (release: string, file: string) =>
+      files.set(JSON.stringify([table.fqid, release]), file);
+    for (const [release, qualifier] of qualifiers) name(release, qualifier);
+    for (const { releases } of table.shared_release_days ?? [])
+      for (const release of releases) {
+        const qualifier = qualifiers.get(release);
+        if (
+          qualifier !== undefined &&
+          releases.some(
+            (other) => other !== release && qualifiers.get(other) === qualifier,
+          )
+        )
+          name(release, release);
+      }
+  }
   return (segment) =>
     files.get(JSON.stringify([segment.table, segment.release])) ?? "";
 }

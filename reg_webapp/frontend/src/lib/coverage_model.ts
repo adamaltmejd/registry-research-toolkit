@@ -444,8 +444,6 @@ export function coverageModel({
           ...subject.lane,
           id: subject.fqid,
           note: line ?? undefined,
-          // Over its files a heading row, whose rule does not part them.
-          row: own.length ? "heading" : undefined,
           relations: neighbours.relations.get(subject.fqid),
         },
         ...own,

@@ -187,7 +187,8 @@ project-validation renderer. The obsolete variants browser has no route or data 
 Variable value sets stay inline in the Values panel, deduplicated by hash across
 segments, with column, table and period coverage. Where a table's releases share days, a
 variable or group page reads the table's `show` to name each parallel file by its
-release's qualifier; a segment names only the release. Disclosures fetch codes on first expansion through `values`; hashes
+release's qualifier, or by the release where the qualifier does not tell it apart; a
+segment names only the release. Disclosures fetch codes on first expansion through `values`; hashes
 never become routes. Flat sets use debounced server search and cursor paging.
 Hierarchical sets start at level one, load children by parent code, and keep expanded
 branches while search shows flat matches with levels. Only active search shows a
