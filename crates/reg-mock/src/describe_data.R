@@ -2729,8 +2729,8 @@ run_describe <- function() {
     ),
     add = TRUE
   )
-  # Someone's own session shares the machine with their other work, and a runner job's
-  # memory is a budget line the job cannot see: both keep the lower limit.
+  # An interactive session keeps the lower limit, and so does a runner job, which cannot see
+  # its own `memory`.
   batch <- mona_mode && !mock && !interactive()
   gib <- configure_duckdb(
     con, temp_dir, if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, if (!mock) cfg$MEMORY_GIB
