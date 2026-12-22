@@ -656,7 +656,7 @@ function Tables(props: {
   );
   return (
     <Show when={entries().length > 4} fallback={contents()}>
-      <Disclosure buttonClass={pageStyles.disclosureButton} label={label()}>
+      <Disclosure buttonClass={styles.contextButton} label={label()}>
         {() => contents()}
       </Disclosure>
     </Show>
@@ -728,7 +728,7 @@ function FamilyBody(
     <div class={styles.body}>
       <Show when={props.scopeDetails}>
         <Disclosure
-          buttonClass={pageStyles.disclosureButton}
+          buttonClass={styles.contextButton}
           label="Columns and years"
         >
           {() => <Scope uses={props.uses} />}
@@ -767,7 +767,7 @@ function FamilyBody(
           }
         >
           <Disclosure
-            buttonClass={pageStyles.disclosureButton}
+            buttonClass={styles.contextButton}
             label="Source names"
           >
             {() => (
