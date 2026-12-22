@@ -176,7 +176,10 @@ locked.
    toolkit reads `10.0.0` only.
 2. Set `schema_version` to `10.1.0`. The project's hash changes.
 3. Remove `zero_rate` from a column the catalog or `delivery.period` writes with a date
-   encoding (`zero_rate_not_amount`): it is a date, not an amount.
+   encoding, `year` columns included (`zero_rate_not_amount`): it is a date, not an
+   amount. Its zeros go in as special value `0` (the catalog's, or in
+   `stored.special_values`, which replaces the catalog's list) with their share in
+   `null_rate`.
 4. Run `reg-mock fetch` again, then `reg-mock compile` and `reg-mock generate`, as in the
    [mock-data](skills/mock-data/SKILL.md) skill. Commit the answers and `mock_spec.json`.
 5. A column written as `yyyymmdd` or `date` is now a date. Where `compile` refuses its

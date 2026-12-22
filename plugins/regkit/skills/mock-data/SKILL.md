@@ -208,11 +208,15 @@ approved and brought back to the laptop:
      representative year; skip if any required cell is suppressed). Because `reg-mock`
      draws `zero_rate` before `null_rate`, on a numeric column with zero share $z$ and
      missing share $m$ propose `zero_rate` $= z$ and `null_rate` $= m / (1 - z)$ (or `0`
-     if $z = 1$); on date columns propose `null_rate` $= m + d$, where $d$ is the share
-     that the column's `stored.special_values`, else the catalog's `special_values`, have
-     in `describe_dates` on the same total (`reg-mock` writes every missing draw of such a
-     column as one of them, never NULL). Record `stored.date_encoding` or
-     `stored.special_values` where the delivery differs from the catalog. On coded columns,
+     if $z = 1$). A column with a date encoding takes no `zero_rate`, `year` and `yyyymm`
+     columns included, though `describe_present` gives those a `zero` share: put its zeros
+     in as special value `0` (the catalog's, or in `stored.special_values`) and propose
+     `null_rate` $= m + z$. On date columns propose `null_rate` $= m + d$, where $d$ is
+     the share that the column's `stored.special_values`, else the catalog's
+     `special_values`, have in `describe_dates` on the same total (`reg-mock` writes every
+     missing draw of such a column as one of them, never NULL). Record
+     `stored.date_encoding` or `stored.special_values` where the delivery differs from the
+     catalog. On coded columns,
      `describe_present` counts only SQL NULLs as `missing` while published missing-value
      sentinel codes appear in `describe_codes`: combine published sentinel counts and
      SQL NULL counts on the same pooled total-row denominator $N = n_{\text{null}} +
