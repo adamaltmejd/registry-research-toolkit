@@ -23,8 +23,10 @@
 //! instead of hashing the file. `--feedback`, or `REG_META_FEEDBACK=1`, adds the MCP
 //! tool `feedback` and the web form's `POST /api/feedback` (`feedback.rs`), and
 //! `context` then answers `feedback: true`; `REG_META_FEEDBACK` is otherwise unset or `0`.
+//! Concurrent operations are bounded (`lanes.rs`).
 
 mod feedback;
+mod lanes;
 mod limit;
 mod mcp;
 mod usage;
@@ -45,6 +47,7 @@ use axum::routing::{MethodRouter, get, post};
 use reg_catalog::ops::{self, Cache, Download, Meta, Operation, Param, Raw, Run, Server, body};
 use reg_catalog::{Catalog, DEFAULT_MMAP_SIZE, Error};
 use serde_json::{Value, json};
+use tokio::sync::{Semaphore, SemaphorePermit};
 
 use crate::feedback::Feedback;
 use crate::limit::Limits;
@@ -281,6 +284,10 @@ struct Answer {
     body: Value,
     /// The operation's usage label, sent as [`usage::HEADER`].
     usage: Option<Usage>,
+    /// The operation's place in its lane, held as long as this answer: over HTTP until
+    /// the response body is serialized, over `/mcp` until the tool result is built,
+    /// which rmcp serializes afterwards.
+    _permit: Option<SemaphorePermit<'static>>,
 }
 
 impl Answer {
@@ -297,6 +304,7 @@ impl Answer {
             status,
             body,
             usage: None,
+            _permit: None,
         }
     }
 }
@@ -311,15 +319,19 @@ impl IntoResponse for Answer {
     }
 }
 
-/// Answer a route's parameters with `run` on the blocking pool.
+/// Answer a route's parameters with `run` on the blocking pool, once `lane` has room.
+/// The permit goes with the work, so a request dropped while it runs does not free it
+/// early, and comes back with the result.
 async fn call<T: Send + 'static>(
     server: &Arc<Server>,
+    lane: &'static Semaphore,
     params: Vec<&'static Param>,
     run: Run<T>,
     query: Vec<(String, String)>,
-) -> Result<T, Error> {
+) -> (Result<T, Error>, SemaphorePermit<'static>) {
+    let permit = lane.acquire().await.expect("a lane is never closed");
     let task = Arc::clone(server);
-    tokio::task::spawn_blocking(move || ops::call(&task, &params, run, &query))
+    tokio::task::spawn_blocking(move || (ops::call(&task, &params, run, &query), permit))
         .await
         .expect("operation task")
 }
@@ -333,10 +345,12 @@ async fn run(
     query: Vec<(String, String)>,
     mcp: bool,
 ) -> Answer {
-    let result = call(server, params, op.run, query.clone()).await;
+    let lane = lanes::of(op.name, &query);
+    let (result, permit) = call(server, lane, params, op.run, query.clone()).await;
     let usage = Usage::of(op, &query, &result, mcp);
     Answer {
         usage: Some(usage),
+        _permit: Some(permit),
         ..Answer::new(server, result)
     }
 }
@@ -442,7 +456,8 @@ async fn submit_download(
         Err(err) => return refusal(&server, err),
     };
     let declared = download.params.iter().collect();
-    match call(&server, declared, download.run, params).await {
+    let (result, _permit) = call(&server, &lanes::QUICK, declared, download.run, params).await;
+    match result {
         Ok(raw) => raw_response(download.media_type, raw),
         Err(err) => refusal(&server, err),
     }
@@ -476,14 +491,9 @@ async fn fetch(
     Query(query): Query<Vec<(String, String)>>,
 ) -> Response {
     let params = request_params(download.path, path, query);
-    match call(
-        &server,
-        download.params.iter().collect(),
-        download.run,
-        params,
-    )
-    .await
-    {
+    let declared = download.params.iter().collect();
+    let (result, _permit) = call(&server, &lanes::QUICK, declared, download.run, params).await;
+    match result {
         Ok(raw) => raw_response(download.media_type, raw),
         Err(err) => refusal(&server, err),
     }
