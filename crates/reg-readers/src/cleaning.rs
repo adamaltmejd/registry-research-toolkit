@@ -1,0 +1,153 @@
+//! Text cleaning: provider texts are cleaned before anything is stored
+//! (`crates/DESIGN.md`, "Text cleaning"). The list is a private input, so no refusal here
+//! quotes it.
+//!
+//! An array of `[[clean]]` tables, each a `text` and its `replacement`.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use reg_frame::{Frame, Record, ValueSet};
+use serde::Deserialize;
+
+use crate::curation::Lines;
+use crate::{ReadError, error};
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct File {
+    #[serde(default)]
+    clean: Vec<toml::Spanned<Entry>>,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Entry {
+    text: String,
+    replacement: String,
+}
+
+pub struct Cleaning {
+    path: String,
+    /// Each listed text's replacement and line.
+    entries: BTreeMap<String, (String, usize)>,
+}
+
+impl Cleaning {
+    /// # Errors
+    /// An unreadable or invalid file, a blank or unchanged replacement, or a text listed
+    /// twice.
+    pub fn load(root: &Path, path: &str) -> Result<Self, ReadError> {
+        let text =
+            std::fs::read_to_string(root.join(path)).map_err(|e| error(path, e.to_string()))?;
+        let lines = Lines::new(&text);
+        let at = |offset| format!("{path}:{}", lines.at(offset));
+        // The parser's message can quote a value, so it is dropped.
+        let file: File = toml::from_str(&text).map_err(|e: toml::de::Error| {
+            error(
+                &at(e.span().map_or(0, |s| s.start)),
+                "cleaning-list: expected [[clean]] tables of `text` and `replacement` strings",
+            )
+        })?;
+        let mut entries = BTreeMap::new();
+        for raw in file.clean {
+            let start = raw.span().start;
+            let Entry { text, replacement } = raw.into_inner();
+            if text.trim().is_empty() || replacement.trim().is_empty() || text == replacement {
+                return Err(error(
+                    &at(start),
+                    "cleaning-list: the text and its replacement must be nonblank and differ",
+                ));
+            }
+            if entries
+                .insert(text, (replacement, lines.at(start)))
+                .is_some()
+            {
+                return Err(error(&at(start), "cleaning-list: a text is listed twice"));
+            }
+        }
+        Ok(Self {
+            path: path.to_owned(),
+            entries,
+        })
+    }
+
+    /// Replaces each definition, operational definition and value label of `frame` that
+    /// is a listed text as a whole, adding the matching entries' lines to `used`. A value
+    /// set whose labels change takes the address of its new content.
+    pub fn apply(&self, frame: &mut Frame, used: &mut BTreeSet<usize>) {
+        let mut changed = false;
+        let mut swap = |field: &mut Option<String>| {
+            let Some(text) = field else { return false };
+            let Some((replacement, line)) = self.entries.get(text.as_str()) else {
+                return false;
+            };
+            text.clone_from(replacement);
+            used.insert(*line);
+            changed = true;
+            true
+        };
+        let mut rehashed = BTreeMap::new();
+        for record in &mut frame.records {
+            match record {
+                Record::Occurrence(o) => {
+                    swap(&mut o.definition);
+                    swap(&mut o.operational_definition);
+                }
+                Record::ValueSet(v) => {
+                    let mut relabelled = false;
+                    for item in &mut v.items {
+                        relabelled |= swap(&mut item.label);
+                    }
+                    if relabelled {
+                        let new =
+                            ValueSet::new(std::mem::take(&mut v.items), None, v.locator.clone());
+                        rehashed.insert(std::mem::replace(&mut v.hash, new.hash), v.hash.clone());
+                        v.items = new.items;
+                    }
+                }
+                _ => {}
+            }
+        }
+        if !rehashed.is_empty() {
+            for record in &mut frame.records {
+                let Record::Occurrence(o) = record else {
+                    continue;
+                };
+                let population_sets = o.population_valuesets.iter_mut().map(|p| &mut p.valueset);
+                for hash in o.valueset.iter_mut().chain(population_sets) {
+                    if let Some(new) = rehashed.get(hash) {
+                        hash.clone_from(new);
+                    }
+                }
+            }
+        }
+        if changed {
+            *frame = Frame::new(std::mem::take(&mut frame.records));
+        }
+    }
+
+    /// # Errors
+    /// An entry whose line is not in `used`: it matches no text.
+    pub fn check_used(&self, used: &BTreeSet<usize>) -> Result<(), ReadError> {
+        let mut unused: Vec<usize> = self
+            .entries
+            .values()
+            .map(|(_, line)| *line)
+            .filter(|line| !used.contains(line))
+            .collect();
+        unused.sort_unstable();
+        if unused.is_empty() {
+            return Ok(());
+        }
+        let at: Vec<String> = unused
+            .iter()
+            .map(|line| format!("{}:{line}", self.path))
+            .collect();
+        Err(error(
+            &at.join(", "),
+            "cleaning-unused: the listed text matches no definition or value label; update or \
+             remove the entry",
+        ))
+    }
+}

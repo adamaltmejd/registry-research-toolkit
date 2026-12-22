@@ -275,6 +275,16 @@ The builder is `reg-build`, with the crates `reg-frame`, `reg-readers` and
 3. **Link and emit.** Cross-register links are checked once over all resolved registers.
    The emitter writes one SQLite file, documents included, and decides nothing.
 
+**Text cleaning.** Provider texts are cleaned before storage. A private inputs file,
+named by `text_cleaning` in `curation/inputs.toml`, lists whole texts and what to store
+instead, and every command that reads the inputs applies it to the frames before anything
+else sees them. It runs at the read, not as curation, because a curation correction stores
+the original too. An entry is a whole definition, operational definition or value label,
+matched exactly, with no patterns: these are the fields whose text the text form of
+`reg-build diff` does not print. A value set whose labels change takes the address of its
+new content, so curation locks over it move. An entry that matches nothing fails the
+build, so the list never goes stale silently, and no refusal quotes it.
+
 **Change findings (F1).** Resolve reports what changed in a variable's documentation as
 `notice` findings, one per (variable, sub-kind, table or none, first day of the new
 form), on that day, except for the grouped integer/decimal drift below. Neighbours are

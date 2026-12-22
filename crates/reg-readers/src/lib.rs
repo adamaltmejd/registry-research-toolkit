@@ -14,10 +14,13 @@
 //! - [`frame`]: the frame as JSONL, written by hand (conformance fixtures);
 //! - [`private_evidence`]: the private evidence file, read for its keys only;
 //! - [`census`]: a steward's census file, rounded counts from the platform.
+//!
+//! [`cleaning`] cleans the provider texts of what they read.
 
 mod bcp;
 pub mod census;
 pub mod classification;
+pub mod cleaning;
 pub mod curation;
 pub mod docs;
 pub mod frame;
