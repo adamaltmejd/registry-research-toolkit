@@ -35,6 +35,7 @@ import columnStyles from "./ui/ColumnList.module.css";
 import { ColumnShell } from "./ui/ColumnShell";
 import { focusBrowseColumn } from "./ui/column_keys";
 import { leave } from "./ui/leaving";
+import { StatusRow } from "./ui/StatusRow";
 import { createVirtualRows, type Placed } from "./ui/virtual_rows";
 
 /** A register's heading, or one of its rows. */
@@ -307,12 +308,12 @@ export function ProviderColumn(props: {
           ) : (
             <span class={browseStyles.chevronSpacer} />
           )}
-          <span class={styles.headingName}>
+          <div class={styles.headingName}>
             {row().name}
-            <span class={styles.failed}>
+            <StatusRow tone="error" class={styles.failed}>
               The list did not load. Open it again to retry.
-            </span>
-          </span>
+            </StatusRow>
+          </div>
           <span class={styles.count}>
             {row().count.toLocaleString("en-US")}
             <span class="visually-hidden"> variables</span>

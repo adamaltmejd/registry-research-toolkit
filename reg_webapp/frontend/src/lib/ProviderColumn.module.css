@@ -53,13 +53,15 @@
 .heading[data-expanded] .triangle {
   transform: none;
 }
-.failed {
+/* Shown under the name after its list failed to load. Doubled to outrank the
+   status row's own display and wrapping: the column is too narrow for both. */
+.failed.failed {
   display: none;
-  color: var(--err);
+  flex-wrap: nowrap;
   font-weight: 400;
 }
 .heading[data-failed] .failed {
-  display: block;
+  display: flex;
 }
 .heading[data-loading] {
   cursor: progress;
