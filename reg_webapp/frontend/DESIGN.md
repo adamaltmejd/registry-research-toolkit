@@ -1471,7 +1471,10 @@ grow new visual language meanwhile.
   the heading's right; the heading is the first column's group header with it (new rule,
   proposed by the implementer). Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:
-  many variable names share a long start and differ only at the end. A list of up to
+  many variable names share a long start and differ only at the end. A register's
+  name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates
+  with at least three letters on each side (COS 2026-12-22); the mark is what turns
+  hyphenation on (`utilities.css`), so another Swedish name takes it the same way. A list of up to
   1,500 rows renders every row, so find-in-page works. A longer one (a provider's page:
   31,344 rows on /catalog/scb) renders only the rows in view, with
   UI SDK's `createVirtualizer`, and every register heading with its own box, so the

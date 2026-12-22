@@ -315,7 +315,7 @@ export function ProviderColumn(props: {
             <span class={browseStyles.chevronSpacer} />
           )}
           <div class={styles.headingName}>
-            {row().name}
+            <span lang="sv">{row().name}</span>
             <div class={styles.loading}>
               <Skeleton />
             </div>

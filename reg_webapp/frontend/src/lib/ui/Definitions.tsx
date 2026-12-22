@@ -24,6 +24,8 @@ export function Definitions(props: {
   /** More pills after the kind's on the same row: a variable's Type pills. */
   pills?: JSX.Element;
   title: string;
+  /** Set where the title is a Swedish name, so that it hyphenates. */
+  titleLang?: "sv";
   /** Prose under the title block: a register's or a group's description. */
   description?: string | null;
   /** The subject's facets as a labelled row. */
@@ -40,7 +42,9 @@ export function Definitions(props: {
           </div>
         )}
       </Show>
-      <h1 class={styles.title}>{props.title}</h1>
+      <h1 class={styles.title} lang={props.titleLang}>
+        {props.title}
+      </h1>
       <Show when={props.description}>
         <p class={styles.description}>{props.description}</p>
       </Show>

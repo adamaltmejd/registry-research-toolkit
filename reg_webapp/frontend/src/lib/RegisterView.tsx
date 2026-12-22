@@ -243,6 +243,7 @@ export function RegisterView(props: {
       <Definitions
         kind="register"
         title={props.node.name}
+        titleLang="sv"
         description={props.node.description}
       />
       <SeriesBreaks breaks={breaks()} />
