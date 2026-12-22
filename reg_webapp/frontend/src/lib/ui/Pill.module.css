@@ -78,6 +78,10 @@ a.pill:focus-visible {
   --tone-hue: var(--cat-table);
   --tone-ink: var(--cat-table-ink);
 }
+.table .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 .var {
   --tone-hue: var(--cat-var);
   --tone-ink: var(--cat-var-ink);

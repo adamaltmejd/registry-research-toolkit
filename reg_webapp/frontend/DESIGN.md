@@ -1038,7 +1038,7 @@ Time is the axis every relation is drawn on.
   ruling 2026-10-23): it is drawn as a `LaneGraph` headed by the coverage row (axis,
   then coverage with the period thumbs, then lanes), so the band runs through every
   lane. The variable's columns are its lanes, one per table, a 36 px row headed by the
-  table's pill (the name inside it, cut with an ellipsis), so a lane reads as one of the
+  table's pill (the name inside it wraps in full), so a lane reads as one of the
   variable's tables, not as another variable (#2319); no divider runs between a
   variable's tables. Its spans are column pills (variant A, maintainer, #2399, approved
   2026-11-11). On a steward with several databases, the line under a table's
@@ -1566,8 +1566,11 @@ grow new visual language meanwhile.
   table pill, a column pill, a span and a filter differ only in colour and glyph
   (maintainer, #2399, approved 2026-11-11). A hued pill's text is `text`, its hue on
   fill, border and glyph only (Colors); a pill that is a link underlines its name in
-  the text colour. A long name ends in an ellipsis, the whole of it the accessible name
-  and hover text only when cut; a pill in a list of tables alone keeps its glyph.
+  the text colour. A table name wraps in full so tables sharing a long start remain
+  distinguishable (maintainer instruction, release design fixes, 2026-12-22). Its
+  lane grows to the measured name height. Other long names end in an ellipsis, the
+  whole of it the accessible name and hover text only when cut; a pill in a list of
+  tables alone keeps its glyph.
   Three callers fix the word and glyph:
   - **EntityPill:** an entity by name. A table moss with the grid glyph; a register
     teal with two stacked sheets; a variable and a variable group indigo with one

@@ -208,7 +208,10 @@ export function LaneGraph(props: Props) {
                   // Stacked, every lane's spans start under its measured name;
                   // beside the track only a name that wraps grows the lane.
                   measured={
-                    !!lane().description || !!lane().wrap || !!g().stacked
+                    lane().row === "table" ||
+                    !!lane().description ||
+                    !!lane().wrap ||
+                    !!g().stacked
                   }
                   onHeight={(height) => onNameHeight(placed().id, height)}
                   focus={placed().id === props.focus}
@@ -854,7 +857,10 @@ function createFocusOnce(
     if (holder && holder !== document.body) return;
     focused = element;
     focusing(true);
-    element.focus({ preventScroll: true });
+    element.focus({
+      preventScroll: true,
+      focusVisible: !!holder?.matches(":focus-visible"),
+    });
     focusing(false);
     const release = () => {
       focused = null;
