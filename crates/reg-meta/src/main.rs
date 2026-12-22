@@ -293,13 +293,20 @@ struct Answer {
 impl Answer {
     fn new(server: &Server, result: Result<Value, Error>) -> Self {
         let meta = Meta::new(&server.catalog);
-        let (status, body) = match result {
-            Ok(data) => (StatusCode::OK, json!({"data": data, "meta": meta})),
+        let (status, key, value) = match result {
+            Ok(data) => (StatusCode::OK, "data", data),
             Err(err) => (
                 StatusCode::from_u16(err.status()).expect("catalogued status"),
-                json!({"error": err, "meta": meta}),
+                "error",
+                json!(err),
             ),
         };
+        // `value` is moved in: `json!` would deep-copy a large answer.
+        let body = Value::Object(
+            [(key.to_owned(), value), ("meta".to_owned(), json!(meta))]
+                .into_iter()
+                .collect(),
+        );
         Self {
             status,
             body,

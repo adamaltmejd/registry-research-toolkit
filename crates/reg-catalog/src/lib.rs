@@ -163,14 +163,15 @@ pub(crate) fn read_uri(path: &Path) -> String {
     uri
 }
 
-/// The rows of `sql` for `params`, each mapped by `map`, in the query's order.
+/// The rows of `sql` for `params`, each mapped by `map`, in the query's order. The
+/// statement is cached on `conn`: list pages run the same few once per row.
 pub(crate) fn rows<T>(
     conn: &Connection,
     sql: &str,
     params: impl Params,
     map: impl FnMut(&Row<'_>) -> rusqlite::Result<T>,
 ) -> rusqlite::Result<Vec<T>> {
-    conn.prepare(sql)?.query_map(params, map)?.collect()
+    conn.prepare_cached(sql)?.query_map(params, map)?.collect()
 }
 
 pub(crate) fn connect(path: &Path, mmap_size: i64) -> rusqlite::Result<Connection> {

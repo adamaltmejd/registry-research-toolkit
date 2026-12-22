@@ -271,15 +271,17 @@ pub(super) fn all(
 /// The variables `values` names, each resolved in its own origin (as a ref is), in
 /// pid order without repeats.
 /// On a steward catalog a variable must be one a request about `table` may name
-/// (`Catalog::connect_for_ref_in`), else it is `not_found`, as an unheld ref is.
+/// (`Catalog::resolve_in`), else it is `not_found`, as an unheld ref is.
 fn variable_pids(server: &Server, values: &[&str], table: &str) -> Result<Vec<String>, Error> {
-    // simplify: a connection per named variable (up to 200); resolve against the
-    // open origins if table reads show in timing.
+    let origins = origins(server, server.catalog.connect()?)?;
     let mut pids = values
         .iter()
         .map(|&value| {
-            let conn = server.catalog.connect_for_ref_in(value, table)?;
-            Ok(refs::expect(&conn, value, &["variable"], "not a variable")?.pid)
+            let entity = server.catalog.resolve_in(&origins, value, table)?;
+            if entity.kind != "variable" {
+                return Err(refs::wrong_kind(value, &entity.kind, "not a variable"));
+            }
+            Ok(entity.pid)
         })
         .collect::<Result<Vec<_>, Error>>()?;
     pids.sort_unstable();
@@ -318,8 +320,8 @@ fn served(
     rows: Vec<Row>,
     evidence: bool,
 ) -> Result<Vec<Segment>, Error> {
-    let names = refs::names(
-        server,
+    let names = refs::names_in(
+        origins,
         rows.iter().flat_map(|row| {
             std::iter::once(row.segment.table.as_str()).chain(row.segment.classification.as_deref())
         }),

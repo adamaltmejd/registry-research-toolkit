@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use reg_core::Fqid;
 use rusqlite::{Connection, OptionalExtension, Row};
 
-use super::Server;
+use super::{Server, segments};
 use crate::{Code, Error, rows};
 
 /// The kinds [`names`] names. An implicit table shares its register's id, so a name is
@@ -55,19 +55,29 @@ pub fn names<'a>(
     server: &Server,
     fqids: impl IntoIterator<Item = &'a str>,
 ) -> Result<Names, Error> {
+    names_in(
+        &segments::origins(server, server.catalog.connect()?)?,
+        fqids,
+    )
+}
+
+/// [`names`] on origins the caller has open (`segments::origins`), so a list built one
+/// variable at a time opens no connection per variable.
+pub(super) fn names_in<'a>(
+    origins: &[Connection],
+    fqids: impl IntoIterator<Item = &'a str>,
+) -> Result<Names, Error> {
     let mut wanted: Vec<&str> = fqids.into_iter().collect();
     wanted.sort_unstable();
     wanted.dedup();
-    if wanted.is_empty() {
-        return Ok(Names(BTreeMap::new()));
-    }
-    let mut names = origin_names(&server.catalog.connect()?, &wanted)?;
-    let found: BTreeSet<&str> = names.keys().map(|(_, fqid)| fqid.as_str()).collect();
-    let rest: Vec<&str> = wanted.into_iter().filter(|f| !found.contains(f)).collect();
-    if !rest.is_empty()
-        && let Some(extra) = server.catalog.connect_holdings()?
-    {
-        names.extend(origin_names(&extra, &rest)?);
+    let mut names = BTreeMap::new();
+    for conn in origins {
+        if wanted.is_empty() {
+            break;
+        }
+        names.extend(origin_names(conn, &wanted)?);
+        let found: BTreeSet<&str> = names.keys().map(|(_, fqid)| fqid.as_str()).collect();
+        wanted.retain(|f| !found.contains(f));
     }
     Ok(Names(names))
 }

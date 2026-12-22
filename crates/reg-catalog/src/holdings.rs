@@ -15,6 +15,7 @@ use reg_core::days::Span;
 use reg_core::hex;
 use reg_core::issue::Period;
 
+use crate::ops::refs::Entity;
 use crate::{Catalog, Code, Error, connect, read_meta};
 
 /// SQL for how readers name the physical table `h`: its name, qualified as
@@ -335,6 +336,53 @@ impl Blocked {
             "table" => Some(&self.tables),
             _ => None,
         }
+    }
+}
+
+/// The index in `origins` (the catalog, then on a steward its holdings) of the database
+/// `value` resolves in: see [`Catalog::connect_for_ref`].
+fn origin_for_ref(origins: &[Connection], value: &str) -> Result<usize, Error> {
+    let [base, extra] = origins else {
+        return Ok(0);
+    };
+    let exact = |conn: &Connection| -> Result<bool, Error> {
+        Ok(conn.query_row(
+            "SELECT EXISTS(SELECT 1 FROM ident WHERE pid = ?)",
+            [value],
+            |r| r.get(0),
+        )?)
+    };
+    if exact(base)? {
+        return Ok(0);
+    }
+    if exact(extra)? {
+        return Ok(1);
+    }
+    let first = crate::ops::refs::resolve(base, value);
+    let second = crate::ops::refs::resolve(extra, value);
+    match (first, second) {
+        (Ok(a), Ok(b)) => Err(Error::new(
+            Code::AmbiguousRef,
+            "The name is used in both the catalog and the holder's data; use an id.",
+            vec![
+                value.into(),
+                serde_json::json!([
+                    {"fqid": a.pid, "kind": a.kind}, {"fqid": b.pid, "kind": b.kind}
+                ]),
+            ],
+        )),
+        (Err(first), Err(second)) => Err(
+            if (second.kind() == Code::AmbiguousRef && first.kind() != Code::AmbiguousRef)
+                || (first.kind() == Code::NotFound && second.kind() == Code::RetiredRef)
+            {
+                second
+            } else {
+                first
+            },
+        ),
+        (Err(err), _) | (_, Err(err)) if err.kind() == Code::AmbiguousRef => Err(err),
+        (Ok(_), _) => Ok(0),
+        (_, Ok(_)) => Ok(1),
     }
 }
 
@@ -758,25 +806,31 @@ impl Catalog {
         self.connect_admitted(value, Self::shows)
     }
 
-    /// `connect_for_ref` for a ref named in a request about `table`: a variable is
-    /// admitted by `admits_in`, any other entity by `serves`.
+    /// `value` resolved in its origin, as `connect_for_ref` picks it, for a ref named in
+    /// a request about `table`: a variable is admitted by `admits_in`, any other entity
+    /// by `serves`. The caller opens `origins` (the catalog, then on a steward its
+    /// holdings), so a list of refs shares them.
     ///
     /// # Errors
     /// As `connect_for_ref`.
-    pub(crate) fn connect_for_ref_in(&self, value: &str, table: &str) -> Result<Connection, Error> {
-        let conn = self.origin_for_ref(value)?;
-        if self.holdings.is_some() {
-            let entity = crate::ops::refs::resolve(&conn, value)?;
-            let admitted = if entity.kind == "variable" {
-                self.admits_in(&entity.pid, table)
-            } else {
-                self.serves(&entity.kind, &entity.pid)
-            };
-            if !admitted {
-                return Err(Error::not_found(value));
-            }
+    pub(crate) fn resolve_in(
+        &self,
+        origins: &[Connection],
+        value: &str,
+        table: &str,
+    ) -> Result<Entity, Error> {
+        let conn = &origins[origin_for_ref(origins, value)?];
+        let entity = crate::ops::refs::resolve(conn, value)?;
+        let admitted = if entity.kind == "variable" {
+            self.admits_in(&entity.pid, table)
+        } else {
+            self.serves(&entity.kind, &entity.pid)
+        };
+        if admitted {
+            Ok(entity)
+        } else {
+            Err(Error::not_found(value))
         }
-        Ok(conn)
     }
 
     fn connect_admitted(
@@ -784,7 +838,9 @@ impl Catalog {
         value: &str,
         admits: fn(&Self, &str, &str) -> bool,
     ) -> Result<Connection, Error> {
-        let conn = self.origin_for_ref(value)?;
+        let mut origins = vec![self.connect()?];
+        origins.extend(self.connect_holdings()?);
+        let conn = origins.swap_remove(origin_for_ref(&origins, value)?);
         if self.holdings.is_some() {
             let entity = crate::ops::refs::resolve(&conn, value)?;
             if !admits(self, &entity.kind, &entity.pid) {
@@ -792,52 +848,6 @@ impl Catalog {
             }
         }
         Ok(conn)
-    }
-
-    fn origin_for_ref(&self, value: &str) -> Result<Connection, Error> {
-        let base = self.connect()?;
-        let Some(extra) = self.connect_holdings()? else {
-            return Ok(base);
-        };
-        let exact = |conn: &Connection| -> Result<bool, Error> {
-            Ok(conn.query_row(
-                "SELECT EXISTS(SELECT 1 FROM ident WHERE pid = ?)",
-                [value],
-                |r| r.get(0),
-            )?)
-        };
-        if exact(&base)? {
-            return Ok(base);
-        }
-        if exact(&extra)? {
-            return Ok(extra);
-        }
-        let first = crate::ops::refs::resolve(&base, value);
-        let second = crate::ops::refs::resolve(&extra, value);
-        match (first, second) {
-            (Ok(a), Ok(b)) => Err(Error::new(
-                Code::AmbiguousRef,
-                "The name is used in both the catalog and the holder's data; use an id.",
-                vec![
-                    value.into(),
-                    serde_json::json!([
-                        {"fqid": a.pid, "kind": a.kind}, {"fqid": b.pid, "kind": b.kind}
-                    ]),
-                ],
-            )),
-            (Err(first), Err(second)) => Err(
-                if (second.kind() == Code::AmbiguousRef && first.kind() != Code::AmbiguousRef)
-                    || (first.kind() == Code::NotFound && second.kind() == Code::RetiredRef)
-                {
-                    second
-                } else {
-                    first
-                },
-            ),
-            (Err(err), _) | (_, Err(err)) if err.kind() == Code::AmbiguousRef => Err(err),
-            (Ok(_), _) => Ok(base),
-            (_, Ok(_)) => Ok(extra),
-        }
     }
 
     /// Physical facts attached under an explicit database origin for public-id joins.
