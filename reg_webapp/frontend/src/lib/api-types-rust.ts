@@ -2052,7 +2052,7 @@ export interface components {
         ValueFamily: {
             /**
              * Format: int64
-             * @description The distinct codes over the family's lists.
+             * @description The distinct codes over the family's lists, or among the rows matching `q`.
              */
             codes: number;
             /** @description The codes with a row that not every list of the family holds. */

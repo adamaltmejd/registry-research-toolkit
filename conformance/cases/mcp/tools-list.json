@@ -3427,7 +3427,7 @@
           "description": "Lists that are versions of one another (more than half of each one's (code, label)\npairs are in the other, over chains of such lists), as one table. A hierarchical set\nis a family of its own with no rows: read it by `value_set`.",
           "properties": {
             "codes": {
-              "description": "The distinct codes over the family's lists.",
+              "description": "The distinct codes over the family's lists, or among the rows matching `q`.",
               "format": "int64",
               "type": "integer"
             },

@@ -6515,7 +6515,7 @@
           "codes": {
             "type": "integer",
             "format": "int64",
-            "description": "The distinct codes over the family's lists."
+            "description": "The distinct codes over the family's lists, or among the rows matching `q`."
           },
           "differing": {
             "type": "integer",

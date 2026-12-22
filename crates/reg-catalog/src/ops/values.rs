@@ -131,7 +131,7 @@ pub struct ValueFamilies {
 pub struct ValueFamily {
     /// The family's lists, in the order they were asked for.
     value_sets: Vec<ValueSetRef>,
-    /// The distinct codes over the family's lists.
+    /// The distinct codes over the family's lists, or among the rows matching `q`.
     codes: i64,
     /// The codes with a row that not every list of the family holds.
     differing: usize,
@@ -566,19 +566,24 @@ fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
         .into_iter()
         .map(|members| {
             let (items, codes, differing) = table(&lists, &members, &texts);
-            let items = match &query {
+            let (items, codes) = match &query {
                 // A search finds single codes; only the whole table reads runs.
-                Some(needle) => items
-                    .into_iter()
-                    .filter(|row| {
-                        reg_core::fold_identity(&row.code).contains(needle)
-                            || row
-                                .label
-                                .as_deref()
-                                .is_some_and(|l| reg_core::fold_identity(l).contains(needle))
-                    })
-                    .collect(),
-                None => families::collapse(items),
+                Some(needle) => {
+                    let found: Vec<FamilyRow> = items
+                        .into_iter()
+                        .filter(|row| {
+                            reg_core::fold_identity(&row.code).contains(needle)
+                                || row
+                                    .label
+                                    .as_deref()
+                                    .is_some_and(|l| reg_core::fold_identity(l).contains(needle))
+                        })
+                        .collect();
+                    let codes = found.iter().map(|row| &row.code);
+                    let codes = codes.collect::<HashSet<_>>().len();
+                    (found, codes)
+                }
+                None => (families::collapse(items), codes),
             };
             let total = items.len();
             let start = after.map_or(0, |after| after + 1);
