@@ -22,9 +22,9 @@ MAX_CODES <- 1000L
 MAX_DUCKDB_GIB <- 8
 MAX_BATCH_GIB <- 60
 MAX_DUCKDB_THREADS <- 8L
-# Rows grouped by person at once, per GiB of that limit. DuckDB spills, but still runs out
-# of memory on some 250 million rows of mostly distinct pairs under 6 GiB.
-GROUPED_ROWS_PER_GIB <- 1.25e7
+# Rows grouped by person at once, whatever that limit. DuckDB spills, but still runs out of
+# memory on some 250 million rows of mostly distinct pairs under 6 GiB.
+MAX_GROUPED_ROWS <- 1e8
 # A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
 SAMPLE_ROWS <- 1e6
 SPILL_GIB <- 10
@@ -798,8 +798,6 @@ sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 # check_input_files() has accepted the files there as mock.
 run_input <- new.env()
 run_input$mock <- FALSE
-# The rows groups_for() lets one query group by person, from the run's memory limit.
-run_input$grouped_rows <- MAX_DUCKDB_GIB * GROUPED_ROWS_PER_GIB
 
 mock_detail <- function(e) {
   if (run_input$mock) paste0(": ", conditionMessage(e)) else ""
@@ -890,7 +888,7 @@ duckdb_gib <- function(size) {
 # Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
 # while the run lasts, so it lies where the project's own files do. Unordered insertion
 # keeps large scans within the limit: every fetched result states its own order. The memory
-# limit is `gib` where stated, else at most `max_gib`; it is returned in GiB.
+# limit is `gib` where stated, else at most `max_gib`.
 configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
   set <- db_query_safe(
@@ -916,7 +914,6 @@ configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
     db_exec_safe(con, paste("SET", setting), "configure_duckdb")
   }
   say("DuckDB memory limit:", round(gib, 1), "GiB")
-  gib
 }
 
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
@@ -1888,7 +1885,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
 }
 
 # How many groups `rows` (a count per file) are taken in.
-groups_for <- function(rows) max(1, ceiling(sum(rows) / run_input$grouped_rows))
+groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
 
 # Every count and statistic of one source from its readable person files (`entries`):
 # a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
@@ -2732,10 +2729,9 @@ run_describe <- function() {
   # An interactive session keeps the lower limit, and so does a runner job, which cannot see
   # its own `memory`.
   batch <- mona_mode && !mock && !interactive()
-  gib <- configure_duckdb(
+  configure_duckdb(
     con, temp_dir, if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, if (!mock) cfg$MEMORY_GIB
   )
-  run_input$grouped_rows <- gib * GROUPED_ROWS_PER_GIB
 
   counts_parts <- list()
   add_counts <- function(df) {

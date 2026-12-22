@@ -669,8 +669,8 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   result states its order; the single-threaded floating sums turn it back on.
 - **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
   (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. A source
-  of more than 12.5 million rows per GiB of the memory limit (`GROUPED_ROWS_PER_GIB`: 100
-  million at 8 GiB) is therefore written once to Parquet
+  of more than 100 million rows (`MAX_GROUPED_ROWS`, whatever the memory limit: a failed
+  query costs a new run, a copy only minutes) is therefore written once to Parquet
   in the spill folder, its used columns only, split by a hash of the person id, and
   grouped one part at a time. No person has rows in two parts, so persons and keys add up
   exactly and the counts do not depend on the split. Means, standard deviations and

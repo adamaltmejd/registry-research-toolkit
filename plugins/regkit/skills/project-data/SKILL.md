@@ -330,8 +330,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      again: lower if the job is stopped for memory, higher if a source gets `query_failed`
      with `type=out_of_memory`. R itself needs a few GiB more. The figures are the same
      whatever the limit; a local mock run ignores it.
-   - **Disk, before the run:** a source of more than 12.5 million rows per GiB of that limit
-     (100 million at 8 GiB) is first copied to
+   - **Disk, before the run:** a source of more than 100 million rows is first copied to
      temporary Parquet files. It needs free disk of about 1.25 times the size of its used
      columns as Parquet, plus 10 GiB; the run logs its estimate. In a test, 1.5 billion rows
      with six columns used 22 GiB of disk and 10.5 GiB of memory, and took an hour. A number
