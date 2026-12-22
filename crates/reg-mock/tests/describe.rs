@@ -84,7 +84,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     let mut present_cols: BTreeSet<String> = BTreeSet::new();
     let mut coverage_years: BTreeSet<(String, i64)> = BTreeSet::new();
     let mut key_cols: BTreeSet<String> = BTreeSet::new();
-    let mut header_lines: Vec<(String, String)> = Vec::new();
+    let mut header_lines: Vec<String> = Vec::new();
     let mut unlisted_header = None;
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
         let tbl = string_col(&batch, "table");
@@ -119,7 +119,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
                     key_cols.insert(g2.value(i).to_owned());
                 }
                 "describe_headers" => {
-                    header_lines.push((g1.value(i).to_owned(), g2.value(i).to_owned()));
+                    header_lines.push(format!("{}: {}", g1.value(i), g2.value(i)));
                 }
                 "describe_layout"
                     if g1.value(i) == "unlisted_headerless.csv" && g2.value(i) == "header" =>
@@ -144,13 +144,13 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert!(!present_cols.contains("PersonNr"));
     assert!(coverage_years.contains(&("StartDat".to_owned(), 2021)));
     assert!(key_cols.contains("PersonNr"));
-    // The listed file's header holds every bound column; nothing confirms the other file's.
+    // A listed file's header holds every bound column; nothing confirms the unlisted one's.
     assert_eq!(
         header_lines,
-        vec![(
-            "lisa_2021.csv".to_owned(),
-            "PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr".to_owned()
-        )]
+        [
+            "lisa_2021.csv: PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr",
+            "visits_2021.csv: PersonNr,Dagar",
+        ]
     );
     assert_eq!(unlisted_header.as_deref(), Some("unconfirmed"));
 
@@ -182,6 +182,38 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
         assert!(!review_csv.contains("SECRET_FREE_TEXT"));
         assert!(!review_csv.contains("RARE9"));
         assert!(!review_csv.contains("9000000"));
+    }
+}
+
+/// One headerless year costs `visits` the figures of the year that reads.
+fn assert_source_withheld(export_dir: &Path) {
+    let mut files: Vec<(String, String)> = Vec::new();
+    for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
+        let [tbl, g1, g2, g4] =
+            ["table", "group_1", "group_2", "group_4"].map(|name| string_col(&batch, name));
+        for i in 0..batch.num_rows() {
+            assert_ne!(g1.value(i), "visits", "figures in {}", tbl.value(i));
+            if tbl.value(i) == "describe_files" && g2.value(i) == "visits" {
+                files.push((g1.value(i).to_owned(), g4.value(i).to_owned()));
+            }
+        }
+    }
+    files.sort();
+    assert_eq!(
+        files,
+        vec![
+            ("visits_2021.csv".to_owned(), "source_incomplete".to_owned()),
+            ("visits_2022.csv".to_owned(), "headerless".to_owned()),
+        ]
+    );
+    for name in ["quantiles.parquet", "statistics.parquet"] {
+        for batch in read_parquet_batches(&export_dir.join(name)) {
+            let g1 = string_col(&batch, "group_1");
+            assert!(
+                (0..batch.num_rows()).all(|i| g1.value(i) != "visits"),
+                "{name}"
+            );
+        }
     }
 }
 
@@ -235,7 +267,8 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// The delivery's headers differ in case from the spec's names, the unit key and a
 /// non-ASCII one included. Beside it lies an all-text file without a header that the
 /// project does not list, whose first record `fread` takes for a header. Fails if that
-/// record leaves as a header line or as column names, or if `describe_data.R` leaks
+/// record leaves as a header line or as column names, if a source with one headerless year
+/// (`visits`) gets figures from its other year alone, or if `describe_data.R` leaks
 /// protected identifiers, unoverridden free text, or sub-floor codes into the gated
 /// Parquet export or review copies, matches column names by case, mis-sorts codes, or
 /// drops discrete quantiles / `discrete_outcome` review flags.
@@ -272,12 +305,19 @@ fn describe_gates_synthetic_csv_delivery() {
         fs::copy(setup.join("pinned").join(name), src_dir.join(name)).unwrap();
     }
 
-    for name in ["lisa_2021.csv", "unlisted_headerless.csv"] {
+    let mut files = Vec::new();
+    for name in [
+        "lisa_2021.csv",
+        "unlisted_headerless.csv",
+        "visits_2021.csv",
+        "visits_2022.csv",
+    ] {
         fs::copy(fixture(name), mock_dir.join(name)).unwrap();
+        files.push(serde_json::json!({ "file": name }));
     }
     fs::write(
         mock_dir.join("mock_manifest.json"),
-        r#"{"files":[{"file":"lisa_2021.csv"},{"file":"unlisted_headerless.csv"}]}"#,
+        serde_json::json!({ "files": files }).to_string(),
     )
     .unwrap();
 
@@ -297,6 +337,7 @@ fn describe_gates_synthetic_csv_delivery() {
         &proj.join("output/mock/describe/export"),
         &proj.join("output/mock/describe/review"),
     );
+    assert_source_withheld(&proj.join("output/mock/describe/export"));
 
     let _ = fs::remove_dir_all(&dir);
 }

@@ -933,11 +933,12 @@ unit_key_sql <- function(col_name, duck_type) {
 }
 
 # A whole float or decimal strictly below 2^53 as integer text, and the condition for one.
+# The bound is compared as a double: a decimal with 23 or more decimals cannot hold 2^53.
 whole_number_sql <- function(col, cls) {
   list(
     where = paste0(
       if (cls == "float") paste0("ISFINITE(", col, ") AND "),
-      col, " = TRUNC(", col, ") AND ABS(", col, ") < 9007199254740992"
+      col, " = TRUNC(", col, ") AND CAST(ABS(", col, ") AS DOUBLE) < 9007199254740992.0"
     ),
     expr = paste0("CAST(CAST(", col, " AS BIGINT) AS VARCHAR)")
   )
@@ -2663,7 +2664,7 @@ run_describe <- function() {
       readable = FALSE,
       duck_types = character(),
       has_header = TRUE,
-      # Why the file gives no figures though the project may expect some.
+      # Why the file itself gives no figures, whatever the project says of its sources.
       status = NA_character_
     )
 
@@ -3016,6 +3017,10 @@ run_describe <- function() {
             layout_quote_label(lay$quote)
           )
         ))
+        if (header_status == "false") {
+          rec$status <- "headerless"
+          say("file:", rel, "status: headerless")
+        }
         if (header_status == "unconfirmed") {
           rec$status <- "header_unconfirmed"
           say(

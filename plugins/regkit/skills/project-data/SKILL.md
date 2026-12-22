@@ -319,17 +319,21 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `segments`). A file whose text layout could not be parsed cleanly reports
      `undetermined` with no header line, column names or statistics; a headerless file
      reports no header line or column names. `header` = `unconfirmed` is a file whose first
-     line may be a person's record: it reports its number of `columns` only. Ask the user
-     whether the file has a header, state it as `delivery.layout.header` (`true` or `false`)
-     on its source, and run again. Without that statement, a header counts only when it
-     names every column the project expects in the file, so a file the project does not list
-     needs a source first. Never state `true` on a guess: it publishes the line.
+     line may be a person's record: it reports its number of `columns` only.
+     `delivery.layout.header` on its source settles it, but covers **every file of the
+     source**, and `true` publishes the first line of each. Ask the user about each file of
+     the source by name, not only this one. State `true` only when they confirm that all
+     have a header, never on a guess; state `false` when none has. If they differ, state
+     nothing. Then run again. Without a statement, a header counts only when it names every
+     column the project expects in the file, so a file the project does not list needs a
+     source first.
      `group_4` of a `describe_files` row says why a source has no figures; the other
      sources are complete:
      - `read_failed`: this file could not be read.
      - `header_unconfirmed`: as above.
+     - `headerless`: this file has no header, so its columns cannot be told apart.
      - `source_incomplete`: this file was read, but another file of the source has one of
-       the two reasons above.
+       the three reasons above.
      - `query_failed`: the source's data could not be read through.
 
      The run's log names the source's files, the column and the kind of error, never a

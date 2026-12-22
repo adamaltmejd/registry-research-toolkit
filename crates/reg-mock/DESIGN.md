@@ -592,7 +592,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (`check_input_files`) before any row scan (unreadable metadata fails closed in the
   pipeline and marks the file unreadable without scanning it in describe). Uses one
   in-process DuckDB connection over Parquet, delimited text (`data.table::fread` head
-  detection with declared `delivery.layout` `header`/`missing`/`quote` honoured and
+  detection with `delivery.layout` `header`/`missing`/`quote` honoured where stated and
   explicit DuckDB `read_csv` options:
   `skip = 0`, `sample_size = -1`, `allow_quoted_nulls = false`, key/period/code columns
   forced to `VARCHAR`, physical first-record header verification, full-column validation;
@@ -667,7 +667,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   the run.
 - **A file without data.** A file that cannot be read says `read_failed` in `group_4` of its
   `describe_files` rows: Parquet, `.dta`, `.sas7bdat`, text that ends `undetermined`, or a
-  file whose mock label `check_input_files()` could not read. Figures from a source's other
-  files would pass for the whole source's, so a source with such a file, or with one marked
-  `header_unconfirmed`, gets none: its other files say `source_incomplete`, its persons get
-  no record key for it, and the closing warning names it with the reason.
+  file whose mock label `check_input_files()` could not read. A text file that reads but
+  has no header says `headerless`, or `header_unconfirmed` ("Header lines"): without column
+  names it gives no data either. Figures from a source's other files would pass for the
+  whole source's, so a source with any such file gets none: its other files say
+  `source_incomplete`, its persons get no record key for it, and the closing warning names
+  it with the reason.

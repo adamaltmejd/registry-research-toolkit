@@ -218,7 +218,11 @@ publish the first record of a text file without a header as its column names.
 2. If an earlier package or review copy describes delimited text files, ask the user to check
    its `describe_headers` and `describe_columns` rows for a person's record. If they find
    one, they follow the data holder's rules for a disclosure.
-3. For text files whose first line does not name every column the project expects, ask the
-   user whether they have a header and state it as `delivery.layout.header`.
-4. Codes from numeric columns are now whole numbers (`1`, not `1.0`). `weights` copied from
+3. A text file whose first line does not name every column the project expects needs
+   `delivery.layout.header` on its source. It covers every file of the source: ask the user
+   about each one before you state `true`.
+4. A source with a file that has no header, or that cannot be read, now gets no figures at
+   all. An older package may hold figures from the source's other files only: do not use
+   them as the whole source's.
+5. Codes from numeric columns are now whole numbers (`1`, not `1.0`). `weights` copied from
    an older package's `1.0` codes need the new form.
