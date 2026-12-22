@@ -274,6 +274,19 @@ fn cancel_stops_a_running_job() {
     assert!(stat.is_empty() || stat.contains(") Z "), "{stat}");
 }
 
+/// Waits until the job in `job` has said `ready` and the runner and its supervisor
+/// have recorded it: the job can speak before they have.
+fn wait_until_ready(job: &std::path::Path) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !job.join("supervisor.json").exists()
+        || !job.join("job.json").exists()
+        || fs::read_to_string(job.join("log")).map_or(true, |log| log != "ready\n")
+    {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 /// Fails if the `tmp` of a job that died while the runner was down outlives the
 /// runner's next start, or if removing it follows a link out of it.
 #[test]
@@ -289,15 +302,7 @@ fn a_lost_jobs_tmp_is_removed_at_start() {
     );
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
     let job = server.run_dir(id).join("job");
-    let deadline = Instant::now() + Duration::from_secs(10);
-    // The job can speak before the runner and its supervisor have recorded it.
-    while !job.join("supervisor.json").exists()
-        || !job.join("job.json").exists()
-        || fs::read_to_string(job.join("log")).map_or(true, |log| log != "ready\n")
-    {
-        assert!(Instant::now() < deadline);
-        std::thread::sleep(Duration::from_millis(20));
-    }
+    wait_until_ready(&job);
     let tmp = server.run_dir(id).join("tmp");
     let cache = fs::read_link(tmp.join("out")).unwrap();
     server.kill();
@@ -722,4 +727,30 @@ fn queued_runs_report_why_they_wait() {
     );
     assert_eq!(server.api("DELETE", &format!("/hold/{hold_id}"), "").0, 204);
     assert_eq!(server.settle(held_run).last().unwrap(), "awaiting_review");
+}
+
+/// Fails if a cancel the runner recorded but did not write to the step (it died
+/// first, or the write failed) is never written again: the job runs on.
+#[test]
+fn a_recorded_cancel_stops_the_step_after_a_restart() {
+    let mut server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: "echo ready; sleep 60",
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let job = server.run_dir(id).join("job");
+    wait_until_ready(&job);
+    // A link to itself, which not even root can write through: the cancel is
+    // recorded, never written.
+    std::os::unix::fs::symlink("cancel", job.join("cancel")).unwrap();
+    let (code, body) = server.api("POST", &format!("/runs/{id}/cancel"), "");
+    assert_eq!(body["error"], "runner_error", "{code} {body}");
+    server.kill();
+    fs::remove_file(job.join("cancel")).unwrap();
+    server.run();
+    assert_eq!(server.settle(id).last().unwrap(), "cancelled");
 }

@@ -365,6 +365,16 @@ pub fn cancel(dir: &Path) -> io::Result<()> {
     std::fs::write(dir.join(CANCEL), b"")
 }
 
+/// [`cancel`] for a recorded request, on every pass while the step runs: nothing to
+/// do once the request is there, and a failure to write it is said once.
+pub fn cancel_again(dir: &Path) {
+    if !dir.join(CANCEL).exists()
+        && let Err(e) = cancel(dir)
+    {
+        say(dir, &format!("the cancel request: {e}"));
+    }
+}
+
 /// The environment variable every process of a launched step carries, set to the
 /// step's folder, and of a package sync, set to its temporary folder: unique to each
 /// attempt and each state folder, and inherited by whatever the step starts, so what a
@@ -654,8 +664,8 @@ fn unknown(pid: u32, dir: &Path, e: &io::Error) {
     );
 }
 
-/// Says why a step counts as left, once per step and reason.
-#[cfg(target_os = "linux")]
+/// Says what is wrong with a step, once per step and message: the runner looks
+/// again every tick.
 fn say(dir: &Path, why: &str) {
     use std::collections::BTreeSet;
     use std::sync::Mutex;
