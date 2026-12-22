@@ -318,11 +318,22 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
      `undetermined` with no header line, column names or statistics; a headerless file
-     reports no header line or column names. A `describe_files` row with `group_4` =
-     `query_failed` is a source whose data could not be read through: it has its files and
-     columns but no figures, and the other sources are complete. The run's log names the
-     source's files, the column and the kind of error, never a value. Ask the user about any file or
-     column the catalog does not explain; never guess.
+     reports no header line or column names. `header` = `unconfirmed` is a file whose first
+     line may be a person's record: it reports its number of `columns` only. Ask the user
+     whether the file has a header, state it as `delivery.layout.header` (`true` or `false`)
+     on its source, and run again. Without that statement, a header counts only when it
+     names every column the project expects in the file, so a file the project does not list
+     needs a source first. Never state `true` on a guess: it publishes the line.
+     `group_4` of a `describe_files` row says why a source has no figures; the other
+     sources are complete:
+     - `read_failed`: this file could not be read.
+     - `header_unconfirmed`: as above.
+     - `source_incomplete`: this file was read, but another file of the source has one of
+       the two reasons above.
+     - `query_failed`: the source's data could not be read through.
+
+     The run's log names the source's files, the column and the kind of error, never a
+     value. Ask the user about any file or column the catalog does not explain; never guess.
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
      shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,

@@ -925,24 +925,35 @@ unit_key_sql <- function(col_name, duck_type) {
       expr = paste0("CAST(", col, " AS VARCHAR)")
     ))
   }
-  if (cls == "exact") {
-    return(list(
-      where = paste0(
-        col, " IS NOT NULL AND ", col, " = TRUNC(", col, ") AND ABS(", col, ") < 9007199254740992"
-      ),
-      expr = paste0("CAST(CAST(", col, " AS BIGINT) AS VARCHAR)")
-    ))
-  }
-  if (cls == "float") {
-    return(list(
-      where = paste0(
-        col, " IS NOT NULL AND ISFINITE(", col, ") AND ", col, " = TRUNC(", col,
-        ") AND ABS(", col, ") < 9007199254740992.0"
-      ),
-      expr = paste0("CAST(CAST(", col, " AS BIGINT) AS VARCHAR)")
-    ))
+  if (cls %in% c("exact", "float")) {
+    whole <- whole_number_sql(col, cls)
+    return(list(where = paste0(col, " IS NOT NULL AND ", whole$where), expr = whole$expr))
   }
   NULL
+}
+
+# A whole float or decimal strictly below 2^53 as integer text, and the condition for one.
+whole_number_sql <- function(col, cls) {
+  list(
+    where = paste0(
+      if (cls == "float") paste0("ISFINITE(", col, ") AND "),
+      col, " = TRUNC(", col, ") AND ABS(", col, ") < 9007199254740992"
+    ),
+    expr = paste0("CAST(CAST(", col, " AS BIGINT) AS VARCHAR)")
+  )
+}
+
+# A code as text: 1 whether a file stores it as an integer, a float or a decimal. Text
+# stays as written, and a fraction keeps its decimals.
+code_sql <- function(col_name, duck_type) {
+  col <- q_id(col_name)
+  text <- paste0("CAST(", col, " AS VARCHAR)")
+  cls <- storage_class(duck_type, dialect = "duckdb")
+  if (!(cls %in% c("exact", "float"))) {
+    return(text)
+  }
+  whole <- whole_number_sql(col, cls)
+  paste0("(CASE WHEN ", whole$where, " THEN ", whole$expr, " ELSE ", text, " END)")
 }
 
 # ---- Delimited text layout detection and DuckDB read_csv ------------------------
@@ -1125,7 +1136,12 @@ parse_csv_record <- function(line, sep, quote) {
   fields
 }
 
-detect_text_layout <- function(path, declared_missing = NULL, declared_quote = NULL) {
+detect_text_layout <- function(
+  path,
+  declared_missing = NULL,
+  declared_quote = NULL,
+  declared_header = NULL
+) {
   enc <- detect_text_encoding(path)
   if (is.null(enc)) {
     return(NULL)
@@ -1225,6 +1241,16 @@ detect_text_layout <- function(path, declared_missing = NULL, declared_quote = N
     return(NULL)
   }
   header <- is_hdr
+  # In a file of text only, fread takes any first row for a header: a declared
+  # `header: false` stands unless a typed column speaks against it.
+  typed <- vapply(dt_auto, function(v) !is.character(v) && !all(is.na(v)), NA)
+  if (header && identical(declared_header, FALSE) && !any(typed)) {
+    if (is.null(dt_no)) {
+      return(NULL)
+    }
+    header <- FALSE
+    dt_auto <- dt_no
+  }
 
   # Identify the exact separator fread chose from the standard candidates.
   candidates <- if (ncol(dt_auto) == 1L) c(",", ";", "\t", "|") else c("\t", ";", "|", ",")
@@ -1261,9 +1287,10 @@ detect_text_layout <- function(path, declared_missing = NULL, declared_quote = N
       if (is.character(col_v)) {
         non_empty <- col_v[!is.na(col_v) & nzchar(col_v)]
         if (
+          # As bytes: R quotes a string that is not valid UTF-8 in a warning.
           length(non_empty) > 0L &&
-            all(grepl("^[+-]?[0-9]+(,[0-9]+)?$", non_empty)) &&
-            any(grepl(",", non_empty, fixed = TRUE))
+            all(grepl("^[+-]?[0-9]+(,[0-9]+)?$", non_empty, useBytes = TRUE)) &&
+            any(grepl(",", non_empty, fixed = TRUE, useBytes = TRUE))
         ) {
           comma_like <- TRUE
           break
@@ -1515,6 +1542,14 @@ resolve_file_col <- function(col_spec, file_cols, ext) {
   NULL
 }
 
+# Whether the first line of a delimited file names every column the project expects in it.
+# fread takes the first row of a headerless all-text file, a person's record, for a header.
+names_bound_columns <- function(fields, file_spec) {
+  bound <- unlist(lapply(file_spec$sources, function(s) s$columns), recursive = FALSE)
+  length(bound) > 0L &&
+    !any(vapply(bound, function(cs) is.null(resolve_file_col(cs, fields, "csv")), NA))
+}
+
 # ---- Pre-gate cap diagnostics (value-free) --------------------------------------
 
 top_contributors <- function(df, limit = 5L, by_bytes = FALSE) {
@@ -1629,8 +1664,8 @@ cells_rows <- function(cells, ...) {
   )
 }
 
-# A person source file's describe_files row without counts; `status` says why a source
-# that was read has none.
+# A source file's describe_files row without counts; `status` says why, where the file or
+# its source failed.
 file_structure_row <- function(entry, status = NA_character_) {
   count_row(
     table = "describe_files",
@@ -2156,7 +2191,7 @@ describe_source <- function(
         codes_ctx <- paste0(col_ctx, " table=describe_codes")
         codes_sql <- pool(
           stat_occ,
-          select = function(o) paste0("CAST(", q_id(o$actual), " AS VARCHAR) AS code"),
+          select = function(o) paste0(code_sql(o$actual, o$dtype), " AS code"),
           where = function(o) paste0(q_id(o$actual), " IS NOT NULL")
         )
         # The kept codes first, by true persons; then one count with every other code in
@@ -2627,7 +2662,9 @@ run_describe <- function() {
       tbl = tbl_name,
       readable = FALSE,
       duck_types = character(),
-      has_header = TRUE
+      has_header = TRUE,
+      # Why the file gives no figures though the project may expect some.
+      status = NA_character_
     )
 
     if (!(ext %in% KNOWN_EXTS)) {
@@ -2638,6 +2675,7 @@ run_describe <- function() {
     # A file whose mock/real marker could not be read is never scanned.
     if (rel %in% names(unreadable_files)) {
       say("file:", rel, "status:", unreadable_files[[rel]])
+      rec$status <- "read_failed"
       if (ext %in% TEXT_EXTS) {
         add_counts(count_row(
           table = "describe_layout",
@@ -2685,6 +2723,7 @@ run_describe <- function() {
       )
       if (!ok) {
         say("file:", rel, "status: parquet_read_failed")
+        rec$status <- "read_failed"
       }
     } else if (ext == "sas7bdat") {
       # SAS deliveries are structure-only in sprint 1 (no spec matching or value statistics).
@@ -2697,6 +2736,7 @@ run_describe <- function() {
       )
       if (is.null(hdr)) {
         say("file:", rel, "status: haven_read_failed")
+        rec$status <- "read_failed"
       } else {
         col_names <- names(hdr)
         col_types <- vapply(hdr, function(x) class(x)[1L], "")
@@ -2720,6 +2760,7 @@ run_describe <- function() {
       )
       if (is.null(hdr)) {
         say("file:", rel, "status: haven_read_failed")
+        rec$status <- "read_failed"
       } else {
         col_names <- names(hdr)
         col_types <- vapply(hdr, function(x) class(x)[1L], "")
@@ -2800,6 +2841,7 @@ run_describe <- function() {
           )
           if (!ok) {
             say("file:", rel, "status: haven_data_read_failed")
+            rec$status <- "read_failed"
           }
         } else if (length(col_names)) {
           add_counts(count_row(
@@ -2842,7 +2884,8 @@ run_describe <- function() {
         detect_text_layout(
           full_path,
           declared_missing = declared_missing,
-          declared_quote = declared_quote
+          declared_quote = declared_quote,
+          declared_header = declared_header
         )
       }
       if (!is.null(lay) && !is.null(declared_header) && !identical(isTRUE(lay$header), declared_header)) {
@@ -2855,8 +2898,19 @@ run_describe <- function() {
         }
       }
       if (!is.null(lay)) {
+        # The first line is published, and its fields used as names, only where the project
+        # confirms it is a header. Otherwise the file is read as headerless, so DuckDB's
+        # column names hold no text of the file.
+        header_status <- if (!isTRUE(lay$header)) {
+          "false"
+        } else if (isTRUE(declared_header) || names_bound_columns(parsed_first, sf)) {
+          "true"
+        } else {
+          "unconfirmed"
+        }
+        lay$header <- header_status == "true"
         force_varchar <- character()
-        if (isTRUE(lay$header) && !is.null(sf)) {
+        if (lay$header && !is.null(sf)) {
           for (s in sf$sources) {
             for (cs in s$columns) {
               if (isTRUE(cs$key) || isTRUE(cs$period) || identical(cs$statistics, "code")) {
@@ -2942,6 +2996,7 @@ run_describe <- function() {
       }
       if (is.null(lay)) {
         say("file:", rel, "status: undetermined")
+        rec$status <- "read_failed"
         add_counts(count_row(
           table = "describe_layout",
           group_1 = rel,
@@ -2956,12 +3011,25 @@ run_describe <- function() {
           group_3 = c(
             layout_sep_label(lay$separator),
             lay$encoding,
-            if (isTRUE(lay$header)) "true" else "false",
+            header_status,
             lay$decimal,
             layout_quote_label(lay$quote)
           )
         ))
-        if (isTRUE(lay$header)) {
+        if (header_status == "unconfirmed") {
+          rec$status <- "header_unconfirmed"
+          say(
+            "file:", rel, "status: header_unconfirmed",
+            "(delivery.layout.header in project_data.json says whether the first line is one)"
+          )
+          add_counts(count_row(
+            table = "describe_layout",
+            group_1 = rel,
+            group_2 = "columns",
+            group_3 = as.character(length(parsed_first))
+          ))
+        }
+        if (lay$header) {
           add_counts(count_row(
             table = "describe_headers",
             group_1 = rel,
@@ -2983,6 +3051,17 @@ run_describe <- function() {
   # ---- Collect person ids across all readable matched person sources --------------
   person_source_entries <- list()
 
+  # Sources with a file that gives no data, by name: why. Figures from the other files alone
+  # would pass for the whole source's, so it gets none.
+  incomplete <- list()
+  for (rec in file_records) {
+    if (!is.na(rec$status)) {
+      for (s in rec$spec$sources) {
+        incomplete[[s$source]] <- unique(c(incomplete[[s$source]], rec$status))
+      }
+    }
+  }
+
   for (rec in file_records) {
     sf <- rec$spec
     if (is.null(sf)) {
@@ -2991,7 +3070,8 @@ run_describe <- function() {
         year = NA_integer_,
         group_1 = rec$rel,
         group_2 = NA_character_,
-        group_3 = rec$ext
+        group_3 = rec$ext,
+        group_4 = rec$status
       ))
       next
     }
@@ -3013,7 +3093,12 @@ run_describe <- function() {
       if (is.null(uk_sql)) {
         # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type:
         # structure row only (null truths).
-        add_counts(file_structure_row(list(rec = rec, src = s, year = f_year)))
+        add_counts(file_structure_row(list(rec = rec, src = s, year = f_year), status = rec$status))
+      } else if (!is.null(incomplete[[s$source]])) {
+        add_counts(file_structure_row(
+          list(rec = rec, src = s, year = f_year),
+          status = "source_incomplete"
+        ))
       } else {
         person_source_entries[[length(person_source_entries) + 1L]] <- list(
           rec = rec,
@@ -3233,8 +3318,13 @@ run_describe <- function() {
   } else {
     say("staged:", paste(written, collapse = ", "))
   }
-  if (length(failed)) {
-    say("==== WARNING: no figures for source(s):", paste(names(failed), collapse = ", "), "(query_failed) ====")
+  no_figures <- c(incomplete, lapply(failed, function(e) "query_failed"))
+  if (length(no_figures)) {
+    why <- vapply(no_figures, paste, "", collapse = ", ")
+    say(
+      "==== WARNING: no figures for source(s):",
+      paste0(names(no_figures), " (", why, ")", collapse = ", "), "===="
+    )
   }
 }
 

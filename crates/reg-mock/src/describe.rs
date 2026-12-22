@@ -55,7 +55,10 @@ pub struct DescribeSpec {
 /// Declared delimited text layout options baked in from `delivery.layout`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DescribeTextLayout {
-    pub header: bool,
+    /// Only when the project states it: `describe_data.R` publishes a first line it is told
+    /// is a header, so the default must not pass for a statement.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<bool>,
     pub missing: String,
     pub quote: String,
 }
@@ -294,7 +297,14 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             _ => None,
         };
         let text_layout = file.text.as_ref().map(|t| DescribeTextLayout {
-            header: t.header,
+            header: file_sources.iter().find_map(|s| {
+                let layout = source_by_name
+                    .get(s.as_str())?
+                    .delivery()?
+                    .layout
+                    .as_ref()?;
+                layout.header
+            }),
             missing: t.missing.as_str().to_owned(),
             quote: t.quote.as_str().to_owned(),
         });

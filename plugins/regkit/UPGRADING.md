@@ -26,6 +26,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `runner.toml` (check on each machine)                                         | After 0.119.0                |
 | `"weights"` in `mock_rules.json`                                              | After 0.119.0                |
 | no `fetched_project.json` in `.regkit/mock/answers/`                         | After 0.119.0: saved answers |
+| a `describe_data.R` made by `reg-mock` 0.119.0 or older                       | After 0.119.0: describe again |
 
 Apply the entries that match, oldest first. A heading names the first release that needs
 the change; "After X" means a change newer than release X. The gate's own notes are in
@@ -205,3 +206,19 @@ edit of `project_data.json`, even of a delivery fact or `statistics`, is refused
 `answers_stale`. Run `reg-mock fetch` once, as in the
 [mock-data](skills/mock-data/SKILL.md) skill, and commit the answers. Later edits of those
 facts need no new fetch.
+
+## After 0.119.0: describe again
+
+Never run a `describe_data.R` made by `reg-mock` 0.119.0 or older on delivered data. It can
+publish the first record of a text file without a header as its column names.
+
+1. Replace `describe_data.R` with a new one from `reg-mock describe`
+   ([project-data](skills/project-data/SKILL.md), "Delivered data"), and have the old copy
+   on MONA replaced too.
+2. If an earlier package or review copy describes delimited text files, ask the user to check
+   its `describe_headers` and `describe_columns` rows for a person's record. If they find
+   one, they follow the data holder's rules for a disclosure.
+3. For text files whose first line does not name every column the project expects, ask the
+   user whether they have a header and state it as `delivery.layout.header`.
+4. Codes from numeric columns are now whole numbers (`1`, not `1.0`). `weights` copied from
+   an older package's `1.0` codes need the new form.

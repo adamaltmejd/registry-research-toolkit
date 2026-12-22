@@ -84,6 +84,8 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     let mut present_cols: BTreeSet<String> = BTreeSet::new();
     let mut coverage_years: BTreeSet<(String, i64)> = BTreeSet::new();
     let mut key_cols: BTreeSet<String> = BTreeSet::new();
+    let mut header_lines: Vec<(String, String)> = Vec::new();
+    let mut unlisted_header = None;
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
         let tbl = string_col(&batch, "table");
         let year = batch
@@ -100,6 +102,7 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
                     assert!(!v.contains("SECRET_FREE_TEXT"), "free text leaked: {v}");
                     assert!(!v.contains("RARE9"), "sub-floor code leaked: {v}");
                     assert!(!v.contains("9000000"), "identifier value leaked: {v}");
+                    assert!(!v.contains("MOCKNAME"), "a record left as a header: {v}");
                 }
             }
             match tbl.value(i) {
@@ -114,6 +117,14 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
                 }
                 "describe_keys" => {
                     key_cols.insert(g2.value(i).to_owned());
+                }
+                "describe_headers" => {
+                    header_lines.push((g1.value(i).to_owned(), g2.value(i).to_owned()));
+                }
+                "describe_layout"
+                    if g1.value(i) == "unlisted_headerless.csv" && g2.value(i) == "header" =>
+                {
+                    unlisted_header = Some(g3.value(i).to_owned());
                 }
                 _ => {}
             }
@@ -133,6 +144,15 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
     assert!(!present_cols.contains("PersonNr"));
     assert!(coverage_years.contains(&("StartDat".to_owned(), 2021)));
     assert!(key_cols.contains("PersonNr"));
+    // The listed file's header holds every bound column; nothing confirms the other file's.
+    assert_eq!(
+        header_lines,
+        vec![(
+            "lisa_2021.csv".to_owned(),
+            "PERSONNR,k\u{00f6}n,INKOMST,startdat,FRITEXT,kommentar,atglopnr".to_owned()
+        )]
+    );
+    assert_eq!(unlisted_header.as_deref(), Some("unconfirmed"));
 
     // Assert discrete (type = 1) quantiles for Inkomst (1..30 -> p50 = 15, not 15.5) and StartDat.
     let mut q_p50: BTreeMap<String, f64> = BTreeMap::new();
@@ -213,10 +233,12 @@ fn describe_emits_ascii_script_with_override_warning() {
 /// (`cargo test -p reg-mock --test describe -- --ignored`; kept `#[ignore]` so
 /// `cargo test --workspace` needs no R runtime).
 /// The delivery's headers differ in case from the spec's names, the unit key and a
-/// non-ASCII one included. Fails if `describe_data.R` leaks protected identifiers,
-/// unoverridden free text, or sub-floor codes into the gated Parquet export or review
-/// copies, matches column names by case, mis-sorts codes, or drops discrete quantiles /
-/// `discrete_outcome` review flags.
+/// non-ASCII one included. Beside it lies an all-text file without a header that the
+/// project does not list, whose first record `fread` takes for a header. Fails if that
+/// record leaves as a header line or as column names, or if `describe_data.R` leaks
+/// protected identifiers, unoverridden free text, or sub-floor codes into the gated
+/// Parquet export or review copies, matches column names by case, mis-sorts codes, or
+/// drops discrete quantiles / `discrete_outcome` review flags.
 #[test]
 #[ignore = "needs Rscript + DBI, duckdb, data.table, haven, arrow, jsonlite, openssl"]
 fn describe_gates_synthetic_csv_delivery() {
@@ -250,10 +272,12 @@ fn describe_gates_synthetic_csv_delivery() {
         fs::copy(setup.join("pinned").join(name), src_dir.join(name)).unwrap();
     }
 
-    fs::copy(fixture("lisa_2021.csv"), mock_dir.join("lisa_2021.csv")).unwrap();
+    for name in ["lisa_2021.csv", "unlisted_headerless.csv"] {
+        fs::copy(fixture(name), mock_dir.join(name)).unwrap();
+    }
     fs::write(
         mock_dir.join("mock_manifest.json"),
-        r#"{"files":[{"file":"lisa_2021.csv"}]}"#,
+        r#"{"files":[{"file":"lisa_2021.csv"},{"file":"unlisted_headerless.csv"}]}"#,
     )
     .unwrap();
 

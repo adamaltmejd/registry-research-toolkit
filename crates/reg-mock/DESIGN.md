@@ -572,6 +572,15 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **Errors.** A query or read error can quote row values, so the script replaces it with
   a code naming the file and column. Once `check_input_files` has accepted the data folder
   as mock, the error's own text follows.
+- **Header lines.** `fread` takes the first row of a headerless file of text for its
+  header, and that row is a person's record. So text from a delimited file's first line is
+  published only where the project confirms it is a header: `delivery.layout` states
+  `header: true` (the default `true` is no statement), or the line names every column the
+  project expects in the file. Otherwise the layout says `header` = `unconfirmed` and the
+  number of `columns`, the file is read as headerless, so no column name in DuckDB holds its
+  text, and its `describe_files` rows say `header_unconfirmed`. A file the project does not
+  list is never confirmed: its column names are lost until someone lists it and states the
+  header. A stated `header: false` stands in a file of text only.
 - **Column matching.** A delivered column matches a spec column whatever its case, as in
   SQL Server (an exact match wins): a delivery may hold another of the catalog's
   spellings than the file's year takes (#2993). A name the project or the rules state
@@ -588,9 +597,10 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   `skip = 0`, `sample_size = -1`, `allow_quoted_nulls = false`, key/period/code columns
   forced to `VARCHAR`, physical first-record header verification, full-column validation;
   any mismatch, warning or failure becomes `undetermined` with no header line, column
-  names or statistics), `.dta` (`haven`, Stata `""` to missing, `duckdb_register`), and
-  `.sas7bdat` (structure-only in sprint 1: header/column inventory via `haven::read_sas`
-  with `n_max = 0`, no spec matching or value statistics). Reuses the project's
+  names or statistics; "Header lines" says when the first record is published), `.dta`
+  (`haven`, Stata `""` to missing, `duckdb_register`), and `.sas7bdat` (structure-only in
+  sprint 1: header/column inventory via `haven::read_sas` with `n_max = 0`, no spec
+  matching or value statistics). Reuses the project's
   `src/cell_key.R` (`ck_key_table_db`, `ck_key_sum_db`), `src/disclosure.R`
   (`prepare_keys`, `read_keys`, `release_tables`), `src/inputs.R` (`check_input_files`) and
   `src/staging.R` (`write_staging`) over the shared key store. Stages into `aggregates`
@@ -611,10 +621,13 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   million. The SQL lives in the pinned `cell_key.R` beside `ck_key_sum()`, so the key
   arithmetic is one hash-checked file; the join to the record keys is an outer one that
   stops on an id without a key, and the key table is refused unless each id is on one
-  row. Codes are picked first (floor, 1,000 cap), then counted once with the rest as one
-  group, so a person with several unkept codes is one person in `(other)`. Quantiles come
-  from a count per distinct value, since DuckDB's own quantile functions hold every value
-  in memory and cannot spill. `.dta` files are read whole by `haven`, one at a time, and
+  row. A whole float or decimal code is grouped as an integer, as person ids are, so a
+  column stored as an integer in one file and a float in another gives one `1`; text and
+  fractions stay as stored. Codes are picked first (floor, 1,000 cap), then counted once
+  with the rest as one group, so a person with several unkept codes is one person in
+  `(other)`. Quantiles come from a count per distinct value, since DuckDB's own quantile
+  functions hold every value in memory and cannot spill. `.dta` files are read whole by
+  `haven`, one at a time, and
   moved into DuckDB. The distinct person ids alone are fetched, for the key file.
 - **Memory.** DuckDB gets the smaller of 8 GiB and half the memory it detects, and
   `REG_CPUS` threads (at most 8 where that is unset), then spills. One rule for both
@@ -652,3 +665,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   source, column, table and DuckDB's error type from a fixed list. Only the failed-query
   error class is caught: a missing record key, a bad key table or a disclosure rule stops
   the run.
+- **A file without data.** A file that cannot be read says `read_failed` in `group_4` of its
+  `describe_files` rows: Parquet, `.dta`, `.sas7bdat`, text that ends `undetermined`, or a
+  file whose mock label `check_input_files()` could not read. Figures from a source's other
+  files would pass for the whole source's, so a source with such a file, or with one marked
+  `header_unconfirmed`, gets none: its other files say `source_incomplete`, its persons get
+  no record key for it, and the closing warning names it with the reason.
