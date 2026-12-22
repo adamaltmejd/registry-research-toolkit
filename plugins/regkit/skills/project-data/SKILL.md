@@ -276,8 +276,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    **Two runs on a new delivery.** First `--structure-only`: every file's name, columns,
    stored types and text layout, without reading the data or making cell keys, so it is quick
    whatever the delivery's size. It gives no row counts, and no types for text files. Use it to
-   match files and columns to the catalog (steps 3 and 4). Then the figures, for the sources
-   and years the work needs:
+   match files and columns to the catalog (steps 3 and 4). A steward's extract usually needs no
+   such run: its columns are the order's, and the user can check each file's rows, number of
+   columns and bytes on the server in the `run_log.csv` beside the files. Go straight to the
+   figures there. The figures come next, for the sources and years the work needs:
 
    ```bash
    reg-mock describe --project project_data.json \
