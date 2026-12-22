@@ -35,6 +35,7 @@ import columnStyles from "./ui/ColumnList.module.css";
 import { ColumnShell } from "./ui/ColumnShell";
 import { focusBrowseColumn } from "./ui/column_keys";
 import { leave } from "./ui/leaving";
+import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import { createVirtualRows, type Placed } from "./ui/virtual_rows";
 
@@ -151,6 +152,7 @@ export function ProviderColumn(props: {
       .filter((fqid) => (filtering() ? !shut().has(fqid) : open().has(fqid))),
   );
   function onExpandedChange(keys: readonly string[]): void {
+    for (const fqid of expanded()) if (!keys.includes(fqid)) showHead(fqid);
     if (!filtering()) setOpen(new Set(keys));
     else
       setShut(
@@ -227,20 +229,24 @@ export function ProviderColumn(props: {
     },
   );
 
+  /** A stuck heading counts as in view while its register's start is above the
+   * list's top: bring that start into view, so the heading stands over its own
+   * rows' beginning. */
+  function showHead(key: string): void {
+    const top = boxes().find((box) => box.head.row.key === key)?.head.top;
+    if (top !== undefined && scroller.scrollTop > top) scroller.scrollTop = top;
+  }
+
   function press(value: string): void {
     leave();
     router.navigate(catalogHref(value));
   }
 
+  /** Where the list stood before the key the tree is about to take. */
+  let stood = 0;
   // Captured, ahead of the tree.
   function onKeyDown(event: KeyboardEvent): void {
-    // `*` opens every register: not until their lists are here, or each would
-    // be read on its own.
-    if (event.key === "*" && registers().some(({ fqid }) => !list(fqid))) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
+    stood = scroller.scrollTop;
     const item = (event.target as Element).closest('[role="treeitem"]');
     if (
       isPlainArrow(event, "ArrowLeft") &&
@@ -310,13 +316,18 @@ export function ProviderColumn(props: {
           )}
           <div class={styles.headingName}>
             {row().name}
+            <div class={styles.loading}>
+              <Skeleton />
+            </div>
             <StatusRow tone="error" class={styles.failed}>
               The list did not load. Open it again to retry.
             </StatusRow>
           </div>
           <span class={styles.count}>
-            {row().count.toLocaleString("en-US")}
-            <span class="visually-hidden"> variables</span>
+            {row().count}
+            <span class="visually-hidden">
+              {row().count === 1 ? " variable" : " variables"}
+            </span>
           </span>
         </TreeItemLabel>
       </TreeItem>
@@ -408,7 +419,11 @@ export function ProviderColumn(props: {
         onExpandedChange={onExpandedChange}
         loadChildren={load}
         onHighlight={(value) => {
+          // The tree's focus() centres a row that is out of view: put the list
+          // back and scroll only as far as the row takes.
+          scroller.scrollTop = stood;
           view.held.highlighted = value;
+          showHead(value);
           view.reveal(value);
         }}
         onValueChange={(value, details) => {
@@ -432,6 +447,8 @@ export function ProviderColumn(props: {
               style={{
                 top: `${box().head.top}px`,
                 height: `${box().height}px`,
+                // A row scrolled into view clears the sticky heading.
+                "--head-height": `${box().head.size}px`,
               }}
             >
               {heading(box)}

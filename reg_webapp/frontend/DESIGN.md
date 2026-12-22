@@ -481,15 +481,15 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   On a provider's page the second column is a tree of its registers, in the register
   column's order (maintainer 2026-11-05): a heading per register with its number of rows,
   which opens and closes the register's list in place; the heading's name goes to the
-  register (maintainer 2026-12-22). With at most 200 rows in all, every register is open;
+  register (maintainer 2026-12-22: "a heading's name goes to the register"). With at most
+  200 rows in all, every register is open;
   with more, all are closed and a list is fetched when its heading is opened (maintainer
-  2026-12-22, "about 200"; COS 2026-12-22). A heading, or a row under it, opens its page
+  2026-12-22: "Few rows in total (about 200): all open"; COS 2026-12-22). A heading, or a row under it, opens its page
   on a click, Enter or Space, not as the arrows pass (they re-root the list under that
   register), and focus stays on the opened row. → opens a closed heading; ← closes an
   open one, and on a closed one moves to the register column. Proposed by the
   implementer: a register with no rows keeps its heading and has no triangle; a list that
-  did not load says so under its heading, and opening it again retries; `*` opens every
-  heading only once every list is there. A browse column fills the
+  did not load says so under its heading, and opening it again retries. A browse column fills the
   viewport below the top bar and scrolls its own list. Every item and group carries its
   in-project mark on the right when it has one. Below the single narrow breakpoint
   (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail pane under
@@ -548,7 +548,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   while it holds text. It filters that column only, never the open page, by name and slug
   with `rankFilter` (exact, then prefix, then other hits; a group's row counts once). A
   group stays when its own name or a member's matches. One kept only for a member says
-  "Matches <member name>" under its name, the match marked (maintainer 2026-12-22), and
+  "Matches <member name>" under its name in `micro` text, the match marked (maintainer
+  2026-12-22: "shows its group's row and says what matched"), and
   comes after every row whose own name matches (new rule, proposed by the implementer).
   A list filtered while scrolled returns to its top, where the first hits are (COS
   2026-12-22). The box is there for every list, however
@@ -1465,7 +1466,8 @@ grow new visual language meanwhile.
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
   `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
-  number of rows, the only numbers in the list. That number is `text-muted` `mono`, at
+  number of rows, the only numbers in the list. That number is `text-muted`, in tabular
+  figures, at
   the heading's right; the heading is the first column's group header with it (new rule,
   proposed by the implementer). Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:

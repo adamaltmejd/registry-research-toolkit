@@ -136,6 +136,7 @@ Solid 2.0.6.
   | `ColumnList`, `openOwn` | A press on the row already selected reports no change | A press is reported apart from the selection |
   | `ColumnList`, `ProviderColumn`, `sync` and the boxes | The virtualizer only computes; drawing the rows and the sticky headings is ours | The library draws a virtual list with sections |
   | `ProviderColumn`, `onValueChange` | Space only asks to select, which is no press (`onAction`), and these rows are never selected | Space presses in a tree with no selection |
+  | `ProviderColumn`, `stood` | A key move in a tree focuses the next item without `preventScroll`, so the browser centres a row that is out of view | The tree focuses without scrolling, as the list does |
   | `TopBar`, `onOpenChange` and `onKeyDown` | Typing, Enter and leaving the window open or close the search's list, and Escape does not clear the field | Each can be turned off |
   | `vite.config.ts`, `performanceTracks: false` | Recording every memo took seconds on a group of 66 lanes in development | The dev build is fast with it |
 

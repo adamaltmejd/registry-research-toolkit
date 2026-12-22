@@ -9,6 +9,6 @@
 .matched {
   display: block;
   color: var(--text-muted);
-  font-size: var(--text-sm);
+  font-size: var(--text-micro);
   font-weight: 400;
 }

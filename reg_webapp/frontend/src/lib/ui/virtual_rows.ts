@@ -1,6 +1,6 @@
 import { createVirtualizer } from "@ui-sdk/core";
 
-/** Over this many rows only the rows in view render: 4,378 on /catalog/scb. Under
+/** Over this many rows only the rows in view render: 31,344 on /catalog/scb. Under
  * it every row does, so find-in-page works in every browser. */
 const VIRTUALIZE_OVER = 1500;
 
@@ -8,6 +8,7 @@ export interface Placed<R> {
   row: R;
   index: number;
   top: number;
+  size: number;
 }
 
 /**
@@ -63,9 +64,12 @@ export function createVirtualRows<R extends { key: string }>(options: {
     has: (key: string) => byKey.has(key),
     refresh: () => virtual.refresh(),
     placed: (): Placed<R>[] =>
-      virtual
-        .items()
-        .map(({ index, start }) => ({ row: rows[index], index, top: start })),
+      virtual.items().map(({ index, start, size }) => ({
+        row: rows[index],
+        index,
+        top: start,
+        size,
+      })),
     size: () => virtual.size(),
     measure: (index: number, element: HTMLElement | null) =>
       virtual.measure(index, element),

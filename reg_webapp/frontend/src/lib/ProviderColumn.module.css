@@ -7,6 +7,11 @@
   left: 0;
 }
 
+/* Focus and scrolling into view stop short of the sticky heading. */
+.leafItem {
+  scroll-margin-top: var(--head-height);
+}
+
 /* The item holds the sticky place: it sticks to the top of the list while its
    rows scroll under it, and the next register's heading pushes it out. */
 .headItem {
@@ -63,11 +68,15 @@
 .heading[data-failed] .failed {
   display: flex;
 }
-.heading[data-loading] {
-  cursor: progress;
+.loading {
+  display: none;
+  padding-block: 2px;
+}
+.heading[data-loading] .loading {
+  display: block;
 }
 
 /* A register's rows sit `space-3` in from its heading's name. */
 .leaf.leaf {
-  padding-left: calc(var(--space-1) + var(--space-5));
+  padding-left: calc(var(--space-1) + var(--space-5) + var(--space-3));
 }
