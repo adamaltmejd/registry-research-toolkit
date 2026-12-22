@@ -1219,14 +1219,14 @@ caveat = "SCB's Registerinformation export documents the individual AGI data for
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi: PeOrgNr @2021..2023 where key = 'v56'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/organisationsnummer", "definition" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", "type" = "text", "length" = 12, "sensitive" = true, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/organisationsnummer", "definition" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", "type" = "text", "length" = 12, "identifier" = true } }
 evidence = "private:ev-3883"
 caveat = "SCB's Registerinformation export documents the individual AGI data for 2019-2020 only. The years 2021-2023 rest on SCB's delivery lists and on deliveries of the final monthly files for 2021-2023 that carry this column. The delivery carries it pseudonymised as a serial number. Label, definition and type follow the export's 2020 edition."
 
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi: PersonNr @2021..2023 where key = 'v22865'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/samordnings-/organisationsnummer", "definition" = "Identitetsbegrepp för en aktör.", "type" = "text", "length" = 12, "sensitive" = true, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/samordnings-/organisationsnummer", "definition" = "Identitetsbegrepp för en aktör.", "type" = "text", "length" = 12, "identifier" = true } }
 evidence = "private:ev-3884"
 caveat = "SCB's Registerinformation export documents the individual AGI data for 2019-2020 only. The years 2021-2023 rest on SCB's delivery lists and on deliveries of the final monthly files for 2021-2023 that carry this column. The delivery carries it pseudonymised as a serial number. Label, definition and type follow the export's 2020 edition."
 
@@ -1666,7 +1666,7 @@ evidence = "SCB documents the social-benefit file (sociala ersättningar) beside
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: PersonNr @2021..2023 where key = 'v22865'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/samordnings-/organisationsnummer", "definition" = "Identitetsbegrepp för en aktör.", "type" = "text", "length" = 12, "sensitive" = true, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/samordnings-/organisationsnummer", "definition" = "Identitetsbegrepp för en aktör.", "type" = "text", "length" = 12, "identifier" = true } }
 evidence = "private:ev-3903"
 caveat = "SCB's Registerinformation export documents the social-benefit file for 2019-2020 only, with PersonNr as the recipient id. The years 2021-2023 rest on SCB's delivery lists and on deliveries of the final monthly social-benefit files for 2021-2023, which carry the recipient id beside the benefit code and amount. The delivery carries it pseudonymised as a serial number. Label, definition and type follow the export's 2020 edition."
 
@@ -1723,7 +1723,7 @@ evidence = "The social-benefit files' KONTROLLSTATUS is the same delivered colum
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: PeOrgNr @2021..2023 where key = 'v56'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/organisationsnummer", "definition" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", "type" = "text", "length" = 12, "sensitive" = true, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Person-/organisationsnummer", "definition" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelse eller SCB, beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret.", "type" = "text", "length" = 12, "identifier" = true } }
 evidence = "SCB documents PeOrgNr in the social-benefit table for 2019-2020, and delivers it in the final monthly social-benefit files for 2021-2023, pseudonymised as a serial number. Same column and key as in the wage table (private:ev-3883); label, definition and type follow the export's 2020 edition. Maintainer rulings 2026-11-09 (provider-delivered content extends the global register) and 2026-11-14 (delivered data wins over documentation)."
 caveat = "SCB's Registerinformation export documents the social-benefit file for 2019-2020 only. The years 2021-2023 rest on the delivered files. The delivery carries it pseudonymised as a serial number."
 
@@ -1750,3 +1750,15 @@ kind = "set"
 subject = "set:bostadsforman"
 fields = { "description" = "Bostadsförmåner som arbetsgivaren tillhandahåller de anställda (ej semesterbostad). Förmånerna är uppdelade efter om bostaden finns i en småhusfastighet eller inte och efter vilka avgifter förmånen är underlag för." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar delar definitionen av bostadsförmån och skiljer sig i småhus/ej småhus och avgiftsunderlag, vilket etiketterna redan visar.\ncatalog:variable_text:9599:17897:19723\ncatalog:variable_text:9600:17897:19723"
+
+[[statement]]
+kind = "set"
+subject = "var:person-orgnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column PeOrgNr of Arbetsgivardeklarationer på individnivå (AGI), \"Individuppgifter (AGI)\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:person-samordnings-orgnr"
+fields = { "sensitive" = false }
+evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column PersonNr of Arbetsgivardeklarationer på individnivå (AGI), \"Individuppgifter (AGI)\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
