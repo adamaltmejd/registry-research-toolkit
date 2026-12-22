@@ -344,7 +344,7 @@ pub fn read(
             length: get(length)
                 .and_then(|l| l.parse().ok())
                 .filter(|&l: &i64| l > 0),
-            format: None,
+            date_encoding: None,
             valueset: None,
             classification: None,
             classification_windows: Vec::new(),

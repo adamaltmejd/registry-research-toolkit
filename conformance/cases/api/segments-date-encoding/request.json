@@ -1,0 +1,9 @@
+{
+  "note": "Fails if a stated encoding is lost beside a silent delivery of the same days (2018), if two different stated encodings serve either one instead of none (2019), if a native date serves the encoding its source states (2020), if a curated `set date_encoding` is not served (start, 2018) or splits no row from the silent year after it, or if a variable's special values are missing from a row, from `show`, or appear on a variable that states none. Oracle: the segments fixture's `demo/enc` rows and curation.",
+  "fixture": "segments",
+  "requests": [
+    {"operation": "segments", "path": "/api/segments/demo/enc/slut"},
+    {"operation": "segments", "path": "/api/segments/demo/enc/start"},
+    {"operation": "show", "path": "/api/catalog/demo/enc/slut"}
+  ]
+}

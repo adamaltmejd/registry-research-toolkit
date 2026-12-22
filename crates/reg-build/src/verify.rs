@@ -41,6 +41,7 @@ pub(crate) fn semantic(db: &Connection) -> Result<()> {
         }
     }
     types(db)?;
+    date_encodings(db)?;
     valuesets(db)?;
     pdfs(db)?;
     Ok(())
@@ -114,6 +115,29 @@ fn types(db: &Connection) -> Result<()> {
             return Err(format!(
                 "occurrence {}: type family disagrees with its segment",
                 row.get::<_, i64>(0)?
+            )
+            .into());
+        }
+    }
+    Ok(())
+}
+
+/// Every published encoding is one its column's type and length can hold.
+fn date_encodings(db: &Connection) -> Result<()> {
+    let mut stated = db.prepare(
+        "SELECT date_encoding, dtype, length FROM occurrence WHERE date_encoding IS NOT NULL
+         UNION SELECT date_encoding, dtype, length FROM segment WHERE date_encoding IS NOT NULL",
+    )?;
+    let mut rows = stated.query([])?;
+    while let Some(row) = rows.next()? {
+        let encoding: String = row.get(0)?;
+        let dtype: Option<String> = row.get(1)?;
+        let length: Option<i64> = row.get(2)?;
+        if !reg_core::manifest::Encoding::parse(&encoding)
+            .is_some_and(|e| e.fits(dtype.as_deref(), length))
+        {
+            return Err(format!(
+                "date encoding {encoding:?} on a column of type {dtype:?}, length {length:?}"
             )
             .into());
         }

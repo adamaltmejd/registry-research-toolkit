@@ -246,7 +246,7 @@ impl CodeFilter {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "lowercase")]
 pub enum Encoding {
@@ -259,6 +259,32 @@ pub enum Encoding {
 impl Encoding {
     /// Every encoding, in declaration order.
     pub const ALL: &[Self] = &[Self::Date, Self::Year, Self::Yyyymm, Self::Yyyymmdd];
+
+    /// The characters a value takes.
+    #[must_use]
+    pub const fn width(self) -> usize {
+        match self {
+            Self::Date => 10,
+            Self::Year => 4,
+            Self::Yyyymm => 6,
+            Self::Yyyymmdd => 8,
+        }
+    }
+
+    /// Whether a column of published type `dtype` and stated `length` can hold a date in
+    /// this encoding. A native date states none, `date` is text only, and a text column
+    /// must be at least as wide as the value. An unknown type rules nothing out.
+    #[must_use]
+    pub fn fits(self, dtype: Option<&str>, length: Option<i64>) -> bool {
+        match dtype {
+            None => true,
+            Some("text") => {
+                length.is_none_or(|l| usize::try_from(l).is_ok_and(|l| self.width() <= l))
+            }
+            Some("integer" | "decimal") => self != Self::Date,
+            Some(_) => false,
+        }
+    }
 
     #[must_use]
     pub const fn as_str(self) -> &'static str {

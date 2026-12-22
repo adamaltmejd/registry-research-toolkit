@@ -585,7 +585,7 @@ make a variable sensitive. Where a source states the flag otherwise, a
   `set:`, or a sets or tags statement, which reaches the whole variable) is refused
   with the differing fields instead of a guard suggestion.
 - `label`, `definition`, `operational_definition`, `unit`, `value_set`, `coded`,
-  `spelling`, `identifier`, `sensitive`, `type` and `format` belong to occurrences; text
+  `spelling`, `identifier`, `sensitive`, `type` and `date_encoding` belong to occurrences; text
   runs and segments derive from those occurrences. `period` changes occurrence bounds or
   the addressed release's placement. `description` on tables and releases stays on those
   entities. `coverage` replaces a table's source bound and requires a table selector and
@@ -607,8 +607,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   occurrence's own set while retaining its source population alternatives as evidence.
   Unsupported entity/field combinations are located refusals. Type corrections that
   change the family participate in F6 and ambiguity resolution. Corrected conflict
-  markers clear while the original premises remain evidence. Format is carried and
-  published without changing agreement or F1 findings.
+  markers clear while the original premises remain evidence. A date encoding takes
+  part in segment agreement and `F6:source-conflict`, not in F1 ("Date encodings").
 - **One variable, one description (maintainer, 2026-11-02).** The one curated
   description states both what the variable means and how it is measured or derived.
   There is no separate curated operational definition. For example: "Usual weekly hours
@@ -739,14 +739,14 @@ make a variable sensitive. Where a source states the flag otherwise, a
   `removed` or its changed fields with old/new values. Older versions refuse with an
   instruction to run `reg-build lock`; locks are regenerated, never migrated.
   Variable-level setters are `var:` setters containing only `sets`, `tags`, `label`,
-  `description`, `definition` or `operational_definition`. Their locked `subjects` record the variable slug, distinct matched locator count and
+  `description`, `definition`, `operational_definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
   SHA-256 of the sorted canonical locator JSON lines. Changed membership refuses with
   the variable subject and old/new counts, even when the counts are equal. Occurrence
   field values and container facts (register, table and release objects) are not
   premises for these setters. No container fact is folded into the digest: these fields
   apply metadata to the matched variable without consuming container contents; selector
   membership is already checked by the locator digest. Non-container objects retain
-  their full premises. None of these six fields references a value set or
+  their full premises. None of these seven fields references a value set or
   classification: those dependencies arise from other setter fields, which retain full
   premises. A variable-level lock entry therefore has constant size, independent of
   occurrence count and container text length. Every other statement, including mixed
@@ -831,7 +831,8 @@ Kind-specific content is:
 
 `set.fields` is closed: `table`, `name` (a table's), `variable`, `label`, `description`, `sets`, `unit`,
 `definition`, `operational_definition`, `value_set`, `coded`, `period`, `spelling`,
-`identifier`, `sensitive`, `type`, `format`, `notice`, `coverage`, `classification`,
+`identifier`, `sensitive`, `type`, `date_encoding`, `special_values` (a `var:` subject; see
+"Date encodings"), `notice`, `coverage`, `classification`,
 `tags`, `sentinels`, `role`, `row_key`, `axes`, `facets`, `long_format`, `cumulative` (a
 `table:` subject, `true` only; see "Cumulative tables") and `series_break`
 (alone in its statement; see "Series breaks"). Source-shaped assertion fields have a
@@ -839,8 +840,9 @@ separate closed schema: table `name`, `description` and `coverage`; occurrence `
 `definition`, `unit`, `type`, `length`, `sensitive`, `identifier` and `spelling`. An
 asserted occurrence's column is its subject's folded spelling unless `spelling` states
 the delivered form (`IDNR` for a subject that folds to `idnr`); it must fold to the
-subject's, and it is part of the statement's identity only when stated. Lists of sets,
-tags and sentinels normalize as sorted sets; asserted codes sort by code, while
+subject's, and it is part of the statement's identity only when stated. A statement's hash leaves every unstated
+`set` field out, so adding or renaming a field moves no other statement's key. Lists of sets,
+tags, sentinels and special values normalize as sorted sets; asserted codes sort by code, while
 duplicate codes are refused. Addresses normalize folded spellings, expanded braces and
 sorted guards and period tokens before hashing. Links add relations; conflicting
 successions refuse. There is no successor-choice or `reject` form. Merged release
@@ -3619,10 +3621,9 @@ Configuration that describes no data (`owner`, `scope`, `curation_root`, present
 | Steward-only definitions, code lists and slots | supplemental curation, transcriptions | documents | a new document | supplemental semantic part |
 
 The census counts only what this table's build steps read (its cost is per row and
-per measure; `reg_mona_runner/DESIGN.md`, "Census"). Two later consumers add their
-measures when they are built: the encoding of a text date column on undeclared columns
-(#2674's catalog field, by steward curation), and integer keys of 16 digits or more,
-which a `.dta` order refuses at 2^53 and `extract.R` finds only at extract time.
+per measure; `reg_mona_runner/DESIGN.md`, "Census"). One later consumer adds its
+measure when it is built: integer keys of 16 digits or more, which a `.dta` order refuses
+at 2^53 and `extract.R` finds only at extract time.
 
 **From census files to entries** (maintainer and COS rulings 2026-11-27). The build reads
 the pinned census file as one more steward input (`inputs.census`). A steward whose
@@ -4403,6 +4404,44 @@ period and qualifier), and the catalog keeps every release's own columns.
   of one variable on one day place it once. A table's releases and shared days are
   read on its origin, as the order check reads them: the base catalog's, or the
   holdings database's for a table only it defines.
+
+## Date encodings
+
+The catalog says how a column that holds a date as text or a number writes it:
+`date_encoding` on occurrences and segments, one of `date` (`YYYY-MM-DD`), `year`,
+`yyyymm` and `yyyymmdd`, the values `delivery.period.encoding` and the holdings
+`period_encoding` use (`reg_core::manifest::Encoding` is the only definition). It is NULL
+when not stated. Encodings outside the four stay NULL; the provider's wording shows them.
+
+- **Where it may be.** A `date` or `datetime` column states none: the type says it, and an
+  encoding a source states there is dropped. `date` is text only, the others text, integer
+  or decimal, and a text column must be at least as wide as the encoding.
+  `Encoding::fits` is the one rule: the resolver drops what a column cannot hold, a
+  curated one it cannot hold refuses (`date-encoding-storage`), and `verify` checks the
+  artifact. The segment's type and length apply too: what they cannot hold (a narrower
+  overlapping delivery, integer-coded text) is dropped from its occurrences.
+- **Sources.** The SoS reader maps whole `Värdemängd` cells (`[date_encodings]` in
+  `curation/readers/sos-workbook.toml`), never column names. Everything else is
+  `set date_encoding`, on the evidence of a provider's text or delivered data. A column's
+  type, length and unit are never evidence. The statement's premise holds the source
+  `type` and `length`, so a change of either reopens the review.
+- **Segments.** The encoding is part of a segment's form. A silent occurrence does not
+  contradict a stated one; two stated encodings on the same days leave the field blank and
+  join the variable's `F6:source-conflict`.
+
+**Special values** belong to the variable: the values it may hold in place of a date,
+each with what it means when a source says (`variable_special_value`). A code is digits in
+year-month-day order (`0`, `99999999`, `19000101`) or a form for an unknown part,
+`YYYYMM00`, `YYYY0000` (a `yyyymmdd` or `date` column) or `YYYY00` (`yyyymm`); a `date`
+text column writes eight digits with hyphens. `set special_values` takes a `var:` subject
+and locks only which variable it names; the build refuses a value no date column of the
+variable can hold (`special-value-storage`; a native date holds calendar dates only) and
+two different lists reaching one variable. They never split a segment and are not a value
+set, which would make the column coded. The list says what may occur, not in which years.
+
+`segments` rows carry `date_encoding` and the variable's `special_values` (a held row no
+catalog segment covers, the latter only), and `show` carries `special_values` on a
+variable. `reg-build diff` compares both.
 
 ## Series breaks
 

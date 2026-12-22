@@ -11,6 +11,7 @@ use super::refs::{self, Entity};
 use super::segments::{self, Segment};
 use super::shape::{self, Release, ValueSetRef};
 use super::show_evidence::{self, VariableEvidence};
+use reg_core::SpecialValue;
 use reg_core::days::Span;
 
 use super::{
@@ -237,6 +238,9 @@ pub enum Show {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[schema(nullable = false)]
         description: Option<String>,
+        /// The values it may hold in place of a date, as its `segments` rows have them.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        special_values: Vec<SpecialValue>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         sets: Vec<ShowMembership>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1630,12 +1634,14 @@ fn variable(
             ))
         },
     )?;
+    let origins = segments::origins(server, server.catalog.connect()?)?;
     Ok(Show::Variable {
         fqid: entity.pid.clone(),
         name,
         register,
         period: server.hull("variable", &entity.pid, start, end),
         description,
+        special_values: segments::special_values(&origins, &entity.pid)?,
         sets: memberships(conn, entity.id, "set")?
             .into_iter()
             .filter(|set| server.catalog.serves("set", &set.fqid))

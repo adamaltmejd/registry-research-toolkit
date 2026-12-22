@@ -152,7 +152,7 @@ pub fn read(
                     dtype: field(&row, "data_type")
                         .map(|t| config.types.get(&t).cloned().unwrap_or(t)),
                     length: None,
-                    format: None,
+                    date_encoding: None,
                     valueset: valueset.clone(),
                     classification: None,
                     classification_windows: Vec::new(),

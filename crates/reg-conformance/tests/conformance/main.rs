@@ -16,6 +16,7 @@ mod holdings_census;
 mod holdings_reference;
 mod ids;
 mod lock;
+mod lock_metadata;
 mod materialize;
 mod mcp;
 mod order;

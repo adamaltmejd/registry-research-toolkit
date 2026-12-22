@@ -511,6 +511,15 @@
           ],
           "type": "object"
         },
+        "Encoding": {
+          "enum": [
+            "date",
+            "year",
+            "yyyymm",
+            "yyyymmdd"
+          ],
+          "type": "string"
+        },
         "Error": {
           "description": "The error document `{code, class, message, remediation, fields}`.",
           "properties": {
@@ -988,6 +997,10 @@
               "description": "The column name it is delivered under; on a data holder's catalog, the holder's column.",
               "type": "string"
             },
+            "date_encoding": {
+              "$ref": "#/$defs/Encoding",
+              "description": "How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,\n`yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none."
+            },
             "evidence": {
               "description": "Present only when `evidence` is asked for.",
               "items": {
@@ -1000,9 +1013,6 @@
             },
             "file": {
               "description": "On a data holder's catalog, the file the holder has the column in.",
-              "type": "string"
-            },
-            "format": {
               "type": "string"
             },
             "identifier": {
@@ -1028,6 +1038,13 @@
             "space": {
               "description": "On a data holder with several databases, the id of the database the file is in.",
               "type": "string"
+            },
+            "special_values": {
+              "description": "The values the variable may hold in place of a date, the same on every row of the\nvariable; absent when none is stated.",
+              "items": {
+                "$ref": "#/$defs/SpecialValue"
+              },
+              "type": "array"
             },
             "state": {
               "description": "Present only when the column is ambiguous; absent means clear.",
@@ -1414,6 +1431,13 @@
                 "sets": {
                   "items": {
                     "$ref": "#/$defs/ShowMembership"
+                  },
+                  "type": "array"
+                },
+                "special_values": {
+                  "description": "The values it may hold in place of a date, as its `segments` rows have them.",
+                  "items": {
+                    "$ref": "#/$defs/SpecialValue"
                   },
                   "type": "array"
                 },
@@ -2189,6 +2213,24 @@
           ],
           "type": "object"
         },
+        "SpecialValue": {
+          "additionalProperties": false,
+          "description": "A value a date variable may hold in place of a date, or a form for dates with an\nunknown part.",
+          "properties": {
+            "code": {
+              "description": "Digits in year-month-day order (`0`, `99999999`, `19000101`), or the form\n`YYYYMM00`, `YYYY0000` (unknown day, or month and day) or `YYYY00` (unknown\nmonth of a `yyyymm` column).",
+              "type": "string"
+            },
+            "label": {
+              "description": "What the value means, when a source says.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
+          ],
+          "type": "object"
+        },
         "StatementLocation": {
           "properties": {
             "file": {
@@ -2387,6 +2429,15 @@
     },
     "outputSchema": {
       "$defs": {
+        "Encoding": {
+          "enum": [
+            "date",
+            "year",
+            "yyyymm",
+            "yyyymmdd"
+          ],
+          "type": "string"
+        },
         "Error": {
           "description": "The error document `{code, class, message, remediation, fields}`.",
           "properties": {
@@ -2723,6 +2774,10 @@
               "description": "The column name it is delivered under; on a data holder's catalog, the holder's column.",
               "type": "string"
             },
+            "date_encoding": {
+              "$ref": "#/$defs/Encoding",
+              "description": "How a date held as text or a number is written: `date` (`YYYY-MM-DD`), `year`,\n`yyyymm` or `yyyymmdd`. A `date` or `datetime` column states none."
+            },
             "evidence": {
               "description": "Present only when `evidence` is asked for.",
               "items": {
@@ -2735,9 +2790,6 @@
             },
             "file": {
               "description": "On a data holder's catalog, the file the holder has the column in.",
-              "type": "string"
-            },
-            "format": {
               "type": "string"
             },
             "identifier": {
@@ -2763,6 +2815,13 @@
             "space": {
               "description": "On a data holder with several databases, the id of the database the file is in.",
               "type": "string"
+            },
+            "special_values": {
+              "description": "The values the variable may hold in place of a date, the same on every row of the\nvariable; absent when none is stated.",
+              "items": {
+                "$ref": "#/$defs/SpecialValue"
+              },
+              "type": "array"
             },
             "state": {
               "description": "Present only when the column is ambiguous; absent means clear.",
@@ -2826,6 +2885,24 @@
           "required": [
             "items",
             "next_cursor"
+          ],
+          "type": "object"
+        },
+        "SpecialValue": {
+          "additionalProperties": false,
+          "description": "A value a date variable may hold in place of a date, or a form for dates with an\nunknown part.",
+          "properties": {
+            "code": {
+              "description": "Digits in year-month-day order (`0`, `99999999`, `19000101`), or the form\n`YYYYMM00`, `YYYY0000` (unknown day, or month and day) or `YYYY00` (unknown\nmonth of a `yyyymm` column).",
+              "type": "string"
+            },
+            "label": {
+              "description": "What the value means, when a source says.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code"
           ],
           "type": "object"
         },

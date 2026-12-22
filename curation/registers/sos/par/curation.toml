@@ -2005,3 +2005,9 @@ kind = "set"
 subject = "var:reservnummer"
 fields.identifier = true
 evidence = "Identifier: a temporary person id. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Tillfälligt person-id som huvudsakligen används för att kunna koppla samman patient och dennes vårddokumentation när personnummer eller samordningsnummer saknas eller är okänt.\""
+
+[[statement]]
+kind = "set"
+subject = "par-sv: utdatum"
+fields = { "type" = "date" }
+evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx labels UTDATUM \"Utskrivningsdatum, SAS-datum\" and types it as a date in PAR_TV and as Heltal in PAR_SV. A SAS date is a date, and the PAR_SV column is delivered as one (private evidence)."

@@ -3,7 +3,8 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use reg_core::Interval;
+use reg_core::manifest::Encoding;
+use reg_core::{Interval, SpecialValue};
 use reg_frame::address::{Address, GuardField, PeriodSet};
 use reg_frame::statement::{AssertFact, Statement, frame_field};
 use reg_frame::{Locator, Occurrence, Record, ValueSet, bounds};
@@ -144,6 +145,15 @@ pub enum MetadataValue {
     },
     Description {
         text: String,
+        at: Locator,
+    },
+    /// A curated encoding, checked against the column once its type is final.
+    DateEncoding {
+        encoding: Encoding,
+        at: Locator,
+    },
+    SpecialValues {
+        values: Vec<SpecialValue>,
         at: Locator,
     },
     Notice(String),
@@ -1321,7 +1331,8 @@ fn apply_fields(
                         | "spelling"
                         | "identifier"
                         | "sensitive"
-                        | "format"
+                        | "date_encoding"
+                        | "special_values"
                         | "type"
                         | "period"
                         | "sets"
@@ -1433,7 +1444,7 @@ fn apply_fields(
                         out.sentinels.insert(hash.clone(), codes.clone());
                     }
                 }
-                "facets" | "notice" => {}
+                "facets" | "notice" | "special_values" => {}
                 "description" if kind == "occurrence" => {}
                 "period" | "coverage" => {
                     let period = winning
@@ -1596,6 +1607,26 @@ fn apply_fields(
                     key: key.clone(),
                     value: MetadataValue::Description {
                         text: description.clone(),
+                        at: at.clone(),
+                    },
+                });
+            }
+            if let Some(encoding) = metadata_fields.date_encoding {
+                out.metadata.push(Metadata {
+                    key: key.clone(),
+                    value: MetadataValue::DateEncoding {
+                        encoding,
+                        at: at.clone(),
+                    },
+                });
+            }
+            if let Some(mut values) = metadata_fields.special_values.clone() {
+                // Code order, so the order a statement lists them in states nothing.
+                values.sort();
+                out.metadata.push(Metadata {
+                    key: key.clone(),
+                    value: MetadataValue::SpecialValues {
+                        values,
                         at: at.clone(),
                     },
                 });

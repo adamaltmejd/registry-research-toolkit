@@ -30,6 +30,7 @@ use std::path::Path;
 
 use calamine::{Data, Range, Reader, Xlsx, open_workbook};
 use reg_core::fold_identity;
+use reg_core::manifest::Encoding;
 use reg_frame::{
     Frame, Item, Locator, OPEN_END, OPEN_START, Occurrence, Record, Register, Table, ValueSet,
 };
@@ -48,6 +49,8 @@ pub struct Config {
     codelists: CodelistHeaders,
     links: Links,
     types: BTreeMap<String, String>,
+    /// Whole `codes` cells that state a date encoding.
+    date_encodings: BTreeMap<String, Encoding>,
     cadence: BTreeMap<String, String>,
 }
 
@@ -440,6 +443,33 @@ impl Context<'_> {
                 });
                 (hash, link_text)
             };
+            let dtype = cell(row, dtype).map(|t| {
+                self.config
+                    .types
+                    .get(&t.to_lowercase())
+                    .cloned()
+                    .unwrap_or(t)
+            });
+            let date_encoding = cell(row, codes)
+                .and_then(|t| self.config.date_encodings.get(&t).copied())
+                .filter(|&encoding| {
+                    // A native date may state one: curation can retype it, and the
+                    // resolver drops it otherwise.
+                    let published = dtype
+                        .as_deref()
+                        .and_then(|t| reg_frame::dtype_info(t)?.published);
+                    let fits = matches!(published, Some("date" | "datetime"))
+                        || encoding.fits(published, None);
+                    if !fits {
+                        self.warn(&format!(
+                            "{}: {column_name} states {} on a column of type {}; no date encoding",
+                            at.at,
+                            encoding.as_str(),
+                            published.unwrap_or("unknown")
+                        ));
+                    }
+                    fits
+                });
             self.records.push(Record::Occurrence(Occurrence {
                 role: None,
                 long_format: None,
@@ -456,15 +486,9 @@ impl Context<'_> {
                 definition: cell(row, definition),
                 operational_definition: None,
                 unit: None,
-                dtype: cell(row, dtype).map(|t| {
-                    self.config
-                        .types
-                        .get(&t.to_lowercase())
-                        .cloned()
-                        .unwrap_or(t)
-                }),
+                dtype,
                 length: None,
-                format: None,
+                date_encoding,
                 valueset,
                 classification: None,
                 classification_windows: Vec::new(),

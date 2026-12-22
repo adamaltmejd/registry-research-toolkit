@@ -28,3 +28,12 @@
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Blandad","source_key":"b","label":"Blandad","dtype":"char","from":"2018-01-01","to":"2019-12-31","valueset":"ic12"}
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Blandad","source_key":"b","label":"Blandad","dtype":"char","from":"2018-01-01","to":"2019-12-31","valueset":"ic0"}
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Id","source_key":"i","label":"Id","dtype":"char","identifier":true,"from":"2018-01-01","to":"2021-12-31","valueset":"ic12"}
+{"kind":"register","provider":"demo","register":"enc","name":"Datumkoder"}
+{"kind":"table","provider":"demo","register":"enc","table":"","name":"Datumkoder"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Slut","source_key":"s","label":"Slut","dtype":"char","length":8,"date_encoding":"yyyymmdd","from":"2018-01-01","to":"2018-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Slut","source_key":"s","label":"Slut","dtype":"char","length":8,"from":"2018-01-01","to":"2018-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Slut","source_key":"s","label":"Slut","dtype":"char","length":8,"date_encoding":"yyyymmdd","from":"2019-01-01","to":"2019-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Slut","source_key":"s","label":"Slut","dtype":"char","length":8,"date_encoding":"year","from":"2019-01-01","to":"2019-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Slut","source_key":"s","label":"Slut","dtype":"date","date_encoding":"yyyymmdd","from":"2020-01-01","to":"2020-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Start","source_key":"t","label":"Start","dtype":"char","length":10,"from":"2018-01-01","to":"2018-12-31"}
+{"kind":"occurrence","provider":"demo","register":"enc","table":"","column":"Start","source_key":"t","label":"Start","dtype":"char","length":8,"from":"2019-01-01","to":"2019-12-31"}
