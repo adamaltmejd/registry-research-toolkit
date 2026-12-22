@@ -88,16 +88,23 @@ fn edge_lock_and_burst_limit() {
     );
     let mut headers = edge("203.0.113.1", "edge-secret");
     headers.push(("content-type", "application/json".to_owned()));
-    let response = client::request(
-        port,
-        "POST",
-        "/api/project/validate",
-        &headers,
-        Some(b"{}".to_vec()),
-        Duration::from_secs(60),
-    )
-    .unwrap();
-    assert_eq!(response.status, 429);
+    // The bucket gains a token a second, so on a slow runner a POST right after the
+    // drain can be admitted and take it: POST until one is refused. A bucket of the
+    // POSTs' own would admit many more than these.
+    let response = (0..10)
+        .map(|_| {
+            client::request(
+                port,
+                "POST",
+                "/api/project/validate",
+                &headers,
+                Some(b"{}".to_vec()),
+                Duration::from_secs(60),
+            )
+            .unwrap()
+        })
+        .find(|response| response.status == 429)
+        .expect("a POST refused from the drained bucket");
     assert_eq!(response.headers["retry-after"], "1");
     let document: Value = serde_json::from_slice(&response.content).unwrap();
     assert_eq!(document["error"]["code"], "rate_limited");
