@@ -1594,6 +1594,17 @@ impl Engine {
         Ok(vars)
     }
 
+    /// Kills what the stopped sync under the hold `id` names left outside its group
+    /// ([`backend::kill_marked`]), keeping the slot while that takes.
+    fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
+        while !backend::kill_marked(tmp, mark, first) {
+            if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
+                h.until = h.until.max(Instant::now() + HOLD);
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+
     fn build_env(
         &self,
         config: &Config,
@@ -1613,6 +1624,11 @@ impl Engine {
         let envs = self.store.root.join("envs");
         // The hold in the name too: a quick retry never shares a dying sync's folder.
         let tmp = envs.join(format!(".{}.tmp-{}-{hold}", info.key, std::process::id()));
+        // The sync's mark, as a run's step carries its folder's, and, once it is launched,
+        // its first process if that could be read.
+        let mark = tmp.to_string_lossy().into_owned();
+        let mut launched = None;
+        let mut timed_out = false;
         let log = self.store.env_log(&info.key);
         let mut log_file = None;
         let built = (|| -> io::Result<Result<(), &'static str>> {
@@ -1632,16 +1648,22 @@ impl Engine {
             if !fsx::library_path_free(&tmp.join("project"), &info.library)? {
                 return Ok(Err("library_committed"));
             }
+            let mut vars = self.sync_env(config, &tmp.join("home"), proxy)?;
+            vars.push((backend::MARKER.to_owned(), mark.clone()));
             let step = Step {
                 argv: env.sync.clone(),
                 cwd: tmp.join("project"),
                 base_env: BaseEnv::Empty,
-                env: self.sync_env(config, &tmp.join("home"), proxy)?,
+                env: vars,
                 timeout: SYNC_TIMEOUT,
                 stdout: Some(log.clone()),
                 stderr: Some(log.clone()),
             };
-            match backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |_| {})? {
+            let end = backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |pid| {
+                launched = Some(backend::Proc::of(pid));
+            })?;
+            timed_out = end == End::Timeout;
+            match end {
                 End::Exited { code: 0 } => {}
                 End::Cancelled => return Ok(Err("sync_cancelled")),
                 _ => return Ok(Err("sync_failed")),
@@ -1685,6 +1707,13 @@ impl Engine {
             fsx::sync_dir(&self.store.root.join("envs"));
             Ok(Ok(()))
         })();
+        // A cancelled or timed-out sync may have left a process outside its group: it
+        // goes before the folder it writes to and the install's slot do.
+        if let Some(first) = &launched
+            && (timed_out || self.sync_cancelled(hold))
+        {
+            self.stop_left(hold, &tmp, &mark, first.as_ref());
+        }
         let _ = fsx::remove(&tmp);
         match built {
             Ok(Ok(())) => Ok(info.key.clone()),
@@ -1842,14 +1871,23 @@ impl Engine {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
         };
+        // What a lost, cancelled or timed-out step left is stopped first: the run
+        // stays running, and so its project and budget taken, until nothing of it is
+        // left. The supervisor stops the job's process group; a process that left
+        // the group (`targets`' `callr` child) is found here.
         let end = match backend::state(&dir) {
             State::Running => return,
-            State::Ended(end) => end,
-            // What a lost step left is stopped first: the run stays running, and so
-            // its project busy, until nothing of it is left to write. Then a gate
-            // step cut short is run again into a fresh folder (the gate is
+            State::Ended(end) => {
+                // A cancel can come just after the step's own end.
+                let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
+                if stopped && !backend::kill_left(&dir) {
+                    return;
+                }
+                end
+            }
+            // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !backend::kill_lost(&dir) => return,
+            State::Lost if !backend::kill_left(&dir) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
