@@ -29,7 +29,7 @@ export interface ColumnListProps {
   subject?: string;
   /** The page the header links to: the subject's, or the whole list's. */
   href?: string;
-  /** Whose list it is: a change re-roots it. */
+  /** Whose list it is: a change re-roots it. None draws no filter box. */
   root?: string;
   /** The column's filter box, in a row of its own under the header. */
   filter?: JSX.Element;
@@ -226,12 +226,15 @@ export function ColumnList(
     if (!elements.has(key)) virtual.scrollToIndex(at.index);
     cancelAnimationFrame(revealing);
     let frames = 0;
+    let still = 0;
     let last = Number.NaN;
     const step = () => {
       const element = elements.get(key);
       element?.scrollIntoView({ block: "nearest" });
       const top = element?.getBoundingClientRect().top;
-      if ((top !== undefined && top === last) || ++frames >= 30) return;
+      // The rows around it render a frame or two after a jump, and then move it.
+      still = top !== undefined && top === last ? still + 1 : 0;
+      if (still === 3 || ++frames >= 30) return;
       last = top ?? Number.NaN;
       revealing = requestAnimationFrame(step);
     };
@@ -242,6 +245,8 @@ export function ColumnList(
    * another register and its rows go and come back, so focus returns to the opened
    * row, until the reader next presses a key or the pointer. */
   let left: string | null = null;
+  /** The open page's row, brought into view when it became so. */
+  let inView: string | null = null;
   const stay = () => {
     left = null;
     document.removeEventListener("keydown", stay, true);
@@ -302,10 +307,16 @@ export function ColumnList(
         });
       } else if (next.selected !== null && !listHasFocus()) {
         const key = next.selected;
+        // Another page's row comes into view; the filter's changes under the
+        // same page leave the list where the reader has it.
+        const turned = key !== inView;
         requestAnimationFrame(() => {
-          if (!listHasFocus()) controller.highlight(key);
+          if (listHasFocus()) return;
+          controller.highlight(key);
+          if (turned) reveal(key);
         });
       }
+      inView = next.selected;
     },
   );
 
@@ -397,7 +408,7 @@ export function ColumnList(
           </Show>
         </span>
       </div>
-      <Show when={props.filter}>
+      <Show when={props.root !== undefined}>
         <div class={styles.filter}>{props.filter}</div>
       </Show>
       <div

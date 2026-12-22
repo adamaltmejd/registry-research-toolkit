@@ -227,8 +227,17 @@ export function VariableCoverage(props: {
     }
   };
 
+  /** The columns just added have two classification versions at once. */
+  const ambiguous = () =>
+    done() === "added" &&
+    !!props.validation?.issues.some(
+      (issue) =>
+        issue.code === "classification_version_ambiguous" &&
+        props.subjects.some((subject) => subject.fqid === issue.variable),
+    );
   const drawing = () => (
-    <>
+    // Without the deployment's years there is no axis to draw on.
+    <Show when={props.context}>
       <Show
         when={!model().empty}
         fallback={
@@ -324,15 +333,20 @@ export function VariableCoverage(props: {
               </StatusRow>
             )}
           </Show>
+          {/* A rejected project is a recovery copy: fixing or replacing it is the
+              project page's, behind its confirmation, never a one-click create. */}
+          <Show when={project().raw !== null && project().draft === null}>
+            <p class={styles.create}>
+              {"Fix the project on the "}
+              <a class="link" href="/project">
+                project page
+              </a>
+              {" to add columns."}
+            </p>
+          </Show>
         </div>
       </Show>
-      <StatusRow tone={error() ? "error" : done() ? "ok" : null} live="status">
-        {error() ??
-          (done() === "removed"
-            ? "Removed from project."
-            : "Added to project.")}
-      </StatusRow>
-    </>
+    </Show>
   );
   return (
     <>
@@ -367,6 +381,26 @@ export function VariableCoverage(props: {
         </Show>
       </div>
       {props.children}
+      <Show when={props.context}>
+        <StatusRow
+          tone={error() ? "error" : ambiguous() ? "info" : done() ? "ok" : null}
+          live="status"
+        >
+          {error() ??
+            (done() === "removed"
+              ? "Removed from project."
+              : "Added to project.")}
+          <Show when={ambiguous() && !error()}>
+            {
+              " More than one classification version applies at the same time, shown on the "
+            }
+            <a class="link" href="/project">
+              project page
+            </a>
+            .
+          </Show>
+        </StatusRow>
+      </Show>
       <Show when={model().adds > 0 || model().removeKeys.length > 0}>
         <AddBar
           adds={model().adds}

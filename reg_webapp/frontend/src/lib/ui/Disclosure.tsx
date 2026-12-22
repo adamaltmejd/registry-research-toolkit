@@ -4,7 +4,13 @@ import {
   CollapsiblePanel,
   CollapsibleTrigger,
 } from "@ui-sdk/solid/collapsible";
-import { type Accessor, createMemo, createSignal, Show } from "solid-js";
+import {
+  type Accessor,
+  createMemo,
+  createSignal,
+  Show,
+  untrack,
+} from "solid-js";
 import { TreeChevron } from "./TreeChevron";
 
 /** A chevron button over a panel it opens. The closed panel stays findable by the
@@ -25,7 +31,9 @@ export function Disclosure(props: {
   held?: boolean;
   children: (opened: Accessor<boolean>) => JSX.Element;
 }) {
-  const [chosen, setChosen] = createSignal(props.defaultOpen ?? false);
+  const [chosen, setChosen] = createSignal(
+    untrack(() => props.defaultOpen ?? false),
+  );
   const open = () => props.held || chosen();
   const opened = createMemo<boolean>((before) => before || open());
   const Button = () => (

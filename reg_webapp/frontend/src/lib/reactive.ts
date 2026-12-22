@@ -4,6 +4,7 @@ import {
   createMemo,
   createSignal,
   onCleanup,
+  untrack,
 } from "solid-js";
 import { ApiError, errMessage, type RegisterShow } from "./api";
 import {
@@ -106,7 +107,7 @@ export interface Resource<T> {
 }
 
 /**
- * The SPA's fetch-on-input. `load` runs for each new `key`, with its own
+ * The SPA's fetch-on-input. `load` runs for each new `key` and no other change, with its own
  * `AbortController`; a response that arrives after its abort is dropped. A `null`
  * key asks for nothing.
  *
@@ -126,7 +127,7 @@ export function createResource<T>(
     const settle = (outcome: Omit<Settled, "key">) => {
       if (!controller.signal.aborted) setSettled({ key: current, ...outcome });
     };
-    load(controller.signal, current).then(
+    untrack(() => load(controller.signal, current)).then(
       (data) => settle({ data, error: null, status: null }),
       (e: unknown) =>
         settle({

@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Show } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { wholeRegisters } from "./api";
 import nodeStyles from "./CatalogNodeView.module.css";
 import {
@@ -93,16 +93,14 @@ export function VariableList(props: {
       label={label()}
       class={props.class}
       filter={
-        <Show when={root() !== null}>
-          <FilterInput
-            value={needle()}
-            onChange={(text) => setFilter({ root: root(), text })}
-            total={column().rows?.total ?? 0}
-            shown={column().rows?.shown ?? null}
-            label={`Filter ${label().toLowerCase()}`}
-            placeholder={`Filter ${label().toLowerCase()}…`}
-          />
-        </Show>
+        <FilterInput
+          value={needle()}
+          onChange={(text) => setFilter({ root: root(), text })}
+          total={column().rows?.total ?? 0}
+          shown={column().rows?.shown ?? null}
+          label={`Filter ${label().toLowerCase()}`}
+          placeholder={`Filter ${label().toLowerCase()}…`}
+        />
       }
       renderName={(item) => (
         <span class={nodeStyles.variableLabel}>
