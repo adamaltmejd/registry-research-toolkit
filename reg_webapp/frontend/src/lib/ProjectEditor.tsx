@@ -330,8 +330,8 @@ const EXTRACT_FORMATS: { id: ProjectData["extract_format"]; name: string }[] = [
 ];
 
 /** The order file's name: the project's name, lowercase, its letters without
- * accents and every other run of characters one hyphen ("Long COVID follow-up"
- * is `long-covid-follow-up.json`), at most 64 characters, so the runner's dated
+ * accents and every other run of characters one hyphen ("Commuting and earnings"
+ * is `commuting-and-earnings.json`), at most 64 characters, so the runner's dated
  * folder name stays short on MONA's Windows share. A name with no letter or digit
  * is `order.json`; a Windows device name (`aux`, `com1`) gets `-order` added, since
  * Windows would not save the file or folder under it. */

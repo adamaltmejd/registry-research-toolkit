@@ -63,7 +63,7 @@ All under the export root:
 ```
 
 `<project>` is the order file's name without `.json`, which the coordinator chooses: the
-name the steward site gives the file (`long-covid-follow-up`), or a name such as `P1234`.
+name the steward site gives the file (`commuting-and-earnings`), or a name such as `P1234`.
 
 ## Run an order
 
@@ -73,7 +73,7 @@ name the steward site gives the file (`long-covid-follow-up`), or a name such as
    trusts the file fully: no allowlist, no hash check. The steward repository documents its own order workflow (SWECOV: `mona/ORDERS.md`).
 
 2. Upload the order file to MONA together with `extract.R` and `extract-config.json`,
-   and save it as `orders\<project>.json` (for example `orders\long-covid-follow-up.json`
+   and save it as `orders\<project>.json` (for example `orders\commuting-and-earnings.json`
    or `orders\P1234.json`).
 
 3. In R on MONA, with the working directory holding `extract-config.json`,

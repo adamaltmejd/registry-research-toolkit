@@ -14,7 +14,7 @@ use crate::write::{DtaStorage, dta_storage};
 use reg_core::project::ExtractFormat;
 
 /// A run estimated above this many bytes needs `--allow-large` (COS ruling, 2026-11-24;
-/// a 10 000-person run of a long-COVID spec wrote 915 MB, #2651).
+/// a 10 000-person run of a trial project's spec wrote 915 MB, #2651).
 pub const MAX_BYTES: u64 = 2 << 30;
 
 /// Rows per person across a source's years above which `compile` warns.
