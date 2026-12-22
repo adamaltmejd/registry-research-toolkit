@@ -1277,7 +1277,9 @@ Time is the axis every relation is drawn on.
     proposed by the implementer). A row that does not hold everywhere in its family
     says where, at its right when it fits and under its label otherwise, with years
     and column names in mono (maintainer instruction, release design fixes,
-    2026-12-22). It claims no more than holds: the years, else the tables, the
+    2026-12-22: "stand at the right end of its row on wide screens, in the mono year
+    type, and go under the label only where there is no room"). It claims no more
+    than holds: the years, else the tables, the
     columns or the files, whichever alone tells it apart, else each column's years by
     table. Exact dates distinguish lists sharing displayed years. Names are complete,
     with semicolons between table or file names (new rule, proposed by the implementer).
@@ -1566,12 +1568,13 @@ grow new visual language meanwhile.
 - **Pill (`ui/Pill`):** the one pill, built once (#2317, #2399): a 12 px glyph (a
   14 px box) in its hue's ink, the name, and years in micro mono `text-muted` where a
   caller has them, in an `sm`-radius box: 0.75 rem at weight 500, line-height 1.4,
-  padding 1 px 6 px, 4 px from glyph to name, 20.8 px high. Every pill is that size: a
+  padding 1 px 6 px, 4 px from glyph to name, 20.8 px high on one line. Every pill uses that size: a
   table pill, a column pill, a span and a filter differ only in colour and glyph
   (maintainer, #2399, approved 2026-11-11). A hued pill's text is `text`, its hue on
   fill, border and glyph only (Colors); a pill that is a link underlines its name in
   the text colour. A table name wraps in full so tables sharing a long start remain
-  distinguishable (maintainer instruction, release design fixes, 2026-12-22). Its
+  distinguishable (maintainer instruction, release design fixes, 2026-12-22:
+  "let the pill wrap and change the rule in `frontend/DESIGN.md`"). Its
   lane grows to the measured name height. Other long names end in an ellipsis, the
   whole of it the accessible name and hover text only when cut; a pill in a list of
   tables alone keeps its glyph.
