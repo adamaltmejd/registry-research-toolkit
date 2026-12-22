@@ -92518,8 +92518,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:person-orgnr"
-fields = { "description" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, en länsstyrelse eller SCB beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret. Beroende på tabell avser numret företaget, fåmansbolaget (bilaga K10) eller handelsbolaget (bilaga N3B)." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition i alla tabeller; operationaliseringen anger vilken enhet numret gäller per tabell. Rättar ”organsiationsnummer”.\ncatalog:variable_text:25916:10957:11688\ncatalog:variable_text:25916:11688:12053\ncatalog:variable_text:25916:12784:16436\ncatalog:variable_text:25916:17897:19723\nRaw-row check: in table Handelsbolag the column is the partner's personnummer ('Anger delägarens personnummer'), except 2002 and 2004, which say företagets organisationsnummer."
+fields = { "description" = "Identitetsbegrepp för juridiska enheter. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, en länsstyrelse eller SCB beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret. Beroende på tabell avser numret företaget, fåmansbolaget (bilaga K10) eller handelsbolaget (bilaga N3B). För tabellen Handelsbolag anger SCB:s text delägarens personnummer för alla år utom 2002 och 2004, men eftersom kolumnen identifierar tabellens rader är det sannolikt handelsbolagets nummer; detta är obekräftat." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition i alla tabeller; operationaliseringen anger vilken enhet numret gäller per tabell. Rättar ”organsiationsnummer”.\ncatalog:variable_text:25916:10957:11688\ncatalog:variable_text:25916:11688:12053\ncatalog:variable_text:25916:12784:16436\ncatalog:variable_text:25916:17897:19723\nRaw-row check: in table Handelsbolag the column is the partner's personnummer ('Anger delägarens personnummer'), except 2002 and 2004, which say företagets organisationsnummer.\nCOS 2026-12-22: one id, identifier flag kept; the description states that the Handelsbolag reading is unconfirmed."
 
 [[statement]]
 kind = "set"
@@ -121879,30 +121879,6 @@ kind = "set"
 subject = "punktskatter-for-energi: kuant"
 fields = { "variable" = "antal-kontrolluppgifter" }
 evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-column merges; each pair judged by the #2709 rule.\nOne column under two ids: the question and the code scale or unit agree.\ncatalog:occurrence:154685\ncatalog:occurrence:164501\ncatalog:occurrence:166168\ncatalog:occurrence:170561\ncatalog:occurrence:171955\ncatalog:occurrence:172408\ncatalog:occurrence:184514\ncatalog:occurrence:186743\ncatalog:occurrence:186957\ncatalog:occurrence:195298\ncatalog:occurrence:197739"
-
-[[statement]]
-kind = "set"
-subject = "handelsbolag: borgnr @2000-01-01..2001-12-31,2003-01-01..2003-12-31,2005-01-01..2024-12-31"
-fields = { "variable" = "delagarens-personnummer-borgnr" }
-evidence = "COS 2026-12-22: split the partner's personal identity number in the table Handelsbolag from the company's number; the identifier flag stays on both.\nThe operational definition of BORGNR in Handelsbolag gives the partner's personal identity number in every year but 2002 and 2004, where it gives the company's organisation number.\ncatalog:occurrence:151977\ncatalog:variable_text:26494:17897:20089"
-
-[[statement]]
-kind = "set"
-subject = "handelsbolag: var:delagarens-personnummer-borgnr"
-fields.row_key = true
-evidence = "Row key: the delivered column BORGNR keys the company table as before the split; the internal firm id is an attribute (maintainer ruling 2026-11-14)."
-
-[[statement]]
-kind = "set"
-subject = "var:delagarens-personnummer-borgnr"
-fields = { "label" = "Delägarens personnummer (BORGNR)" }
-evidence = "COS 2026-12-22: split the partner's personal identity number in the table Handelsbolag from the company's number; the identifier flag stays on both.\nThe operational definition of BORGNR in Handelsbolag gives the partner's personal identity number in every year but 2002 and 2004, where it gives the company's organisation number."
-
-[[statement]]
-kind = "set"
-subject = "var:delagarens-personnummer-borgnr"
-fields = { "description" = "Personnummer för en delägare i handelsbolaget." }
-evidence = "COS 2026-12-22: split the partner's personal identity number in the table Handelsbolag from the company's number; the identifier flag stays on both.\nThe operational definition of BORGNR in Handelsbolag gives the partner's personal identity number in every year but 2002 and 2004, where it gives the company's organisation number."
 
 [[statement]]
 kind = "set"
