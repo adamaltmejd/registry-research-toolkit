@@ -10,7 +10,8 @@ const STRINGS = {
     collapsed: "Collapsed",
     loading: "Loading",
     loadFailed: (label: string) => `${label} did not load.`,
-    results: (count: number) => `${count} ${count === 1 ? "result" : "results"}`,
+    results: (count: number) =>
+      `${count} ${count === 1 ? "result" : "results"}`,
     fromYear: "From year",
     toYear: "To year",
   },

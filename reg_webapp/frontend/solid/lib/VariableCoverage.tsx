@@ -1,3 +1,4 @@
+import type { JSX } from "@solidjs/web";
 import {
   type Accessor,
   createMemo,
@@ -5,7 +6,6 @@ import {
   createUniqueId,
   Show,
 } from "solid-js";
-import type { JSX } from "@solidjs/web";
 import {
   bindingSources,
   type TablePeriodMetadata,
@@ -34,8 +34,8 @@ import { projectStore } from "../../src/lib/project_store";
 import addBarStyles from "../../src/lib/ui/AddBar.module.css";
 import styles from "../../src/lib/VariableCoverage.module.css";
 import {
-  type CoverageSubject,
   type CoverageInput,
+  type CoverageSubject,
   coverageModel,
 } from "./coverage_model";
 import { LaneGraph } from "./LaneGraph";

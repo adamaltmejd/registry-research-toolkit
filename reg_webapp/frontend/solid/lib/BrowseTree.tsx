@@ -6,14 +6,7 @@ import {
   TreeItemIndicator,
   TreeItemLabel,
 } from "@ui-sdk/solid/tree";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  onSettled,
-  Show,
-} from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import styles from "../../src/lib/BrowseTree.module.css";
 import {
   type BrowseNode,
@@ -145,7 +138,11 @@ export function BrowseTree(props: {
     const group = box.querySelector<HTMLElement>(
       '[data-holds-current][aria-expanded="false"]',
     );
-    if (group && target !== group && (target as Element).matches(":focus-visible"))
+    if (
+      group &&
+      target !== group &&
+      (target as Element).matches(":focus-visible")
+    )
       group.focus();
   }
 
@@ -279,10 +276,7 @@ function BrowseItem(props: { node: BrowseNode; current: CurrentRow | null }) {
       <TreeItemLabel
         class={[styles.row, { [styles.separated]: !!props.node.separated }]}
       >
-        <Show
-          when={branch()}
-          fallback={<span class={styles.chevronSpacer} />}
-        >
+        <Show when={branch()} fallback={<span class={styles.chevronSpacer} />}>
           <TreeItemIndicator class={styles.chevron}>
             <span class={styles.triangle} />
           </TreeItemIndicator>

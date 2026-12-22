@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 import styles from "../../../src/lib/ui/Pill.module.css";
 import type { ColumnState } from "../../../src/lib/ui/types";

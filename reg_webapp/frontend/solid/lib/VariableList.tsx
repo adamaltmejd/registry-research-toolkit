@@ -1,5 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import { wholeRegisters } from "../../src/lib/api";
+import nodeStyles from "../../src/lib/CatalogNodeView.module.css";
 import {
   catalogHref,
   leafSlug,
@@ -8,7 +9,6 @@ import {
   sortedRegisters,
   svCollator,
 } from "../../src/lib/catalog";
-import nodeStyles from "../../src/lib/CatalogNodeView.module.css";
 import {
   CLASSIFICATIONS,
   CLASSIFICATIONS_LABEL,
@@ -145,11 +145,7 @@ function createRegisterColumn(
       : foldGroups(
           variableItems(
             variables,
-            rankVariables(
-              variables,
-              needle(),
-              (fqid) => setOf.get(fqid)?.name,
-            ),
+            rankVariables(variables, needle(), (fqid) => setOf.get(fqid)?.name),
           ),
           setOf,
           true,
@@ -178,8 +174,7 @@ function createRegisterColumn(
       empty: needle().trim()
         ? noMatch(needle(), "variables")
         : "This register lists no variables.",
-      error:
-        resource().loading || node ? null : notLoaded(resource().error),
+      error: resource().loading || node ? null : notLoaded(resource().error),
     };
   });
 }
@@ -208,11 +203,7 @@ function createProviderColumn(
     registers().map(({ register, variables }) => ({
       id: `register:${register.fqid}`,
       label: register.name,
-      items: variableItems(
-        variables,
-        rankVariables(variables, needle()),
-        true,
-      ),
+      items: variableItems(variables, rankVariables(variables, needle()), true),
     })),
   );
   return createMemo(() => {
@@ -235,8 +226,7 @@ function createProviderColumn(
       empty: needle().trim()
         ? noMatch(needle(), "variables")
         : "This provider lists no variables.",
-      error:
-        resource().loading || node ? null : notLoaded(resource().error),
+      error: resource().loading || node ? null : notLoaded(resource().error),
     };
   });
 }

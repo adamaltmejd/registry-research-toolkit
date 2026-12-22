@@ -14,11 +14,34 @@ function Repro() {
   const [expanded, setExpanded] = useState(["a", "b"]);
   return (
     <>
-      <button type="button" id="r-un" onClick={() => uncontrolled.collapseAll()}>collapse</button>
-      <Tree id="r-uncontrolled" aria-label="Uncontrolled" controller={uncontrolled} items={items} defaultExpanded={["a", "b"]} />
-      <button type="button" id="r-con" onClick={() => controlled.collapseAll()}>collapse</button>
-      <button type="button" id="r-set" onClick={() => setExpanded([])}>set []</button>
-      <Tree id="r-controlled" aria-label="Controlled" controller={controlled} items={items} expanded={expanded} onExpandedChange={setExpanded} />
+      <button
+        type="button"
+        id="r-un"
+        onClick={() => uncontrolled.collapseAll()}
+      >
+        collapse
+      </button>
+      <Tree
+        id="r-uncontrolled"
+        aria-label="Uncontrolled"
+        controller={uncontrolled}
+        items={items}
+        defaultExpanded={["a", "b"]}
+      />
+      <button type="button" id="r-con" onClick={() => controlled.collapseAll()}>
+        collapse
+      </button>
+      <button type="button" id="r-set" onClick={() => setExpanded([])}>
+        set []
+      </button>
+      <Tree
+        id="r-controlled"
+        aria-label="Controlled"
+        controller={controlled}
+        items={items}
+        expanded={expanded}
+        onExpandedChange={setExpanded}
+      />
     </>
   );
 }

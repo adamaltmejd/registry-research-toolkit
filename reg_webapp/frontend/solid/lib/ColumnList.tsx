@@ -415,8 +415,7 @@ export function ColumnList(
           // Tab, or → from the registers, comes back to the open page's row.
           highlighted = null;
           focused = null;
-          if (props.selectedId !== null)
-            controller.highlight(props.selectedId);
+          if (props.selectedId !== null) controller.highlight(props.selectedId);
         }}
       >
         <Show
@@ -502,12 +501,7 @@ export function ColumnList(
             </Show>
           </Show>
         </Show>
-        <span
-          ref={bar}
-          class={styles.selectionBar}
-          aria-hidden="true"
-          hidden
-        />
+        <span ref={bar} class={styles.selectionBar} aria-hidden="true" hidden />
       </div>
     </nav>
   );

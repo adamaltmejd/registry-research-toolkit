@@ -4,7 +4,6 @@ import {
   createMemo,
   createSignal,
   flush,
-  For,
   onSettled,
   Show,
 } from "solid-js";
@@ -18,11 +17,7 @@ import {
   type VariableShow,
 } from "../src/lib/api";
 import nodeStyles from "../src/lib/CatalogNodeView.module.css";
-import variableStyles from "../src/lib/VariableView.module.css";
-import {
-  registerOfPath,
-  unqualifiedCatalogPath,
-} from "../src/lib/catalog";
+import { registerOfPath, unqualifiedCatalogPath } from "../src/lib/catalog";
 import {
   loadRegister,
   registerSubjectNames,
@@ -32,6 +27,7 @@ import { groupLanes } from "../src/lib/group_lanes";
 import { onNavClick } from "../src/lib/router";
 import { laneBreaks, placeBreaks } from "../src/lib/series_breaks";
 import { focusBrowseColumn } from "../src/lib/ui/column_keys";
+import variableStyles from "../src/lib/VariableView.module.css";
 import { BrowseTree } from "./lib/BrowseTree";
 import type { CoverageSubject } from "./lib/coverage_model";
 import { createResource, createRoute } from "./lib/reactive";
@@ -208,11 +204,14 @@ function CatalogPage(props: { path: string; context: Context | null }) {
         </p>
       }
     >
-      <Show when={!node().error && !group().error} fallback={
-        <StatusRow tone="error" live="alert">
-          {`This page did not load (${node().error ?? group().error}). Reload the page to try again.`}
-        </StatusRow>
-      }>
+      <Show
+        when={!node().error && !group().error}
+        fallback={
+          <StatusRow tone="error" live="alert">
+            {`This page did not load (${node().error ?? group().error}). Reload the page to try again.`}
+          </StatusRow>
+        }
+      >
         <Show when={page()} fallback={<Later />}>
           {(at) => (
             <Coverage

@@ -17,10 +17,11 @@ export function Button(
     onPress?: () => void;
   },
 ) {
+  const rest = omit(props, "variant", "inert", "busy", "onPress");
   return (
     <button
       type="button"
-      {...omit(props, "variant", "inert", "busy", "onPress")}
+      {...rest}
       class={[styles.button, styles[props.variant ?? "default"]]}
       aria-disabled={props.inert ? "true" : undefined}
       aria-busy={props.busy ? "true" : undefined}

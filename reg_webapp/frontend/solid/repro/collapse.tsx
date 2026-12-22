@@ -14,11 +14,35 @@ function Repro() {
   const [expanded, setExpanded] = createSignal(["a", "b"]);
   return (
     <>
-      <button type="button" id="s-un" onClick={() => uncontrolled.collapseAll()}>collapse</button>
-      <Tree id="s-uncontrolled" aria-label="Uncontrolled" controller={uncontrolled} items={items} defaultExpanded={["a", "b"]} />
-      <button type="button" id="s-con" onClick={() => controlled.collapseAll()}>collapse</button>
-      <button type="button" id="s-set" onClick={() => setExpanded([])}>set []</button>
-      <Tree id="s-controlled" keepMounted={location.hash === "#keep"} aria-label="Controlled" controller={controlled} items={items} expanded={expanded()} onExpandedChange={setExpanded} />
+      <button
+        type="button"
+        id="s-un"
+        onClick={() => uncontrolled.collapseAll()}
+      >
+        collapse
+      </button>
+      <Tree
+        id="s-uncontrolled"
+        aria-label="Uncontrolled"
+        controller={uncontrolled}
+        items={items}
+        defaultExpanded={["a", "b"]}
+      />
+      <button type="button" id="s-con" onClick={() => controlled.collapseAll()}>
+        collapse
+      </button>
+      <button type="button" id="s-set" onClick={() => setExpanded([])}>
+        set []
+      </button>
+      <Tree
+        id="s-controlled"
+        keepMounted={location.hash === "#keep"}
+        aria-label="Controlled"
+        controller={controlled}
+        items={items}
+        expanded={expanded()}
+        onExpandedChange={setExpanded}
+      />
     </>
   );
 }

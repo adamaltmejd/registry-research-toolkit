@@ -102,7 +102,7 @@ function createHeights() {
 }
 
 /** Report `element`'s border-box height while `on` says so. */
-function observeHeight(
+function createHeightObserver(
   element: () => HTMLElement,
   on: () => boolean,
   report: (height: number) => void,
@@ -202,9 +202,7 @@ export function LaneGraph(props: Props) {
                   width={g().stacked ? width() : g().nameWidth}
                   // Stacked, every lane's spans start under its measured name;
                   // beside the track only a detail grows the lane.
-                  measured={
-                    !!lane().detail || !!lane().wrap || !!g().stacked
-                  }
+                  measured={!!lane().detail || !!lane().wrap || !!g().stacked}
                   onHeight={(height) => onNameHeight(placed().id, height)}
                   focus={placed().id === props.focus}
                   top={placed().y}
@@ -491,7 +489,7 @@ function Marks(props: {
         )}
       </Show>
       <For each={rules()} keyed={false}>
-        {(y) => rule(y)}
+        {(y) => rule(() => y())}
       </For>
       <line
         class={styles.axis}
@@ -610,7 +608,7 @@ function LaneBelow(props: {
   children: JSX.Element;
 }) {
   let element!: HTMLDivElement;
-  observeHeight(
+  createHeightObserver(
     () => element,
     () => true,
     (height) => props.onHeight(height),
@@ -633,7 +631,7 @@ function LaneName(props: {
   top: number;
 }) {
   let element!: HTMLElement;
-  observeHeight(
+  createHeightObserver(
     () => element,
     () => props.measured,
     (height) => props.onHeight(height),
@@ -870,12 +868,11 @@ function Span(props: {
     return {
       cuttable,
       shown: span.name && under ? under.cut : cuttable,
-      lines: (
-        span.columns ?? [{ name: span.name, years: span.years }]
-      ).filter((column) =>
-        under
-          ? column.name === (under.name ?? span.name)
-          : cut.has(column.name),
+      lines: (span.columns ?? [{ name: span.name, years: span.years }]).filter(
+        (column) =>
+          under
+            ? column.name === (under.name ?? span.name)
+            : cut.has(column.name),
       ),
     };
   });
@@ -960,8 +957,11 @@ function Span(props: {
               // name's tooltip; a whole name has nothing to add.
               <span
                 {...faceProps(trigger)}
+                // An <img> cannot hold the drawing.
+                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role
                 role="img"
                 class={styles.span}
+                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
                 tabindex={tip().cuttable ? 0 : undefined}
               >
                 {body()}

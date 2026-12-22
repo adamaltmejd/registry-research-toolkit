@@ -258,8 +258,7 @@ function Search(props: { onChoose: () => void }) {
         style={{ "z-index": "var(--z-popover)" }}
       >
         <div class={paletteStyles.body}>
-          <div
-            role="status"
+          <output
             class={[paletteStyles.status, { error: !!results().error }]}
             aria-busy={pending() ? "true" : undefined}
           >
@@ -267,7 +266,7 @@ function Search(props: { onChoose: () => void }) {
               <span aria-hidden="true">✕ </span>
             </Show>
             {status()}
-          </div>
+          </output>
           <AutocompleteList
             aria-label="Registers, variables and places"
             class={paletteStyles.menu}
@@ -301,6 +300,8 @@ function PaletteItem(props: { row: PaletteRow }) {
       value={props.row.id}
       label={props.row.label}
       class={paletteStyles.item}
+      // The item's children arrive in the attributes.
+      // oxlint-disable-next-line jsx-a11y/anchor-has-content
       render={(attributes) => <a {...attributes} href={props.row.href} />}
     >
       <span class={paletteStyles.label}>

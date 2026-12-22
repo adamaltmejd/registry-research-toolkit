@@ -77,8 +77,7 @@ export function createResource<T>(
     if (current === null) return;
     const controller = new AbortController();
     const settle = (outcome: Omit<Settled, "key">) => {
-      if (!controller.signal.aborted)
-        setSettled({ key: current, ...outcome });
+      if (!controller.signal.aborted) setSettled({ key: current, ...outcome });
     };
     load(controller.signal, current).then(
       (data) => settle({ data, error: null, status: null }),
