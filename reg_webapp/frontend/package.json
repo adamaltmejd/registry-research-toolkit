@@ -19,9 +19,11 @@
     "@biomejs/biome": "2.6.11",
     "@google/design.md": "0.5.0",
     "@react-aria/optimize-locales-plugin": "2.1.1",
+    "@solidjs/vite-plugin": "3.0.1",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@typescript/native": "npm:typescript@7.0.2",
+    "@ui-sdk/react": "0.1.0-beta.25",
     "@vitejs/plugin-react": "6.3.1",
     "agent-browser": "0.45.0",
     "jsdom": "31.3.0",
@@ -32,8 +34,12 @@
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "@solidjs/web": "2.0.5",
+    "@ui-sdk/core": "0.1.0-beta.25",
+    "@ui-sdk/solid": "0.1.0-beta.25",
     "react": "19.3.1",
     "react-aria-components": "1.23.0",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "solid-js": "2.0.5"
   }
 }
