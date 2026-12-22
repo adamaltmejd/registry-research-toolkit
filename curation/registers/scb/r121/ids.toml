@@ -3052,6 +3052,7 @@ public = "frida"
 "periodiseringsfonder-ingang" = ["Deklarationsuppgifter för enskilda näringsidkare: V0927"]
 "periodiskt-understod-tjanst" = ["Individtabeller: TPERU"]
 "person-orgnr" = ["Aktiebolag: borgnr"]
+"delagarens-personnummer-borgnr" = ["Handelsbolag: borgnr @ 2000-01-01"]
 "person-orgnr-2" = ["Bilaga K10: bpnr"]
 "person-orgnr-bolag" = ["Bilaga N3B: borgnr_bolag"]
 "personalkostnader" = ["Aktiebolag: V7514"]
