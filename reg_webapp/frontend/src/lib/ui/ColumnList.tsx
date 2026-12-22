@@ -230,15 +230,24 @@ export function ColumnList(
       onKeyDown={onKeyDown}
       onFocusIn={(event) => {
         const row = (event.target as Element).closest("[data-key]");
-        list.held.focused = row?.getAttribute("data-key") ?? null;
+        const key = row?.getAttribute("data-key") ?? null;
+        list.held.focused = key;
+        // Entering a row far from those drawn, the browser scrolls to where it
+        // was estimated; measuring the rows around it then moves it away.
+        const from = event.relatedTarget;
+        if (key !== null && from instanceof Node && !scroller.contains(from))
+          list.reveal(key);
       }}
       onFocusOut={(event) => {
         const to = event.relatedTarget;
         if (to instanceof Node && scroller.contains(to)) return;
-        // Tab, or → from the registers, comes back to the open page's row.
-        list.held.highlighted = null;
+        // Tab comes back to the open page's row, or with none in the list to the
+        // row focus left, which stays drawn.
         list.held.focused = null;
-        if (props.selectedId !== null) controller.highlight(props.selectedId);
+        if (props.selectedId !== null && list.has(props.selectedId)) {
+          list.held.highlighted = null;
+          controller.highlight(props.selectedId);
+        }
       }}
     >
       <Listbox
