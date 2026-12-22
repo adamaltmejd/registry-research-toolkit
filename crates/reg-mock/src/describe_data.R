@@ -2957,6 +2957,7 @@ run_describe <- function() {
         ok <- tryCatch(
           withCallingHandlers(
             {
+              if (quote_marks) stop("quote_marks")
               DBI::dbExecute(con, csv_sql)
               desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
               if (nrow(desc) == 0L) {
@@ -2989,7 +2990,7 @@ run_describe <- function() {
               scan <- DBI::dbGetQuery(
                 con, paste0("SELECT ", marks, " AS marks, ", col_checks, " FROM ", tbl_name)
               )
-              quote_marks <- quote_marks || scan$marks > 0
+              quote_marks <- scan$marks > 0
               if (quote_marks) {
                 stop("quote_marks")
               }

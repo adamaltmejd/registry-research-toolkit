@@ -220,11 +220,14 @@ only mock choices):
     `extension` (`csv`|`txt`|`tsv`|`dat`, default `csv`), `separator` (`,`|`;`|`\t`|`|`,
     default `,`), `header` (default `true`, but see below), `encoding` (`utf-8`|`windows-1252`, default
     `utf-8`), `line_end` (`lf`|`crlf`, default `lf`), `quote` (`needed`|`none`, default
-    `needed`), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
+    `needed`, but see below), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
     refused with `,` separator), `date` (`iso`|`yyyymmdd` for date columns only, default
     `iso`). Leave `header` out unless the user has confirmed it for every file of the
     source: a written `true` makes `describe_data.R` publish each file's first line, which
-    in a file without a header is a person's record. Ask again when a file is added.
+    in a file without a header is a person's record. Leave `quote` out too; write `none`
+    only when the user has confirmed that no file of the source quotes its fields: in a
+    quoted file it keeps the quote marks in the ids, so one person can count as two. Ask
+    again about both when a file is added.
   - `period`: `{"column": "<name>", "end_column": "<name>", "encoding": "date"|"year"|"yyyymm"|"yyyymmdd"}`
     for the delivered period column and optional spell end column (`end_column` omitted for
     non-spell tables).
@@ -329,12 +332,16 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      nothing. Then run again. Without a statement, a header counts only when it names every
      column the project expects in the file, so a file the project does not list needs a
      source first.
-     `group_4` of a `describe_files` row says why a source has no figures; the other
-     sources are complete:
-     - `read_failed`: this file could not be read. Where the log says that a field starts
-       with a quote mark, ask the user whether the source's files quote their fields. State
-       `delivery.layout.quote` = `"none"` only if none of them does; a quoted file with a
-       stray quote mark has to be delivered again.
+     `group_4` of a `describe_files` row says why a source has no figures. A source without
+     one there can still be incomplete: a matched person file with neither `group_4` nor
+     `n_persons` has no usable unit key, and the source's figures leave it out (or it holds
+     too few persons for the gate to publish their number). The reasons:
+     - `read_failed`: this file could not be read. For a text file (`undetermined`) the
+       cause can also be a stray quote mark further down the file. Where the log says that a
+       field starts with a quote mark, ask the user about each file of the source by name:
+       does it quote its fields? State `delivery.layout.quote` = `"none"` only when they
+       confirm that none does, never on a guess; a quoted file with a stray quote mark has
+       to be delivered again.
      - `header_unconfirmed`: as above.
      - `headerless`: this file has no header, so its columns cannot be told apart.
      - `source_incomplete`: this file was read, but another file of the source has one of
@@ -357,7 +364,8 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
    per-year `delivery.files`, delimited text `delivery.layout` (its `header`
-   only as "Recording delivery facts" says, never copied from the package), `delivery.period`,
+   and `quote` only as "Recording delivery facts" says, never copied from the package),
+   `delivery.period`,
    `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
    order file already gives), and any manual bindings or sources (step 5 above). Validate
    until `ok` is true. On a first delivery where files were unmatched (structure only),
