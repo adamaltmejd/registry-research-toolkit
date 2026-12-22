@@ -397,6 +397,7 @@ export function RegisterView(props: {
               with its first text (which is not announced). */}
           <VariableRowList
             label="Variables"
+            restoreScroll
             note={
               <span class={styles.note} aria-live="polite">
                 {lens().state === "on"
