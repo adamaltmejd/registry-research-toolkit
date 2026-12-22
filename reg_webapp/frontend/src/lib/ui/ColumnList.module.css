@@ -135,7 +135,11 @@
 /* The focus ring, drawn inward so the scroll box and a sticky row above never
    clip it. */
 /* A tree item takes the focus, and its label is the row. */
-.row:is([data-focus-visible], :focus-visible, [role="treeitem"]:focus-visible > *) {
+.row:is(
+  [data-focus-visible],
+  :focus-visible,
+  [role="treeitem"]:focus-visible > *
+) {
   box-shadow: var(--focus-ring-inset);
 }
 .row[data-selected]:is(

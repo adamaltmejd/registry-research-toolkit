@@ -18,6 +18,7 @@ import {
   type VariableShow,
 } from "../src/lib/api";
 import nodeStyles from "../src/lib/CatalogNodeView.module.css";
+import variableStyles from "../src/lib/VariableView.module.css";
 import {
   registerOfPath,
   unqualifiedCatalogPath,
@@ -27,6 +28,7 @@ import {
   registerSubjectNames,
   sharedShow,
 } from "../src/lib/catalog_names";
+import { groupLanes } from "../src/lib/group_lanes";
 import { onNavClick } from "../src/lib/router";
 import { laneBreaks, placeBreaks } from "../src/lib/series_breaks";
 import { focusBrowseColumn } from "../src/lib/ui/column_keys";
@@ -225,6 +227,37 @@ function CatalogPage(props: { path: string; context: Context | null }) {
   );
 }
 
+// simplify: a longer description is cut to two lines with "More"; measure the
+// overflow instead if short texts start to hide behind it.
+const LONG = 90;
+
+/** A group member's description where it differs from the group's, in its lane's
+ * name column. */
+function MemberDescription(props: { description: string }) {
+  const [open, setOpen] = createSignal(false);
+  const long = () => props.description.length > LONG;
+  return (
+    <>
+      <p
+        class={variableStyles.memberDescription}
+        data-open={open() || !long() ? "" : undefined}
+      >
+        {props.description}
+      </p>
+      <Show when={long()}>
+        <button
+          type="button"
+          class={["link", variableStyles.more]}
+          aria-expanded={open() ? "true" : "false"}
+          onClick={() => setOpen((current) => !current)}
+        >
+          {open() ? "Less" : "More"}
+        </button>
+      </Show>
+    </>
+  );
+}
+
 function Coverage(props: {
   node: VariableShow | SetShow;
   context: Context | null;
@@ -248,15 +281,16 @@ function Coverage(props: {
           segments: segments().data ?? [],
         },
       ];
-    return node.members.map((member) => ({
+    return groupLanes(node).lanes.map(({ member, title, sub }) => ({
       fqid: member.fqid,
       name: member.name,
       segments: member.segments,
       lane: {
-        name: member.name,
+        name: title,
+        sub,
         wrap: true,
         detail: member.description ? (
-          <p class={nodeStyles.note}>{member.description}</p>
+          <MemberDescription description={member.description} />
         ) : undefined,
       },
     }));
@@ -266,8 +300,8 @@ function Coverage(props: {
     return laneBreaks(
       node.kind === "variable"
         ? placeBreaks(null, node.series_breaks)
-        : node.members.flatMap((member) =>
-            placeBreaks(member.name, member.series_breaks),
+        : groupLanes(node).lanes.flatMap(({ member, title }) =>
+            placeBreaks(title, member.series_breaks),
           ),
     );
   });

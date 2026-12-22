@@ -49,6 +49,7 @@ export function PeriodThumbs(props: {
       min={props.axis[0]}
       max={props.axis[1]}
       value={[props.selection.from, props.selection.to]}
+      largeStep={Math.max(1, Math.round(years() / 10))}
       format={{ useGrouping: false }}
       disabled={props.disabled}
       style={{
