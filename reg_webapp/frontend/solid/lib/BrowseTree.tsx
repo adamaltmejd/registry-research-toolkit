@@ -136,6 +136,19 @@ export function BrowseTree(props: {
     }
   }
 
+  /** Tab into a tree whose open page's row is hidden in a collapsed group lands on
+   * that group: the library gives the tab stop to the first row. Not on a press,
+   * which goes where the pointer is. */
+  function onFocusIn(event: FocusEvent): void {
+    const { target, relatedTarget } = event;
+    if (relatedTarget instanceof Node && box.contains(relatedTarget)) return;
+    const group = box.querySelector<HTMLElement>(
+      '[data-holds-current][aria-expanded="false"]',
+    );
+    if (group && target !== group && (target as Element).matches(":focus-visible"))
+      group.focus();
+  }
+
   onSettled(() => {
     nav.addEventListener("keydown", onKeyDown, true);
     const unfollow = followSelection(box, () => bar);
@@ -168,7 +181,7 @@ export function BrowseTree(props: {
           </Button>
         </Show>
       </div>
-      <div ref={box} class={styles.scroller}>
+      <div ref={box} class={styles.scroller} onFocusIn={onFocusIn}>
         <Show
           when={!loading()}
           fallback={
@@ -209,6 +222,7 @@ export function BrowseTree(props: {
                   details.event.key === " "
                 ) {
                   const pressed = value ?? currentKey();
+                  if (value === null) details.cancel();
                   if (pressed !== null) press(pressed);
                 }
               }}

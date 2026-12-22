@@ -142,19 +142,26 @@ export function ColumnList(
     kept: number[];
     byId: ReturnType<typeof byId>;
   } = { rows: [], sections: [], all: true, kept: [], byId: new Map() };
-  let focusedKey: string | null = null;
+  /** The row the list is moving focus to, and the one that has it: until a row out
+   * of view has rendered, the old one keeps focus, so both stay rendered. */
+  let highlighted: string | null = null;
+  let focused: string | null = null;
   const virtual = createVirtualizer({
     count: () => drawn.rows.length,
     key: (index) => drawn.rows[index].key,
     estimate: (index) => (drawn.rows[index].kind === "header" ? 31 : 29),
-    // Every section's header, so each box has its height; the focused row, and
+    // Every section's header, so each box has its height; the focused rows, and
     // the selected one, which holds the tab stop while focus is elsewhere.
-    keep: () => {
-      if (drawn.all) return drawn.rows.map((_, index) => index);
-      const focused =
-        focusedKey === null ? undefined : drawn.byId.get(focusedKey);
-      return focused ? [...drawn.kept, focused.index] : drawn.kept;
-    },
+    keep: () =>
+      drawn.all
+        ? drawn.rows.map((_, index) => index)
+        : [
+            ...drawn.kept,
+            ...[highlighted, focused].flatMap((key) => {
+              const at = key === null ? undefined : drawn.byId.get(key);
+              return at ? [at.index] : [];
+            }),
+          ],
     findable: (index) => {
       const row = drawn.rows[index];
       return row.kind === "item" ? (row.item.label ?? row.item.name) : "";
@@ -281,7 +288,7 @@ export function ColumnList(
       const arrived = left !== null && left !== next.root;
       if (arrived && target !== undefined) {
         stay();
-        focusedKey = target;
+        highlighted = target;
         virtual.refresh();
         sync();
         // The row renders in the flush after this one.
@@ -338,6 +345,7 @@ export function ColumnList(
         ref={(node: HTMLElement) => {
           element = node;
         }}
+        data-key={item().id}
         value={item().id}
         label={item().label ?? item().name}
         index={at().row.at}
@@ -397,11 +405,16 @@ export function ColumnList(
           styles.scroller,
           { [own.headed]: sections()[0]?.label != null },
         ]}
+        onFocusIn={(event) => {
+          const row = (event.target as Element).closest("[data-key]");
+          focused = row?.getAttribute("data-key") ?? null;
+        }}
         onFocusOut={(event) => {
           const to = event.relatedTarget;
           if (to instanceof Node && scroller.contains(to)) return;
           // Tab, or → from the registers, comes back to the open page's row.
-          focusedKey = null;
+          highlighted = null;
+          focused = null;
           if (props.selectedId !== null)
             controller.highlight(props.selectedId);
         }}
@@ -438,7 +451,7 @@ export function ColumnList(
                 value={props.selectedId}
                 onHighlight={(value) => {
                   if (value === null) return;
-                  focusedKey = value;
+                  highlighted = value;
                   reveal(value);
                 }}
                 onValueChange={(value, details) => {
