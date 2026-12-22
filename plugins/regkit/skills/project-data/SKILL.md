@@ -218,11 +218,16 @@ only mock choices):
     tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
     Socialstyrelsen). Every field is optional and defaults to the runner's CSV:
     `extension` (`csv`|`txt`|`tsv`|`dat`, default `csv`), `separator` (`,`|`;`|`\t`|`|`,
-    default `,`), `header` (default `true`), `encoding` (`utf-8`|`windows-1252`, default
+    default `,`), `header` (default `true`, but see below), `encoding` (`utf-8`|`windows-1252`, default
     `utf-8`), `line_end` (`lf`|`crlf`, default `lf`), `quote` (`needed`|`none`, default
-    `needed`), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
+    `needed`, but see below), `missing` (`""`|`NA`|`.`, default `""`), `decimal` (`.`|`,`, default `.`,
     refused with `,` separator), `date` (`iso`|`yyyymmdd` for date columns only, default
-    `iso`).
+    `iso`). Leave `header` out unless the user has confirmed it for every file of the
+    source: a written `true` makes `describe_data.R` publish each file's first line, which
+    in a file without a header is a person's record. Leave `quote` out too; write `none`
+    only when the user has confirmed that no file of the source quotes its fields: in a
+    quoted file it keeps the quote marks in the ids, so one person can count as two. Ask
+    again about both when a file is added.
   - `period`: `{"column": "<name>", "end_column": "<name>", "encoding": "date"|"year"|"yyyymm"|"yyyymmdd"}`
     for the delivered period column and optional spell end column (`end_column` omitted for
     non-spell tables).
@@ -318,11 +323,33 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
      `undetermined` with no header line, column names or statistics; a headerless file
-     reports no header line or column names. A `describe_files` row with `group_4` =
-     `query_failed` is a source whose data could not be read through: it has its files and
-     columns but no figures, and the other sources are complete. The run's log names the
-     source's files, the column and the kind of error, never a value. Ask the user about any file or
-     column the catalog does not explain; never guess.
+     reports no header line or column names. `header` = `unconfirmed` is a file whose first
+     line may be a person's record: it reports its number of `columns` only.
+     `delivery.layout.header` on its source settles it, but covers **every file of the
+     source**, and `true` publishes the first line of each. Ask the user about each file of
+     the source by name, not only this one. State `true` only when they confirm that all
+     have a header, never on a guess; state `false` when none has. If they differ, state
+     nothing. Then run again. Without a statement, a header counts only when it names every
+     column the project expects in the file, so a file the project does not list needs a
+     source first.
+     `group_4` of a `describe_files` row says why a source has no figures. A source without
+     one there can still be incomplete: a matched person file with neither `group_4` nor
+     `n_persons` has no usable unit key, and the source's figures leave it out (or it holds
+     too few persons for the gate to publish their number). The reasons:
+     - `read_failed`: this file could not be read. For a text file (`undetermined`) the
+       cause can also be a stray quote mark further down the file. Where the log says that a
+       field starts with a quote mark, ask the user about each file of the source by name:
+       does it quote its fields? State `delivery.layout.quote` = `"none"` only when they
+       confirm that none does, never on a guess; a quoted file with a stray quote mark has
+       to be delivered again.
+     - `header_unconfirmed`: as above.
+     - `headerless`: this file has no header, so its columns cannot be told apart.
+     - `source_incomplete`: this file was read, but another file of the source has one of
+       the three reasons above.
+     - `query_failed`: the source's data could not be read through.
+
+     The run's log names the source's files, the column and the kind of error, never a
+     value. Ask the user about any file or column the catalog does not explain; never guess.
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
      shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
@@ -336,7 +363,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    time-zone timestamp counts as its UTC day.
 4. **Propose updates to `project_data.json`** (let the user review and accept them):
    record delivered subfolder `delivery.path`, file stem pattern `delivery.file` /
-   per-year `delivery.files`, delimited text `delivery.layout`, `delivery.period`,
+   per-year `delivery.files`, delimited text `delivery.layout` (its `header`
+   and `quote` only as "Recording delivery facts" says, never copied from the package),
+   `delivery.period`,
    `unit` and `unit_key`, per-binding `stored` names and types (omitting what a steward's
    order file already gives), and any manual bindings or sources (step 5 above). Validate
    until `ok` is true. On a first delivery where files were unmatched (structure only),

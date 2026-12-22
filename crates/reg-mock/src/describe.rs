@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::manifest::Encoding;
-use reg_core::project::{ColumnType, Source, StatisticsClass, Unit};
+use reg_core::project::{ColumnType, DeliveryLayout, Source, StatisticsClass, Unit};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -52,12 +52,17 @@ pub struct DescribeSpec {
     pub files: Vec<DescribeFile>,
 }
 
-/// Declared delimited text layout options baked in from `delivery.layout`.
+/// Delimited text layout options `delivery.layout` states: `describe_data.R` holds a file to
+/// each and detects the rest, so a default must not pass for a statement.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct DescribeTextLayout {
-    pub header: bool,
-    pub missing: String,
-    pub quote: String,
+    /// `true` publishes the first line.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub quote: Option<String>,
 }
 
 /// One expected delivered file.
@@ -293,10 +298,18 @@ pub fn describe(project: &Value, answers: &Answers) -> Result<DescribeOutput, Ve
             [y] => Some(*y),
             _ => None,
         };
-        let text_layout = file.text.as_ref().map(|t| DescribeTextLayout {
-            header: t.header,
-            missing: t.missing.as_str().to_owned(),
-            quote: t.quote.as_str().to_owned(),
+        let text_layout = file.text.is_some().then(|| {
+            let layouts: Vec<&DeliveryLayout> = file_sources
+                .iter()
+                .filter_map(|s| source_by_name.get(s.as_str())?.delivery()?.layout.as_ref())
+                .collect();
+            let missing = layouts.iter().find_map(|l| l.missing);
+            let quote = layouts.iter().find_map(|l| l.quote);
+            DescribeTextLayout {
+                header: layouts.iter().find_map(|l| l.header),
+                missing: missing.map(|m| m.as_str().to_owned()),
+                quote: quote.map(|q| q.as_str().to_owned()),
+            }
         });
 
         let mut describe_sources = Vec::with_capacity(file_sources.len());
