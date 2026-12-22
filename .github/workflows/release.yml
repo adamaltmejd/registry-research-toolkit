@@ -37,9 +37,9 @@ name: Release
 # - `publish` failed after publication (its tag check, a lost response): no resume, a
 #   re-run refuses the published tag, and `deploy`, `stewards` and `homebrew` never ran.
 #   First confirm the tag is this run's commit
-#   (`gh api repos/<repo>/commits/tags/vX.Y.Z --jq .sha` equals the `resolve` summary's
-#   SHA); if not, stop and fix forward with the next release. If it is, deploy with the
-#   break-glass dispatch
+#   (`gh api repos/<repo>/commits/tags/vX.Y.Z -H 'Accept: application/vnd.github.sha'`
+#   equals the `resolve` summary's SHA); if not, stop and fix forward with the next
+#   release. If it is, deploy with the break-glass dispatch
 #   (`gh workflow run container-build.yml --ref main -f tag=vX.Y.Z`), then dispatch each
 #   steward's bump by hand (`gh workflow run bump.yml --repo <repo> --ref main` for every
 #   repository in the variable STEWARD_REPOS). If vX.Y.Z is still the newest release,
@@ -99,6 +99,8 @@ jobs:
             /Cargo.lock
             /crates/reg-meta/Cargo.toml
           sparse-checkout-cone-mode: false
+          # All history and tags, for the ancestry check below.
+          fetch-depth: 0
       # The version comes from the tags (set-version.sh); the previous release, which 8b-8d
       # compare against, from the releases. They must agree: a tag without a published
       # release, or a pre-release, stops here. The commit must be strictly ahead of the
@@ -117,9 +119,11 @@ jobs:
           IFS=. read -r major minor _ <<< "${prev#v}"
           [ "$version" = "$major.$((minor + 1)).0" ] ||
             { echo "::error::the tags give $version but the newest published release is $prev"; exit 1; }
-          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$prev...$GITHUB_SHA" --jq .status)
-          [ "$status" = ahead ] ||
-            { echo "::error::$GITHUB_SHA is not strictly ahead of $prev (compare: $status)"; exit 1; }
+          # From git, not the compare API, which answers 422 for a large diff.
+          counts=$(git rev-list --left-right --count "refs/tags/$prev...$GITHUB_SHA")
+          read -r behind ahead <<< "$counts"
+          { [ "$behind" = 0 ] && [ "$ahead" != 0 ]; } ||
+            { echo "::error::$GITHUB_SHA is not strictly ahead of $prev ($ahead ahead, $behind behind)"; exit 1; }
           printf 'sha=%s\nversion=%s\nprev_tag=%s\n' "$GITHUB_SHA" "$version" "$prev" >> "$GITHUB_OUTPUT"
           echo "### v$version at $GITHUB_SHA (previous release $prev)" >> "$GITHUB_STEP_SUMMARY"
 
@@ -400,11 +404,14 @@ jobs:
           (cd dist && sha256sum -- *) > sums/SHA256SUMS
           cat sums/SHA256SUMS
       # The merged PR titles since the previous release, grouped by the commit scope,
-      # then the catalog lines.
+      # then the catalog lines. The titles come from a commits-only clone (the repository
+      # is public), not the compare API, which answers 422 for a large diff.
       - name: Write the notes
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/compare/$PREV_TAG...$SHA" --paginate \
-            --jq '.commits[] | select(.parents | length == 1) | .commit.message | split("\n")[0]' |
+          git clone -q --bare --filter=tree:0 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$RUNNER_TEMP/history.git"
+          # %x01 marks each message's first line, its title.
+          git -C "$RUNNER_TEMP/history.git" log --reverse --no-merges --format='%x01%B' "refs/tags/$PREV_TAG..$SHA" |
+            sed -n 's/^\x01//p' |
             awk '{
               scope = "other"
               if (match($0, /^[a-z]+\([^)]*\)/)) { scope = substr($0, 1, RLENGTH); sub(/^[a-z]+\(/, "", scope); sub(/\)$/, "", scope) }
@@ -493,7 +500,8 @@ jobs:
           fi
           gh api -X PATCH "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" \
             -F draft=false -f make_latest=true > /dev/null
-          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" --jq .sha)
+          # The SHA alone: the commit's JSON makes GitHub generate its diff.
+          tagged=$(gh api "repos/$GITHUB_REPOSITORY/commits/tags/$TAG" -H 'Accept: application/vnd.github.sha')
           test "$tagged" = "$SHA" || { echo "::error::$TAG points at $tagged, not $SHA"; exit 1; }
           echo "published $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
