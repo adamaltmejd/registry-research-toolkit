@@ -304,7 +304,14 @@ impl ServerHandler for Tools {
         {
             feedback.answer(&self.server, request.arguments.unwrap_or_default())
         } else {
-            self.operation(request).await?
+            // rmcp runs this handler detached and only signals a client that has gone,
+            // so stop here on that signal: dropping the operation ends its wait for a
+            // place. Work already running keeps its place (`call`).
+            context
+                .ct
+                .run_until_cancelled(self.operation(request))
+                .await
+                .ok_or_else(|| ErrorData::internal_error("The request was cancelled.", None))??
         };
         // The label goes on the response (`usage::mcp`).
         let slot = context
