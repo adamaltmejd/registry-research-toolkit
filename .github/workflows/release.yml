@@ -423,6 +423,22 @@ jobs:
               print scope "\t" $0
             }' | sort -s -t$'\t' -k1,1 |
             awk -F'\t' '$1 != last { printf "%s### %s\n\n", (NR > 1 ? "\n" : ""), $1; last = $1 } { print "- " $2 }' > notes.md
+          # The stock gate files track the latest schema only (2026-12-18): say when a
+          # release drops the version projects may still pin.
+          schema_version() {
+            gh api "repos/$GITHUB_REPOSITORY/contents/reg_export_gate/schemas/aggregates.schema.json?ref=$1" \
+              -H 'Accept: application/vnd.github.raw' | jq -er .version
+          }
+          old=$(schema_version "$PREV_TAG") && new=$(schema_version "$SHA") ||
+            { echo "::error::cannot read the aggregates schema version"; exit 1; }
+          if [ "$old" != "$new" ]; then
+            {
+              echo
+              echo "### Gate schema"
+              echo
+              echo "- The gate drops aggregates schema version $old for version $new. Projects pinned to $old must move their outputs: see \"Schema migrations\" in the regkit plugin's export-gate reference."
+            } >> notes.md
+          fi
           {
             echo
             echo "### Catalog"
