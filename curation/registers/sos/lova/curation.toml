@@ -2695,6 +2695,24 @@ evidence = "One code, differing coverage per table: A_LOVA row 210 and A_LOVA_HO
 
 [[statement]]
 kind = "set"
+subject = "var:yrkeskod"
+fields = { "definition" = "Kod för legitimationsyrke. I tabellerna med examensuppgifter ingår även socionom (SO)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe variable-level definition was the specialty lookup table's note 'SJ, LK, TL. Inga leg andra har specilialteter' (row 214), which holds for that table only.\ncatalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx: 'Metadata - Variabelnivå' rows 210-214."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvardsregion"
+fields = { "label" = "Tandvårdsregion", "definition" = "Tandvårdsregion (kod 1–5). För en person sätts den utifrån arbetsställets kommun." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe region table calls the column 'Tandläkarnas ST-utbildningsregion' (row 170); the person table calls it 'Tandvårdsregion', derived from the workplace municipality (row 169).\ncatalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx: 'Metadata - Variabelnivå' rows 169-170."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvardsregion"
+fields = { "description" = "Tandvårdsregion, kod 1–5, enligt indelningen för tandläkarnas ST-utbildning. För en person skapar LOVA koden utifrån arbetsställets kommun." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nOne code: the region table gives the division (ST training), the person table how a person gets the code (workplace municipality).\ncatalog/source/Socialstyrelsen/Metadata_Förteckning legitimerade omsorgs- och vårdyrkesgruppers arbetsmarknadsstatus (LOVA)_web_klar.xlsx: 'Metadata - Variabelnivå' rows 169-170."
+
+[[statement]]
+kind = "set"
 subject = "set:examen"
 fields = { "description" = "Personens examen inom grundläggande högskoleutbildning, som kod eller klartext, eller grovt grupperad efter ämne. Dessutom finns Socialstyrelsens egen kod för sjuksköterskors specialistexamen, som oftast överensstämmer med SUN 2000-inriktningen." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nKatalogtexterna ger examen som kod och klartext, grov gruppering efter ämnen och SoS-koden för specialistexamen.\ncatalog:variable_text:63521:9131:2932897\ncatalog:variable_text:63522:9131:2932897\ncatalog:variable_text:63523:9131:2932897\ncatalog:variable_text:63527:9131:2932897\ncatalog:variable_text:63601:9131:2932897"

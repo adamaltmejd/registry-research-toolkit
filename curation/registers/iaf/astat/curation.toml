@@ -996,6 +996,12 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 
 [[statement]]
 kind = "set"
+subject = "var:regdatum"
+fields = { "label" = "Registreringsdatum" }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe column is labelled 'Registreringsdatum' in every table but deltidsveckor, whose 'Registreringsdatum för deltidsveckan' had become the variable's name.\ncatalog/source/transcriptions/iaf/astat.csv: rows with column regdatum."
+
+[[statement]]
+kind = "set"
 subject = "var:valuta"
 fields = { "description" = "Valuta som utbetalningen eller återbetalningen gjorts i, svenska kronor eller euro." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; Aterbet avser återbetalningar i stället för utbetalningar.\ncatalog:variable_text:8183:10957:12418\ncatalog:variable_text:8183:12418:16071"
