@@ -4,6 +4,7 @@
 
 use std::fmt::Write as _;
 use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
 use std::time::{Duration, Instant};
 
 use crate::harness::{ReleaseOnDrop, Server, pushed, refused_policy};
@@ -722,4 +723,34 @@ fn queued_runs_report_why_they_wait() {
     );
     assert_eq!(server.api("DELETE", &format!("/hold/{hold_id}"), "").0, 204);
     assert_eq!(server.settle(held_run).last().unwrap(), "awaiting_review");
+}
+
+/// Fails if a cancel the runner recorded but did not write to the step (it died
+/// first, or the write failed) is never written again: the job runs on.
+#[test]
+fn a_recorded_cancel_stops_the_step_after_a_restart() {
+    let mut server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: "echo ready; sleep 60",
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let job = server.run_dir(id).join("job");
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while fs::read_to_string(job.join("log")).map_or(true, |log| log != "ready\n") {
+        assert!(Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // A step folder that takes no new file: the cancel is recorded, never written.
+    let mode = |bits| fs::set_permissions(&job, fs::Permissions::from_mode(bits)).unwrap();
+    mode(0o500);
+    let (code, body) = server.api("POST", &format!("/runs/{id}/cancel"), "");
+    assert_eq!(body["error"], "runner_error", "{code} {body}");
+    server.kill();
+    mode(0o700);
+    server.run();
+    assert_eq!(server.settle(id).last().unwrap(), "cancelled");
 }

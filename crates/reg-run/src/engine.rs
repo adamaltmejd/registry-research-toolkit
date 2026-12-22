@@ -1876,7 +1876,16 @@ impl Engine {
         // left. The supervisor stops the job's process group; a process that left
         // the group (`targets`' `callr` child) is found here.
         let end = match backend::state(&dir) {
-            State::Running => return,
+            State::Running => {
+                // A recorded cancel may not have reached the step (the runner died
+                // before writing the request, or the write failed): written again.
+                if run.cancel_requested
+                    && let Err(e) = backend::cancel(&dir)
+                {
+                    eprintln!("reg-run: run {}: the cancel request: {e}", run.id);
+                }
+                return;
+            }
             State::Ended(end) => {
                 // A cancel can come just after the step's own end.
                 let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);

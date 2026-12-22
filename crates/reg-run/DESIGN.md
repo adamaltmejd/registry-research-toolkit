@@ -929,7 +929,10 @@ socket by the same account (the socket's peer, as the run's `submitter` records 
 only before `awaiting_review`: from there the output is the reviewer's. It is the human
 cancel, the same engine call: a running job's processes are stopped and then the run ends
 `cancelled`. A human cancels any run, in the web app or with the human token on the human
-socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
+socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`). The cancel of a
+running job is recorded before its supervisor is asked to stop, and the runner asks again
+on every pass while the step runs: a runner that died in between, or a request it could
+not write (`runner_error`), does not leave the job running.
 
 **It never serves** logs, timings, counts, exit codes, text from a run, unapproved files, or step names
 unless hints are enabled. The release index leaves out approval times for that reason.
