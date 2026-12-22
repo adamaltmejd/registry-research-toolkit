@@ -203,11 +203,12 @@ fn named_as_identifier(name: &str, stata_name: Option<&str>, origin: &Origin) ->
         })
 }
 
-/// Whether ordering a key column as a variable of `source` frees it for figures. The
-/// steward's order file then marks it `ordered` and drops the source's key reference. It
-/// stays a key in a projection's own copy, and for another source that needs it unless it
-/// is a catalog date. (A global order keeps a row key however it is ordered.)
-fn ordering_frees(manifest: &Manifest, source: &Source, column: &str, date: bool) -> bool {
+/// Whether ordering a date delivered as a key, as a variable of `source`, frees it for
+/// figures. The steward's order file then marks it `ordered` and drops the source's key
+/// reference, and another source's need for the key does not protect a date; a
+/// projection's own copy stays a key. (A global order keeps a row key however it is
+/// ordered.)
+fn ordering_frees(manifest: &Manifest, source: &Source, column: &str) -> bool {
     let Some(table) = source.catalog().map(|c| c.table.as_str()) else {
         return false;
     };
@@ -215,16 +216,11 @@ fn ordering_frees(manifest: &Manifest, source: &Source, column: &str, date: bool
         file.columns
             .iter()
             .filter(|c| reg_core::fold_identity(&c.name) == column)
-            .filter(|c| c.refs.iter().any(|r| r.source == source.name()))
             .all(|c| {
-                file.projection.is_none()
-                    && c.refs.iter().all(|r| {
-                        if r.source == source.name() {
-                            r.binding.is_none() && r.table == table
-                        } else {
-                            date || r.binding.is_some()
-                        }
-                    })
+                c.refs
+                    .iter()
+                    .filter(|r| r.source == source.name())
+                    .all(|r| file.projection.is_none() && r.binding.is_none() && r.table == table)
             })
     })
 }
@@ -651,11 +647,11 @@ pub fn describe(
                         && !identifier_in_source.contains(&folded)
                         && !named_in_source.contains(&folded)
                     {
-                        let date = meta.catalog_type_class == Some(CatalogSemanticClass::Date);
-                        let frees = default_statistics_class(meta, false, col.packed.is_some())
-                            .is_some()
+                        // Dates alone: any other key may be an id number nothing flags.
+                        let frees = meta.catalog_type_class == Some(CatalogSemanticClass::Date)
+                            && col.packed.is_none()
                             && matches!(&answers.order, Order::Delivery(manifest)
-                                if ordering_frees(manifest, src, &folded.1, date));
+                                if ordering_frees(manifest, src, &folded.1));
                         *key_columns.entry(at).or_insert(true) &= frees;
                     }
                 }

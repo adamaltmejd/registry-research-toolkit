@@ -560,10 +560,10 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   the export will hold (labels for `code`, statistics and quantiles for `number` and
   `date`). A `structure_only` warning names each bound column of a person source with a
   `unit_key`, other than keys and identifiers, that gets no value statistics, and why. It
-  also names a key column that is no identifier. It says to order it as a variable only where
-  that gives figures: in a steward's order file, with a catalog class to describe, no copy in
-  a projection's file and, unless it is a date, no other source needing it as a key. A global
-  order keeps its row keys however they are ordered.
+  also names a key column that is no identifier. It says to order it as a variable only for a
+  catalog date, so no unflagged id number is advised into figures, and only where that gives
+  figures: in a steward's order file, with no copy in a projection's file. A global order
+  keeps its row keys however they are ordered.
 - **Name guard (maintainer 2026-12-21).** A column whose delivered or catalog name (or
   variable slug) holds `lopnr`, `löpnr` or `personnr` gets structure only, whatever its flag,
   type or `statistics` override. When nothing else marked it, `describe` warns
