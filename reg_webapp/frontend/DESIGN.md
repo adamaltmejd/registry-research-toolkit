@@ -669,7 +669,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   variable is in at most one group. A variable's page and a group's page are one page
   (maintainer, dogfood 2026-11-05, #2319): only the address (`/set/`) and the kind pill
   tell them apart. Both carry the pill row, the `h1`, a group's constant facets once in
-  the facets row, the facts, the Description panel, the `Timeline`, the value sets and
+  the facets row, the facts, the Description panel, the `Timeline`, the Values panel and
   the source documents, every one over all the page's columns; a group's successions
   and documents are one read each at the group's ref, not one per member (#2232,
   2026-11-10). On a group page every
@@ -682,35 +682,28 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   and the table's name as a variable page's table lanes are, also when the member has
   only one table ("on variable group pages where a lane can have many tables, the table
   name would go as a row heading in the leftmost column", and "Always one row per
-  table", maintainer rulings, 2026-11-10, #2395). Its columns are spans to tick, with
+  table", maintainer rulings, 2026-11-10, #2395). Where every member is in one and the
+  same table, the head names that table in a "Table" fact, and a member is one lane with
+  its spans on it and no table row (#2561; alternative A of the variable page proposal,
+  approved 2026-12-22, which overrides "always one row per table" there). A member's
+  curated description that only repeats its name is not shown. Its columns are spans to tick, with
   one coverage row, one "Years to add" and one add bar for the whole group. A succession
   neighbour outside the group is a read-only lane with its arrows; a relation between
-  two members is an arrow between their table rows. The facts are Type, Classification,
-  Sensitive (only when yes; an identifier is its Type pill) and Topics (maintainer
-  2026-11-04), and a date's Date format and Special values (#2674); role, coding, state,
-  temporality, storage and period are not shown. They sit in the page's head on both
-  pages, never in a lane (#2319). Type is one `TypePill` per type the columns are
-  written as, with the years inside only where it changes over time, in the pill row
-  beside the kind pill rather than a definition row (#2317). The other facts are what
-  the columns state: one value where every column states it alike, each value with its
-  years where they differ, and no row where none states it, never "Not stated" down the
-  list. Classification names the classification once, by its name, linking to its page,
-  where the versions are; only a version the classifications list lacks is named by
+  two members is an arrow between their rows. The facts are Table (above), Type,
+  Classification, Sensitive (only when yes; an identifier is its Type pill) and Topics
+  (maintainer 2026-11-04); how a date is written and its special values are in the
+  Values panel (see Time). Role, coding, state, temporality, storage and period are not
+  shown. They sit in the page's head on both pages, never in a lane (#2319). Type is one
+  `TypePill` per type the columns are written as, with the years inside only where it
+  changes over time, in the pill row beside the kind pill rather than a definition row
+  (#2317). The other facts are what the columns state: one value where every column
+  states it alike, each value with its years where they differ, and no row where none
+  states it, never "Not stated" down the list. Classification names the classification
+  once, by its name, linking to its page, where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
-  28 versions of one classification). Date format is how a date held as text or a number
-  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`). A format stands alone only
-  when every row states it. Else a variable page gives its years where no other row shares
-  them, and otherwise, as always on a group page, adds "Not in all tables or years" or "Not
-  in all variables or years", with no names and no years (new rule, proposed by the
-  implementer). Special values lists each value that may stand in place of a date, with its
-  meaning when the catalog states one, and no years, since a column's list is the same in
-  all of them; on a group page a value that not every member states names those that do,
-  after "Only in", and two members with one title add the lane's second line, a column name
-  there in `mono` (new rule, proposed by the implementer). Both the pattern and the value are `mono`; the value is
-  the one in the catalog's notation (digits in year-month-day order) (new rule, proposed
-  by the implementer). The `Timeline` states the years and carries the
+  28 versions of one classification). The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
-  of columns under it; value sets have their own panel, so the facts name only the
+  of columns under it; values have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page
   without one it is the provider's wording: once when every period agrees, otherwise
   each wording under its years. On a group page it is the group's curated description,
@@ -1037,15 +1030,23 @@ Time is the axis every relation is drawn on.
   (`not_in_database`): that turns on its years, its other column names and its
   successor, so the page shows the check's verdict rather than its own (new rules, proposed by the implementer for
   #2343 and #2344).
+  A table delivered in parallel files (releases that share days) keeps a row per file
+  under its own: the file's name (the release qualifier, "Gifta") in `text-muted`, set
+  in past the table pill, with that file's spans. The table's row carries the file with
+  no name of its own (SCB's one yearly file from 1998), so it never reads as the
+  continuation of a named one; a file row never shares spans with another file's
+  (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
+  them still picks the variable in that table. A steward site's catalog names no files,
+  so there the rows are as the releases' years pack them.
   One row per variable and table ("Maybe they should always share a row?", maintainer,
   #2408, 2026-11-11): a variable's columns in one table are successive spellings that
   never overlap in time (`kommun` to 1989, `kommunkod` from 1990), drawn as successive
   column pills on that row; only columns delivered side by side in one file (a slot's
   members, `ng2`–`ng5`) overlap, and each takes a row of its own; a later column joins
   a row only where exactly one row can take it, since sharing a slot member's row would
-  read as its rename (new rule, proposed by the implementer). In a table whose releases
-  share years, one column name in two releases is two columns, each over its own
-  release's years: they overlap on the shared years, so each takes a row there, and a
+  read as its rename (new rule, proposed by the implementer). Within one file of a table whose
+  releases share years, one column name in two releases is two columns, each over its
+  own release's years: they overlap on the shared years, so each takes a row there, and a
   later release continues the free row that last had its name, so a table of
   overlapping releases keeps two rows rather than one per release (new rule, proposed by
   the implementer). Column names compare without regard to case, folded as `reg_core`
@@ -1219,18 +1220,34 @@ Time is the axis every relation is drawn on.
   staged. On a variable page the `LaneGraph` is the `Timeline` (above). Don't draw
   free-form node graphs; the time axis is the information.
 
-- A variable's or group's **value sets** are one panel, "Value sets", in one component
-  on both pages (#2320, maintainer 2026-11-10; this overturns the 2026-11-04 group-page
-  code timeline, PLAN §14): one entry per distinct code list, a disclosure titled by its
-  first name ("and N more"), over the tables that use it, each table's name linking to
-  its register page, as the linked table pill, then the column pill and its years,
-  which wrap between runs, never inside one (the column tells
-  a group's members apart where they share a table; new rule, proposed by the
-  implementer). Opened, it lists the list's names, then its codes (`ValueSetCodes`). A
-  list of 20 codes or fewer opens at once, with no search field; a larger one opens on
-  demand, with "Search codes", and reads 50 codes at a time before "Show more"
-  (maintainer 2026-11-10, #2320). A classification's page lists a version's codes the
-  same way. A hierarchical list is browsed level by level.
+- A variable's or group's **values**, what its cells can hold, are one panel, "Values",
+  in one component on both pages (#2320, maintainer 2026-11-10; alternative A of the
+  variable page proposal, approved 2026-12-22). It shows when there is a code list, a
+  date format or a special value.
+  - First how a date held as text or a number is written (#2674): "Dates written
+    `YYYYMMDD`" (or `YYYY-MM-DD`, `YYYYMM`, `YYYY`). A format stands alone only when
+    every row states it. Else a variable page gives its years where no other row shares
+    them, and otherwise, as always on a group page, adds "Not in all tables or years" or
+    "Not in all variables or years" (new rule, proposed by the implementer). Then each
+    value that may stand in place of a date, as a code row, with its meaning when the
+    catalog states one and no years, since a column's list is the same in all of them; on
+    a group page a value that not every member states names those that do, after "Only
+    in", and two members with one title add the lane's second line.
+  - Then one entry per distinct code list, newest first, a rule between entries and none
+    above the first. Its heading opens and closes it, as a register heading does: a
+    chevron, the shortest source name, the number of codes at the right, and under them,
+    open or closed, its columns and years in `text-muted`, the columns in mono as text,
+    not pills (the approved mock-up). Columns with the same years share them; a column is
+    never given another's years. A column in a named parallel file is listed after the
+    file ("Gifta: Kommun 1968–1997"). Opened, it lists the tables that use it where the
+    page has several (plain text, never pills, #2558), then its codes
+    (`ValueSetCodes`), then its other source names in one muted line.
+  - A page with one list has no heading: its codes, with the columns and years only when
+    the list is not on all of them; a large one is a "Show 117 codes" button.
+  - A list of 20 codes or fewer opens at once, with no search field; a larger one opens
+    on demand, with "Search codes", and reads 50 codes at a time before "Show more"
+    (maintainer 2026-11-10, #2320). A classification's page lists a version's codes the
+    same way. A hierarchical list is browsed level by level.
 
 - **Terms** read as runs: consecutive half-years join across the year ("HT2012–VT2019"),
   and the same half-year in consecutive years joins on the year ("VT2013–2019").

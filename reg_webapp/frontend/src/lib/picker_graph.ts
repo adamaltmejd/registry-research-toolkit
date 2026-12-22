@@ -4,6 +4,7 @@ import {
   columnRows,
   columnsInSource,
   columnWindowPeriod,
+  type FileOf,
   type SharedDays,
   type VariableColumn,
 } from "./add_columns";
@@ -23,6 +24,16 @@ import { columnDateRuns, columnYearRuns, studyWindow } from "./study_window";
 import type { ColumnState } from "./ui/types";
 
 const RANK: Record<ColumnState, number> = { out: 0, default: 1, in: 2 };
+
+/** A variable's span, with the lane it is picked by (the variable in that table)
+ * and the parallel file it draws, or "". */
+export interface PickerSpan extends LaneSpanModel {
+  binding: string;
+  file: string;
+}
+
+/** The lane of one parallel file under its table's lane. */
+export const fileLane = (table: string, file: string) => `${table}|${file}`;
 
 /**
  * A variable's spans, one lane per table and one row per run of its columns
@@ -48,6 +59,7 @@ export function variableSpans({
   sharedDays = new Map(),
   tableName = (table) => names.get(table) ?? "Table name unavailable",
   displayed = (segment) => segment.period,
+  fileOf = () => "",
 }: {
   columns: readonly VariableColumn[];
   variable: Pick<VariableShow, "fqid" | "name">;
@@ -75,11 +87,13 @@ export function variableSpans({
   /** The period a lane draws a segment over (`displayedPeriods`); the
    * catalog's own by default. */
   displayed?: (segment: CatalogSegment) => CatalogPeriod;
-}): LaneSpanModel[] {
+  /** Each parallel file of a table is a lane of its own, under the table's. */
+  fileOf?: FileOf;
+}): PickerSpan[] {
   const study = studyWindow(project);
   const tables = [...new Set(columns.map((column) => column.table))];
   return tables.flatMap((table) => {
-    const lane = `${idPrefix}${table}`;
+    const binding = `${idPrefix}${table}`;
     const sources = bindingSources(project, variable.fqid, table);
     const source = sources.at(0);
     // The years the project takes the variable for here: the union of its
@@ -173,12 +187,23 @@ export function variableSpans({
                     ? "check to add"
                     : "outside the years to add";
     const selectable = !readOnly && !!project && (!!source || inside);
-    const isSelected = selectable && selected.has(lane);
+    const isSelected = selectable && selected.has(binding);
     const staged = isSelected ? (source ? "remove" : "add") : null;
-    return columnRows(
-      every.map((part) => part.drawn),
-      displayed,
-    ).flatMap((row, index): LaneSpanModel[] => {
+    // Files never share a row: one would read as the continuation of another.
+    const files = new Map<string, VariableColumn[]>();
+    for (const { all, drawn } of here) {
+      const file = all.segments[0] ? fileOf(all.segments[0]) : "";
+      files.set(file, [...(files.get(file) ?? []), drawn]);
+    }
+    const rows = [...files].flatMap(([file, drawn]) =>
+      columnRows(drawn, displayed).map((row, index) => ({
+        row,
+        file,
+        index,
+        lane: file ? fileLane(binding, file) : binding,
+      })),
+    );
+    return rows.flatMap(({ row, file, lane, index }): PickerSpan[] => {
       // In date order, so abutting parts of one name join into one run.
       const segments = row
         .flatMap((column): LaneSpanSegment[] => {
@@ -214,6 +239,8 @@ export function variableSpans({
         {
           id: `${lane}#${index}`,
           lane,
+          binding,
+          file,
           name: spellings.join(", "),
           tableRef: table,
           from: Math.min(...segments.map((segment) => segment.from)),
@@ -241,12 +268,15 @@ export function variableSpans({
           ),
           selectable,
           isSelected: readOnly ? undefined : isSelected,
-          staged,
+          // Only a row the change takes columns of is marked "+" or "−": a
+          // file's row can lie wholly outside the years to add.
+          staged: segments.some((segment) => segment.staged) ? staged : null,
           blocked: !readOnly && (relation === "disjoint" || unusable),
           accessibleName: [
             ...spellings,
             variable.name,
             tableName(table),
+            file,
             years,
             note,
           ]
@@ -269,6 +299,7 @@ export function successionLanes({
   axis,
   catalogBounds,
   displayed,
+  fileOf,
 }: {
   focusSpans: readonly LaneSpanModel[];
   /** The page's other subjects' spans (a group's other members): a relation
@@ -280,8 +311,9 @@ export function successionLanes({
   project: ProjectData | null;
   axis: [number, number];
   catalogBounds: [number, number];
-  /** As `variableSpans` reads it. */
+  /** As `variableSpans` reads them. */
   displayed?: (segment: CatalogSegment) => CatalogPeriod;
+  fileOf?: FileOf;
 }): {
   lanes: LaneModel[];
   spans: LaneSpanModel[];
@@ -332,6 +364,7 @@ export function successionLanes({
       catalogBounds,
       selection: { from: axis[0], to: axis[1] },
       displayed,
+      fileOf,
       selected: new Set(),
       idPrefix: `${fqid}|`,
       readOnly: true,
@@ -339,13 +372,18 @@ export function successionLanes({
     });
     byVariable.set(fqid, projected);
     spans.push(...projected);
-    for (const table of new Set(columns.map((column) => column.table))) {
-      const id = `${fqid}|${table}`;
-      if (!projected.some((span) => span.lane === id)) continue;
+    for (const span of new Map(
+      projected.map((span) => [span.lane, span]),
+    ).values()) {
+      const table = tableNames.get(span.tableRef ?? "");
       lanes.push({
-        id,
+        id: span.lane,
         name: node.name,
-        sub: { text: tableNames.get(table) ?? "Table name unavailable" },
+        sub: {
+          text: [table ?? "Table name unavailable", span.file]
+            .filter(Boolean)
+            .join(", "),
+        },
         href: catalogHref(fqid),
       });
     }

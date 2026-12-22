@@ -8,6 +8,7 @@ import {
 } from "solid-js";
 import {
   bindingSources,
+  type FileOf,
   type TablePeriodMetadata,
   type VariableColumn,
   variableColumns,
@@ -126,6 +127,7 @@ export function VariableCoverage(props: {
   context: Context | null;
   tables: readonly TablePeriodMetadata[] | null;
   validation: OrderCheck | null;
+  fileOf: FileOf;
   focus?: string | null;
   breaks?: readonly LaneBreak[];
   /** The page's own reads: until they land there is nothing to draw. */
@@ -178,6 +180,7 @@ export function VariableCoverage(props: {
       allowAdd: props.context !== null,
       selected: selected(),
       period: period(),
+      fileOf: props.fileOf,
     } satisfies CoverageInput),
   );
 
@@ -186,11 +189,11 @@ export function VariableCoverage(props: {
     setPeriod(next);
   };
   const toggle = (id: string) => {
-    const lane = model().laneOf(id);
-    if (!lane) return;
+    const binding = model().bindingOf(id);
+    if (!binding) return;
     setSelected((previous) => {
       const next = new Set(previous);
-      if (!next.delete(lane)) next.add(lane);
+      if (!next.delete(binding)) next.add(binding);
       return next;
     });
     setDone(null);

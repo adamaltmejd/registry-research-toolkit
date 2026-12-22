@@ -1,4 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
+import { fileOfReleases } from "./add_columns";
 import {
   type CatalogSegment,
   type Context,
@@ -8,26 +9,29 @@ import {
   type VariableShow,
 } from "./api";
 import styles from "./CatalogNodeView.module.css";
+import { catalogHref } from "./catalog";
 import {
   classFamiliesRead,
   loadRegister,
   registerSubjectNames,
+  retryTableShowRead,
+  tableShowRead,
 } from "./catalog_names";
 import type { CoverageSubject } from "./coverage_model";
 import { groupLanes } from "./group_lanes";
 import { Paragraphs } from "./Paragraphs";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
-import { createCatalogRead, createResource } from "./reactive";
+import { createCatalogRead, createResource, distinct } from "./reactive";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { laneBreaks, type PlacedBreak, placeBreaks } from "./series_breaks";
 import { Definitions } from "./ui/Definitions";
+import { EntityPill } from "./ui/EntityPill";
 import { Panel } from "./ui/Panel";
-import { ValueSetView } from "./ValueSetView";
+import { ValuesPanel } from "./ValuesPanel";
 import { createSuccession, VariableCoverage } from "./VariableCoverage";
 import variableStyles from "./VariableView.module.css";
 import {
   type ClassFamilies,
-  dateFacts,
   FactYears,
   groupFact,
   segmentFacts,
@@ -92,7 +96,7 @@ function createClassFamilies() {
 
 /** The one page of a variable and of a group (DESIGN.md → Detail pane, #2319):
  * the kind and Type pills, the `h1`, the facts of every column, the
- * description, the coverage drawing with the add flow, the value sets and the
+ * description, the coverage drawing with the add flow, the values and the
  * documents. Only the kind pill and the address tell the two apart. */
 function VariablePage(props: {
   node: VariableShow | SetShow;
@@ -100,7 +104,7 @@ function VariablePage(props: {
   wording?: readonly CatalogSegment[];
   facets?: readonly { label: string; value: string }[];
   subjects: readonly CoverageSubject[];
-  /** Every column's per-period rows: the facts and value sets read them. */
+  /** Every column's per-period rows: the facts read them. */
   segments: readonly CatalogSegment[] | null;
   loading?: boolean;
   /** What did not load besides the register's tables. */
@@ -129,9 +133,60 @@ function VariablePage(props: {
       ]),
   );
   const rows = () => props.segments ?? [];
+  // Where a table's releases share days, its parallel files are told apart by
+  // the release names in its `show`. An implicit table's address is its
+  // register's, which names none.
+  const parallel = createMemo(() =>
+    distinct(
+      [
+        ...rows(),
+        ...[...succession().columns.values()].flatMap((columns) =>
+          columns.flatMap((column) => column.segments),
+        ),
+      ].flatMap((row) =>
+        row.release && row.table.split("/").length === 3 ? [row.table] : [],
+      ),
+    ),
+  );
+  const deliveries = createCatalogRead(() =>
+    Object.fromEntries(
+      parallel().map((table) => [table, tableShowRead(table)]),
+    ),
+  );
+  const fileOf = createMemo(() =>
+    fileOfReleases(
+      Object.values(deliveries()).flatMap((read) =>
+        read.value ? [read.value] : [],
+      ),
+    ),
+  );
+  const filesLoading = () =>
+    Object.values(deliveries()).some((read) => read.loading);
+  const filesFailed = () =>
+    Object.values(deliveries()).some((read) => !read.loading && !read.value);
+  /** The one table every member of a group is in: the head names it (#2561). */
+  const oneTable = () => {
+    const tables = distinct(rows().map((row) => row.table));
+    return group() && tables.length === 1 && !register().loading
+      ? tables[0]
+      : null;
+  };
   const definitions = createMemo(() => [
+    ...(oneTable()
+      ? [
+          {
+            term: "Table",
+            value: (
+              <EntityPill
+                entity="table"
+                name={names().get(oneTable() ?? "") ?? "Table name unavailable"}
+                href={catalogHref(oneTable() ?? "")}
+              />
+            ),
+          },
+        ]
+      : []),
     ...segmentFacts(rows(), families()),
-    ...dateFacts(props.subjects),
     ...(props.node.tags?.length
       ? [
           {
@@ -164,18 +219,29 @@ function VariablePage(props: {
         context={props.context}
         tables={register().data?.tables ?? null}
         validation={props.validation}
+        fileOf={fileOf()}
         focus={props.focus}
         breaks={laneBreaks(props.breaks)}
-        loading={register().loading || !!props.loading}
+        loading={register().loading || !!props.loading || filesLoading()}
         failed={
           register().error
             ? "Could not load the register's tables."
-            : (props.failed ?? null)
+            : (props.failed ??
+              (filesFailed()
+                ? "Could not load which file each column is in."
+                : null))
         }
-        onRetry={() => props.onRetry()}
+        onRetry={() => {
+          for (const table of parallel()) retryTableShowRead(table);
+          props.onRetry();
+        }}
       >
         <Show when={props.segments}>
-          {(segments) => <ValueSetView segments={segments()} names={names()} />}
+          <ValuesPanel
+            columns={props.subjects}
+            names={names()}
+            fileOf={fileOf()}
+          />
         </Show>
         <RelatedDocumentsPanel
           fqid={props.node.fqid}
@@ -242,7 +308,11 @@ export function GroupView(props: {
         sub,
         // A member's name and line wrap whether or not it has a description.
         wrap: true,
-        description: member.description ?? undefined,
+        // One that only repeats the name is not shown twice.
+        description:
+          member.description && member.description.trim() !== member.name
+            ? member.description
+            : undefined,
       },
     })),
   );

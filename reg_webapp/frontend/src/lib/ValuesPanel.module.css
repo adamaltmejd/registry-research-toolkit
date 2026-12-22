@@ -1,0 +1,75 @@
+.panelTitle {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--heading-weight);
+}
+
+/* A date's pattern and its special values, above the code lists. */
+.dates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+.dates p {
+  margin: 0;
+}
+.pattern {
+  font-family: var(--font-mono);
+  font-size: var(--text-mono);
+}
+
+/* A rule between entries, none above the first. */
+.entry {
+  composes: disclosure from "./CatalogNodeView.module.css";
+}
+.entry:first-child {
+  border-top: 0;
+}
+
+/* A list's heading: its name, the count at the right, and under them its
+   columns and years, as the provider page's register headings read. */
+.heading {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  min-width: 0;
+  text-align: start;
+}
+.name {
+  overflow-wrap: anywhere;
+}
+.count {
+  color: var(--text-muted);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.scope {
+  grid-column: 1 / -1;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+/* A table's years wrap between runs, never inside one. */
+.run {
+  white-space: nowrap;
+}
+.only {
+  margin: 0 0 var(--space-2);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-1) var(--space-3);
+}
+.muted {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}

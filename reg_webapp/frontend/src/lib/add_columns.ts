@@ -47,6 +47,33 @@ export interface VariableColumn {
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** The file a segment is delivered in where its table has parallel files: its
+ * release's qualifier ("Gifta"), and "" for a file with no name of its own and in
+ * every table without them. */
+export type FileOf = (
+  segment: Pick<CatalogSegment, "table" | "release">,
+) => string;
+
+/** `FileOf` over the tables' `show`. A data holder's catalog lists no releases,
+ * so it names no file. */
+export function fileOfReleases(
+  tables: readonly Pick<TableShow, "fqid" | "releases">[],
+): FileOf {
+  const files = new Map(
+    tables.flatMap((table) =>
+      (table.releases ?? []).map(
+        (release) =>
+          [
+            JSON.stringify([table.fqid, release.name]),
+            release.qualifier,
+          ] as const,
+      ),
+    ),
+  );
+  return (segment) =>
+    files.get(JSON.stringify([segment.table, segment.release])) ?? "";
+}
+
 /** A delivery column's identity is its table, its release where the table's
  * releases share years, and its column name folded as `reg_core` folds a
  * column's identity: MONA's SQL Server reads column names without regard to

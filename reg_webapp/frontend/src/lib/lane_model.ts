@@ -9,9 +9,11 @@ export interface LaneModel {
   name: string;
   /** The line under the name: what tells this lane from its neighbours. */
   sub?: { text: string; mono?: boolean } | null;
+  /** A second line: which databases have a one-table group member. */
+  note?: string;
   /** The variable's own page; the name links there. */
   href?: string | null;
-  /** A table row's delivered years, beside its pill where the lanes stack
+  /** A table or file row's delivered years, beside its pill where the lanes stack
    * (variant C, #2408). */
   years?: string;
   /** A group member's heading row (no track), or a table's row, its name
