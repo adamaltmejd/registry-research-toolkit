@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ENTITY_GLYPHS } from "./entity_glyphs";
-import { type ColumnState, Pill, type PillTone } from "./Pill";
+import { Pill, type PillTone } from "./Pill";
+import type { ColumnState } from "./types";
 
 /** Each entity's hue and glyph: a variable and a variable group share both. */
 const ENTITIES = {

@@ -22,8 +22,8 @@
   composes: name from "./ui/ColumnList.module.css";
 }
 
-/* The DOM is flat: every row is a sibling, so depth is `data-level` and RAC's
-   `--tree-item-level`, never nesting. */
+/* Depth is `data-level` and the library's level variable (RAC's
+   `--tree-item-level`, UI SDK's `--tree-level`), never a rule on nesting. */
 .row {
   composes: row from "./ui/ColumnList.module.css";
 }
@@ -32,14 +32,14 @@
 .row[data-level] {
   padding-left: calc(
     var(--space-1) +
-    (var(--tree-item-level) - 1) *
+    (var(--tree-item-level, var(--tree-level)) - 1) *
     var(--space-3)
   );
 }
 
 /* A group row: the `label` level in text-muted, sticking to the top of the list
-   while its registers scroll under it (above the selection bar). The flat DOM
-   makes the next group's row cover it rather than push it. No rule under it
+   while its registers scroll under it (above the selection bar). In a flat DOM
+   (RAC) the next group's row covers it; in a nested one (UI SDK) it pushes it. No rule under it
    (maintainer ruling 2026-10-22). */
 .row[data-level="1"] {
   position: sticky;
@@ -64,7 +64,7 @@
   background: none;
   cursor: pointer;
 }
-.chevron[data-focus-visible] {
+.chevron:is([data-focus-visible], :focus-visible) {
   outline: none;
   box-shadow: var(--focus-ring-inset);
 }

@@ -1,6 +1,6 @@
 import type { components } from "./api-types-rust";
 import { startText } from "./catalog_period";
-import type { LaneBreak } from "./LaneGraph";
+import type { LaneBreak } from "./lane_model";
 
 type SeriesBreak = components["schemas"]["ShowSeriesBreak"];
 

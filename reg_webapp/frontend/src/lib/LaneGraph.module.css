@@ -245,6 +245,10 @@ a.nameText {
 }
 
 .pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   cursor: pointer;
 }
 
@@ -286,7 +290,7 @@ a.nameText {
    is marked the same way. Its stroke keeps the base 1 px, so it is its
    neighbours' size (#2321). */
 .segment[data-staged="add"] .face,
-.span[data-selected]:where(:not([data-staged])) .face {
+.span:is([data-selected], [data-checked]):where(:not([data-staged])) .face {
   --tone-ink: var(--accent-ink);
   border-color: var(--accent);
   background: var(--accent-band);
@@ -310,7 +314,9 @@ a.nameText {
   box-shadow: inset 0 0 0 1px var(--err);
 }
 
-.pick:hover:where([data-state="default"]:not([data-staged], [data-selected]))
+.pick:hover:where(
+    [data-state="default"]:not([data-staged], [data-selected], [data-checked])
+  )
   .face {
   background: var(--surface-hover);
 }
@@ -508,7 +514,7 @@ a.nameText {
   content: "";
 }
 
-.breakMark[data-focus-visible] {
+.breakMark:is([data-focus-visible], :focus-visible) {
   outline: none;
   box-shadow: var(--focus-ring);
 }

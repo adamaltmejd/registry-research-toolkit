@@ -92,7 +92,7 @@
   cursor: pointer;
   transition: background var(--duration-quick) var(--ease-standard);
 }
-.row[data-hovered] {
+.row:is([data-hovered], :hover) {
   background: var(--surface-hover);
 }
 
@@ -134,15 +134,25 @@
 
 /* The focus ring, drawn inward so the scroll box and a sticky row above never
    clip it. */
-.row[data-focus-visible] {
+/* A tree item takes the focus, and its label is the row. */
+.row:is([data-focus-visible], :focus-visible, [role="treeitem"]:focus-visible > *) {
   box-shadow: var(--focus-ring-inset);
 }
-.row[data-selected][data-focus-visible] {
+.row[data-selected]:is(
+  [data-focus-visible],
+  :focus-visible,
+  [role="treeitem"]:focus-visible > *
+) {
   box-shadow:
     inset 2px 0 0 var(--accent),
     var(--focus-ring-inset);
 }
-[data-selection-bar] .row[data-selected][data-focus-visible] {
+[data-selection-bar]
+  .row[data-selected]:is(
+    [data-focus-visible],
+    :focus-visible,
+    [role="treeitem"]:focus-visible > *
+  ) {
   box-shadow: var(--focus-ring-inset);
 }
 

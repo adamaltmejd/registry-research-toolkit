@@ -9,7 +9,7 @@ const env = (
 /** The trial app (TRIAL.md): its own root beside the React app in `src/`, whose
  * framework-free modules, tokens and CSS Modules it imports. */
 export default defineConfig({
-  root: import.meta.dirname,
+  root: new URL(".", import.meta.url).pathname,
   publicDir: "../public",
   plugins: [
     solid({ exclude: [/\.react\.tsx$/, /\/src\//] }),

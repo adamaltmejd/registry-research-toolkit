@@ -17,37 +17,12 @@ import {
   type Selection,
   Virtualizer,
 } from "react-aria-components";
+import type { ColumnItem, ColumnSection } from "../column_items";
 import { router } from "../router";
 import styles from "./ColumnList.module.css";
 import { focusBrowseColumn } from "./column_keys";
 import { StatusRow } from "./StatusRow";
 import { useSelectionBar } from "./selection_bar";
-
-export interface ColumnItem {
-  /** Unique across the list: a FQID, or `group:<key>`. */
-  id: string;
-  name: string;
-  /** The option's accessible name where `name` alone does not tell rows
-   * apart (two variables of one name); the visible text stays `name`. */
-  label?: string;
-  href: string;
-  /** Columns of this item in the open project; 0 shows no mark. */
-  inProject: number;
-  /** Opens a page outside the list's root (a variable on a provider's page,
-   * under its register): on click or Enter only, never as the arrow keys pass,
-   * so walking the list does not re-root it under the reader. */
-  leaves?: boolean;
-}
-
-/** A run of items under a register's header (a provider's page). A flat list
- * is one section with no label. */
-export interface ColumnSection {
-  id: string;
-  label: string | null;
-  /** A heading before the first register in a distinct catalog group. */
-  groupLabel?: string;
-  items: readonly ColumnItem[];
-}
 
 interface Props {
   label: string;

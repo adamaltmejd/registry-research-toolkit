@@ -31,3 +31,7 @@ export interface BreadcrumbItem {
   label: string;
   href: string;
 }
+
+/** A column pill's state: outlined, in the project, or outside the years to
+ * add. */
+export type ColumnState = "default" | "in" | "out";

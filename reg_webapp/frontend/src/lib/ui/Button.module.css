@@ -15,7 +15,7 @@
     background var(--duration-quick) var(--ease-standard),
     border-color var(--duration-quick) var(--ease-standard);
 }
-.button[data-focus-visible] {
+.button:is([data-focus-visible], :focus-visible) {
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -28,7 +28,7 @@
   background: var(--accent);
   color: var(--accent-fg);
 }
-.primary[data-hovered]:not([aria-disabled="true"]) {
+.primary:is([data-hovered], :hover):not([aria-disabled="true"]) {
   background: var(--accent-hover);
 }
 
@@ -37,7 +37,7 @@
   background: var(--surface);
   color: var(--text);
 }
-.default[data-hovered]:not([aria-disabled="true"]) {
+.default:is([data-hovered], :hover):not([aria-disabled="true"]) {
   background: var(--surface-hover);
 }
 
@@ -55,7 +55,7 @@
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
 }
-.ghost[data-hovered]:not([aria-disabled="true"]) {
+.ghost:is([data-hovered], :hover):not([aria-disabled="true"]) {
   background: var(--surface-hover);
 }
 

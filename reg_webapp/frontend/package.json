@@ -5,6 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:solid": "vite --config solid/vite.config.ts",
+    "build:solid": "vite build --config solid/vite.config.ts",
+    "check:solid": "./node_modules/@typescript/native/bin/tsc --noEmit -p solid/tsconfig.json",
     "build": "vite build",
     "check": "./node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json",
     "lint": "biome check && oxlint --deny-warnings && bun run lint:design && bun run lint:tokens",

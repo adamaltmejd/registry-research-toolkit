@@ -1,5 +1,5 @@
 import { type ComponentProps, useCallback, useMemo, useState } from "react";
-import { type RegisterShow, wholeRegisters } from "./api";
+import { wholeRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import {
   catalogHref,
@@ -15,86 +15,19 @@ import {
   classFamiliesRead,
   sharedShow,
 } from "./catalog_names";
-import { catalogPeriodLabel } from "./catalog_period";
+import {
+  type ColumnItem,
+  type ColumnSection,
+  foldGroups,
+  sortedVariables,
+  variableItems,
+} from "./column_items";
 import { FilterInput } from "./FilterInput";
 import { Highlight } from "./Highlight";
 import { useRegisterLens, useRegisterLensOf } from "./register_lens";
-import {
-  type ColumnItem,
-  ColumnList,
-  type ColumnSection,
-} from "./ui/ColumnList";
+import { ColumnList } from "./ui/ColumnList";
 import { useAsyncResource } from "./use_async_resource";
 import { useCatalogRead } from "./use_store_read";
-
-// What the column reads of a variable: a provider's `show` carries no more.
-type VariableRef = Pick<
-  RegisterShow["variables"][number],
-  "fqid" | "name" | "period"
->;
-
-function sortedVariables(
-  node: { variables: readonly VariableRef[] } | null,
-): VariableRef[] {
-  return [...(node?.variables ?? [])].sort((a, b) =>
-    svCollator.compare(a.name, b.name),
-  );
-}
-
-/** Names only, except where two variables of one register share a name: then
- * the years tell them apart, on screen and in the accessible name. */
-function variableItems(
-  variables: readonly VariableRef[],
-  rows: readonly VariableRef[],
-  leaves = false,
-): ColumnItem[] {
-  const nameCounts = new Map<string, number>();
-  for (const variable of variables) {
-    nameCounts.set(variable.name, (nameCounts.get(variable.name) ?? 0) + 1);
-  }
-  return rows.map((row) => ({
-    id: row.fqid,
-    name: row.name,
-    label:
-      (nameCounts.get(row.name) ?? 0) > 1
-        ? [row.name, catalogPeriodLabel(row.period)].filter(Boolean).join(", ")
-        : undefined,
-    href: catalogHref(row.fqid),
-    inProject: 0,
-    leaves,
-  }));
-}
-
-/** A register's rows with each concept group folded to one row (#303) that opens
- * the group's page, at the place of its first member in `items`: under its own
- * name in the name order, or at its best-ranked member while filtering. The row
- * reads as the group's name, filtering or not: to a reader a group is a bigger
- * variable (maintainer 2026-10-22, #2398). */
-function foldGroups(
-  items: readonly ColumnItem[],
-  setOf: ReadonlyMap<string, RegisterShow["sets"][number]>,
-  filtering: boolean,
-): ColumnItem[] {
-  const folded = new Set<string>();
-  const rows = items.flatMap((item) => {
-    const set = setOf.get(item.id);
-    if (!set) return [item];
-    if (folded.has(set.fqid)) return [];
-    folded.add(set.fqid);
-    return [
-      {
-        ...item,
-        id: set.fqid,
-        name: set.name,
-        label: undefined,
-        href: catalogHref(set.fqid),
-      },
-    ];
-  });
-  return filtering
-    ? rows
-    : rows.sort((a, b) => svCollator.compare(a.name, b.name));
-}
 
 /** ColumnList passes this renderer into RAC's Collection dependencies. A fresh
  * function rebuilds every row, so keep it stable until the filter text changes. */
