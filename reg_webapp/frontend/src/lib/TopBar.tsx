@@ -54,7 +54,7 @@ export const svgHref = (svg: string) =>
  * browser. */
 export interface RegisterBrowserButton {
   open: boolean;
-  /** The register column's id. */
+  /** The provider column's id. */
   controls: string;
   onToggle: () => void;
   /** A search result was chosen: the browser closes. */

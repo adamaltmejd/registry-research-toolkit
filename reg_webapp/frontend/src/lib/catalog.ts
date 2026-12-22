@@ -18,7 +18,7 @@ export const svCollator = new Intl.Collator("sv", { sensitivity: "base" });
 export const SMALL_VALUE_SET = 20;
 
 /** A provider's registers in the one order every list of them uses: the
- * register column, the provider page and its variables column (maintainer
+ * provider column, the provider page and its variables column (maintainer
  * 2026-11-05), by name in Swedish collation. The server lists them by FQID. */
 export function sortedRegisters<
   R extends { fqid: string; name?: string | null },

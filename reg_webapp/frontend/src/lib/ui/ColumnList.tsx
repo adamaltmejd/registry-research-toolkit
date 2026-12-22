@@ -55,7 +55,7 @@ interface Row {
  * The second browse column of a register or of the classifications (DESIGN.md →
  * ColumnList): a flat list, the current page's item selected. Selection follows
  * the arrow keys and a click, and selecting an item opens its page; type-ahead
- * moves focus only. ← moves back to the register column.
+ * moves focus only. ← moves back to the provider column.
  */
 export function ColumnList(
   props: ColumnListProps & { renderName: (item: ColumnItem) => JSX.Element },

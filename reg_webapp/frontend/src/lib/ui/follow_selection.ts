@@ -11,8 +11,8 @@ const SELECTED =
  * The column renders the bar as an `aria-hidden` sibling of its list inside a
  * positioned scroll box; this places it on the selected row whenever the box's DOM
  * changes, since a list renders its rows in passes of its own, after the column's.
- * It moves without a transition when the selected row stays the same (a group
- * above it collapsed), on the first placement (nothing animates on page load) and
+ * It moves without a transition when the selected row stays the same (rows
+ * above it moved), on the first placement (nothing animates on page load) and
  * when the selection reappears after none. The rows' CSS drops their own static bar
  * while the box carries `data-selection-bar`. Returns its removal.
  */

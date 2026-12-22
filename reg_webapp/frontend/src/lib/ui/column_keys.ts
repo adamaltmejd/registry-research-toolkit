@@ -5,11 +5,9 @@
  * `data-browse-column`, since they are siblings in the shell with no shared
  * view state.
  *
- * Focus lands on the column's selected row. Failing that, the register column
- * focuses the collapsed group that holds the selected register
- * (`data-holds-current`), then its first row (the narrow register browser
- * opened on a page with no row of its own, #2403); the variables column its
- * first row or heading. Focusing a row element moves the collection's focused key
+ * Focus lands on the column's selected row, failing that its first row or
+ * heading (the narrow register browser opened on a page with no row of its own,
+ * #2403). Focusing a row element moves the collection's focused key
  * with it (its focus handler), so the arrows continue from there; it does not
  * select, so the page stays put. Returns false when there is no such column,
  * or it is not drawn (the variables column below the narrow breakpoint, the
@@ -23,11 +21,7 @@ export function focusBrowseColumn(column: "registers" | "variables"): boolean {
   const row =
     root.querySelector<HTMLElement>(
       '[role="option"][data-selected], [role="treeitem"][aria-current]',
-    ) ??
-    (column === "registers"
-      ? (root.querySelector<HTMLElement>("[data-holds-current]") ??
-        root.querySelector<HTMLElement>('[role="treeitem"]'))
-      : root.querySelector<HTMLElement>('[role="option"], [role="treeitem"]'));
+    ) ?? root.querySelector<HTMLElement>('[role="option"], [role="treeitem"]');
   if (!row) return false;
   row.focus();
   return true;

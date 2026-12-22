@@ -22,6 +22,17 @@
 .item {
   outline: none;
 }
+/* This column's items. A provider's sticks while its registers, in the same box,
+   scroll under it: the item and not its row, which fills only the item. */
+.entry[data-level="1"] {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+/* A register focused or scrolled into view stops short of that row. */
+.entry[data-level="2"] {
+  scroll-margin-top: var(--space-6);
+}
 .name {
   composes: name from "./ui/ColumnList.module.css";
 }
@@ -32,67 +43,19 @@
   composes: row from "./ui/ColumnList.module.css";
 }
 /* Attribute-qualified to outrank the composed row's padding, whichever sheet
-   loads last. A group's items sit `space-3` in from the group's label. */
+   loads last. A provider's registers sit `space-3` in from its name. */
 .row[data-level] {
-  padding-left: calc(var(--space-1) + (var(--tree-level) - 1) * var(--space-3));
+  padding-left: calc(var(--tree-level) * var(--space-3));
 }
 
-/* A group row: the `label` level in text-muted, sticking to the top of the list
-   while its registers scroll under it (above the selection bar). The next group's row
-   pushes it out. No rule under it
+/* A provider row: the `label` level in text-muted, with no rule under it
    (maintainer ruling 2026-10-22). */
 .row[data-level="1"] {
-  position: sticky;
-  top: 0;
-  z-index: 2;
   font-size: var(--text-micro);
   font-weight: var(--column-weight);
 }
 .row[data-level="1"]:not([data-selected]) {
   color: var(--text-muted);
-}
-
-.chevron {
-  flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 20px;
-  height: 20px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: none;
-  cursor: pointer;
-}
-.chevron:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring-inset);
-}
-
-/* The disclosure: a small text-faint triangle, pointing down when open and
-   turned −90° when closed. */
-.triangle {
-  width: 0;
-  height: 0;
-  border-left: 4px solid transparent;
-  border-right: 4px solid transparent;
-  border-top: 5px solid var(--text-faint);
-  transform: rotate(-90deg);
-  transition: transform var(--duration-quick) var(--ease-standard);
-}
-.row[data-expanded] .triangle {
-  transform: none;
-}
-.chevronSpacer {
-  height: 20px;
-  flex: none;
-  width: 20px;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .triangle {
-    transition: none;
-  }
 }
 
 /* The Classifications row sits below the providers under the list's section

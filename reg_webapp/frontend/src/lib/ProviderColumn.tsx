@@ -10,8 +10,10 @@ import {
   createMemo,
   createSignal,
   For,
+  onCleanup,
   onSettled,
   Show,
+  untrack,
 } from "solid-js";
 import { getRows, providerRegisters } from "./api";
 import browseStyles from "./BrowseTree.module.css";
@@ -53,12 +55,25 @@ interface Box {
   rows: Placed<Row>[];
 }
 
+/** What a provider's column showed when the reader left it, for Back. */
+interface Left {
+  needle: string;
+  open: ReadonlySet<string>;
+  shut: ReadonlySet<string>;
+  lists: ReadonlyMap<string, BrowseRow[]>;
+  /** The rows' measured heights, so `scroll` lands on the same rows. */
+  heights: Map<string, number>;
+  scroll: number;
+}
+const left = new Map<string, Left>();
+
 /**
  * The second browse column on a provider's page (DESIGN.md → Layout): a heading
  * per register, which opens its variable list in place, and whose name goes to
  * the register. The server folds each list (`rows`); a provider with few rows
  * sends them with its page and every register starts open. Pressing a row or a
- * heading leaves for that page, so the arrows only walk the list.
+ * heading leaves for that page, so the arrows only walk the list. Back to the
+ * page finds the column as it was left.
  */
 export function ProviderColumn(props: {
   /** Fixed for the column's life. */
@@ -66,6 +81,9 @@ export function ProviderColumn(props: {
   class?: string;
 }) {
   let scroller!: HTMLDivElement;
+  const back = untrack(() =>
+    router.popped ? left.get(props.fqid) : undefined,
+  );
   const resource = createResource(
     () => props.fqid,
     (signal, fqid) => sharedShow(fqid, signal),
@@ -81,11 +99,17 @@ export function ProviderColumn(props: {
 
   // The lists, as far as they have arrived: sent with the page, read as a
   // register is opened, or all at once for the filter.
-  const [needle, setNeedle] = createSignal("");
-  const [filtered, setFiltered] = createSignal(false);
+  const [needle, setNeedle] = createSignal(back?.needle ?? "");
+  const [filtered, setFiltered] = createSignal(!!back?.needle);
+  const [opened, setOpened] = createSignal<ReadonlyMap<string, BrowseRow[]>>(
+    back?.lists ?? new Map(),
+  );
   const every = createResource(
     () =>
-      filtered() && registers().some((register) => !register.rows)
+      filtered() &&
+      registers().some(
+        (register) => !register.rows && !opened().has(register.fqid),
+      )
         ? props.fqid
         : null,
     (signal, fqid) => getRows(fqid, { signal }),
@@ -108,9 +132,6 @@ export function ProviderColumn(props: {
           serverRows(register.fqid, register.rows),
         ]),
       ),
-  );
-  const [opened, setOpened] = createSignal<ReadonlyMap<string, BrowseRow[]>>(
-    new Map(),
   );
   const list = (register: string): BrowseRow[] | undefined =>
     sent().get(register) ?? all().get(register) ?? opened().get(register);
@@ -138,13 +159,12 @@ export function ProviderColumn(props: {
   );
   /** Open by choice: every register of a list sent with the page. */
   const [open, setOpen] = createSignal<ReadonlySet<string>>(
-    () => new Set<string>(sent().keys()),
+    () => back?.open ?? new Set<string>(sent().keys()),
   );
   /** Closed under this filter; its matches otherwise show. */
-  const [shut, setShut] = createSignal<ReadonlySet<string>>(() => {
-    needle();
-    return new Set<string>();
-  });
+  const [shut, setShut] = createSignal<ReadonlySet<string>>(() =>
+    needle() === back?.needle ? back.shut : new Set<string>(),
+  );
   const expanded = createMemo(() =>
     shown()
       .map(({ register }) => register.fqid)
@@ -192,14 +212,17 @@ export function ProviderColumn(props: {
   /** The provider's rows with no filter. */
   const size = () =>
     registers().reduce((sum, register) => sum + register.row_count, 0);
+  const heights = back?.heights ?? new Map<string, number>();
   const view = createVirtualRows<Row>({
-    estimate: (row) => (row.kind === "register" ? 31 : 29),
+    estimate: (row) =>
+      heights.get(row.key) ?? (row.kind === "register" ? 31 : 29),
   });
   const [boxes, setBoxes] = createSignal<Box[]>([]);
   const [height, setHeight] = createSignal(0);
   function sync(): void {
     const next: Box[] = [];
     for (const placed of view.placed()) {
+      heights.set(placed.row.key, placed.size);
       const box = next.at(-1);
       // Every heading stays rendered, so a row always has its box.
       if (placed.row.kind === "register" || !box)
@@ -213,7 +236,33 @@ export function ProviderColumn(props: {
     setBoxes(next);
     setHeight(size);
   }
-  onSettled(() => view.connect(scroller, sync));
+  /** Where the list is scrolled to, and where Back is still to put it. */
+  let scrolled = back?.scroll ?? 0;
+  let restore = back?.scroll;
+  let restoring = 0;
+  onSettled(() => {
+    const onScroll = () => {
+      scrolled = scroller.scrollTop;
+    };
+    scroller.addEventListener("scroll", onScroll);
+    const disconnect = view.connect(scroller, sync);
+    return () => {
+      cancelAnimationFrame(restoring);
+      scroller.removeEventListener("scroll", onScroll);
+      disconnect();
+    };
+  });
+  onCleanup(() => {
+    if (!provider()) return;
+    left.set(props.fqid, {
+      needle: needle(),
+      open: open(),
+      shut: shut(),
+      lists: new Map([...all(), ...opened()]),
+      heights,
+      scroll: scrolled,
+    });
+  });
   createEffect(
     () => ({ next: rows(), size: size() }),
     ({ next, size }) => {
@@ -223,6 +272,13 @@ export function ProviderColumn(props: {
         next.flatMap((row) => (row.kind === "register" ? [row.key] : [])),
       );
       sync();
+      if (restore === undefined || next.length === 0) return;
+      const top = restore;
+      restore = undefined;
+      // The list takes its new height in the flush after this one.
+      restoring = requestAnimationFrame(() => {
+        scroller.scrollTop = top;
+      });
     },
   );
 
@@ -309,7 +365,7 @@ export function ProviderColumn(props: {
               <span class={styles.triangle} />
             </TreeItemIndicator>
           ) : (
-            <span class={browseStyles.chevronSpacer} />
+            <span class={styles.chevronSpacer} />
           )}
           <div class={styles.headingName}>
             <span lang="sv">{row().name}</span>

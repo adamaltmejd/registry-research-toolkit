@@ -39,7 +39,7 @@ import { focusBrowseColumn } from "./lib/ui/column_keys";
 import { StatusRow } from "./lib/ui/StatusRow";
 import { VariableList } from "./lib/VariableList";
 
-/** The register column's id: the narrow register browser's button controls it. */
+/** The provider column's id: the narrow register browser's button controls it. */
 const REGISTER_BROWSER = "register-browser";
 
 export function App() {
@@ -121,7 +121,7 @@ export function App() {
     ),
   );
 
-  // Below the narrow breakpoint the register column is a browser the top
+  // Below the narrow breakpoint the provider column is a browser the top
   // bar's button shows in place of the page (#2403); above it CSS ignores
   // this. It is open on the page it was opened on, and on each page the
   // arrows open as they pass its rows; any other navigation (a link, the
@@ -194,7 +194,7 @@ export function App() {
         data-browser-open={browserOpen() ? "" : undefined}
         data-page={onHome() ? (REGKIT_SITE ? "start" : "home") : undefined}
       >
-        <Boundary what="The register list" class={styles.browse}>
+        <Boundary what="The provider list" class={styles.browse}>
           <BrowseTree
             id={REGISTER_BROWSER}
             class={styles.browse}

@@ -109,8 +109,14 @@ the rules for writing the code are in the `solid-ui-sdk` skill.
   sitting inside its item in a `TreeGroup`. WebKit sends a screen reader's press to the
   middle of the item, which in an open group is a register. It also avoids a library bug
   that leaves groups mounted when one update closes several.
-- **`aria-current` is set by hand,** not with Tree's `current`, which reopens groups the
-  reader closed.
+- **`aria-current` is set by hand,** not with Tree's `current`, which only says "page":
+  a register's row says "true" while a page under it is open.
+- **The route decides which provider is open** (`openProvider`): `BrowseTree` controls
+  `expanded`, refuses the tree's own changes, and gives a closed provider no children,
+  so nothing offers to open it. No open state is kept or stored.
+- **A provider's column comes back on Back** (`ProviderColumn`, `router.popped`): what it
+  showed is kept in memory when it unmounts, with the measured row heights, since the
+  virtualizer places a long list by them.
 - **Study years keep focus inside** (`modal="trap-focus"`): by default the popover closes
   when Tab leaves it.
 - **A refused change calls `details.cancel()`.** Two do not: the tooltip of a text that is
@@ -129,9 +135,9 @@ Solid 2.0.6.
 
   | Where | Cause | Remove when |
   | ----- | ----- | ----------- |
-  | `BrowseTree`, `onFocusIn` | The tab stop stays on the row last focused, also when another page opens from elsewhere, and goes to the first row when a collapse removes it | The tab stop can be set without moving focus |
+  | `BrowseTree`, `onFocusIn` | The tab stop stays on the row last focused, also when another page opens from elsewhere, and goes to the first row when its provider's list closes | The tab stop can be set without moving focus |
   | `BrowseTree`, `onValueChange` | Space on the selected row asks to clear the selection | A tree can require a selection |
-  | `BrowseTree`, the effect that scrolls | The controller's `reveal` also opens groups and takes focus | It can scroll only |
+  | `BrowseTree`, the effect that scrolls | The controller's `reveal` also takes focus | It can scroll only |
   | `typeahead.ts` | Type-ahead selects what it passes, and selecting opens a page | Type-ahead can move focus only |
   | `virtual_rows.ts`, `keep`, `highlighted`, `focused`, the first row | The virtualizer drops the focused and the selected row on a long jump, and focus falls to the page; a scroll drops the row with the tab stop, and Tab lands on the scroll box | It keeps those rows |
   | `virtual_rows.ts`, `reveal`; `ColumnList`, `onFocusIn` | Rows are measured once drawn, and each measurement moves the rows after it, also away from a row Tab or → has just scrolled to | The virtualizer reports when it has settled |

@@ -52,15 +52,47 @@
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
-/* The browse tree's triangle, turned here by this column's heading. */
 .chevron {
-  composes: chevron from "./BrowseTree.module.css";
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
 }
+.chevron:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* The disclosure: a small text-faint triangle, pointing down when open and
+   turned −90° when closed. */
 .triangle {
-  composes: triangle from "./BrowseTree.module.css";
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--duration-quick) var(--ease-standard);
 }
 .heading[data-expanded] .triangle {
   transform: none;
+}
+/* In a heading with no rows, so its name lines up with the others. */
+.chevronSpacer {
+  height: 20px;
+  flex: none;
+  width: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .triangle {
+    transition: none;
+  }
 }
 /* Shown under the name after its list failed to load. Doubled to outrank the
    status row's own display and wrapping: the column is too narrow for both. */
