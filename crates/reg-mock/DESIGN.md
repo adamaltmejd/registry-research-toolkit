@@ -556,8 +556,10 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   override is refused as `identifier_statistics` on any protected column (and
   `packed_statistics` on a packed column), `delivery.period` bindings to protected
   columns are refused as `identifier_period`, and non-protected overrides emit a
-  `statistics_override` warning on stdout naming the column and stating that its values
-  will appear as labels in the export.
+  `statistics_override` warning on stdout naming the column and stating what of its values
+  the export will hold (labels for `code`, statistics and quantiles for `number` and
+  `date`). A `structure_only` warning names each bound column of a person source with a
+  `unit_key`, other than keys and identifiers, that gets no value statistics, and why.
 - **Name guard (maintainer 2026-12-21).** A column whose delivered or catalog name (or
   variable slug) holds `lopnr`, `löpnr` or `personnr` gets structure only, whatever its flag,
   type or `statistics` override. When nothing else marked it, `describe` warns

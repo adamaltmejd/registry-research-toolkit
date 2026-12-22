@@ -120,7 +120,12 @@ check_input_files <- function(dir, files, mock, allow_unreadable = FALSE) {
     here <- if (length(files)) tolower(basename(files[dirname(files) == folder])) else character()
     if (mock) {
       if (!file.exists(manifest)) {
-        stop("missing mock_manifest.json in input folder", call. = FALSE)
+        stop(
+          "missing mock_manifest.json in input folder ",
+          if (folder == ".") dir else file.path(dir, folder),
+          ': write {"files": [{"file": "<name>"}]}, naming each mock file in it',
+          call. = FALSE
+        )
       }
       listed <- read_manifest(manifest, rel_manifest)
       if (!all(here %in% listed)) {

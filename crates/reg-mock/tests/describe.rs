@@ -195,7 +195,9 @@ fn describe_emits_ascii_script_with_override_warning() {
         .iter()
         .map(|w| (w["code"].as_str().unwrap(), w["message"].as_str().unwrap()))
         .collect();
-    assert_eq!(warnings.len(), 2);
+    // Kommentar alone lacks a class: keys, identifiers and period columns are not listed.
+    assert_eq!(warnings.len(), 3);
+    assert!(by_code["structure_only"].contains("Kommentar"));
     assert!(by_code["identifier_flag_missing"].contains("AtgLopNr"));
     let msg = by_code["statistics_override"];
     assert!(

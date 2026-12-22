@@ -25,6 +25,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `REG_OUTPUT` as the staging folder in its code                                | 0.116.0                      |
 | `runner.toml` (check on each machine)                                         | After 0.119.0                |
 | `"weights"` in `mock_rules.json`                                              | After 0.119.0                |
+| no `fetched_project.json` in `.regkit/mock/answers/`                         | After 0.119.0: saved answers |
 
 Apply the entries that match, oldest first. A heading names the first release that needs
 the change; "After X" means a change newer than release X. The gate's own notes are in
@@ -196,3 +197,11 @@ schema and policy stay, and so do the project's keys: never start a new key epoc
 4. Run on mock data (`reg-run local pipeline`, or `Rscript run.R`).
 5. If the project has a `describe_data.R`, generate it again with `reg-mock describe`
    ([project-data](skills/project-data/SKILL.md), "Delivered data").
+
+## After 0.119.0: saved answers
+
+Answers that `reg-mock` 0.119.0 or older saved hold no `fetched_project.json`, so the first
+edit of `project_data.json`, even of a delivery fact or `statistics`, is refused
+`answers_stale`. Run `reg-mock fetch` once, as in the
+[mock-data](skills/mock-data/SKILL.md) skill, and commit the answers. Later edits of those
+facts need no new fetch.

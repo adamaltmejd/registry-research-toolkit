@@ -71,7 +71,7 @@ fn main() {
         Some("generate") => run_generate(args),
         Some("describe") => run_describe(args),
         Some("--version") => {
-            println!("reg-mock {}", env!("REG_META_VERSION"));
+            println!("reg-mock {}", env!("REG_SHOWN_VERSION"));
         }
         _ => usage("expected a subcommand"),
     }

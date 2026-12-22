@@ -482,11 +482,21 @@ pub(crate) fn check_answers_hash(
         })
     };
     if *answered != hash && !same_basis() {
+        let unsaved = if answers.sent.is_none() {
+            format!(
+                ". They hold no readable {FETCHED_PROJECT} (reg-mock 0.119.0 and older saved \
+                 none), so any edit of the project needs one new `reg-mock fetch`"
+            )
+        } else {
+            String::new()
+        };
         return Err(Refusal::new(
             "answers_stale",
             "order",
-            "the saved order answer is for another version of the project: save the \
-             answers again for this project_data.json",
+            format!(
+                "the saved order answer is for another version of the project: save the \
+                 answers again for this project_data.json{unsaved}"
+            ),
         ));
     }
     Ok(hash)

@@ -193,7 +193,7 @@ fn main() -> ExitCode {
     };
     match (command, rest) {
         ("--version", []) if args.len() == 1 => {
-            println!("reg-run {}", env!("REG_META_VERSION"));
+            println!("reg-run {}", env!("REG_SHOWN_VERSION"));
             ExitCode::SUCCESS
         }
         ("local", [job]) if args.len() == 2 => local(job, false),
