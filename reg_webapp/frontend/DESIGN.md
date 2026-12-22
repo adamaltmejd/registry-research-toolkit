@@ -1258,7 +1258,7 @@ dependency) on Solid 2; visuals come from each component's CSS Module reading se
 target set, composed before anything new is styled: `Button`, `ProjectBanner`, `Search`,
 `ColumnList`, `Pill` (`EntityPill`, `TypeTag`, `TypePill`), `FilterChip`, `VariableRow`,
 `Timeline`, `LaneGraph`, `StatusRow`, `Definitions`, `Dialog`, `Skeleton`, `EmptyState`.
-The current `src/lib/ui/` primitives (`Panel`, `DataTable`, `Breadcrumbs`, …) are the
+The current `src/lib/ui/` primitives (`Panel`, `Breadcrumbs`, …) are the
 stepping stones: they keep reading the same roles until each is replaced, and must not
 grow new visual language meanwhile.
 

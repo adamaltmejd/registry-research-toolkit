@@ -103,10 +103,6 @@ re-report what lint fails.
   `text-transform` on a labelling element changes the accessible name.
 - Every interactive element is reachable and operable from the keyboard — a click-only
   handler on a non-interactive element is a finding.
-- `DataTable`'s settled decisions are not re-litigated: explicit unconditional ARIA
-  roles; ARIA-grid selection (per-row tab stops, not roving tabindex); `framed` tables
-  never wrapped in a `Panel`; the first column primary by position; `mono`/`numeric`
-  column flags for identifiers and measures.
 - Screen-reader-only content uses the `.visually-hidden` utility, never `display: none`;
   `display: contents` strips roles from the accessibility tree.
 
@@ -119,8 +115,8 @@ an action keeps its name through the whole flow ("Add to project", not "Submit")
 
 The widths and breakpoint are in DESIGN.md → "Layout". Source-visible violations: a new
 breakpoint; a fixed px width that cannot fit 375 px; a padded 100 %-width element
-without `box-sizing: border-box`; an identifier column with no wrap or scroll rule; a
-bespoke media-query stack where `DataTable`'s stacked-card behavior exists. Whether a
+without `box-sizing: border-box`; an identifier column with no wrap or scroll rule.
+Whether a
 page actually overflows is a rendered question — the CSS rule is a source one.
 
 ### Error, empty and loading affordances

@@ -81,8 +81,8 @@ A new dependency stops the work until it is justified against the repo ladder.
 
 **Never hand-roll a widget UI SDK covers:** Dialog, Popover, Tooltip, Menu, Listbox,
 Combobox, Autocomplete, Select, Slider, Tabs, Collapsible, Tree, Checkbox, Radio, Toggle.
-A plain `<button>`, `<a>` or `<input>` that needs no more behavior stays plain. `DataTable`
-stays a plain `<table>` with explicit roles. No Tailwind, shadcn or a second token system.
+A plain `<button>`, `<a>` or `<input>` that needs no more behavior stays plain. No
+Tailwind, shadcn or a second token system.
 
 - **Values.** `onValueChange`, `onExpandedChange` and `onOpenChange` take `(value,
   details)`. A controlled change is either applied or refused with `details.cancel()`;
@@ -97,8 +97,8 @@ stays a plain `<table>` with explicit roles. No Tailwind, shadcn or a second tok
 - **Filter by changing the items**, never by hiding rows with CSS.
 - **Listbox** wraps at its ends by default: our lists pass `loop={false}`.
 - **Labels.** The library ships English defaults for what it announces and no
-  translations: each goes through `solid/lib/strings.ts`. A slider thumb needs its own
-  `aria-label`.
+  translations: each goes through `src/lib/strings.ts`. A slider thumb needs its own
+  `aria-label`, with the group's name in it where a page has several sliders.
 - **Keys.** The parts own the keyboard. A handler of ours runs before the library's, for a
   key the library does not have (← to the other column); it stops the event it takes.
 - **Element.** A `render` prop changes the element (a palette row is an `<a>`): spread the
@@ -156,12 +156,16 @@ The installed Solid docs say how (`solid-ui-sdk` → "Read first"); these are ou
 - **No effect for derived data**: a memo. An effect only syncs with an external system
   (DOM measurement, a listener) and returns its cleanup from the apply half.
 - **Fetches** go through `createResource`, `createCatalogRead` or a store in
-  `solid/lib/reactive.ts`: aborted when the key changes, stale answers dropped. Not an
+  `src/lib/reactive.ts`: aborted when the key changes, stale answers dropped. Not an
   async memo under `<Loading>`: that holds the old page on screen instead of the skeleton.
 - **State** lives in the plain-TS stores; the URL owns route state. No new state library.
 - **Loading** is an explicit `Skeleton` with `aria-busy`.
 - **Every column and pane renders inside `ui/Boundary`.** Without one, an error in any
   computation stops every later update on the page.
+- **A JSX prop read twice builds its nodes twice**: read it once, or through a `Show`
+  function child.
+- **A store reader compares by entry** (`same_snapshot.ts`), so a store hands out a new
+  object only when something in it changed.
 - **ARIA booleans are strings** (`aria-expanded={open() ? "true" : "false"}`): a boolean
   `false` removes the attribute.
 - **Virtualize only over the 1,500-row threshold** in `ColumnList`: shorter lists keep
@@ -183,8 +187,6 @@ Don't load `webapp-testing`: `dev.sh` and agent-browser cover it.
 - Use UI SDK's CSS variables (`--anchor-width`, `--tree-level`) rather than measuring in
   JS.
 - Accent-coloured **text** on a tint or surface uses `--accent-ink`, never `--accent`.
-- `DataTable` selection is ARIA-grid with per-row tab stops. Below the narrow breakpoint
-  it stacks with label prefixes; prefer that to a bespoke media query.
 - Screen-reader-only content uses `.visually-hidden`, never `display: none`.
 - 375 px horizontal overflow is usually a padded 100 %-width element missing
   `box-sizing: border-box`, or a flex child missing `min-width: 0`.

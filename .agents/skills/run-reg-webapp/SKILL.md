@@ -19,13 +19,6 @@ Pass only the flags below: ports, the cargo target and the shots directory are a
 and per-run, so concurrent runs never collide.
 `bash reg_webapp/dev/dev.sh --help` prints the usage.
 
-On this trial branch `dev.sh` still serves the React app in `src/`. For the Solid app, run
-`dev.sh`, read the Rust server's port from its output, and beside it, in
-`reg_webapp/frontend/`:
-`REG_META_SERVER_URL=http://127.0.0.1:<rust port> bun run dev:solid --port <free port> --strictPort`.
-It has no project controls yet: copy the React app's `reg_webapp:project_data` value into
-its `localStorage` to work on an open project.
-
 ## Prerequisites
 
 `dev.sh` installs the checkout's own `reg_webapp/frontend/node_modules`

@@ -27,7 +27,7 @@
 //    the fallback (or the property's initial value) without a warning, so a typo like
 //    `var(--txet)` ships silently. Every reference in a .css or .tsx file under
 //    src/ must name a custom property tokens.css declares or the same file declares (in
-//    a rule, or as a `"--x":` key of a React style object). A property
+//    a rule, or as a `"--x":` key of a JSX style object). A property
 //    set in one file and read in another is named in CROSS_FILE with its reason.
 import { lint, type ResolvedDimension } from "@google/design.md/linter";
 
@@ -52,7 +52,7 @@ function lineOf(text: string, offset: number): number {
   return text.slice(0, offset).split("\n").length;
 }
 
-// A React style object, `style={{ … }}`, and one of its entries: a bare, quoted or
+// A JSX style object, `style={{ … }}`, and one of its entries: a bare, quoted or
 // computed key, then a quoted value or one up to the next comma or brace.
 const STYLE_OBJECT = /style=\{\{([\s\S]*?)\}\}/g;
 const OBJECT_ENTRY =
@@ -84,11 +84,7 @@ function tokenViolations(source: string, file: string): string[] {
     for (const decl of body.matchAll(entry)) {
       const [, property] = decl;
       const value = decl[2].replace(/^["'`]|["'`]$/g, "");
-      // A React key is camelCase (`fontFamily`); compare in CSS spelling.
-      const prop = property
-        .replace(/^["']|["']$/g, "")
-        .replace(/[A-Z]/g, (c) => `-${c}`)
-        .toLowerCase();
+      const prop = property.replace(/^["']|["']$/g, "");
       const line = lineOf(source, bodyStart + (decl.index ?? 0));
       if (!prop.includes("mask") && COLOR_LITERAL.test(value)) {
         out.push(
@@ -123,10 +119,10 @@ if (selfCheckLines !== "1,2,4") {
     `token-discipline self-check flagged lines [${selfCheckLines}], expected [1,2,4]`,
   );
 }
-// The same rule over a React style object and a one-line CSS Module.
+// The same rule over a JSX style object and a one-line CSS Module.
 const TSX_SELF_CHECK = [
   "<div style={{ color: '#fff', width: 1 }} />",
-  "<div style={{ fontFamily: 'ui-monospace, monospace' }} />",
+  "<div style={{ 'font-family': 'ui-monospace, monospace' }} />",
   '<div style={{ "--tree-indent": "var(--space-5)", color: "var(--text)" }} />',
 ].join("\n");
 const CSS_SELF_CHECK =
@@ -317,7 +313,7 @@ const CROSS_FILE: Record<string, string> = {
 };
 
 const VAR_REFERENCE = /var\(\s*(--[\w-]+)/g;
-// `--x:` in CSS, or a `"--x":` key in a React style object.
+// `--x:` in CSS, or a `"--x":` key in a JSX style object.
 const DECLARED = /(--[\w-]+)["']?\s*[:=]/g;
 
 const declaredIn = (text: string): Set<string> =>

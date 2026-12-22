@@ -9,7 +9,7 @@ description: >-
 
 # Solid 2 + UI SDK in reg_webapp
 
-This is a trial (`reg_webapp/frontend/TRIAL.md`): main is React. Neither library matches
+This is a trial (`reg_webapp/frontend/TRIAL.md`): main is still React. Neither library matches
 what you remember: Solid 2 is not Solid 1 and not React, and UI SDK is a beta. Read the
 installed docs, which match the pins; do not write from memory.
 

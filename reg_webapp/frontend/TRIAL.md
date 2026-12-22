@@ -1,152 +1,214 @@
 # Trial: the SPA on Solid 2 + UI SDK
 
 Branch `trial/solid-spa` only; main stays on React and React Aria (RAC). The question is
-whether the SPA should move. The maintainer decides after stage 3. Rule for agents:
-`.agents/skills/solid-ui-sdk/SKILL.md`.
-
-- Stage 1 (this file's results): the hard parts, then stop.
-- Stage 2, after the maintainer's go: port every view, same design and behavior;
-  `reg_webapp/dev/journeys.sh` is the oracle and only its locators may change.
-- Stage 3: the comparison (code size, workarounds, bundle, accessibility, speed).
+whether the SPA should move. The maintainer decides after the comparison below. Rule for
+agents: `.agents/skills/solid-ui-sdk/SKILL.md`.
 
 Fail: a needed behavior that takes a rewrite of library code, or a keyboard or ARIA
-behavior we cannot fix.
+behavior we cannot fix. Nothing met it. Switch only if everything works and the
+workarounds are clearly fewer than React's.
 
-## Layout and how to run it
+## State (2026-12-22)
 
-`solid/` is a second Vite root beside the React app in `src/`. It imports the
-framework-free modules, tokens and CSS Modules from `src/`; nothing in `src/` imports it.
-Stage 2 moves it into place and deletes the React half.
+- Stage 1, the hard parts: done.
+- Stage 2, the port: done. Every view runs on Solid; the React half and its dependencies
+  are deleted from this branch.
+- Stage 3, the comparison: measured below, except the four-width design review, which a
+  fresh agent does next. Then: check its findings, fix, and finish the recommendation.
+
+Versions: solid-js and @solidjs/web 2.0.5, @ui-sdk/* 0.1.0-beta.25, exact.
+
+When main is merged in again: regenerate `src/lib/api-types-rust.ts` with
+`bun run gen:types` (#2674 changes it), never resolve it by hand. A change to a React
+`.tsx` on main has to be ported.
+
+No workflow change is needed: the gate steps and `dev.sh` run unchanged.
+
+## How to run it
 
 ```
-REG_META_SERVER_URL=http://127.0.0.1:<rust port> bun run dev:solid
+bash reg_webapp/dev/dev.sh --db <catalog-dir>       # this branch: the Solid app
 ```
 
-`<rust port>`: `dev.sh` prints it (the `run-reg-webapp` skill). `check:solid` type-checks,
-`build:solid` builds, `bun run lint` covers both apps. There are no project controls yet:
-copy `reg_webapp:project_data` from the React app's `localStorage`.
+For React beside it, run the same command in a detached worktree of `origin/main`. Vite
+allows one dev server per checkout, so `dev.sh flows` refuses while another one runs.
 
-- `solid/repro/collapse.html`: collapse-all, Solid beside React (B1).
-- `solid/repro/errors.html`: one failing pane at a time; `#bare` runs it without
-  boundaries.
+## The comparison
 
-## State
+React is main at 752dc7579; both apps on the same machine, the same catalog and the same
+project file. "Same" means one script drove both and compared the result.
 
-Stage 1 is done (2026-12-22): nothing met the fail criterion. Next is the maintainer's
-decision on stage 2. Versions: solid-js and @solidjs/web 2.0.5, @ui-sdk/* 0.1.0-beta.25.
-
-Ported: the top bar's search and palette, both browse columns with the narrow register
-browser, and the coverage part of a variable's and a group's page (LaneGraph, period
-slider, add and remove, AddBar). Other pages say they are not in the first stage.
-
-Left for stage 2: project controls and banner in the top bar, breadcrumbs, the register
-page's table filter that narrows the variable list, home, provider, register, table,
-classification and project pages, value sets, documents, dialogs, selects, `DataTable`.
-
-## Stage 1 results
-
-"Same as React" means: both apps on the same real catalog and project, driven by one
-script with the same keys or mouse moves, and the URL, focus, selection, open groups and
-announcements compared after each step.
-
-1. **Collapse all: works with one CSS rule.** A library bug (B1 below), only in the Solid
-   package. `@ui-sdk/react` is right.
-2. **The hard components: work.**
-   - *Columns.* Row geometry on /catalog/scb/lisa is identical (320 tree rows, 300
-     options). Same as React: arrows, Home, End, type-ahead, Enter, Space, ← and → between
-     the columns, filter with counts and marks, mouse, history, rows that lead to another
-     register, the narrow browser. Checked on a list of 53,737 rows in sections and one of
-     7,027 without. Section headers are sticky and the moving bar works in the long lists;
-     neither does with RAC.
-   - *Palette.* Same as React for opening, arrows, Escape twice, Tab, a press outside and
-     Enter. The field is a `combobox` over a `listbox`, where RAC gives a menu.
-   - *Slider.* Same as React for keys, clamping and dragging, with `largeStep` set.
-   - *LaneGraph.* Every drawn mark compared (position, size, text, colours): no difference
-     on a variable with one table, one with several, and a group of 66 lanes (741 marks);
-     the last two also at 390 and 768 px. Tooltips, dated break marks (a mocked response:
-     the catalog has none), focus on a linked lane, staging, adding: same. The
-     single-pick (radio) mode ran only on a throwaway page with made-up lanes.
-3. **Swedish strings: work.** With `<html lang="sv">` the slider names, the result count,
-   and the tree's expanded and collapsed announcements come out in Swedish
-   (`solid/lib/strings.ts`). "Loading" and "did not load" are in the table but no data path
-   triggers them today. The library ships no translations. Stage 2 parts add few words:
-   `Toast` and `FileInput` have English labels, found by a text search of the package.
-4. **`<Errored>` per pane: works.** On `repro/errors.html` a failure in render, a memo, an
-   effect, `onSettled` or a library list item leaves the other panes updating, and "Try
-   again" recovers. In the real app a malformed register response fails the variable list
-   only; it recovers by itself on the next register. Without boundaries the first such
-   error stops the whole page: every pane must stay inside one.
-5. **Lint: mostly covered,** see the table below.
-
-axe-core on a variable page: 0 violations. On /catalog/scb and with the palette open: only
-the missing `h1` of a page that is not ported.
-
-### Speed, production builds, same machine
-
-Milliseconds from navigation to drawn rows, three runs. React also draws the rest of each
-page, so these do not compare the libraries; they show that nothing is slow.
-
-| Page | Solid | React |
+| | React | Solid |
 | --- | --- | --- |
-| /catalog/scb/lisa/kon | 53–57 | 109–128 |
-| /catalog/set/scb/lisa/naringsgren (66 lanes) | 181–300 | 169–184 |
-| /catalog/scb (53,737 rows) | 268–292 | 271–287 |
+| Journeys (7, both fixtures) | pass on main's CI | pass |
+| Gate step `frontend` | passes on main's CI | passes |
+| axe-core, 8 page types | 0 violations | 0 violations |
+| JS at start, gzip | 214.1 kB | 206.4 kB |
+| JS loaded only for a bottom sheet, unused today | none | 14.1 kB |
+| CSS, gzip | 11.7 kB | 13.2 kB |
+| Code lines in `src/` (no comments, blanks, tests, generated) | 17,889 | 18,136 |
+| `ColumnList.tsx`, the hardest component, all lines | 526 | 543 |
+| Runtime dependencies | 3 | 4 |
+| Packages in `bun.lock` | 294 | 312 |
+| Workaround lines (table below) | 252 | 150, or 106 without the translations |
 
-Bundle, JS gzip: Solid 170 kB for stage 1's part, React 216 kB for the whole app. Not
-comparable until stage 2; UI SDK is not small.
+The bundle and the amount of code are the same for practical purposes. The React count
+includes `DataTable`, which nothing on main uses.
 
-### Differences from React that remain
+### Speed, production builds
 
-- Page Up and Page Down move ten rows in a list, not one visible page. Fixable with a key
-  handler of ours; left until someone misses it.
-- After the browser's Back with focus in the tree, focus stays on its row; RAC moves it to
-  the open page's row.
-- `:hover` sticks after a tap on a touch screen, where RAC's `data-hovered` did not.
-- Row height is 29.5 px in a long list, 30 in RAC, which rounds.
+Milliseconds, median (range); page loads five or seven times, clicks three.
 
-### Not checked
+| Load, until the last DOM change | React | Solid |
+| --- | --- | --- |
+| / | 253 (208–304) | 123 (113–133) |
+| /catalog/scb/lisa/kon | 411 (397–476) | 249 (227–316) |
+| /catalog/class/icd | 278 (264–356) | 171 (168–411) |
+| /catalog/scb/lisa (1,315 rows) | 441 (401–494) | 411 (351–884) |
+| /catalog/scb/ulf (7,027 variables) | 2,491 (2,434–2,802) | 1,612 (1,425–1,978) |
+| /catalog/scb | 923 (728–1,599) | 831 (633–1,451) |
 
-A screen reader, a real touch device, Safari and Firefox, reduced motion, the journeys and
-the gate. Only Chrome through agent-browser.
+| Click from the start page, until drawn | React | Solid |
+| --- | --- | --- |
+| /catalog/scb/lisa | 223 (207–232) | **slower:** 245 (230–258) |
+| /catalog/scb/ulf | 1,645 (1,225–1,727) | 1,266 (954–1,466) |
+
+First paint is the same (64–96 ms). On lisa Solid blocks the page for one task of about
+130 ms, React for 70. The ranges on the two largest pages overlap in part: read them as
+"not slower", not as a factor.
+
+### What was compared
+
+- **Layout.** Every text line's position, font and colour, and every box: 12 pages at
+  1440 px, the start, register, variable and classification pages at 375 and 768, and all of those
+  but the variable page at 1920; a project page with every kind of finding; a steward's pages; the regkit.se build
+  (start page, footer, wordmark) at all four widths. No difference, apart from native
+  inputs the libraries hide in different places and the row height below.
+- **Behavior, same keys or mouse on both:** removing a column and a table (dialog, Escape,
+  Cancel, where focus lands), study years, data format, finding links and tooltips,
+  creating and discarding a project, downloading it, "Generate order" (same bytes), the
+  report form with a mocked server (sent, refused address, too many), the table filter,
+  classification versions by mouse and arrows, chapters, "Show more", code search,
+  disclosures, breadcrumbs, Back, the start page's tabs. Stage 1 covered the columns, the
+  palette, the slider and LaneGraph.
+- **Names and roles** of every control on 8 page types: the same, apart from the search
+  field, the tree and Select (next section).
+- **Reduced motion:** only the 120 ms fade of the scrim plays, in both.
+
+The journeys caught one fault the page comparison had missed: the register page's table
+filter did not narrow the variables column. Fixed.
+
+### Differences that remain
+
+Solid is better:
+
+- The four faults under "Faults in the React app" are gone.
+- Section headers stick and the moving bar works in lists over 1,500 rows; neither does
+  with RAC there.
+- A failed pane says so in its place and the others keep working. React has no boundary: a
+  render error empties the page.
+- A link to a finding scrolls it to the top of the page. In React it only takes focus,
+  because RAC's router stops the browser's jump.
+- Discarding the project puts focus on "Create a project"; React drops it to the page.
+- No stuck hover after a tap: `:hover` applies only where the device can hover.
+
+React is better:
+
+- **RAC ships its words in Swedish; UI SDK ships none.** We keep a table
+  (`strings.ts`), and a component that adds a word needs a line there.
+- **RAC is stable and widely used.** UI SDK is a beta and Solid 2 is new: we found one
+  library bug (B1), and there is less help to find.
+- Page Up and Page Down move by one visible page; here by ten rows. Fixable with a key
+  handler of ours.
+- Back with focus in the tree moves it to the open page's row; here it stays.
+- The columns' tree is flat rows. UI SDK nests a group inside its item, so an open
+  provider's box covers its registers. A tool that clicks the middle of the item hits a
+  register; the journeys click the label instead. Check VoiceOver (checklist, step 2).
+
+Neither: the search field is a `combobox` over a `listbox` (RAC: a menu), the tree is a
+`tree` (RAC: a `treegrid` with a button per group), Select's button is a `combobox`. Rows
+are 29.5 px in a long list, 30 in RAC, which rounds. LaneGraph measures itself in one more
+step: Chrome reports a harmless "ResizeObserver loop" error that React's scheduler avoids.
+
+### Workarounds, counted the same way
+
+A workaround is code of ours that is there because the library or framework does not do
+what we need. Lines are ours, without comments and blanks. Same row, same need.
+
+| Need | React | lines | Solid | lines |
+| --- | --- | --- | --- | --- |
+| Tab stop and focus when a group collapses | `tree_focus.ts`: RAC has no controlled focused key, so we capture its state from a render prop | 40 | W2, `onFocusIn`: the tab stop goes to the first row, not the group | 13 |
+| Collapse all | | 0 | B1, a library bug: one CSS rule | 3 |
+| Focused row in a long list | the focused key is set by hand and unset before RAC's blur | 36 | W4: the virtualizer drops it on a long jump | 18 |
+| Hold a row in view while rows are measured | `revealAfterLayout` | 13 | W5, `reveal`; also brings the open page's row into view on load, which React lacks | 20 |
+| Focus after the list opens another register | an observer that waits for RAC's later passes | 41 | W6, `left` and `stay` | 25 |
+| Tab into the list opens nothing | RAC selects the first row on focus | 27 | | 0 |
+| Arrows, typing and Space do not open what they pass | RAC gives no reason with a selection | 8 | W9: UI SDK selects while typing; W3: Space asks to clear the selection | 18 |
+| Press on the row already selected | no event for it | 10 | W10, in the list only | 7 |
+| Place in the list, current page | `aria-posinset` is wrong; `aria-current` only through `render` | 26 | | 0 |
+| Not rebuilding the collection | memoized renderer, `dependencies` | 13 | | 0 |
+| Palette closing, layer, Escape | non-modal popover does not close itself | 35 | W7, the browser's padding on a popover | 1 |
+| `aria-modal` | not forwarded | 3 | | 0 |
+| Swedish | shipped | 0 | W11, `strings.ts` | 44 |
+| Dev build speed | | 0 | W8, `performanceTracks: false` | 1 |
+| **Total** | 11 | **252** | 11 | **150** |
+
+Not in the count: about 40 lines in `ColumnList` that place sections and rows, because UI
+SDK's virtualizer only computes and RAC's draws. With them Solid has about 190.
+
+So Solid has fewer workaround lines, but as many separate workarounds, and seven of the
+needs take code of ours in both.
+
+### Not run, and the manual checklist
+
+Not run: Firefox and WebKit. This box is arm64 without root, and Playwright, Mozilla, Debian
+and Ubuntu's arm64 archive are all outside its network rules. Not run either: a screen
+reader and a touch device. Do these by hand on a `dev.sh` of this branch.
+
+1. **Safari and Firefox, mouse.** /catalog/scb/lisa: press "Individer" in "Tables", then a
+   variable in the second column; the column narrows, then the page opens. /catalog/scb:
+   scroll the second column fast; headers stick, no blank gaps. Press the search field, type
+   "kommun", press a result. A variable page with a project open: drag both slider thumbs.
+2. **VoiceOver in Safari, the tree.** /catalog/scb: move to "Statistiska Centralbyrån",
+   which is open, and press VO+Space. It must open that provider, not a register in the
+   middle of the group. A click sent to the item by script does open the provider. This is
+   the check most likely to fail.
+3. **VoiceOver or NVDA, reading.** In the tree ↓ and ↑ say the name, level and open or
+   closed. → goes to the variables and says "n of m". In search, results are counted and
+   each row is read as ↓ reaches it. On /project the thumbs say "From year Years for" and the
+   table, and removing a column reads the whole question.
+4. **Touch (iPhone or iPad).** /catalog/scb/lisa at phone width: "Browse
+   registers", choose a register; it closes. Drag a slider thumb. Tap a filter pill twice; no
+   hover colour stays. Study years: the popover opens under its button and closes on a tap
+   outside. Data format: the list opens where it can be read.
+5. **Safari zoomed to 200%.** /project: nothing is cut off, dialogs fit.
+
+## Recommendation
+
+Written after the design review.
 
 ## Decisions
 
-- **Shared, not copied.** Framework-free code inside React components moved to modules both
-  apps import (`lane_model`, `browse_nodes`, `column_items`, `palette_rows`,
-  `match_range`, `group_lanes`, `same_snapshot`, `ui/follow_selection`). CSS Modules match
-  both libraries' state attributes. `coverage_model.ts` is a copy of the derivation in
-  `src/lib/VariableCoverage.tsx`: stage 2 deletes the original.
+- **Plain models, thin views.** The rules are in plain modules (`coverage_model`,
+  `source_model`, `delivery_model`, `lane_model`, `browse_nodes`, `column_items`,
+  `palette_rows`); components draw them. They would serve React as well.
 - **Fetches** use a keyed `createResource`, not an async memo under `<Loading>`: a
   transition would hold the old page on screen instead of the skeleton.
 - **`Autocomplete`, not `Command`,** for the palette: it opens under the field in the bar.
 - **`aria-current` by hand, not Tree's `current`,** which reopens the row's groups.
-- **Plain `<button>` and `<input>`** where nothing more is needed.
+- **Plain `<button>`, `<input>` and `<label>`** where nothing more is needed.
 - **One code path in ColumnList:** always the virtualizer; up to 1,500 rows it keeps every
   row, so find-in-page works.
-
-## Workarounds
-
-Lines are ours, without comments.
-
-| # | Where | Cause | Size |
-| --- | --- | --- | --- |
-| W1 | `BrowseTree.module.css`, `[data-closed]` | B1 | 3 |
-| W2 | `BrowseTree`, `onFocusIn` | after a collapse hides the open page's row, the tab stop goes to the first row, not its group | about 10 |
-| W3 | `BrowseTree`, cancel a null value | Space on the selected row asks to clear the selection | 1 |
-| W4 | `ColumnList`, `highlighted` and `focused` in `keep` | the virtualizer drops the focused row on a long jump, and focus with it | about 15 |
-| W5 | `ColumnList`, `reveal` | no settle callback after rows are measured (React has the same loop for RAC) | about 20 |
-| W6 | `ColumnList`, `left` and `stay` | focus after the list re-roots (React needs it too) | about 20 |
-| W7 | `CommandPalette.module.css`, `padding: 0` | the browser pads a native popover | 1 |
-| W8 | `vite.config.ts`, `performanceTracks: false` | on by default in dev, it made a 66-lane group take 3.3 s instead of 0.3 | 1 |
-
-Gone compared with React: setting the tree's focused key through its captured internal
-state (`tree_focus.ts`), unfocusing the list before RAC's blur, fixing RAC's
-`aria-posinset`, the static bar and unstuck headers of long lists, and memoizing sections
-so RAC does not rebuild its collection. W2 and W4 are in the same class as the first two.
+- **Study years keep focus inside** (`modal="trap-focus"`), as RAC's popover did; UI SDK's
+  default closes it when Tab leaves.
+- **A slider thumb's name carries its group's,** or a project page has several "From year".
+- **`DataTable` is not ported:** nothing on main uses it.
+- **Journeys:** only locators changed (`treeitem`, `option`, `combobox`), with
+  `press_row` to click a tree row on its label.
 
 ## Lint
 
-`eslint-plugin-solid` 0.20.1 runs in Oxlint as a JS plugin (`solid/.oxlintrc.json`, the
+`eslint-plugin-solid` 0.20.1 runs in Oxlint as a JS plugin (`.oxlintrc.json`, the
 `v2-strict` rules without the server ones). Every rule named in the right
 column was tried on a wrong line of code, except those inherited unchanged.
 
@@ -177,14 +239,15 @@ New: `no-boolean-enumerated-attribute` (`aria-expanded={false}` would drop the a
 it misses a signal's boolean, which TypeScript catches), `components-return-once`. `solid/reactivity` gave one false
 alarm on this code, and accepts only callbacks passed to `create*` or `use*` functions.
 
-## Found in the React app (not fixed here)
+## Faults in the React app (fixed here, still on main)
 
-- After "Collapse all", Tab lands on the tree itself and ↓ opens an unrelated register.
-- The period slider's thumbs sit 8 px above the centre of the coverage bar: `top: 12px` in
-  `PeriodThumbs.module.css` no longer matches the 40 px row.
-- A break mark has no tooltip under the mouse while the slider covers it (keyboard focus
-  opens it). The Solid app copies this.
-- In a list over 1,500 rows the open page's row is not in view on load. Copied too.
+1. After "Collapse all", Tab lands on the tree itself and ↓ opens an unrelated register.
+2. The period slider's thumbs sit 8 px above the centre of the coverage bar: `top: 12px` in
+   `PeriodThumbs.module.css` no longer matches the 40 px row.
+3. A break mark has no tooltip under the mouse while the slider covers it (keyboard focus
+   opens it). Fix: `z-index: 1` on `.breakMark`.
+4. The open page's row is not in view on load, in short lists too: on /catalog/scb/lisa/kon
+   it is 6,358 px down.
 
 ## Library bugs (drafts; nothing posted)
 
