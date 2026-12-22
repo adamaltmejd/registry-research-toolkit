@@ -32,7 +32,7 @@ import { removeBinding } from "./source_edits";
 
 export type TablePeriodMetadata = Pick<
   RegisterShow["tables"][number],
-  "fqid" | "timeless" | "cadence"
+  "fqid" | "timeless" | "cadence" | "period"
 >;
 
 export interface VariableColumn {
@@ -48,9 +48,10 @@ export interface VariableColumn {
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The file a segment is delivered in where its table has parallel files: its
- * release's qualifier ("Gifta"), or the release's name where it shares days with
- * a release of the same qualifier. "" for a single file with no qualifier and in
- * every table without releases that share days. */
+ * release's qualifier ("Gifta"), the part of the release's name that is not a
+ * period. Files named by a period alone (a year file and its two term files)
+ * differ only in time, which the axis shows, so they are one file, "", as is
+ * every table without releases that share days (maintainer, 2026-12-22). */
 export type FileOf = (
   segment: Pick<CatalogSegment, "table" | "release">,
 ) => string;
@@ -58,34 +59,19 @@ export type FileOf = (
 /** `FileOf` over the tables' `show`. A data holder's catalog lists no releases,
  * so it names no file. */
 export function fileOfReleases(
-  tables: readonly Pick<
-    TableShow,
-    "fqid" | "releases" | "shared_release_days"
-  >[],
+  tables: readonly Pick<TableShow, "fqid" | "releases">[],
 ): FileOf {
-  const files = new Map<string, string>();
-  for (const table of tables) {
-    const qualifiers = new Map(
-      (table.releases ?? []).map((release) => [
-        release.name,
-        release.qualifier,
-      ]),
-    );
-    const name = (release: string, file: string) =>
-      files.set(JSON.stringify([table.fqid, release]), file);
-    for (const [release, qualifier] of qualifiers) name(release, qualifier);
-    for (const { releases } of table.shared_release_days ?? [])
-      for (const release of releases) {
-        const qualifier = qualifiers.get(release);
-        if (
-          qualifier !== undefined &&
-          releases.some(
-            (other) => other !== release && qualifiers.get(other) === qualifier,
-          )
-        )
-          name(release, release);
-      }
-  }
+  const files = new Map(
+    tables.flatMap((table) =>
+      (table.releases ?? []).map(
+        (release) =>
+          [
+            JSON.stringify([table.fqid, release.name]),
+            release.qualifier,
+          ] as const,
+      ),
+    ),
+  );
   return (segment) =>
     files.get(JSON.stringify([segment.table, segment.release])) ?? "";
 }
@@ -255,11 +241,12 @@ export function columnsInSource(
   return out;
 }
 
-/** A variable's columns in one table, as rows that never overlap in time:
- * successive spellings share a row; columns delivered side by side in one
- * file (a slot's members) take a row each (#2408). Releases that share a
- * year take a row each there (crates/DESIGN.md, "Concurrent releases").
- * Overlap is read on the days a lane draws (`displayedPeriods`). */
+/** A variable's columns in one table, as rows that never draw two names over
+ * one time: successive spellings share a row; columns delivered side by side in
+ * one file (a slot's members) take a row each (#2408). One name in releases
+ * that share days (a year file and a term file) shares a row over all their
+ * days (maintainer, 2026-12-22). Overlap is read on the days a lane draws
+ * (`displayedPeriods`). */
 export function columnRows(
   columns: readonly VariableColumn[],
   periodOf: (segment: CatalogSegment) => CatalogPeriod,
@@ -283,34 +270,33 @@ export function columnRows(
   )) {
     const days = column.segments.map(segmentDays);
     const free = rows.filter((placed) =>
-      placed.every((other) =>
-        other.segments.every(
-          (segment) =>
-            overlapIntervals(days, [segmentDays(segment)]).length === 0,
-        ),
+      placed.every(
+        (other) =>
+          other.spelling === column.spelling ||
+          other.segments.every(
+            (segment) =>
+              overlapIntervals(days, [segmentDays(segment)]).length === 0,
+          ),
       ),
     );
     // Only where one row takes it: after a slot's members, which row a
     // later column continues is unknown, and sharing one would read as a
-    // rename of that member. A release's column is no slot member: it
-    // continues the free row that last had its name, the latest such, so
-    // releases that share years keep two rows, not one each.
+    // rename of that member. A column whose name a free row had last (a
+    // release's) is no slot member: it continues the latest such row.
     const row =
       free.length === 1
         ? free[0]
-        : column.release === null
-          ? undefined
-          : free
-              .filter((placed) => placed.at(-1)?.spelling === column.spelling)
-              .toSorted((a, b) => {
-                const [x, y] = [a, b].map((placed) =>
-                  placed.reduce(
-                    (most, c) => (first(c) > most ? first(c) : most),
-                    "",
-                  ),
-                );
-                return x < y ? 1 : x > y ? -1 : 0;
-              })[0];
+        : free
+            .filter((placed) => placed.at(-1)?.spelling === column.spelling)
+            .toSorted((a, b) => {
+              const [x, y] = [a, b].map((placed) =>
+                placed.reduce(
+                  (most, c) => (first(c) > most ? first(c) : most),
+                  "",
+                ),
+              );
+              return x < y ? 1 : x > y ? -1 : 0;
+            })[0];
     if (row) row.push(column);
     else rows.push([column]);
   }

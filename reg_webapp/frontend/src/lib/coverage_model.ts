@@ -35,7 +35,12 @@ import {
   type ProjectData,
   type ProjectStudyWindow,
 } from "./project_data";
-import { columnYearRuns, displayedPeriods, studyWindow } from "./study_window";
+import {
+  columnYearRuns,
+  datedYearRuns,
+  displayedPeriods,
+  studyWindow,
+} from "./study_window";
 import { windowBounds } from "./window_bounds";
 
 /** A variable the page draws and adds from. */
@@ -174,6 +179,13 @@ export function coverageModel({
   const differs = !sameYearWindow(active, seed);
   const axis = dataAxis(
     [
+      // The register's own years, so every page of one register has one axis
+      // and an early end or a late start shows as empty track (maintainer,
+      // 2026-12-22).
+      ...datedYearRuns(tables ?? [], catalogBounds).flatMap((run) => [
+        run.from,
+        run.to,
+      ]),
       // The drawing's years, as its lanes draw them: a delivery drawn over
       // its table's cadence can end past its last delivered day.
       ...columnYearRuns(

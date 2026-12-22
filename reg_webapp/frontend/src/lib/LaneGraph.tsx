@@ -523,15 +523,7 @@ function Marks(props: {
             class={tick().inWindow ? styles.tickWindow : styles.tick}
             x={tick().x}
             y={props.geometry.axisY - 10}
-            // A year at either end of the track is anchored inward, not clipped.
-            text-anchor={
-              tick().anchor ??
-              (tick().x - props.geometry.trackX < 16
-                ? "start"
-                : props.width - tick().x < 16
-                  ? "end"
-                  : "middle")
-            }
+            text-anchor="middle"
           >
             {tick().label ?? tick().year}
           </text>
