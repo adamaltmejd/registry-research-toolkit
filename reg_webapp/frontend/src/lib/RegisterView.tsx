@@ -4,6 +4,7 @@ import {
   createMemo,
   createSignal,
   For,
+  onSettled,
   Show,
   untrack,
 } from "solid-js";
@@ -170,6 +171,20 @@ export function RegisterView(props: {
     lens().state === "on" ? foldRows(chosen(), props.node.sets) : every(),
   );
   const shown = createMemo(() => matchRows(rows(), needle()));
+  // The first rows are painted before the rest are built: building them all
+  // holds the page back (ULF lists over 1,100).
+  const [whole, setWhole] = createSignal(false);
+  onSettled(() => {
+    let timer = 0;
+    // A frame's callback runs before its paint, a timer it sets after.
+    const frame = requestAnimationFrame(() => {
+      timer = window.setTimeout(() => setWhole(true));
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      clearTimeout(timer);
+    };
+  });
   const byFqid = createMemo(
     () => new Map(props.node.variables.map((v) => [v.fqid, v])),
   );
@@ -392,7 +407,10 @@ export function RegisterView(props: {
             <Show
               when={lens().state !== "loading" && lens().state !== "failed"}
             >
-              <For each={shown()} keyed={(row) => row.fqid}>
+              <For
+                each={whole() ? shown() : shown().slice(0, 100)}
+                keyed={(row) => row.fqid}
+              >
                 {(row) => (
                   <VariableRow
                     name={<Highlight text={row().name} needle={needle()} />}
