@@ -27,6 +27,7 @@ import { createSuccession, VariableCoverage } from "./VariableCoverage";
 import variableStyles from "./VariableView.module.css";
 import {
   type ClassFamilies,
+  dateFacts,
   FactYears,
   groupFact,
   segmentFacts,
@@ -130,6 +131,7 @@ function VariablePage(props: {
   const rows = () => props.segments ?? [];
   const definitions = createMemo(() => [
     ...segmentFacts(rows(), families()),
+    ...dateFacts(props.subjects),
     ...(props.node.tags?.length
       ? [
           {

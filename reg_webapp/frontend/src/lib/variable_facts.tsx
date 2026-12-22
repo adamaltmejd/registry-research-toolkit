@@ -1,9 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { For, Show } from "solid-js";
 import type { CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref } from "./catalog";
-import { segmentYears } from "./catalog_period";
+import { periodsLess, segmentYears } from "./catalog_period";
+import type { CoverageSubject } from "./coverage_model";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -12,6 +13,17 @@ import styles from "./variable_facts.module.css";
  * does not state it, or states "no" for a fact shown only when yes, so the
  * row is left out rather than printed as "Not stated" or "No". */
 type SegmentFact<T> = { key: string; value: T } | null;
+
+/** How each stated date encoding reads on screen. */
+const DATE_FORMATS: Record<
+  NonNullable<CatalogSegment["date_encoding"]>,
+  string
+> = {
+  yyyymmdd: "YYYYMMDD",
+  date: "YYYY-MM-DD",
+  yyyymm: "YYYYMM",
+  year: "YYYY",
+};
 
 /** A classification version's family, by the version's ref: its name is the
  * server's, from the classifications list. */
@@ -139,4 +151,143 @@ export function segmentFacts(
       },
     ];
   });
+}
+
+/** How dates held as text or a number are written. A format stands alone only
+ * when every row states it. Else a variable's page gives its years where no
+ * other row shares them; otherwise, and always on a group page, where pooled
+ * years would not say which member, it only says that the format is not all. */
+function dateFormatFacts(columns: readonly CoverageSubject[]): Definition[] {
+  const segments = columns.flatMap((column) => column.segments);
+  const { groups, unstated } = groupFact(segments, (row) =>
+    row.date_encoding
+      ? { key: DATE_FORMATS[row.date_encoding], value: null }
+      : null,
+  );
+  if (groups.length === 0) return [];
+  const code = (format: string) => <code class={styles.code}>{format}</code>;
+  if (groups.length === 1 && !unstated)
+    return [{ term: "Date format", value: code(groups[0][0]) }];
+  const group = columns.length > 1;
+  /** Whether the years of the rows stating a format are true of it. */
+  const dated = (stating: readonly CatalogSegment[]) => {
+    const periods = stating.map((row) => row.period);
+    const others = segments
+      .filter((row) => row.date_encoding !== stating[0].date_encoding)
+      .map((row) => row.period);
+    // Unchanged when no other row shares a day; an undated one shares all.
+    return (
+      JSON.stringify(periodsLess(periods, others)) === JSON.stringify(periods)
+    );
+  };
+  return [
+    {
+      term: "Date format",
+      value: (
+        <ul class={pageStyles.plainList}>
+          <For each={groups}>
+            {([format, { segments: stating }]) => (
+              <li>
+                {code(format)}{" "}
+                <Show
+                  when={!group && dated(stating)}
+                  fallback={
+                    <span class={styles.note}>
+                      Not in all {group ? "variables" : "tables"} or years
+                    </span>
+                  }
+                >
+                  <FactYears segments={stating} />
+                </Show>
+              </li>
+            )}
+          </For>
+        </ul>
+      ),
+    },
+  ];
+}
+
+/** The group members a special value is limited to, on their own line. Two
+ * members with one title add the lane's second line, a column name in mono. */
+function OnlyIn(props: {
+  members: readonly CoverageSubject[];
+  of: readonly CoverageSubject[];
+}) {
+  const title = (column: CoverageSubject) => column.lane?.name ?? column.name;
+  const second = (column: CoverageSubject) =>
+    props.of.filter((other) => title(other) === title(column)).length > 1
+      ? column.lane?.sub
+      : null;
+  return (
+    <span class={styles.note}>
+      Only in{" "}
+      <For each={props.members}>
+        {(column, index) => (
+          <>
+            {index() > 0 ? "; " : ""}
+            {title(column)}
+            <Show when={second(column)}>
+              {(line) => (
+                <>
+                  {" ("}
+                  <Show when={line().mono} fallback={line().text}>
+                    <code class={styles.code}>{line().text}</code>
+                  </Show>
+                  {")"}
+                </>
+              )}
+            </Show>
+          </>
+        )}
+      </For>
+    </span>
+  );
+}
+
+/** The values a date may hold in place of a date, each once. A column's list is
+ * the same on every one of its rows, so it has no years; a value that not every
+ * member of a group states names those that do. */
+function specialValueFacts(columns: readonly CoverageSubject[]): Definition[] {
+  const values = new Map<
+    string,
+    { code: string; label?: string; members: CoverageSubject[] }
+  >();
+  for (const column of columns) {
+    for (const { code, label } of column.segments[0]?.special_values ?? []) {
+      const key = JSON.stringify([code, label]);
+      const value = values.get(key) ?? { code, label, members: [] };
+      value.members.push(column);
+      values.set(key, value);
+    }
+  }
+  if (values.size === 0) return [];
+  return [
+    {
+      term: "Special values",
+      value: (
+        <ul class={pageStyles.plainList}>
+          <For each={[...values.values()]}>
+            {(value) => (
+              <li class={styles.special}>
+                <code class={styles.code}>{value.code}</code>
+                <span>
+                  {value.label}
+                  <Show when={value.members.length < columns.length}>
+                    <OnlyIn members={value.members} of={columns} />
+                  </Show>
+                </span>
+              </li>
+            )}
+          </For>
+        </ul>
+      ),
+    },
+  ];
+}
+
+/** The two facts of a date, over a variable's one column of the drawing or a
+ * group's members (DESIGN.md → Detail pane). */
+export function dateFacts(columns: readonly CoverageSubject[]): Definition[] {
+  return [...dateFormatFacts(columns), ...specialValueFacts(columns)];
 }
