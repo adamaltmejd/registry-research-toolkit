@@ -2,3 +2,4 @@
 {"kind":"table","provider":"demo","register":"r","table":"t","name":"T"}
 {"kind":"value_set","items":[{"code":"1","label":"North school"},{"code":"2","label":"South pool (draft)"}],"names":["units"]}
 {"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"X","source_key":"v1","label":"X","definition":"Unit of the pupil.\n(draft)\nFrom 2010.","from":"2010-01-01","to":"2010-12-31","valueset":"units"}
+{"kind":"occurrence","provider":"demo","register":"r","table":"t","column":"X","source_key":"v1","label":"X","definition":"Unit of the pupil.","from":"2011-01-01","to":"2011-12-31","valueset":"units"}

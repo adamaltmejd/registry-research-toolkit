@@ -280,10 +280,12 @@ named by `text_cleaning` in `curation/inputs.toml`, lists whole texts and what t
 instead, and every command that reads the inputs applies it to the frames before anything
 else sees them. It runs at the read, not as curation, because a curation correction stores
 the original too. An entry is a whole definition, operational definition or value label,
-matched exactly, with no patterns: these are the fields whose text the text form of
-`reg-build diff` does not print. A value set whose labels change takes the address of its
-new content, so curation locks over it move. An entry that matches nothing fails the
-build, so the list never goes stale silently, and no refusal quotes it.
+matched exactly, with no patterns. The text form of `reg-build diff` prints none of these,
+nor a description `description-default` took from them ("Release diff"). A value set
+whose labels change takes the address of its new content, so curation locks over it move.
+An entry that matches nothing fails the build, so the list never goes stale silently, and
+no refusal quotes it. The list's digest is part of the generation id. A steward's
+supplemental manifest takes none: the holdings pins would not cover it.
 
 **Change findings (F1).** Resolve reports what changed in a variable's documentation as
 `notice` findings, one per (variable, sub-kind, table or none, first day of the new
@@ -1202,7 +1204,9 @@ anything derived from all of them lives no longer than its phase.**
   definition runs, value sets (including shared-hash sentinel changes and the codes
   added and removed where only a segment's value-set hash changed). Findings are not in
   the catalog; compare two builds' `--findings` files for those. Text shows at most `N`
-  (default 20) per section; `--json` is complete. Exit 0 when nothing differs, 1 when
+  (default 20) per section; `--json` is complete. Text prints a variable description's
+  old and new bodies only where curation wrote both, and otherwise says that it was added,
+  removed or changed: a `description-default` one is provider text. Exit 0 when nothing differs, 1 when
   something does (the meta keys `generation_id`, `catalog_version`, `builder_version`
   and `curation_digest` never count, since they differ every release), 2 on a usage or
   IO error, a missing `schema_version`, a NEW not on this build's schema or an OLD on a

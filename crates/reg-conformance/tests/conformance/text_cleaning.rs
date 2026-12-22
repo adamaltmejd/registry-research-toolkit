@@ -5,6 +5,7 @@ use std::fs;
 use reg_conformance::{Scratch, cases, copy_tree};
 
 use crate::common::cli::{column, curated, reg_build};
+use crate::common::steward::edit;
 
 #[test]
 fn listed_texts_are_cleaned_before_storage() {
@@ -44,9 +45,30 @@ fn listed_texts_are_cleaned_before_storage() {
     assert_eq!(
         column(
             &catalog,
-            "SELECT t.body FROM variable_text v JOIN text t ON t.id = v.definition_text",
+            "SELECT t.body FROM variable_text v JOIN text t ON t.id = v.definition_text \
+             ORDER BY v.start",
         ),
-        ["Unit of the pupil.\nFrom 2010."]
+        ["Unit of the pupil.\nFrom 2010.", "Unit of the pupil."]
+    );
+
+    // The longer definition is also the variable's default description. Against a
+    // catalog of the uncleaned texts, the text diff names that change and prints none.
+    let raw = dir.path().join("raw");
+    copy_tree(&curation, &raw).unwrap();
+    edit(
+        &raw.join("inputs.toml"),
+        "text_cleaning = \"text-cleaning.toml\"\n",
+        "",
+        false,
+    )
+    .unwrap();
+    let old = dir.path().join("old.db");
+    curated("build", &inputs, &raw, &["--out".as_ref(), old.as_os_str()]).ok();
+    let diff = reg_build(["diff".as_ref(), old.as_os_str(), catalog.as_os_str()]);
+    assert!(
+        diff.stdout.contains("description: changed") && !diff.stdout.contains("(draft)"),
+        "{}",
+        diff.stdout
     );
 
     let list = inputs.join("text-cleaning.toml");

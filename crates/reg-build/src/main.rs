@@ -452,22 +452,21 @@ fn build_with_provenance(
         let t = std::time::Instant::now();
         let outputs = read_all(args, &manifest)?;
         timing::done("read inputs", t);
-        let digests = manifest
+        let mut digests = manifest
             .input
             .iter()
             .zip(&outputs)
             .map(|(input, output)| input_digest(args, input, output))
             .collect::<Result<Vec<_>>>()?;
+        // The cleaning list decides what is stored, so its digest follows the inputs'.
+        if let Some(path) = &manifest.text_cleaning {
+            digests.push(sha256_file(&args.inputs.join(path))?);
+        }
         let first = first.get_or_insert_with(|| digests.clone());
-        if let Some(input) = manifest
-            .input
-            .iter()
-            .zip(first.iter().zip(&digests))
-            .find_map(|(input, (a, b))| (a != b).then_some(input))
-        {
+        if let Some(i) = first.iter().zip(&digests).position(|(a, b)| a != b) {
+            let name = manifest.input.get(i).map_or("text_cleaning", |i| &i.name);
             return Err(format!(
-                "{}: input-changed: the input changed between curation passes; rebuild",
-                input.name
+                "{name}: input-changed: the input changed between curation passes; rebuild"
             )
             .into());
         }
@@ -498,7 +497,8 @@ fn build_with_provenance(
         base,
     )?;
     timing::done("read inputs and apply curation", t);
-    let (outputs, valueset_names, digests) = used.expect("curation read the inputs");
+    let (outputs, valueset_names, mut digests) = used.expect("curation read the inputs");
+    let cleaning_digest = digests.split_off(manifest.input.len());
     let t = std::time::Instant::now();
     if !args.release {
         for finding in &applied.findings {
@@ -736,6 +736,9 @@ fn build_with_provenance(
         .expect("write to String");
     }
     generation += &curation_digest;
+    for (sha256, _) in &cleaning_digest {
+        generation += sha256;
+    }
     if let Some(base) = base {
         generation += &base.generation;
         generation += &base.sha256;
