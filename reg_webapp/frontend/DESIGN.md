@@ -1277,7 +1277,7 @@ Time is the axis every relation is drawn on.
     columns or the files, whichever alone tells it apart, else each column's years by
     table. Exact dates distinguish lists sharing displayed years. Names are complete,
     with semicolons between table or file names (new rule, proposed by the implementer).
-    A tag over 160 characters or naming more than four tables, columns or files uses a
+    A tag over 160 characters, or one listing more than four names alone, uses a
     "Where used" disclosure under the label, containing the complete text (new rule,
     proposed by the implementer).
     A line above says how many codes differ. Five or more consecutive whole

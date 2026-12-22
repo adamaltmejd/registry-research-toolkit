@@ -4204,8 +4204,8 @@ different families.
 ### Merged value lists
 
 Providers publish one variable's codes as many lists that differ in a code or two: 101
-on the largest group. Maintainer, 2026-12-22: the site and agents may group similar
-lists and number runs automatically, **for display only**; it replaces the 2026-11-19
+on the largest group. Maintainer ruling, 2026-12-22: "yes to automatic grouping" of
+similar value lists and number runs, **for display only**; it replaces the 2026-11-19
 "curated only" ruling on those two things (#2559, #2560), and grouping variables stays
 curated. So `values` with `value_sets` answers families (`reg-catalog/src/ops/families.rs`):
 
