@@ -81,5 +81,5 @@ fn listed_texts_are_cleaned_before_storage() {
         "{}",
         refused.stderr
     );
-    refused.refused(&["text-cleaning.toml:9: cleaning-unused"]);
+    refused.refused(&["text-cleaning.toml:13: cleaning-unused"]);
 }

@@ -279,13 +279,14 @@ The builder is `reg-build`, with the crates `reg-frame`, `reg-readers` and
 named by `text_cleaning` in `curation/inputs.toml`, lists whole texts and what to store
 instead, and every command that reads the inputs applies it to the frames before anything
 else sees them. It runs at the read, not as curation, because a curation correction stores
-the original too. An entry is a whole definition, operational definition or value label,
-matched exactly, with no patterns. The text form of `reg-build diff` prints none of these,
-nor a description `description-default` took from them ("Release diff"). A value set
-whose labels change takes the address of its new content, so curation locks over it move.
-An entry that matches nothing fails the build, so the list never goes stale silently, and
-no refusal quotes it. The list's digest is part of the generation id. A steward's
-supplemental manifest takes none: the holdings pins would not cover it.
+the original too. An entry is a whole definition, operational definition or value label, or
+the whole label of an occurrence that names no column (such a label never becomes a
+variable's), matched exactly, with no patterns. The text form of `reg-build diff` prints
+none of these, nor a description `description-default` took from them ("Release diff"). A
+value set whose labels change takes the address of its new content, so curation locks over
+it move. An entry that matches nothing fails the build, so the list never goes stale
+silently, and no refusal quotes it. The list's digest is part of the generation id. A
+steward's supplemental manifest takes none: the holdings pins would not cover it.
 
 **Change findings (F1).** Resolve reports what changed in a variable's documentation as
 `notice` findings, one per (variable, sub-kind, table or none, first day of the new

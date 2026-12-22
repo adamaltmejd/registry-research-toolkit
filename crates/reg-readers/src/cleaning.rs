@@ -72,9 +72,10 @@ impl Cleaning {
         })
     }
 
-    /// Replaces each definition, operational definition and value label of `frame` that
-    /// is a listed text as a whole, adding the matching entries' lines to `used`. A value
-    /// set whose labels change takes the address of its new content.
+    /// Replaces each definition, operational definition and value label of `frame`, and
+    /// each label of an occurrence that names no column, that is a listed text as a whole,
+    /// adding the matching entries' lines to `used`. A value set whose labels change takes
+    /// the address of its new content.
     pub fn apply(&self, frame: &mut Frame, used: &mut BTreeSet<usize>) {
         let mut changed = false;
         let mut swap = |field: &mut Option<String>| {
@@ -91,6 +92,11 @@ impl Cleaning {
         for record in &mut frame.records {
             match record {
                 Record::Occurrence(o) => {
+                    // With a column, the label can become the variable's, which the text
+                    // diff prints; without one it never does.
+                    if o.column.is_empty() {
+                        swap(&mut o.label);
+                    }
                     swap(&mut o.definition);
                     swap(&mut o.operational_definition);
                 }
@@ -146,8 +152,8 @@ impl Cleaning {
             .collect();
         Err(error(
             &at.join(", "),
-            "cleaning-unused: the listed text matches no definition or value label; update or \
-             remove the entry",
+            "cleaning-unused: the listed text matches no text the list covers; update or remove \
+             the entry",
         ))
     }
 }

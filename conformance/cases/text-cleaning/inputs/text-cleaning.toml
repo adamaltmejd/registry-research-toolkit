@@ -5,3 +5,7 @@ replacement = "Unit of the pupil.\nFrom 2010."
 [[clean]]
 text = "South pool (draft)"
 replacement = "South pool"
+
+[[clean]]
+text = "X (draft)"
+replacement = "X"
