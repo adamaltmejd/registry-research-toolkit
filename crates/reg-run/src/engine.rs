@@ -1594,6 +1594,17 @@ impl Engine {
         Ok(vars)
     }
 
+    /// Kills what the stopped sync under the hold `id` names left outside its group
+    /// ([`backend::kill_marked`]), keeping the slot while that takes.
+    fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
+        while !backend::kill_marked(tmp, mark, first) {
+            if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
+                h.until = h.until.max(Instant::now() + HOLD);
+            }
+            std::thread::sleep(TICK);
+        }
+    }
+
     fn build_env(
         &self,
         config: &Config,
@@ -1613,9 +1624,10 @@ impl Engine {
         let envs = self.store.root.join("envs");
         // The hold in the name too: a quick retry never shares a dying sync's folder.
         let tmp = envs.join(format!(".{}.tmp-{}-{hold}", info.key, std::process::id()));
-        // The sync's mark, as a run's step carries its folder's, and its first process.
+        // The sync's mark, as a run's step carries its folder's, and, once it is launched,
+        // its first process if that could be read.
         let mark = tmp.to_string_lossy().into_owned();
-        let mut first = None;
+        let mut launched = None;
         let mut timed_out = false;
         let log = self.store.env_log(&info.key);
         let mut log_file = None;
@@ -1648,7 +1660,7 @@ impl Engine {
                 stderr: Some(log.clone()),
             };
             let end = backend::supervise(&step, &|| self.sync_cancelled(hold), &mut |pid| {
-                first = backend::Proc::of(pid);
+                launched = Some(backend::Proc::of(pid));
             })?;
             timed_out = end == End::Timeout;
             match end {
@@ -1697,14 +1709,10 @@ impl Engine {
         })();
         // A cancelled or timed-out sync may have left a process outside its group: it
         // goes before the folder it writes to and the install's slot do.
-        if first.is_some() && (timed_out || self.sync_cancelled(hold)) {
-            while !backend::kill_marked(&tmp, &mark, first.as_ref()) {
-                // The slot lasts as long as the wait.
-                if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == hold) {
-                    h.until = h.until.max(Instant::now() + HOLD);
-                }
-                std::thread::sleep(TICK);
-            }
+        if let Some(first) = &launched
+            && (timed_out || self.sync_cancelled(hold))
+        {
+            self.stop_left(hold, &tmp, &mark, first.as_ref());
         }
         let _ = fsx::remove(&tmp);
         match built {

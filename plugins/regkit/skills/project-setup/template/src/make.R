@@ -23,13 +23,17 @@
 #   )
 ALLOWED_WARNINGS <- list()
 
-# Everything below is in local(), and the pipeline is built in this process with the
-# global environment to itself: its script cannot overwrite a variable of this one.
+# Everything below is in local(), in an environment whose parent is base, not the global
+# one. The pipeline is built in this process with the global environment to itself, and
+# nothing its script defines there replaces a variable or a function (`quit`, say) that
+# the block uses. So the block sees base R only: call anything else as `package::name`.
 # Not in a `callr` child (tar_make()'s default), which is a process group of its own,
 # so stopping the job would not stop it.
-local({
-  # The script runs in the global environment, where the list is: copied before that.
-  allowed_warnings <- ALLOWED_WARNINGS
+block <- list2env(
+  list(allowed_warnings = ALLOWED_WARNINGS),
+  parent = baseenv()
+)
+local(envir = block, {
   args <- commandArgs(TRUE)
   project <- Sys.getenv("TAR_PROJECT")
   script <- if (length(args)) {

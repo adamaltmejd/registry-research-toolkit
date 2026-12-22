@@ -161,6 +161,7 @@ locked.
 
 1. Replace the job's `make.R` (`src/make.R`, or where the project keeps it) with the
    template's [src/make.R](skills/project-setup/template/src/make.R). Carry over
-   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`.
+   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`, which sees
+   base R only: call anything else there as `package::name`.
 2. A `runner.toml` job that calls `tar_make()` itself passes `callr_function = NULL`.
 3. `reg-run local pipeline`.
