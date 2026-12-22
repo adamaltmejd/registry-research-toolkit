@@ -418,7 +418,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   the project controls are a small button's height, and with no project open they draw
   no box, at every width (see Project banner; maintainer rulings 2026-12-17). The button is icon-only (three
   lines), with "Browse registers" as its accessible name and tooltip, and
-  `aria-expanded` (`aria-controls` names the register column); it opens the register
+  `aria-expanded` (`aria-controls` names the provider column); it opens the register
   browser and closes it again (see Browse columns). This replaces the "Search" button
   that unfolded the field (maintainer ruling 2026-10-24). Below the breakpoint every text field is set at 1rem: iOS Safari
   zooms the page into a focused field under 16px and leaves it zoomed, cut off at the
@@ -429,13 +429,27 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   lists, searches and serves only what the steward holds, and every period it returns is
   the years held (crates/DESIGN.md). There is no scope control and no held or unheld
   wording anywhere in the SPA: it filters nothing by that, and reads no such field.
-  Registers grouped under sticky provider headers, by name in Swedish collation, the
-  order every list of a provider's registers uses (maintainer 2026-11-05), then the
-  selected register's or group's variables, one name per row with no period under it
-  (maintainer 2026-11-04), then the detail pane. Below the
+  The first column, headed "Providers", then the selected register's or group's
+  variables, one name per row with no period under it (maintainer 2026-11-04), then the
+  detail pane. The open page decides what the first column shows, and nothing in it is
+  opened or closed by hand (maintainer 2026-12-22):
+
+  | Page | First column | Second column |
+  |---|---|---|
+  | Start and other pages outside a provider | providers and Classifications, none open | as below |
+  | Provider | the same, that provider marked, not open | its registers |
+  | Register, variable, group, table | that provider open with its registers, the current one marked and in view | the register's variables |
+  | Classifications | providers closed, Classifications marked | the classifications |
+
+  An open provider lists its registers under its row, by name in Swedish collation, the
+  order every list of a provider's registers uses (maintainer 2026-11-05). A catalog
+  with one provider keeps it open on every page but the provider's own, where the second
+  column lists the same registers (new rule, proposed by the implementer: a single row
+  that is always closed says nothing). A provider's name always opens its page, also
+  from one of its registers, which closes the list. Below the
   providers, under the column's section rule (`border`, the rule over each register's
   section of a provider's variables list), one "Classifications" row that never expands:
-  selecting it opens the list of classifications, and the variables column then lists
+  pressing it opens the list of classifications, and the variables column then lists
   the classifications by name in Swedish collation, as it lists a register's variables,
   the open one selected (maintainer review of the classification pages, 2026-11-05,
   point 2). On a steward site the server lists only those the steward's variables use,
@@ -448,25 +462,25 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   they do not (maintainer rulings 2026-12-17). The variables column is there on every
   page but the home page, which has no register to list: there the pane takes its room.
   Before a register is chosen it holds an empty state ("Choose a register to list its
-  variables."). regkit.se's start page draws neither column. The register column appears whole
+  variables."). regkit.se's start page draws neither column. The provider column appears whole
   or not at all, never with a provider still loading (#2232). The two column headers
-  share one height, so their rules line up. Every group is open by default; a header
-  triangle collapses it, pressing a collapsed group's row opens it (and its page) but
-  never closes it (maintainer 2026-11-05), the column header offers one toggle that
-  reads "Collapse all" while any group is open and "Expand all" once all are closed, and
-  collapse state is remembered per user. A group's items are indented `spacing.3` from
-  the group's label, not a full column (toggle and indent maintainer-decided
-  2026-10-22). A group header is the `label` level at weight 500 in `text-muted` on
-  `bg`, its disclosure a small `text-faint` triangle turned −90° when closed, with no
-  rule under it. Rows are selectable options, not links. On a variable or group page its
+  share one height, so their rules line up. A provider's registers are indented
+  `spacing.3` from its name, not a full column (indent maintainer-decided 2026-10-22). A
+  provider's name is a row like any other, with one size, weight and row height whether it
+  is closed, current or open, so nothing shifts when it opens (maintainer ruling
+  2026-12-22). The open one shows only as its registers, indented under it, and in the
+  side column its row sticks to the top while they scroll. A current top-level row has the
+  accent bar and surface but keeps its weight. No row has a triangle. Rows are selectable
+  options, not links. On a variable or group page its
   register's row stays selected, and pressing it opens the register. Selection moves
   with arrow keys across columns, and selecting a row opens its page; type-ahead moves
   focus only, and focus arriving in a column from outside it (Tab, →) lands on a row but
-  opens nothing. Left on a register row moves focus to its group header and opens
-  nothing; Left on a group header collapses it, Right expands it; Right on a
-  register row, or on the open provider row of a provider's page, moves to the variables
-  column, and Left there moves back. Collapsing a group never changes the selection: the
-  detail pane keeps its page, and keyboard focus moves to the group row. In both columns
+  opens nothing. In the first column the arrows open only a register's page as they pass
+  it: they move focus over a provider or Classifications, which open on a click, Enter
+  or Space, so the arrows never change which rows the column lists (new rule, proposed
+  by the implementer). Left on a register row moves focus to its provider's row and
+  opens nothing; Right on a register row, or on the open page's own row, moves to the
+  second column, and Left there moves back. In both columns
   the open page's row comes into view when the page was reached from outside the column
   (a load, a link, a search result, the history), and only the column scrolls for it (new
   rule, proposed by the implementer). A variable group is one row everywhere in
@@ -478,7 +492,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   register the second column is flat. On a group's page (or a member's, which shows that
   page) the same list stays and the group's row is selected. The members are lanes on
   that page, not rows in the column.
-  On a provider's page the second column is a tree of its registers, in the register
+  On a provider's page the second column is a tree of its registers, in the provider
   column's order (maintainer 2026-11-05): a heading per register with its number of rows,
   which opens and closes the register's list in place; the heading's name goes to the
   register (maintainer 2026-12-22: "a heading's name goes to the register"). With at most
@@ -487,7 +501,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   2026-12-22: "Few rows in total (about 200): all open"; COS 2026-12-22). A heading, or a row under it, opens its page
   on a click, Enter or Space, not as the arrows pass (they re-root the list under that
   register), and focus stays on the opened row. → opens a closed heading; ← closes an
-  open one, and on a closed one moves to the register column. Proposed by the
+  open one, and on a closed one moves to the provider column. Back to a provider's page
+  shows this column as it was left: its open registers, its filter's text and its
+  scroll position (maintainer 2026-12-22); any other way to the page shows it afresh.
+  Proposed by the
   implementer: a register with no rows keeps its heading and has no triangle; a list that
   did not load says so under its heading, and opening it again retries. A browse column fills the
   viewport below the top bar and scrolls its own list. Every item and group carries its
@@ -495,15 +512,15 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail pane under
   400px, #2107) there is one column (#2403, maintainer decisions 2026-11-11). The
   variables column is not drawn there: a register's variables are reached from its
-  page, which has its own filter box (see Column filter). The register column is the
+  page, which has its own filter box (see Column filter). The provider column is the
   register browser, shown in place of the page while open. The top bar's menu button
   opens it and closes it again; choosing an entry opens that provider's, register's or
   the classifications' page and closes it, and so does Escape, which returns focus to
   the button. The button replaces the "Browse registers" first crumb (#1824) as the way
-  into the register list. Proposed by the implementer: opening it moves focus to the
+  into the provider column. Proposed by the implementer: opening it moves focus to the
   open page's row, or the first row; choosing a row is a press, Enter or Space; the
-  arrows passing a row open its page behind it, as above the breakpoint, and leave it
-  open; and any other navigation (a link, a search result, the history) closes it. The
+  arrows passing a register open its page behind it, as above the breakpoint, and
+  leave it open; and any other navigation (a link, a search result, the history) closes it. The
   open browser has no side rule: there is no column beside it (#2407, maintainer
   decisions 2026-11-11). So the browse columns show only from 961 px, always beside a
   `Timeline` with its names in the gutter (see Time), and below the breakpoint the
@@ -518,12 +535,12 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   command palette (UI SDK `Autocomplete`), open under it as you type once the text reaches
   the search minimum (two characters, `SEARCH_MIN_QUERY_LENGTH`), and on Enter or `⌘K`
   (with an empty field, `⌘K` shows the places). This replaces the 2026-10-22 redesign's
-  "Search filters in place" and its rules (#1827, #1828, #1830): the register column's
+  "Search filters in place" and its rules (#1827, #1828, #1830): the first column's
   filter and "matched on" lines, the other registers' matches under the open one, the
   count in the field and the page-wide Escape. The palette lists registers, variables
   (with their register) and the app's places ("Go to the project", "Go to the start page"; there
   is no "Browse the data": the columns are always there on a wide screen, and the menu
-  button opens them on a narrow one, maintainer 2026-11-11, #2403); classifications are browsed in the register column, not searched
+  button opens them on a narrow one, maintainer 2026-11-11, #2403); classifications are browsed in the first column, not searched
   (Operator 2026-11-04, maintainer 2026-11-05). Each kind is one request for its first
   four hits, and the palette follows no cursor. On a steward site the answer holds two
   lists ranked apart, the catalog's `items` and the steward's own `steward.items`: the
@@ -559,7 +576,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   classifications empties it, and opening a variable or group within the list keeps it.
   A provider's page and the classifications list get it too (new rule, proposed by the
   implementer: a provider lists every variable of its registers, 31,344 rows on
-  /catalog/scb, and the palette does not search classifications); the register column
+  /catalog/scb, and the palette does not search classifications); the provider column
   gets none, since the search finds registers. On a provider the box filters every
   register's list in the page, not on the server: its first focus fetches them all, once,
   and a reader who never filters downloads none of them (COS 2026-12-22). Matches show
@@ -586,7 +603,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   cards or counters: the product name in `display` type, the deployment's description
   (`steward.json` `description`: what the site is and, for a deployment like SWECOV,
   what holds the data) in `text-muted`, with inline emphasis and `https` links (Operator
-  lane brief 2026-11-10, PR #2391; any other scheme stays text). The register column is
+  lane brief 2026-11-10, PR #2391; any other scheme stays text). The provider column is
   beside it and the project box is in the top bar, so there is no link into either. On
   regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`) with no
   columns, centred on the window at every width, in one order (maintainer rulings
@@ -1483,16 +1500,17 @@ grow new visual language meanwhile.
   links to its page with the shared `.link` style: the subject's name to the register's
   or provider's page, "Classifications" to `/catalog/class` (#2324); the list's
   accessible name stays the plain text, then items
-  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600; the
-  column's one bar translates between items); in the first column, items grouped under
-  sticky collapsible group headers. A row's focus ring is drawn inward
+  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600, except a
+  top-level row of the first column (Layout); the column's one bar translates between
+  items); in the first column, the open provider's
+  registers under its sticky row. A row's focus ring is drawn inward
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
   `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
   number of rows, the only numbers in the list. That number is `text-muted`, in tabular
   figures, at
-  the heading's right; the heading is the first column's group header with it (new rule,
-  proposed by the implementer). Its filter box is under Layout → Column filter. In the
+  the heading's right (new rule, proposed by the implementer); the heading is at the
+  `label` level, weight 500. Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A register's
   name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates

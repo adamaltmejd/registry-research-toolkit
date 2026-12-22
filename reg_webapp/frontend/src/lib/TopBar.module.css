@@ -136,7 +136,7 @@ kbd.hint {
     padding: var(--space-2) var(--space-3);
     gap: var(--space-2) var(--space-3);
   }
-  /* The register column is not beside the brand here, so its width is no
+  /* The provider column is not beside the brand here, so its width is no
      cap. The steward's logo stands in for its long name (#1820); a name with
      no logo wraps, narrow enough to leave the banner beside the button room
      for its study years. */

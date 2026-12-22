@@ -38,7 +38,7 @@ export function Landing() {
 }
 
 /** The catalog's way in on the page: one link per data holder, in the
- * register column's order, then the classifications. */
+ * provider column's order, then the classifications. */
 function DataHolders() {
   const root = createCatalogRead(catalogRootChildren);
   return (
