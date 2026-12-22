@@ -42,5 +42,5 @@
       "/data/registers/1/rows/*/slug": ["antal", "antalgammal", "bransch", "namn", "namn-2"]
     }
   },
-  {"status": 422, "json": {"/error/code": "invalid_parameter"}}
+  {"status": 422, "json": {"/error/code": "invalid_ref"}}
 ]

@@ -107,8 +107,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
   early `ETag` revalidation, body-size limit and rate limit as tower layers) plus the
   remote MCP endpoint over streamable HTTP. There is no query CLI and no stdio MCP.
   It bounds concurrent operations in two lanes (`lanes.rs`): `show` of a provider or a
-  classification, whose answers grow with the catalog, runs one at a time, and every
-  other operation shares a few places, so a quick read does not queue behind a large one.
+  classification, and `rows` of a provider, whose answers grow with the catalog, run one
+  at a time, and every other operation shares a few places, so a quick read does not
+  queue behind a large one.
 - `reg-export-gate`: the export gate, the disclosure control on aggregates leaving the
   data side. It reads no catalog; it depends on `reg-core` for the identifier shape. Its design is
   [reg-export-gate/DESIGN.md](reg-export-gate/DESIGN.md).

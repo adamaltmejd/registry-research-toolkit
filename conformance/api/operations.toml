@@ -127,7 +127,7 @@ note = """The variable lists of a provider's registers, or of one register: one 
 per variable in no set and one row per set, which holds the set's variables, under the \
 rule a register's `sets` are served by. A provider's page on the site reads a \
 register's list when it is opened and all of them when its filter is first used. A \
-ref of another kind is invalid_parameter. No MCP tool: an agent reads a register's \
+ref of another kind is invalid_ref. No MCP tool: an agent reads a register's \
 variables with `show` and its pages, or finds them with `search`."""
 
 [[operation]]
@@ -381,6 +381,9 @@ period_span = "Period | null; the hull of the periods served (steward: the years
 regkit_version = "string; the server's version, which seeds a new project's regkit_version"
 catalog = "string; the catalog served, `global` or the steward id, which seeds a new project's catalog (`validate`, `order` and `materialize_order` refuse a project naming another: `catalog_mismatch`)"
 steward_config = "paired mode only: StewardConfig {presentation: {id, name, long_name?, description?, order_instructions?}, logo (SVG markup), spaces [{id, name}] in the steward's order (one implicit space, the owner id and presentation name, when it declares none), extract_runner (bool: the steward has an extract runner, from inputs.extract_config)}; admission refuses a presentation without string id and name, or a holdings meta extract_runner other than true or false; runtime reads no steward TOML"
+
+[shape.Rows]
+registers = "[{fqid, rows ([ListRow {slug, name, period? (where another row has the name), members? ([{slug, name}], a set's row)}])}]; one register for a register's ref"
 
 [shape.Show]
 note = """A `kind`-tagged summary: root (providers [{fqid, name, registers}], each \

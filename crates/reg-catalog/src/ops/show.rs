@@ -1163,7 +1163,13 @@ fn list(server: &Server, params: &Params) -> Result<Value, Error> {
             .map(|register| register.fqid)
             .collect(),
         "register" => vec![entity.pid],
-        _ => return Err(Error::invalid_parameter("ref")),
+        kind => {
+            return Err(refs::wrong_kind(
+                value,
+                kind,
+                "not a provider or a register",
+            ));
+        }
     };
     let registers = registers
         .into_iter()

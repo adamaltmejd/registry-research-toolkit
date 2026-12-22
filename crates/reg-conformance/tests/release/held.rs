@@ -18,6 +18,9 @@ use crate::{artifact, get, rows, target};
 /// every table a blocked file routes to (shown with its reason, crates/DESIGN.md,
 /// "Held tables that cannot be ordered"), the registers and providers above the tables
 /// (their pid prefixes), and the (variable, table) pairs.
+/// `show`'s bound on the rows a provider's page is sent with (`operations.toml`).
+const ROWS_WITH_PROVIDER: u64 = 200;
+
 struct Held {
     ids: HashSet<String>,
     pairs: HashSet<(String, String)>,
@@ -125,10 +128,13 @@ impl Held {
         }
     }
 
-    /// A register's `rows` answer names its variables by slug: each must be held.
-    fn rows(&self, register: &str, document: &Value) -> Result<(), String> {
-        let rows = document["data"]["registers"][0]["rows"].as_array();
-        for row in rows.into_iter().flatten() {
+    /// A register's list, in a `rows` answer or a provider's page, names its variables
+    /// by slug: the list must be there and each must be held.
+    fn rows(&self, register: &str, list: &Value) -> Result<(), String> {
+        let rows = list
+            .as_array()
+            .ok_or_else(|| format!("no rows list for {register}"))?;
+        for row in rows {
             let entries = row["members"]
                 .as_array()
                 .map_or_else(|| vec![row], |members| members.iter().collect());
@@ -137,6 +143,37 @@ impl Held {
                 if !self.ids.contains(&variable) {
                     return Err(format!("rows list unheld {variable}"));
                 }
+            }
+        }
+        Ok(())
+    }
+
+    /// A provider's page and its `rows`: only held ids, a list for every register the
+    /// page names, and the page's own lists when the rows are few enough to send.
+    fn provider(&self, port: u16, provider: &str) -> Result<(), String> {
+        let page = get(port, &format!("/api/catalog/{provider}"))?;
+        self.check("show", &page)?;
+        let lists = get(port, &format!("/api/rows/{provider}"))?;
+        self.check("rows", &lists)?;
+        let registers = page["data"]["registers"]
+            .as_array()
+            .ok_or("the page lists no registers")?;
+        let few = registers
+            .iter()
+            .map(|r| r["row_count"].as_u64().unwrap_or_default())
+            .sum::<u64>()
+            <= ROWS_WITH_PROVIDER;
+        for register in registers {
+            let fqid = register["fqid"].as_str().unwrap_or_default();
+            let list = lists["data"]["registers"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|l| l["fqid"] == fqid)
+                .ok_or_else(|| format!("rows leaves out {fqid}"))?;
+            self.rows(fqid, &list["rows"])?;
+            if few || !register["rows"].is_null() {
+                self.rows(fqid, &register["rows"])?;
             }
         }
         Ok(())
@@ -166,10 +203,11 @@ fn pages(
 
 #[test]
 fn steward_serves_only_held() {
-    // Fails when the browse root, a register, table or classification page, a register's
-    // `rows`, a search hit (either group) or a segments row names a provider, register, table or
-    // variable the steward places nothing in, or a segments row or a table page's
-    // variable pairs a variable with a table it is not placed in.
+    // Fails when the browse root, a provider, register, table or classification page, a
+    // provider's or register's `rows`, a search hit (either group) or a segments row names
+    // a provider, register, table or variable the steward places nothing in, when a
+    // provider's `rows` or a page with few rows leaves a list out, or when a segments row
+    // or a table page's variable pairs a variable with a table it is not placed in.
     let artifact = artifact();
     let Some(holdings) = artifact.holdings() else {
         eprintln!("steward_serves_only_held: skipped, no steward catalog is served");
@@ -189,12 +227,23 @@ fn steward_serves_only_held() {
         .collect();
     assert!(!registers.is_empty(), "the browse root lists no register");
 
+    let providers: Vec<String> = root["data"]["providers"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|p| p["fqid"].as_str().map(str::to_owned))
+        .collect();
+    run_all("held providers", &providers, Clone::clone, |provider| {
+        held.provider(port, provider)
+    });
+
     let tables = Mutex::new(Vec::new());
     let variables = Mutex::new(Vec::new());
     run_all("held registers", &registers, Clone::clone, |register| {
         let page = get(port, &format!("/api/catalog/{register}"))?;
         held.check("show", &page)?;
-        held.rows(register, &get(port, &format!("/api/rows/{register}"))?)?;
+        let lists = get(port, &format!("/api/rows/{register}"))?;
+        held.rows(register, &lists["data"]["registers"][0]["rows"])?;
         for (list, into) in [("tables", &tables), ("variables", &variables)] {
             into.lock().expect("the list").extend(
                 page["data"][list]
