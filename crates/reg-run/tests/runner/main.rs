@@ -15,6 +15,7 @@ mod config;
 mod harness;
 mod keys;
 mod local;
+mod outcome;
 mod packages;
 mod release;
 mod serve;

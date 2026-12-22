@@ -71,7 +71,8 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
    `reg-run wait <id>` waits. A human approves the start and later the release. On
    `approved` the package is in `results/<id>/` and the run in `results/manifest.json`
    (written by `wait`, never by hand): commit the manifest.
-4. A status other than `approved` is all there is: a code, and perhaps a human's note.
+4. A status other than `approved` is all there is: a code, perhaps the server's message
+   for the job's exit code, and perhaps a human's note.
    Reproduce it on mock data. Never ask for the log, and never open the review UI.
 
 ## Pins

@@ -163,6 +163,11 @@ pub struct Run {
     pub mismatch: Option<crate::project::Mismatch>,
     /// Whether retention has removed the run's working folders.
     pub swept: bool,
+    /// The job's exit code, for the human only.
+    pub exit_code: Option<i32>,
+    /// The server config's message for that code (DESIGN.md, "Job messages"), as
+    /// the config had it when the job ended.
+    pub message: Option<String>,
     /// The cell-key epoch the job reported using (`epoch` beside `$REG_KEYS`).
     pub key_epoch: Option<String>,
     /// The library variable and path the job gets, fixed when the run starts.

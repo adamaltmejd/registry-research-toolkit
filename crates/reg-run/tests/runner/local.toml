@@ -57,3 +57,9 @@ lockfile = "dep 1.0\n"
 validate = "test -f lib/ready && echo main"
 run = '''test -f lib/ready || exit 3; cp fixture/*.parquet "$REG_EXPORT"/'''
 expect = "awaiting_review"
+
+[[case]]
+name = "completed-code-goes-on-to-the-gate"
+fails_if = "a mock run ends a 10-19 exit code_error, so a job that reports how it completed cannot test its export: there is no server config to list the code"
+run = '''cp fixture/*.parquet "$REG_EXPORT"/; exit 10'''
+expect = "awaiting_review"

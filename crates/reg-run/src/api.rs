@@ -3,9 +3,10 @@
 //! and checked by a snapshot test. Git under `/git/<project>.git/` is beside it,
 //! not in it: git's own protocol.
 //!
-//! It serves no logs, timings, counts, messages, unapproved files or review
-//! content; a refusal's gate findings are rules and declared names, never a
-//! value. Errors are fixed codes, never text from a run.
+//! It serves no logs, timings, counts, unapproved files or review content; a job's
+//! message is one of the server config's slugs, and a refusal's gate findings are
+//! rules and declared names, never a value. Errors are fixed codes, never text from
+//! a run.
 
 use serde::{Deserialize, Serialize};
 use utoipa::openapi::schema::{KnownFormat, SchemaFormat};
@@ -65,7 +66,9 @@ pub struct Submitted {
     pub commit: Option<String>,
 }
 
-/// A run's status, and on a `gate_refused:*` the gate's findings: each a rule,
+/// A run's status; `message`, once the job has ended with an exit code the server
+/// config names, that code's message (the admin's words, whatever the run's status
+/// becomes); and on a `gate_refused:*` the gate's findings: each a rule,
 /// and the file and column where the schema declares them (an undeclared one by
 /// its `position`), never a value. Absent when the run was not refused or its
 /// report could not be relayed; at most 100. Beside a `too_large` finding, `files`:
@@ -77,6 +80,8 @@ pub struct Submitted {
 pub struct RunStatus {
     pub status_version: u32,
     pub status: Status,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub findings: Option<Vec<Finding>>,
     #[serde(skip_serializing_if = "Option::is_none")]

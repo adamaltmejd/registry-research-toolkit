@@ -42,7 +42,8 @@ note and in
   the bytes released are the bytes reviewed. A refused run's gate findings are the one
   exception, and they name no value: each is a gate rule, and the file and column where
   the pinned schema declares them, an undeclared one only by its position (maintainer,
-  2026-12-15, ruling G3). The log can hold a value, so it stays human-only.
+  2026-12-15, ruling G3). The log can hold a value, so it stays human-only. A job's
+  message also leaves without review, and is the server admin's words ("Job messages").
 - **Threat model: accidents and steering, not a hostile agent.** Nothing an agent
   receives automatically can carry a value. A run's status is a few bits an agent could
   in principle steer; there is no defence against deliberate extraction through them.
@@ -285,7 +286,8 @@ checks it against the server's files ("The gate").
   exporting job: an exporting job without it, or on a project the server config gives no
   `schema` and `policy`, ends `gate_config_mismatch` (with no mismatch detail when
   `[gate]` is missing; the server's missing file is `unreadable`).
-- **Exit status:** non-zero is `code_error`.
+- **Exit status:** 0 is success. Any other is `code_error`, except a 10-19 the server
+  config names ("Job messages").
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
   with `REG_MODE=real`, `REG_DATA` unset and no output, cache or keys. Non-zero is
   `pipeline_invalid`. On success its stdout is the job's step list, one name per line,
@@ -298,6 +300,40 @@ checks it against the server's files ("The gate").
 Read the data, use the cache and keys, write the declared output with its truths and
 cell keys to staging, exit 0: that is the whole contract. A job that exports
 nothing reads the data, uses the cache and writes its output folder.
+
+### Job messages
+
+A job says how it went by its exit status, and the server config says what each code
+means (maintainer, 2026-12-21, from the trial): the agent learns it without waiting for
+a human, also when the export waits for review, and can submit another
+run because of it. It applies to every job, exporting or not.
+
+```toml
+[projects.p.messages]
+10 = "promoted"        # 10-19: the job completed, and says this
+20 = "input-missing"   # 20-29: the job stopped, for this reason
+```
+
+- A message is a slug of at most 40 characters. A project without any works as above.
+- A listed 10-19 is success: an exporting job goes on to the gate and review as usual,
+  another ends `finished`. A listed 20-29 ends `code_error`; nothing is gated or
+  exported. Every other code is `code_error` with no message, and its number is on the
+  run page only. A crash never reads as a message: R exits 1 on an error, and a shell or
+  a signal gives 2 or 126 and up.
+- The list is read when the job ends, so a reload while it runs applies to it. The
+  message is kept with the run and shown from then on: on the run page, in the agent
+  API's `message` and by `reg-run wait`, also while the run is `awaiting_review` and
+  whatever the gate and the review decide. The package still needs approval.
+- The list is in the server config, never `runner.toml`: a project's starts can be
+  unapproved, so nobody may see a list an agent committed. `reg-run local` has no server
+  config and no second list: it prints a 10-29 code, says the server names it, and goes
+  on to the gate after a 10-19 as a server that lists it would.
+
+**Why a message may leave without review.** The admin writes the words, so an agent
+cannot put a result in them by accident. A job that chooses its code from the data on
+purpose is a hostile agent, outside the threat model (maintainer, 2026-12-15); success
+against `code_error` already tells such an agent one bit per run. Messages say what the
+job did or why it stopped, never what the data showed.
 
 ## Caches, keys, output folders
 
@@ -462,8 +498,8 @@ macOS and would still need a wrapper.
    the files before `validate`.
 4. **Snapshot and validate.** `git archive`, read-only; `validate` if the job has one
    (`pipeline_invalid`).
-5. **Job.** `running`. Ends `code_error`, `finished` (a job with `export = false` exited
-   0: nothing to gate, steps 6 and 7 do not apply), `timeout`, `out_of_memory` (container only) or
+5. **Job.** `running`. Ends `code_error`, `finished` (a job with `export = false`
+   succeeded: nothing to gate, steps 6 and 7 do not apply), `timeout`, `out_of_memory` (container only) or
    `cancelled` (a human, or the agent that submitted the run, at any point before here
    too; "Cancel").
 6. **Gate.** After the job and all its processes have exited ("The gate").
@@ -498,7 +534,8 @@ again.
 A closed, versioned contract (the version, `status_version`, is in every agent API
 response; 2 since a status answer may carry file sizes and a gate-file mismatch, 3 since
 a mismatch names its source and which side is behind, with both versions, 4 since
-`finished`, 5 since a `queued` status may carry `wait_reason`).
+`finished`, 5 since a `queued` status may carry `wait_reason`, 6 since a status may
+carry the job's `message`).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
@@ -877,7 +914,7 @@ it. Per-agent tokens come with a server several people's agents share.
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
 | `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
-| `GET /runs/<id>?wait=<≤60>`            | one status code, a queued run's `wait_reason`, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
+| `GET /runs/<id>?wait=<≤60>`            | one status code, the job's `message` if the server config names its exit code, a queued run's `wait_reason`, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
 | `POST /runs/<id>/cancel`               | cancel a run this account submitted on the agent socket while it is queued, awaiting start approval or running (204); `not_your_run` for any other run, `not_cancellable` from `awaiting_review` on |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
@@ -894,14 +931,15 @@ cancel, the same engine call: a running job's process group is stopped and the r
 `cancelled`. A human cancels any run, in the web app or with the human token on the human
 socket (`$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE` for `reg-run cancel`).
 
-**It never serves** logs, timings, counts, messages, unapproved files, or step names
+**It never serves** logs, timings, counts, exit codes, text from a run, unapproved files, or step names
 unless hints are enabled. The release index leaves out approval times for that reason.
 It serves no review content either, so the review flags and the rendered review never
 reach an agent; the suppression record reaches it only inside an approved package's
 receipt. A refused run's gate findings are part of its status ("The gate").
 
 
-**Feedback to the agent** is the status code (with a refusal's gate findings), an
+**Feedback to the agent** is the status code (with a refusal's gate findings), the
+server config's message for the job's exit code ("Job messages"), an
 optional hint (off in the trial), or a human's note on a failed or rejected run. The note form shows the rule "no values" and a
 confirm step, and flags anything shaped like a personal identity number with
 `reg_core::identifier_shape`, the gate's backstop scan. The gate is never linked (it
@@ -957,7 +995,8 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
 
 **The run page,** `/runs/<id>` on the human socket (a browser's request, by its
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
-submitter, each status it has had with its time (UTC), links to the start's diff, the
+submitter, the job's message and an exit code other than 0, each status it has had
+with its time (UTC), links to the start's diff, the
 review, a refusal's gate findings, the note to the agent as one section (on a final
 run that is not approved), and a link to the logs (the raw-log route, plain text) with
 one line saying a log can hold values and the command that prints it on the server
@@ -974,7 +1013,7 @@ opened at another) instead of the bare `unauthorized` that git and the CLI get.
 folder (optionally a local git repository there; never in this repository). Closed
 types, validated at start and on reload (`SIGHUP`;
 an invalid file leaves the running config in place). It holds projects, data paths,
-gate files, budgets, reviewers, the hint and start-approval
+gate files, budgets, reviewers, job messages, the hint and start-approval
 settings, the retention window and the package repository's hosts. The gate binary's
 pin is not in it ("The gate pin").
 
@@ -1554,7 +1593,8 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   browser-only decisions) shipped in the same release under 5. Reading the runner's
   stable id (`session id`) for `packages`' lock bumped it to 6. `packages` asking instead
   of always draining (`GET /hold`, `POST /hold` modes and running-run list) and queued
-  runs' `wait_reason` (`STATUS_VERSION` 5) shipped together under 7.
+  runs' `wait_reason` (`STATUS_VERSION` 5) shipped together under 7. The status
+  answer's job `message` (`STATUS_VERSION` 6) bumped it to 8.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One

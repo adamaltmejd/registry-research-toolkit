@@ -4,8 +4,10 @@
 //! refusal its report's findings are kept, checked against the pinned schema,
 //! for the run page and the agent's status.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::{self, Read as _};
+use std::ops::RangeInclusive;
 use std::path::Path;
 use std::time::Duration;
 
@@ -89,12 +91,30 @@ pub fn status_for(end: End) -> Status {
     }
 }
 
-/// The final status for the job's end, or `None` when it succeeded and the gate
-/// comes next.
+/// The exit codes by which a job says it completed, and those by which it says it
+/// stopped, where the server config names them (DESIGN.md, "Job messages").
+pub const COMPLETED: RangeInclusive<i32> = 10..=19;
+pub const STOPPED: RangeInclusive<i32> = 20..=29;
+
+/// The message the project's `messages` (by exit code; the config holds only codes
+/// in [`COMPLETED`] and [`STOPPED`]) name for the job's end.
 #[must_use]
-pub fn job_status(end: End) -> Option<Status> {
+pub fn message(end: End, messages: &BTreeMap<String, String>) -> Option<&str> {
+    match end {
+        End::Exited { code } => messages.get(&code.to_string()).map(String::as_str),
+        _ => None,
+    }
+}
+
+/// The final status for the job's end, or `None` when it succeeded: exit 0, or a
+/// [`COMPLETED`] code the project's `messages` list.
+#[must_use]
+pub fn job_status(end: End, messages: &BTreeMap<String, String>) -> Option<Status> {
     match end {
         End::Exited { code: 0 } => None,
+        End::Exited { code } if COMPLETED.contains(&code) && message(end, messages).is_some() => {
+            None
+        }
         End::Exited { .. } | End::Signalled { .. } => Some(Status::CodeError),
         End::Timeout => Some(Status::Timeout),
         End::Cancelled => Some(Status::Cancelled),

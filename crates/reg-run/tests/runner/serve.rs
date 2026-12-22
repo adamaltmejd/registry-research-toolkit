@@ -355,7 +355,7 @@ fn submission_checks() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 5,
+            "status_version": 6,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "schema",
@@ -388,7 +388,7 @@ fn submission_checks() {
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
     assert_eq!(
         agent_status(&server, id),
-        serde_json::json!({ "status_version": 5, "status": "gate_config_mismatch" })
+        serde_json::json!({ "status_version": 6, "status": "gate_config_mismatch" })
     );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
@@ -409,7 +409,7 @@ fn submission_checks() {
 }
 
 /// The agent socket's status answer for run `id`.
-fn agent_status(server: &Server, id: u64) -> serde_json::Value {
+pub fn agent_status(server: &Server, id: u64) -> serde_json::Value {
     let (code, answer) = server.agent_request("GET", &format!("/runs/{id}"), &[], "");
     assert_eq!(code, 200);
     serde_json::from_str(&answer).unwrap()
@@ -445,7 +445,7 @@ fn a_project_behind_the_stock_policy_learns_both_versions() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 5,
+            "status_version": 6,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "policy",
@@ -609,7 +609,7 @@ fn queued_runs_report_why_they_wait() {
     assert_eq!(
         status,
         serde_json::json!({
-            "status_version": 5,
+            "status_version": 6,
             "status": "queued",
             "wait_reason": {
                 "kind": "folder_overlap",
@@ -703,7 +703,7 @@ fn queued_runs_report_why_they_wait() {
     assert_eq!(
         wait_for_reason(&server, held_run),
         serde_json::json!({
-            "status_version": 5,
+            "status_version": 6,
             "status": "queued",
             "wait_reason": { "kind": "package_hold" },
         })

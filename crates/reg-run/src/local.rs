@@ -2,7 +2,7 @@
 //! contract, on the researcher's machine or in the agent box. Its output is mock, so
 //! unlike the server it shows the job's and the gate's output.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsStr;
 use std::fs;
 use std::io;
@@ -17,7 +17,7 @@ use tokio::signal::unix::SignalKind;
 use crate::backend::{BaseEnv, End, Step, supervise};
 use crate::config::Source;
 use crate::fsx;
-use crate::gate::{self, Check};
+use crate::gate::{self, COMPLETED, Check, STOPPED};
 use crate::project::{GateSpec, Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::signal;
 use crate::status::Status;
@@ -311,7 +311,7 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
         stdout: None,
         stderr: None,
     };
-    if let Some(status) = gate::job_status(supervise(&run, &cancelled, &mut |_| {})?) {
+    if let Some(status) = mock_job_status(supervise(&run, &cancelled, &mut |_| {})?) {
         return Ok(status);
     }
     let Some(gate) = f.gate else {
@@ -338,6 +338,27 @@ fn steps(f: &Files<'_>, job: &Job, cancel: &Arc<AtomicBool>) -> io::Result<Statu
     let status = gate::status_for(supervise(&check, &cancelled, &mut |_| {})?);
     warn_near_caps(&gate_dir);
     Ok(status)
+}
+
+/// [`gate::job_status`] for a mock run, which has no server config to name an exit
+/// code: it says so for a code the server's may name, and goes on after a 10-19 as a
+/// server that lists it would.
+fn mock_job_status(end: End) -> Option<Status> {
+    match end {
+        End::Exited { code } if COMPLETED.contains(&code) => {
+            eprintln!(
+                "reg-run: the job exited {code}: the server config names this code. A server that lists it goes on as here, with its message; one that does not ends the run code_error"
+            );
+            None
+        }
+        End::Exited { code } if STOPPED.contains(&code) => {
+            eprintln!(
+                "reg-run: the job exited {code}: the server config names this code, and the run ends code_error, with its message where the server lists it"
+            );
+            Some(Status::CodeError)
+        }
+        _ => gate::job_status(end, &BTreeMap::new()),
+    }
 }
 
 /// The run's `REG_CACHE`: an empty folder in the scratch folder, or with

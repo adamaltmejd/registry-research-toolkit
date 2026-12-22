@@ -670,25 +670,23 @@ async fn run_status(
         Some(Ok(wait)) if wait <= MAX_WAIT => wait,
         Some(_) => return refuse(StatusCode::BAD_REQUEST, "bad_request"),
     };
-    let Some(first) = app.engine.status_with_wait(id) else {
+    let Some(first) = app.engine.watched(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     let deadline = tokio::time::Instant::now() + Duration::from_secs(wait);
     let mut current = first.clone();
     while current == first && tokio::time::Instant::now() < deadline {
         tokio::time::sleep(POLL).await;
-        current = app
-            .engine
-            .status_with_wait(id)
-            .unwrap_or_else(|| first.clone());
+        current = app.engine.watched(id).unwrap_or_else(|| first.clone());
     }
-    // The status, its findings and its wait reason from one snapshot.
+    // The status, its message, findings and wait reason from one snapshot.
     let Some((run, wait_reason)) = app.engine.run_with_wait(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
         status: run.status,
+        message: run.message,
         files: run.findings.as_ref().and_then(|r| r.files.clone()),
         findings: run.findings.map(|r| r.findings),
         mismatch: run.mismatch,
@@ -892,11 +890,12 @@ fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) 
     let wait_note = wait_reason
         .as_ref()
         .map_or_else(String::new, |w| format!(" ({})", escape(&w.describe())));
+    let ended = job_ended(&run);
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
          <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
          <p>Status: <strong>{status}</strong>{wait_note}. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
-         submitted by {user} ({role}).</p>\n\
+         submitted by {user} ({role}).</p>\n{ended}\
          <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
          {findings}{note}\
          <h2>Log</h2>\n<p>A log can hold values, so it is for a human only, never the agent. \
@@ -910,6 +909,26 @@ fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) 
         role = run.submitter.role.as_str(),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// The run page's line on how the job ended: its message, which the agent gets too,
+/// and an exit code other than 0, which only this page shows.
+fn job_ended(run: &Run) -> String {
+    let message = run.message.as_deref().map(|m| {
+        format!(
+            "The job's message, which the agent gets too: <strong>{}</strong>.",
+            escape(m)
+        )
+    });
+    let code = run
+        .exit_code
+        .filter(|&c| c != 0)
+        .map(|c| format!("The job exited with code {c}."));
+    let line: Vec<String> = [message, code].into_iter().flatten().collect();
+    if line.is_empty() {
+        return String::new();
+    }
+    format!("<p>{}</p>\n", line.join(" "))
 }
 
 /// The run page's line on the gate the run was started under: the gate, and each file's

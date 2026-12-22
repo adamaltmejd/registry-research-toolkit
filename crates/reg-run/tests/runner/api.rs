@@ -88,7 +88,7 @@ fn agent_api_matches_its_goldens() {
 
 /// `reg-run wait <run>` in the project, against the agent route: its exit status
 /// and stdout.
-fn wait(server: &Server, id: u64) -> (Option<i32>, String) {
+pub fn wait(server: &Server, id: u64) -> (Option<i32>, String) {
     let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
         .args(["wait", &id.to_string()])
         .current_dir(server.root.join("project"))
@@ -190,7 +190,7 @@ cp fixture/counts.parquet "$REG_EXPORT"/199001011234.parquet"#,
         assert_eq!(
             serde_json::from_str::<serde_json::Value>(&answer).unwrap(),
             serde_json::json!({
-                "status_version": 5,
+                "status_version": 6,
                 "status": "gate_refused:inventory",
                 "findings": [{ "rule": "extra_file", "position": 1 }],
             })

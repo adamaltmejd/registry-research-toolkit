@@ -345,18 +345,21 @@ impl Engine {
         locked(&self.runs).get(&id).map(|r| r.status)
     }
 
-    /// Run `id`'s status and, when `queued`, why the most recent scheduler pass
-    /// ([`Engine::tick`]) did not start it (`None` until a tick observes a blocker).
+    /// What a held status request watches: run `id`'s status; when `queued`, why the
+    /// most recent scheduler pass ([`Engine::tick`]) did not start it (`None` until a
+    /// tick observes a blocker); and its job's message, which can come while the run
+    /// is still `running` (the gate).
     #[must_use]
-    pub fn status_with_wait(&self, id: u64) -> Option<(Status, Option<WaitReason>)> {
+    pub fn watched(&self, id: u64) -> Option<(Status, Option<WaitReason>, Option<String>)> {
         let runs = locked(&self.runs);
-        let status = runs.get(&id)?.status;
+        let run = runs.get(&id)?;
+        let status = run.status;
         let reason = if status == Status::Queued {
             locked(&self.wait_reasons).get(&id).cloned()
         } else {
             None
         };
-        Some((status, reason))
+        Some((status, reason, run.message.clone()))
     }
 
     /// Run `id` and, when `queued`, why the most recent scheduler pass did not start
@@ -457,6 +460,8 @@ impl Engine {
             findings: None,
             mismatch: None,
             swept: false,
+            exit_code: None,
+            message: None,
             key_epoch: None,
             library: None,
             env: None,
@@ -1865,7 +1870,14 @@ impl Engine {
     }
 
     fn after_job(&self, run: &mut Run, config: &Config, end: End) {
-        match gate::job_status(end) {
+        // The admin's list as it is now: a reload while the job ran applies to it.
+        let messages = config.projects.get(&run.project).map(|p| &p.messages);
+        let messages = messages.unwrap_or(const { &BTreeMap::new() });
+        if let End::Exited { code } = end {
+            run.exit_code = Some(code);
+        }
+        run.message = gate::message(end, messages).map(str::to_owned);
+        match gate::job_status(end, messages) {
             Some(status) => Self::finish(run, status),
             None if run.cancel_requested => Self::finish(run, Status::Cancelled),
             // Nothing to gate, seal or release.
