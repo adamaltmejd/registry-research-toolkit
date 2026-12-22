@@ -641,10 +641,26 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   functions hold every value in memory and cannot spill. `.dta` files are read whole by
   `haven`, one at a time, and
   moved into DuckDB. The distinct person ids alone are fetched, for the key file.
-- **Memory.** DuckDB gets the smaller of 8 GiB and half the memory it detects, and
-  `REG_CPUS` threads (at most 8 where that is unset), then spills. One rule for both
-  places: MONA is shared and its size unknown, and a runner job's `memory` is a budget
-  figure that nothing enforces. The spill folder holds row data, so it lies in the
+- **Choice of files (#3020).** `--structure-only` and `--figures SOURCE[=YEAR,...]` set
+  `figures` on each file's sources in the baked spec; the default is every one. One rule in
+  the script: a file with no source chosen is not read past its metadata or first lines, and
+  says `not_selected` in `group_4` of its `describe_files` rows unless it has a status of
+  its own. So the package says what its figures cover, and only a chosen file without data
+  withholds a source. A year chooses the files that hold it alone: rows are never filtered,
+  so a file of several years is chosen whole, without a year. A name or year that chooses no
+  file is refused locally (`figures_source_unknown`, `figures_year_unknown`). Two things a
+  structure-only run cannot give: the types of a text file's columns, which take a full read
+  (`group_3` is null), and row counts, since the gate publishes counts of persons with cell
+  keys and has no rule for a file's exact or rounded size.
+- **Reads.** A Parquet file's own check is its metadata. Its data are first read by the
+  queries that use them, so an unused column is never read, and a damaged page in a used one
+  fails a query and costs the source its figures (`query_failed`).
+- **Memory.** DuckDB gets at most half the memory it detects, up to 8 GiB, or up to 60 GiB
+  in a non-interactive run on delivered data in a `run.R` project, and `REG_CPUS` threads
+  (at most 8 where that is unset), then spills. `MEMORY_GIB` in `run.R` states another limit;
+  a mock run ignores it. A runner job keeps the 8 GiB: its `memory` is a budget figure that
+  nothing enforces and that the job cannot see (`reg-run` would have to pass it in a variable
+  as it does `REG_CPUS`). The spill folder holds row data, so it lies in the
   project (`.regkit/tmp-describe`; under a runner the run's own `TMPDIR`, as the project
   is a read-only snapshot) and is removed at the end. A killed run's folder goes at the
   start of the next run on MONA; on a runner `reg-run` removes a job's `TMPDIR` when the
@@ -653,14 +669,16 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   result states its order; the single-threaded floating sums turn it back on.
 - **Large sources.** Spilling is not enough for a grouping of mostly distinct pairs
   (person and code): DuckDB ran out of memory on 250 million rows under 6 GiB. A source
-  of more than 100 million rows (`MAX_GROUPED_ROWS`) is therefore written once to Parquet
+  of more than 12.5 million rows per GiB of the memory limit (`GROUPED_ROWS_PER_GIB`: 100
+  million at 8 GiB) is therefore written once to Parquet
   in the spill folder, its used columns only, split by a hash of the person id, and
   grouped one part at a time. No person has rows in two parts, so persons and keys add up
   exactly and the counts do not depend on the split. Means, standard deviations and
   quantiles need no grouping by person and read the delivered files whole. Dominance
   shares are summed as whole numbers (multiples of a power of two, about 2^60 of them in
   the largest value), since a sum of doubles follows the order of the rows. So the staged
-  files are the same bytes with and without the split, and for any thread count. Rows
+  files are the same bytes with and without the split, and for any memory limit and thread
+  count. Rows
   without a person id are in no count, and are left out before the split.
 - **Disk.** The parts take about the size of the source's used columns as Parquet. The need
   is estimated from the first million rows of each file, with a quarter added and 10 GiB for the
@@ -683,6 +701,6 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   file whose mock label `check_input_files()` could not read. A text file that reads but
   has no header says `headerless`, or `header_unconfirmed` ("Header lines"): without column
   names it gives no data either. Figures from a source's other files would pass for the
-  whole source's, so a source with any such file gets none: its other files say
+  whole source's, so a source with any such file among those chosen gets none: the others say
   `source_incomplete`, its persons get no record key for it, and the closing warning names
   it with the reason.

@@ -369,6 +369,42 @@ fn describe_refuses_statistics_on_catalog_identifier_and_unknown_unit_key() {
     let _ = fs::remove_dir_all(&dir);
 }
 
+/// Fails if `--figures` drops a source or year no file has, which would show only as
+/// missing figures once the package is back from the server.
+#[test]
+fn describe_refuses_a_chosen_source_or_year_without_files() {
+    let dir = scratch("figures");
+    let out = dir.join("describe.R");
+    let res = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .args(["describe", "--project"])
+        .arg(fixture("project_ok.json"))
+        .arg("--answers")
+        .arg(fixture("answers_ok"))
+        .arg("--out")
+        .arg(&out)
+        .args(["--figures", "lisa", "--figures", "visits=2022,2030"])
+        .args(["--figures", "vists=2022"])
+        .output()
+        .expect("runs reg-mock describe");
+    assert_eq!(res.status.code(), Some(2));
+    assert!(!out.exists(), "refused describe must not write output file");
+    let body: Value = serde_json::from_slice(&res.stderr).expect("refusals JSON on stderr");
+    let got: Vec<LocatedRefusal> =
+        serde_json::from_value(body["refusals"].clone()).expect("refusals list");
+    let refusal = |code: &str, at: &str| LocatedRefusal {
+        code: code.to_owned(),
+        at: at.to_owned(),
+    };
+    assert_eq!(
+        got,
+        [
+            refusal("figures_year_unknown", "--figures visits=2030"),
+            refusal("figures_source_unknown", "--figures vists"),
+        ]
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
 /// Two sources share one order file: `disp` orders `EDATUM` and `FallId`, `vara` carries
 /// both as keys (a reference without a binding). Fails if such a key stops being
 /// protected, or if the shared date column is protected like any other.

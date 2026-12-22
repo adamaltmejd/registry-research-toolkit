@@ -16,13 +16,15 @@ options(echo = FALSE) # batch runner: keep code out of .Rout
 
 MIN_DUCKDB_VERSION <- "1.2.0"
 MAX_CODES <- 1000L
-# DuckDB's share of a machine this script knows nothing about (MONA is shared; a runner
-# job's memory is a budget line, not a limit): beyond it DuckDB spills to disk.
+# DuckDB's memory limit, in GiB and at most half of the machine's: beyond it DuckDB spills
+# to disk. A batch run of run.R's project on delivered data may take more, and MEMORY_GIB in
+# run.R states another limit.
 MAX_DUCKDB_GIB <- 8
+MAX_BATCH_GIB <- 60
 MAX_DUCKDB_THREADS <- 8L
-# Rows grouped by person at once. DuckDB spills, but still runs out of memory on some 250
-# million rows of mostly distinct pairs under 6 GiB.
-MAX_GROUPED_ROWS <- 1e8
+# Rows grouped by person at once, per GiB of that limit. DuckDB spills, but still runs out
+# of memory on some 250 million rows of mostly distinct pairs under 6 GiB.
+GROUPED_ROWS_PER_GIB <- 1.25e7
 # A source's disk need: rows written to learn the size of its parts, and GiB for the spill.
 SAMPLE_ROWS <- 1e6
 SPILL_GIB <- 10
@@ -692,6 +694,12 @@ read_run_r_literals <- function(path) {
           stop(nm, " in run.R must be a single string literal")
         }
         out[[nm]] <- val
+      } else if (nm == "MEMORY_GIB") {
+        val <- e[[3L]]
+        if (!is.numeric(val) || length(val) != 1L || !is.finite(val) || val <= 0) {
+          stop("MEMORY_GIB in run.R must be a single number of GiB, such as 40")
+        }
+        out[[nm]] <- val
       } else if (nm == "PINS") {
         val <- e[[3L]]
         if (!is.call(val) || !identical(val[[1L]], quote(c))) {
@@ -790,6 +798,8 @@ sub_col <- function(expr, col_sql) gsub("@col", col_sql, expr, fixed = TRUE)
 # check_input_files() has accepted the files there as mock.
 run_input <- new.env()
 run_input$mock <- FALSE
+# The rows groups_for() lets one query group by person, from the run's memory limit.
+run_input$grouped_rows <- MAX_DUCKDB_GIB * GROUPED_ROWS_PER_GIB
 
 mock_detail <- function(e) {
   if (run_input$mock) paste0(": ", conditionMessage(e)) else ""
@@ -879,8 +889,9 @@ duckdb_gib <- function(size) {
 
 # Bound what DuckDB takes of the machine and where it spills. `temp_dir` holds row data
 # while the run lasts, so it lies where the project's own files do. Unordered insertion
-# keeps large scans within the limit: every fetched result states its own order.
-configure_duckdb <- function(con, temp_dir) {
+# keeps large scans within the limit: every fetched result states its own order. The memory
+# limit is `gib` where stated, else at most `max_gib`; it is returned in GiB.
+configure_duckdb <- function(con, temp_dir, max_gib, gib = NULL) {
   cpus <- suppressWarnings(as.integer(Sys.getenv("REG_CPUS")))
   set <- db_query_safe(
     con,
@@ -891,7 +902,10 @@ configure_duckdb <- function(con, temp_dir) {
     cpus <- min(as.integer(set$threads), MAX_DUCKDB_THREADS)
   }
   # The default limit is 80% of the memory DuckDB detects.
-  limit <- floor(min(MAX_DUCKDB_GIB, duckdb_gib(set$memory) / 0.8 / 2) * 1024)
+  if (is.null(gib)) {
+    gib <- min(max_gib, duckdb_gib(set$memory) / 0.8 / 2)
+  }
+  limit <- floor(gib * 1024)
   dir.create(temp_dir, recursive = TRUE, showWarnings = FALSE, mode = "0700")
   for (setting in c(
     paste0("threads = ", cpus),
@@ -901,6 +915,8 @@ configure_duckdb <- function(con, temp_dir) {
   )) {
     db_exec_safe(con, paste("SET", setting), "configure_duckdb")
   }
+  say("DuckDB memory limit:", round(gib, 1), "GiB")
+  gib
 }
 
 # Keyable unit-key filter and canonical string expression matching cell_key.R's
@@ -1872,7 +1888,7 @@ split_source <- function(con, src_name, entries, columns, n_parts, temp) {
 }
 
 # How many groups `rows` (a count per file) are taken in.
-groups_for <- function(rows) max(1, ceiling(sum(rows) / MAX_GROUPED_ROWS))
+groups_for <- function(rows) max(1, ceiling(sum(rows) / run_input$grouped_rows))
 
 # Every count and statistic of one source from its readable person files (`entries`):
 # a list of data frames by part ("files", "counts", "statistics", "quantiles"). A query
@@ -2713,7 +2729,13 @@ run_describe <- function() {
     ),
     add = TRUE
   )
-  configure_duckdb(con, temp_dir)
+  # Someone's own session shares the machine with their other work, and a runner job's
+  # memory is a budget line the job cannot see: both keep the lower limit.
+  batch <- mona_mode && !mock && !interactive()
+  gib <- configure_duckdb(
+    con, temp_dir, if (batch) MAX_BATCH_GIB else MAX_DUCKDB_GIB, if (!mock) cfg$MEMORY_GIB
+  )
+  run_input$grouped_rows <- gib * GROUPED_ROWS_PER_GIB
 
   counts_parts <- list()
   add_counts <- function(df) {
@@ -2730,6 +2752,9 @@ run_describe <- function() {
     ext <- tolower(tools::file_ext(rel))
     sf <- match_spec_file(rel)
     tbl_name <- paste0("f_", fi)
+    # Whether the project chose the file for figures. Otherwise its structure comes from
+    # its metadata or first lines, and its data are not read.
+    read_data <- any(vapply(sf$sources, function(s) isTRUE(s$figures), NA))
 
     rec <- list(
       rel = rel,
@@ -2765,6 +2790,8 @@ run_describe <- function() {
     }
 
     if (ext == "parquet") {
+      # The metadata alone. A damaged page in a column that a source's figures use fails the
+      # first query on it, which costs that source its figures.
       ok <- tryCatch(
         suppressWarnings({
           DBI::dbExecute(
@@ -2775,8 +2802,6 @@ run_describe <- function() {
           if (nrow(desc) == 0L) {
             stop("empty_schema")
           }
-          col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
-          DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
           rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
           rec$readable <- TRUE
           add_counts(count_row(
@@ -2840,11 +2865,11 @@ run_describe <- function() {
       } else {
         col_names <- names(hdr)
         col_types <- vapply(hdr, function(x) class(x)[1L], "")
-        # Only read data columns if matched to at least one person source with unit_key.
+        # Only read data columns if chosen for at least one person source with unit_key.
         needed <- character()
         if (!is.null(sf)) {
           for (s in sf$sources) {
-            if (identical(s$unit, "person") && !is.null(s$unit_key)) {
+            if (isTRUE(s$figures) && identical(s$unit, "person") && !is.null(s$unit_key)) {
               for (cs in s$columns) {
                 actual <- resolve_file_col(cs, col_names, ext)
                 if (!is.null(actual) && (isTRUE(cs$key) || isTRUE(cs$period) || !identical(cs$statistics, "none"))) {
@@ -2888,8 +2913,6 @@ run_describe <- function() {
               if (nrow(desc) == 0L) {
                 stop("empty_schema")
               }
-              col_checks <- paste0("COUNT(", vapply(desc$column_name, q_id, ""), ")", collapse = ", ")
-              DBI::dbGetQuery(con, paste0("SELECT ", col_checks, " FROM ", tbl_name))
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
               if (length(col_names)) {
@@ -2931,7 +2954,8 @@ run_describe <- function() {
       }
     } else {
       # Delimited text: fread detects layout on head, declared header/missing/quote are
-      # honoured, and DuckDB read_csv validates every column across every row.
+      # honoured, and DuckDB read_csv validates every column across every row of a file
+      # chosen for figures.
       declared_header <- if (!is.null(sf) && !is.null(sf$layout) && !is.null(sf$layout$header)) {
         isTRUE(sf$layout$header)
       } else {
@@ -3029,7 +3053,9 @@ run_describe <- function() {
           types_arg,
           ")"
         )
-        ok <- tryCatch(
+        head_ok <- !quote_marks &&
+          (!lay$header || identical(trimws(parsed_first), trimws(as.character(lay$names))))
+        ok <- if (!read_data) head_ok else tryCatch(
           withCallingHandlers(
             {
               if (quote_marks) stop("quote_marks")
@@ -3141,12 +3167,13 @@ run_describe <- function() {
             group_1 = rel,
             group_2 = lay$first_line
           ))
+          # A text file states no types: they take a full read.
           add_counts(count_row(
             table = "describe_columns",
             group_1 = rel,
-            group_2 = names(rec$duck_types),
-            group_3 = unname(rec$duck_types),
-            group_4 = as.character(seq_along(rec$duck_types))
+            group_2 = parsed_first,
+            group_3 = if (read_data) unname(rec$duck_types) else NA_character_,
+            group_4 = as.character(seq_along(parsed_first))
           ))
         }
       }
@@ -3157,13 +3184,15 @@ run_describe <- function() {
   # ---- Collect person ids across all readable matched person sources --------------
   person_source_entries <- list()
 
-  # Sources with a file that gives no data, by name: why. Figures from the other files alone
-  # would pass for the whole source's, so it gets none.
+  # Sources with a chosen file that gives no data, by name: why. Figures from the other files
+  # alone would pass for those of every chosen file, so it gets none.
   incomplete <- list()
   for (rec in file_records) {
     if (!is.na(rec$status)) {
       for (s in rec$spec$sources) {
-        incomplete[[s$source]] <- unique(c(incomplete[[s$source]], rec$status))
+        if (isTRUE(s$figures)) {
+          incomplete[[s$source]] <- unique(c(incomplete[[s$source]], rec$status))
+        }
       }
     }
   }
@@ -3196,14 +3225,18 @@ run_describe <- function() {
           uk_sql <- unit_key_sql(uk_actual, rec$duck_types[[uk_actual]])
         }
       }
-      status <- if (is.na(rec$status) && !is.null(incomplete[[s$source]])) {
+      status <- if (!is.na(rec$status)) {
+        rec$status
+      } else if (!isTRUE(s$figures)) {
+        "not_selected"
+      } else if (!is.null(incomplete[[s$source]])) {
         "source_incomplete"
       } else {
-        rec$status
+        NA_character_
       }
       if (is.null(uk_sql) || !is.na(status)) {
-        # Firm source, missing unit/unit_key, unreadable, headerless or unkeyable key type, or
-        # another file of the source without data: structure row only (null truths).
+        # Firm source, missing unit/unit_key, not chosen, unreadable, headerless or unkeyable
+        # key type, or another file of the source without data: structure row only (null truths).
         add_counts(file_structure_row(list(rec = rec, src = s, year = f_year), status = status))
       } else {
         person_source_entries[[length(person_source_entries) + 1L]] <- list(
