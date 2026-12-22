@@ -18,8 +18,30 @@ code, catalog metadata and mock data. Everything on MONA is done by the research
 - Upload through a web form: several files at once, text files only, no folders, no
   archives. Every uploaded file lands in one inbox folder.
 - No Git and no internet. R packages install from MONA's own mirror.
-- Its own export, with size limits per export and per month. So everything that leaves
+- Its own export, with size limits per file and per month. So everything that leaves
   is in one folder, `output/export/`, in one format.
+
+## The machines
+
+Facts reported by a user, December 2026:
+
+- A Windows 10 desktop over RDP. A logged-in session has about 16 GB of RAM and is slow.
+- Batch jobs are submitted in a GUI, as R, Python or Stata scripts. The toolkit supports
+  R only.
+- Four batch servers; the user picks one. They differ in maximum run time (80 to 1,000
+  hours) and memory per job (80 to 150 GB; short bursts to about 300 GB are normally
+  allowed). Two jobs at once per user, often with a queue. An email says when a job ends
+  or is killed, and why.
+- R probably sees the server's whole memory, not the job's share: never size work from it.
+- Project folders are on network disks. Local disk, quota and cores: unknown.
+- Batch jobs can query SQL Server directly (SWECOV's holdings are all in SQL). Its
+  hardware is unknown.
+- Packages come from a local CRAN mirror updated perhaps once or twice a year, probably
+  as binaries. So never require a very recent package version.
+- Upload: text files only, up to 10 MB each, about 5 minutes until they are in the inbox.
+- Export: 10 MB per file, 50 MB a month.
+
+Ask the researcher about anything not listed; do not assume.
 
 ## The project folder on MONA
 
