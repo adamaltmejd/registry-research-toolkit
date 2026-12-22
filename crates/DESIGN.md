@@ -368,6 +368,22 @@ table are identifiers but not keys. A table with no unit id has no key. A stewar
 stay its declared `[[table.key]]` (below). Reference orders carry a table's row keys on
 every order (`row_keys`), `show` lists them and `schema` lines flag them.
 
+**Identifier flags.** A source's `identifier` flag is carried as stated, and curation
+adds the flag to every variable that names a unit (maintainer ruling 2026-11-27, #2677).
+The maintainer ruling of 2026-12-22 narrows that:
+
+- A unit code (hospital, laboratory, workplace, school) that a data holder receives as
+  an ordinary code, not as a pseudonymised serial, stays unflagged: curation adds no
+  flag.
+- An id of a person, or of one person's case, record, decision, card or contact, stays
+  flagged, also when it is delivered in clear.
+- The provider's own flag on a unit code stays.
+
+A flag on a column that holds no id at all (a survey answer, an admission round, a
+period) is an error, whether the provider or a reader rule states it: curation sets
+`identifier = false` and cites what shows it. The exception is the child's two birth
+dates in `sos/mfr`, which stay flagged although they are not ids.
+
 **Time.**
 
 - Periods are half-open day intervals with a display grain: year, half, quarter, month,

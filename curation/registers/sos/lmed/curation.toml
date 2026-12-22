@@ -1533,3 +1533,9 @@ kind = "set"
 subject = "var:arbetspl"
 fields.identifier = true
 evidence = "Identifier: the code of the prescriber's workplace. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Kod för unik identifiering av förskrivarens organisatoriska tillhörighet vid förskrivningstillfället.\""
+
+[[statement]]
+kind = "set"
+subject = "var:nplpackid"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!27, !101. Provider definition: \"Expedierad varas NPL-pack-ID. NPL-pack-ID är en unik identifierare av läkemedelsvara enligt NPL (Nationellt produktregister för läkemedel). Finns för alla läkemedel men inte för handelsvaror (t.ex. förbrukningsartiklar, hjälpmedel).\". Kopplingsvariabel means a linking column, not an id: the column holds a code for a medicinal product package, not for a person, a unit or a record."

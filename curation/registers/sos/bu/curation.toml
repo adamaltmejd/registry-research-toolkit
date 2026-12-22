@@ -1190,3 +1190,27 @@ kind = "assert"
 subject = "table:bu-barn-endastxnr"
 fact = { entity = "table", fields = { description = "Barn och unga med heldygnsinsatser 2001–2014, med bara ogiltiga personnummer (kvalitet 8; x i de fyra sista siffrorna): födelsedatum, kön, debutår (första året med beslut om en insats), senaste år med insats och om en insats pågår." } }
 evidence = "Socialstyrelsens metadata för BU (catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx), och registertexten (\"individuppgifter om barn och unga som haft beslut om och verkställda insatser enligt Socialtjänstlagen och lagen om särskilda bestämmelser om vård av unga\"). Metadatan: Debutår, Senaste år med insats, Insats som pågår; PNRQ-värdet 8; tabellens period i katalogen är 2001–2014."
+
+[[statement]]
+kind = "set"
+subject = "var:besldat"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx#Metadata - Variabelnivå!65, !81, !96, !124, !138, !149. Provider definition: \"Dag då beslut om insats för barnet/den unga fattades i socialnämnden.\"; \"Dag då beslut om insats för barnet fattades i socialnämnden.\"; \"Dag då beslut om insats för barnet/ den unga fattades i socialnämnden.\". Kopplingsvariabel means a linking column, not an id: the column holds the date the decision was made."
+
+[[statement]]
+kind = "set"
+subject = "var:ensamkommande"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx#Metadata - Variabelnivå!46. Provider definition: \"Med ensamkommande barn avses barn och unga yngre än 21 år som vid ankomsten till Sverige från ett annat land var under 18 år och skilt från båda sina föräldrar eller från någon annan vuxen person som får anses ha trätt i föräldrarnas ställe och detta fortfarande gällde när barnet första gången placerades enligt SoL eller LVU.\". Kopplingsvariabel means a linking column, not an id: the column holds an indicator for an unaccompanied child."
+
+[[statement]]
+kind = "set"
+subject = "var:insats-beslut-datumn"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx#Metadata - Variabelnivå!47, !110. Provider definition: \"Datum för - beslut om placering enligt 4 kap. 1 § SoL av person yngre än 21 år, - beslut om omedelbart omhändertagande enligt 6 § LVU, eller - dom om vård enligt 2 eller 3 § LVU.\". Kopplingsvariabel means a linking column, not an id: the column holds the date of a decision or judgment."
+
+[[statement]]
+kind = "set"
+subject = "var:kommun"
+fields.identifier = false
+evidence = "catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx#Metadata - Variabelnivå!39, !67, !79, !94, !105. Provider definition: \"Den kommun där beslut om insatsen fattats. Ska registreras enligt Statistiska centralbyråns förteckning över läns- och kommunkoder.\"; \"Fyrsiffrig kommunkod\". Kopplingsvariabel means a linking column, not an id: the column holds a municipality code."

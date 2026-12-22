@@ -310,7 +310,7 @@ evidence = "private:ev-2368"
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: ENMRG @2010-01-01..2012-12-31 where key = 'v36987' and release = 'r5168'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Företags-/organisationsidentitetsvariabler ihop", "definition" = "Variabler som beskriver specifika identiteter för företag/organisationer.", "type" = "char", "length" = 200, "sensitive" = false, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Företags-/organisationsidentitetsvariabler ihop", "definition" = "Variabler som beskriver specifika identiteter för företag/organisationer.", "type" = "char", "length" = 200, "sensitive" = false } }
 evidence = "private:ev-2369"
 
 [[statement]]
@@ -322,7 +322,7 @@ evidence = "private:ev-2370"
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: ENOUT @2010-01-01..2012-12-31 where key = 'v36989' and release = 'r5168'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Företags-/organisationsidentitetsvariabler såld", "definition" = "Variabler som beskriver specifika identiteter för företag/organisationer.", "type" = "char", "length" = 200, "sensitive" = false, "identifier" = true } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Företags-/organisationsidentitetsvariabler såld", "definition" = "Variabler som beskriver specifika identiteter för företag/organisationer.", "type" = "char", "length" = 200, "sensitive" = false } }
 evidence = "private:ev-2371"
 
 [[statement]]
@@ -14262,3 +14262,15 @@ kind = "set"
 subject = "var:orgnr-12"
 fields.identifier = true
 evidence = "Identifier: Organisationsnummer 12 siffror holds an organisation number; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Företagsenhetens organisationsnummer enligt SCB:s företagsdatabas (CFAR).\""
+
+[[statement]]
+kind = "set"
+subject = "var:foretag-gick-ihop-eller-kopte-foretag-eller-delar"
+fields.identifier = false
+evidence = "Not an identifier: the column holds the answer (Ja/Nej) to a survey question. SCB's identifier list and register-variable list mark it as an identity variable; SCB's operational definition and codes show that it holds no id. Operational definition: \"Gick företaget ihop med eller köpte ett annat företag eller köpte delar av ett annat företag\""
+
+[[statement]]
+kind = "set"
+subject = "var:salde-stangde-eller-outsourcade-foretagsdelar"
+fields.identifier = false
+evidence = "Not an identifier: the column holds the answer (Ja/Nej) to a survey question. SCB's identifier list and register-variable list mark it as an identity variable; SCB's operational definition and codes show that it holds no id. Operational definition: \"Sålde, stängde ner eller outsourcade delar av företaget\""
