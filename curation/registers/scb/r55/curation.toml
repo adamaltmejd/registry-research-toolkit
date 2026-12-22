@@ -3012,3 +3012,9 @@ kind = "set"
 subject = "set:yrkeskodens-overensstammelse"
 fields = { "description" = "Kvalitetsvariabel som visar om personens yrke är kopplat till det organisationsnummer som personen är sysselsatt på. Värdet 1 betyder att yrket är kopplat till organisationsnumret, värdena 2–6 att det inte är det. Variablerna skiljer sig i om organisationsnumret avser yrkesverksamhet under året eller novembersysselsättning." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma värdeskala 1–6 i båda; organisationsnumrets bestämning skiljer.\ncatalog:variable_text:62827:11323:20089\ncatalog:variable_text:62828:11323:20089"
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source both directly (SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB)\") and through RAMS, which its other rows name (\"Registerbaserad arbetsmarkn.stat (RAMS) : Individer\"): scb/rams DatInv states \"ÅÅÅÅMMDD\" and names \"Befolkningsregistret (RTB) : Folkbokförda personer\"."

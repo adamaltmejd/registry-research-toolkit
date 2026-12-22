@@ -1270,3 +1270,21 @@ kind = "set"
 subject = "var:klassbeteckning"
 fields.identifier = true
 evidence = "Identifier: Klassbeteckning names the pupil's school class, a unit SCB replaces with a project löpnummer in deliveries; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Anger beteckning för den klass eleven går i.\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Invandringar\"; Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "special_values" = [{ code = "0", label = "Har inte invandrat" }] }
+evidence = "Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""

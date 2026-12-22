@@ -1331,3 +1331,15 @@ kind = "set"
 subject = "var:efternamnforalder1"
 fields.identifier = true
 evidence = "Identifier: Efternamn förälder 1 is part of a person's name (maintainer ruling 2026-11-28, #2677: partial person names (förnamn, efternamn, tilltalsnamn alone) are identifiers; flag-more only). Provider definition: \"Efternamn - släktnamn för den andre föräldern som inte är den person som personakten avser.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-adoptivfar"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/datum-adoptivfar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: Operationell definition: \"Uppgifterna är hämtade från Registret över totalbefolkningen (RTB/Befolkningsregistret) samt äldre folkbokföringsmaterial    Uppgift om tidpunkt för adoption finns huvudsakligen fr.o.m. 1991.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-adoptivmor"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/datum-adoptivmor, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: Operationell definition: \"Uppgifterna är hämtade från Registret över totalbefolkningen (RTB/Befolkningsregistret) samt äldre folkbokföringsmaterial    Uppgift om tidpunkt för adoption finns huvudsakligen fr.o.m. 1991.\""

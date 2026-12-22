@@ -738,3 +738,9 @@ kind = "set"
 subject = "set:sarskilt-personstod-pa-arbetsplatsen"
 fields = { "description" = "Stöd i form av en särskilt utsedd person som stöttar på arbetsplatsen, för personer med funktionsnedsättning: om personen har behov av det, har fått det eller (för ej sysselsatta) tror att det skulle hjälpa personen att utföra ett arbete." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nTre frågor om samma stöd ur olika perspektiv; frågestammarna skiljer sig.\ncatalog:variable_text:28928:19358:19723\ncatalog:variable_text:28941:19358:19723"
+
+[[statement]]
+kind = "set"
+subject = "var:matmanad"
+fields = { "date_encoding" = "yyyymm" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"ÅÅÅÅMM\""

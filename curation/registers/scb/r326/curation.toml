@@ -992,3 +992,15 @@ kind = "set"
 subject = "var:namn-person"
 fields.identifier = true
 evidence = "Identifier: Namn, person is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Personens namn\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "special_values" = [{ code = "0", label = "Inte invandrat eller uppgift saknas" }] }
+evidence = "Operationell definition: \"Värdet '0' och blank anger att personen inte har invandrat eller att uppgift saknas.\""

@@ -2297,3 +2297,9 @@ kind = "set"
 subject = "set:vald-utbildning"
 fields = { "description" = "Visar vilken av personens utbildningar som enligt Utbildningsregistrets prioriteringsregler är vald som högsta utbildning. De två variablerna skiljer sig i regeln för specialistläkare." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarnas gemensamma mening är att utbildningen är vald enligt registrets prioriteringsregler; skillnaden är regeln för specialistläkare.\ncatalog:variable_text:60577:9862:20089\ncatalog:variable_text:60578:17897:20089"
+
+[[statement]]
+kind = "set"
+subject = "personens-hogsta-utbildning: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\" Set on DatInv only: SenInvAr holds a year in 4 characters."

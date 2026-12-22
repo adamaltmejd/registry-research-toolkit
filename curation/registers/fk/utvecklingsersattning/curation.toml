@@ -30,3 +30,9 @@ kind = "assert"
 subject = "table:utvecklingsersattning"
 fact = { entity = "table", fields = { description = "Utvecklingsersättning till unga (15–24 år) som deltar i arbetsmarknadspolitiska program: utbetalt belopp per ersättningsperiod." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: utvecklingsersattning): \"Utvecklingsersättning till unga (15–24 år) som deltar i arbetsmarknadspolitiska program. Registret innehåller utbetalt belopp per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsmanad"
+fields = { "date_encoding" = "yyyymm" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) ersättningen betalades ut.\""

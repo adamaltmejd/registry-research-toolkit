@@ -630,3 +630,9 @@ kind = "assert"
 subject = "table:kursdeltagare-vartermin"
 fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i Statens skolor för vuxna (SSV) under höst- eller vårterminen. Skolorna låg i Norrköping och Härnösand och bedrev även distansutbildning. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i Statens skolor för vuxna (SSV) under höstterminen 1997. Skolorna fanns enbart i Norrköping och Härnösand men de bedrev även distansutbildning.\" Tabellens namn anger periodenheten. "
+
+[[statement]]
+kind = "set"
+subject = "var:datumavbrott"
+fields = { "special_values" = [{ code = "19000101", label = "Kursdeltagaren har inte avbrutit kursen" }] }
+evidence = "Operationell definition: \"1900-01-01 00:00:00 avser att kursdeltagaren inte har avbrutit kursen.\""

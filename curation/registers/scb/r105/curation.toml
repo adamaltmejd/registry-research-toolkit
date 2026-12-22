@@ -3505,3 +3505,9 @@ kind = "set"
 subject = "var:personens-namn"
 fields.identifier = true
 evidence = "Identifier: Personens namn is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på personen\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""

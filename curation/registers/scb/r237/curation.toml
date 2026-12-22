@@ -100629,3 +100629,9 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: BM0331 @1994,1995 where key = 'v47858'"
 fields = { "variable" = "senaste-invandringsar-make" }
 evidence = "SCB's December 2026 export documents BM0331 (senaste invandringsår make/maka) of 1994-1995 under v47858, the key of the variable's 2004-2014 releases; same column, question and scale, so it joins that variable (#2709 rule, maintainer ruling 2026-12-01)."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: ba0161"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Format för variabeln är ååååmmdd år 2000-2020, åren före ååmmdd.\" Set on the 8-character BA0161 from 2002: BA0160 is \"dag-månad\", BA0161 before 2002 holds 6 characters and INTDATUM states no format."

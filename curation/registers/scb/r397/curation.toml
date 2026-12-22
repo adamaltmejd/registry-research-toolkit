@@ -661,3 +661,9 @@ kind = "set"
 subject = "var:lopnummer"
 fields.identifier = true
 evidence = "Identifier: Löpnummer is a number SCB generates for the participant records of Deltagare i studieförbundens verksamhet and Studieförbund (provider operational definition: \"Ett nummer som genereras i registerframställningen.\"); nothing states it is a plain row number (maintainer ruling 2026-11-28, #2677: a bare Löpnummer with the unit unstated is an identifier unless it is a plain row number; flag-more only)."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\""

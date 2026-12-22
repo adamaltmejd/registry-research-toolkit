@@ -980,3 +980,15 @@ kind = "set"
 subject = "set:medborgarskapsland"
 fields = { "description" = "Personens medborgarskap: prioriterat medborgarskapsland, medborgarskapsländerna grupperade i världsdelar eller landgrupper (som kod och namn) samt om personen är svensk eller utländsk medborgare." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna beskriver olika sidor av medborgarskap; bindningen är svag men etiketter och texter stöder beskrivningen.\ncatalog:variable_text:19380:12053:12418\ncatalog:variable_text:19383:12053:12418\ncatalog:variable_text:19403:12053:12418"
+
+[[statement]]
+kind = "set"
+subject = "var:medborgarskapsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/medborgarskapsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""

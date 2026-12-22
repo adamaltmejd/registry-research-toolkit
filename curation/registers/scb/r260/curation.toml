@@ -4150,3 +4150,15 @@ kind = "set"
 subject = "var:lopnr-elev"
 fields.identifier = true
 evidence = "Identifier: Löpnummer för elev is a person-level löpnummer, a pseudonymised personal key; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnummer för elev.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "special_values" = [{ code = "0", label = "Har inte invandrat" }] }
+evidence = "Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""

@@ -3988,3 +3988,27 @@ kind = "assert"
 subject = "table:nationella-prov-resultat-kalenderar"
 fact = { entity = "table", fields = { description = "Kursdeltagare i utbildning i svenska för invandrare (före 1 juli 2012 svenskundervisning för invandrare) som under kalenderåret skrivit nationella prov, och deras resultat." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Kursdeltagare i svenskundervisning för invandrare som under kalenderåret 2010 skrivit nationella prov och deras resultat.\" Tabellens namn anger periodenheten. "
+
+[[statement]]
+kind = "set"
+subject = "var:folkbokforingsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/folkbokforingsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbokforingsdatum"
+fields = { "special_values" = [{ code = "0", label = "Uppgift saknas" }] }
+evidence = "Operationell definition: \"0 betyder att uppgift saknas.\""
+
+[[statement]]
+kind = "set"
+subject = "var:kursslut"
+fields = { "special_values" = [{ code = "19000101", label = "Kursen inte avslutad" }] }
+evidence = "Operationell definition: \"1900-01-01 betyder att kursen inte avslutats inom läsåret.\" (also \"inom kalenderåret\" and \"inom terminen\")"
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31. För individer som saknas i RTB 2011-12-31, men som finns med i RTB 2011-09-30 hämtas uppgiften därifrån.\""

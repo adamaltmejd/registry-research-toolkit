@@ -6261,3 +6261,33 @@ kind = "assert"
 subject = "table:nationella-prov-kalenderar"
 fact = { entity = "table", fields = { description = "Resultat i nationella prov för kursdeltagare i kommunal vuxenutbildning under kalenderåret. Ämnena är svenska och svenska som andraspråk 2017–2021 och från 2022 även matematik och engelska. På gymnasial nivå kan proven genomföras löpande under året." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Resultat i nationella prov för kursdeltagare i kommunal vuxenutbildning under året. Nationella prov görs i ämnena matematik, engelska, svenska och svenska som andraspråk. Inom den kommunala vuxenutbildningen på gymnasial nivå kan proven genomföras löpande under året.\" Utgåvorna 2017–2021 anger bara svenska och svenska som andraspråk: \"Inom den kommunala vuxenutbildningen finns i ämnena svenska och svenska som andraspråk nationella prov för kurs 1 och kurs 3.\" Utgåvorna från 2022 anger matematik, engelska, svenska och svenska som andraspråk."
+
+[[statement]]
+kind = "set"
+subject = "var:datumavbrott"
+fields = { "special_values" = [{ code = "19000101", label = "Kursdeltagaren har inte avbrutit kursen" }] }
+evidence = "Operationell definition: \"1900-01-01 avser att kursdeltagaren inte har avbrutit kursen.\""
+
+[[statement]]
+kind = "set"
+subject = "var:kursslut"
+fields = { "special_values" = [{ code = "19000101", label = "Inget avslutningsdatum för kursen" }] }
+evidence = "Operationell definition: \"Om 19000101 så finns det inget avslutningsdatum för kursen.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum-fidatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Komvux : Kursdeltagare\" and \"Komvux : Nationella prov\", whose Tidigaste invandringsdatum (scb/komvux/tidigaste-invandringsdatum) names \"Befolkningsregistret (RTB) : Folkbokförda personer\"."
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum-tiddatinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
