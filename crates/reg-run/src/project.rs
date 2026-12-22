@@ -80,8 +80,8 @@ pub struct Job {
     #[serde(deserialize_with = "timeout")]
     pub timeout: Duration,
     /// Whether the job exports through the gate (DESIGN.md, "The job's contract"). A
-    /// job that does not gets no `$REG_EXPORT` or `$REG_KEYS`, and exit 0 ends
-    /// `finished`, with nothing to release.
+    /// job that does not gets no `$REG_EXPORT` or `$REG_KEYS`, and ends `finished`
+    /// when it succeeds, with nothing to release.
     #[serde(default = "on")]
     pub export: bool,
 }

@@ -25,7 +25,8 @@ before writing the analysis.
   unapproved export. A gate pass is not that approval.
 - A failed real run is reported to the agent by codes only: on a runner server its
   status (`code_error`, `gate_refused:structure`, ...), a refusal's gate findings (rule,
-  file, column; an undeclared one by position, never a value) and perhaps a human's
+  file, column; an undeclared one by position, never a value), perhaps the server's
+  message for the job's exit code ([runner.md](references/runner.md), "Job messages") and perhaps a human's
   note; on MONA the gate's category (`setup`, `inventory`, `structure`, `disclosure`,
   `backstop`) or the step a run stopped in before the gate (packages, pins, pipeline and
   which target). Reproduce it on mock data. A small cell never refuses (the gate

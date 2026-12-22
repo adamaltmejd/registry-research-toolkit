@@ -4,7 +4,16 @@ use std::fmt;
 use std::path::Path;
 
 /// The status-code contract's version, in every agent API response.
-pub const STATUS_VERSION: u32 = 5;
+pub const STATUS_VERSION: u32 = 6;
+
+/// The longest job message.
+pub const MAX_MESSAGE: usize = 40;
+
+/// Whether `text` has a job message's shape (DESIGN.md, "Job messages"): a short slug.
+#[must_use]
+pub fn is_message(text: &str) -> bool {
+    text.len() <= MAX_MESSAGE && reg_core::is_slug(text)
+}
 
 /// The gate's refusal category, from its exit status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,8 +53,8 @@ pub enum Status {
     StartRejected,
     Cancelled,
     CodeError,
-    /// A job that exports nothing (`export = false`) exited 0: the run succeeded and
-    /// has nothing to release.
+    /// A job that exports nothing (`export = false`) succeeded: the run has nothing to
+    /// release.
     Finished,
     Timeout,
     OutOfMemory,
@@ -152,6 +161,26 @@ impl Status {
                 | Status::Running
                 | Status::AwaitingStartApproval
                 | Status::AwaitingReview
+        )
+    }
+
+    /// Whether a run with this status can have a job that exited with a code, and so
+    /// carry a message: a run past its job, `running` included (the gate is part of
+    /// it).
+    #[must_use]
+    pub fn may_carry_message(self) -> bool {
+        !matches!(
+            self,
+            Status::Queued
+                | Status::AwaitingStartApproval
+                | Status::RefNotFound
+                | Status::JobNotFound
+                | Status::EnvMissing
+                | Status::GateConfigMismatch
+                | Status::PipelineInvalid
+                | Status::StartRejected
+                | Status::Timeout
+                | Status::OutOfMemory
         )
     }
 

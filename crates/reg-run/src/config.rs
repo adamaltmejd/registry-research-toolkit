@@ -14,6 +14,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::backend::{BaseEnv, End, Step};
 use crate::fsx;
+use crate::gate::{COMPLETED, STOPPED};
+use crate::status::{MAX_MESSAGE, is_message};
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -88,6 +90,10 @@ pub struct Project {
     pub reviewers: Vec<String>,
     /// How the project's environment is built, where it has one.
     pub environment: Option<EnvConfig>,
+    /// What a job's exit code says (DESIGN.md, "Job messages"): a short slug for a
+    /// code from 10 to 29, the admin's words, which reach the agent without review.
+    #[serde(default)]
+    pub messages: BTreeMap<String, String>,
 }
 
 /// A project's schema or policy (DESIGN.md, "The gate"): a stock file by its name
@@ -273,6 +279,21 @@ impl Config {
                 if overlaps(output, &project.data) {
                     return Err(format!(
                         "projects.{name}.output overlaps its data: neither may hold the other"
+                    ));
+                }
+            }
+            for (code, message) in &project.messages {
+                let listed = code.parse::<i32>().is_ok_and(|n| {
+                    (COMPLETED.contains(&n) || STOPPED.contains(&n)) && n.to_string() == *code
+                });
+                if !listed {
+                    return Err(format!(
+                        "projects.{name}.messages: {code:?} is not an exit code from 10 to 29"
+                    ));
+                }
+                if !is_message(message) {
+                    return Err(format!(
+                        "projects.{name}.messages.{code}: {message:?} is not a slug of at most {MAX_MESSAGE} characters"
                     ));
                 }
             }

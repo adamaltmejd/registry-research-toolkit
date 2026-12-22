@@ -79,6 +79,8 @@ release (the status and a human's note, if any, are printed), 11 when the run aw
 review (rerun `wait` after telling the researcher), 12 when the runner has not answered
 for ten minutes, 13 when the package failed verification (nothing installed), and 14
 when the runner's answer is not valid (nothing shown or installed: tell the researcher).
+A `message:` line, printed as soon as the job has ended, is the server's message for the
+job's exit code ("Job messages").
 `wait` waits through `awaiting_start_approval`, printing a line on stderr with the
 run page at first and again every 5 minutes: when the server approves starts, tell the researcher to approve it before
 you call `wait`. While a run is `queued`, `wait` (on stderr), the run page, and the agent
@@ -207,6 +209,41 @@ A human on the server provides these; tell the researcher what is missing.
 - **Job size.** `cpus` and `memory` in `runner.toml` must fit the server's budget, or
   `reg-run submit` is refused `over_budget`.
 
+## Job messages
+
+A job can tell the agent how it went, before any review, by its exit status. The server's
+admin lists a short message per code, per project, in the server config:
+
+```toml
+[projects.<project>.messages]
+10 = "promoted"
+20 = "input-missing"
+```
+
+- 10-19: the job completed, and says this. It goes on to the gate and review as after
+  exit 0, or ends `finished` when it exports nothing.
+- 20-29: the job stopped, for this reason. The run ends `code_error`; nothing is gated
+  or exported.
+- Any other code but 0, and a code the server does not list, is `code_error` with no
+  message.
+
+`reg-run wait` prints `message: <slug>`, and the run page shows it, as soon as the job
+ends, also while the run waits for review. The agent may act on it, for example submit
+another run. It does not release anything: the package still needs approval.
+
+A message says what the job did or why it stopped, never what the data showed: agree
+with the researcher on the codes and their words with that rule. The runner never tells
+the agent the list: ask the researcher which code means what, and keep no copy of the
+list in `runner.toml` or elsewhere in the project. Exit with the
+code from the script that `run` starts, after the pipeline has finished
+(`quit(save = "no", status = 10)` in R), never from inside a target, which runs in a
+child process. `reg-run local` has no list: it prints a 10-29 code and goes on after a
+10-19, so a mock run can test the export.
+
+R errors exit 1, so they never read as a message, but other tools use codes from 10 to
+29 (`rsync` 10-14 and 20-25, `curl` 22 and 28, `reg-export-gate check` 10-14). A `run`
+that ends in such a tool must turn its failure into 1: `rsync ... || exit 1`.
+
 ## Start approval
 
 A server approves each start by default, whoever submits it, in the web app (`start_approval` in its config). Turn it
@@ -232,8 +269,9 @@ whose code a steward checks.
   `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
   `reg-run local`),
   `start_rejected`, `cancelled`.
-- **After:** `code_error` (the job exited non-zero), `finished` (a job with `export = false`
-exited 0: nothing to review or release), `timeout`, `gate_refused:<category>`
+- **After:** `code_error` (the job exited non-zero, other than a listed 10-19; a
+`message:` line when the server lists the code), `finished` (a job with `export = false`
+succeeded: nothing to review or release), `timeout`, `gate_refused:<category>`
   (as on MONA: `setup` is a human's; any other is the pipeline's bug, which the mock run
   shows too but for a backstop finding on a real value; `reg-run wait` prints its
   findings, one `finding:` line each: the rule, and the file and column where the schema
@@ -242,7 +280,7 @@ exited 0: nothing to review or release), `timeout`, `gate_refused:<category>`
   `expired`.
 - **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
 
-A `code_error` comes with no text: the agent never sees logs. Ask the researcher to read
+A `code_error` without a message comes with no text: the agent never sees logs. Ask the researcher to read
 the log on the run page and write a note there (`wait` prints it; the note says what,
 never a value). Meanwhile, reproduce it on mock data, shaped to provoke what the real
 data might hold (missing values, duplicate keys, an empty subset).

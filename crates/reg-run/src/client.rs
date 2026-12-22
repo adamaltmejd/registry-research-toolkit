@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
-use crate::status::{Status, WaitReason};
+use crate::status::{Status, WaitReason, is_message};
 use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: above a package's files at the gate's
@@ -611,11 +611,12 @@ impl Waited {
 }
 
 /// What a status answer gives beside the status, each only where [`status_answer`]
-/// allows it: a refusal's gate findings, the declared files' sizes beside a
+/// allows it: the message for the job's exit code, a refusal's gate findings, the declared files' sizes beside a
 /// `too_large`, on `gate_config_mismatch` the gate file that is not the pinned
 /// one, and on `queued` why the scheduler has not started it yet. Never a value.
 #[derive(Debug, Default)]
 pub struct Details {
+    pub message: Option<String>,
     pub findings: Vec<Finding>,
     pub files: Vec<FileSize>,
     pub mismatch: Option<Box<Mismatch>>,
@@ -633,7 +634,8 @@ const START_REMINDER: Duration = Duration::from_mins(5);
 const RETRY: Duration = Duration::from_secs(5);
 
 /// `reg-run wait <run>`: short held requests, again after a dropped forward or a
-/// laptop's sleep, until the run is final or awaits review: through start approval,
+/// laptop's sleep, until the run is final or awaits review: the job's message on
+/// stdout when an answer first carries it, and through start approval,
 /// with a line on stderr at first and every [`START_REMINDER`]. An approved package is checked and
 /// installed into `results/<run>/` of the project around the working directory,
 /// and recorded in `results/manifest.json`; a `finished` run leaves both alone.
@@ -655,6 +657,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     let mut approved_at: Option<Instant> = None;
     let mut told: Option<(String, Instant)> = None;
     let mut told_no_answer = false;
+    let mut told_message = false;
     loop {
         let mut details = Details::default();
         let status = match client.get(&format!("/runs/{id}?wait={hold}")) {
@@ -697,6 +700,13 @@ pub fn wait(id: u64) -> Result<Waited, String> {
         told_no_answer = false;
         answered = Instant::now();
         hold = HOLD;
+        // As soon as the job has ended, whatever the run still waits for.
+        if let Some(message) = &details.message
+            && !told_message
+        {
+            println!("message: {message}");
+            told_message = true;
+        }
         if status == Status::Approved {
             let since = *approved_at.get_or_insert_with(Instant::now);
             if let Some(waited) = fetch_approved(&client, &results, id, since)? {
@@ -963,6 +973,8 @@ struct StatusAnswer {
     status_version: u32,
     status: Status,
     #[serde(default)]
+    message: Option<String>,
+    #[serde(default)]
     findings: Option<Vec<Value>>,
     #[serde(default)]
     files: Option<Vec<Value>>,
@@ -985,7 +997,8 @@ fn objects<T: serde::de::DeserializeOwned>(list: Vec<Value>) -> Result<Vec<T>, I
 }
 
 /// A status answer's status and details, checked as a whole: the closed answer of
-/// [`crate::status::STATUS_VERSION`]; findings (none when absent) only on a
+/// [`crate::status::STATUS_VERSION`]; a message only as a short slug past the job
+/// ([`Status::may_carry_message`]); findings (none when absent) only on a
 /// `gate_refused:*`, each a closed JSON object, well-formed ([`gate::well_formed`]);
 /// file sizes only beside them ([`gate::sizes_well_formed`]); a mismatch only on
 /// `gate_config_mismatch`, well-formed ([`Mismatch::well_formed`]). Anything else
@@ -993,6 +1006,12 @@ fn objects<T: serde::de::DeserializeOwned>(list: Vec<Value>) -> Result<Vec<T>, I
 fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
     let answer: StatusAnswer = serde_json::from_value(body).map_err(|_| InvalidAnswer)?;
     if answer.status_version != crate::status::STATUS_VERSION {
+        return Err(InvalidAnswer);
+    }
+    let message = answer.message;
+    if let Some(m) = &message
+        && !(answer.status.may_carry_message() && is_message(m))
+    {
         return Err(InvalidAnswer);
     }
     let refused = matches!(answer.status, Status::GateRefused(_));
@@ -1039,6 +1058,7 @@ fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
     Ok((
         answer.status,
         Details {
+            message,
             findings,
             files,
             mismatch,
