@@ -433,3 +433,9 @@ kind = "set"
 subject = "europaparlamentsval: var:personnr"
 fields.row_key = true
 evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""

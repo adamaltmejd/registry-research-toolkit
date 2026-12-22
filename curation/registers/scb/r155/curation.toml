@@ -1024,3 +1024,9 @@ kind = "set"
 subject = "var:polisens-diarienummer"
 fields.identifier = true
 evidence = "Identifier: the police case number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Polisens diarienummer\""
+
+[[statement]]
+kind = "set"
+subject = "var:forsta-behorighetsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum för körkort ursprungligen utfärdat. Första behörighetsdatum för körkort (alla nivåer), ÅÅÅÅMMDD\""

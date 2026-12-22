@@ -60,3 +60,9 @@ kind = "assert"
 subject = "table:vardbidrag"
 fact = { entity = "table", fields = { description = "Vårdbidrag till föräldrar som vårdar ett barn med funktionsnedsättning eller långvarig sjukdom: utbetalt belopp och omfattning per ersättningsperiod, kopplat till barnet. Avvecklades från 2019 och ersattes av omvårdnadsbidrag och merkostnadsersättning." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: vardbidrag): \"Vårdbidrag till föräldrar som vårdar ett barn med funktionsnedsättning eller långvarig sjukdom. Avvecklades från 2019 och ersattes av omvårdnadsbidrag och merkostnadsersättning. Registret innehåller utbetalt belopp och omfattning per ersättningsperiod, kopplat till barnet.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsmanad"
+fields = { "date_encoding" = "yyyymm" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) bidraget betalades ut.\""

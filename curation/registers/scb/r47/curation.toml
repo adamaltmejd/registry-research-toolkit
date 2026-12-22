@@ -4513,3 +4513,9 @@ kind = "set"
 subject = "var:antagningsomgang"
 fields.identifier = false
 evidence = "Not an identifier: the column holds the admission round of an application, one of a short closed code list (first selection, second selection, summer courses and the like). SCB's identifier list and register-variable list mark it as an identity variable; its definition (\"Antagningsomgång vid ansökan.\") and codes show that it names no person, unit or record."
+
+[[statement]]
+kind = "set"
+subject = "var:examensdatum-datum"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum (ÅÅÅÅ-MM-DD)  för examensbevisets utfärdande.\""

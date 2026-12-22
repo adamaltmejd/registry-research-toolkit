@@ -2680,3 +2680,9 @@ kind = "set"
 subject = "studerande-source-range-2005-2024: UtbildningsLangdPoangYH_Utb"
 fields = { "variable" = "utbildningspoang-yh-utbildningslangdpoangyh-utb" }
 evidence = "UtbildningsLangdPoangYH_Utb in Studerande och examinerade is the same column as in Studerande kurser (Utbildningspoäng YH, v49914); it stays with that variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\""

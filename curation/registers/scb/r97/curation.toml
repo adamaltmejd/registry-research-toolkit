@@ -32562,3 +32562,27 @@ kind = "set"
 subject = "var:blopnr"
 fields.identifier = true
 evidence = "Identifier: the serial number of a housing allowance decision. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Beslutets löpnummer i bostadsbidragssystemet.\""
+
+[[statement]]
+kind = "set"
+subject = "var:bfdatin"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:bfdatut"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-aktuellt-prioriterat-medborgarskap"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:medborgarskapsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""

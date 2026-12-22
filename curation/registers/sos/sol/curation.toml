@@ -1363,3 +1363,81 @@ kind = "set"
 subject = "var:period"
 fields.identifier = false
 evidence = "catalog/source/Socialstyrelsen/Metadata_Socialtjänstinsatser till äldre och personer med funktionsnedsättning (SOL)_webb.xlsx#Metadata - Variabelnivå!29 and !106. Kopplingsvariabel is set on PERIOD, the statistics period of a row (\"Statistikperiod, år och månad\"): a time value, not an identifier."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_2007_2012 BDAT: \"YYYY-MM-DD. I 3 fall finns värdet 0.\""
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum"
+fields = { "special_values" = [{ code = "0" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_2007_2012 BDAT: \"YYYY-MM-DD. I 3 fall finns värdet 0.\""
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum-avslutat-bistand"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_INCR ABDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum-avslutat-bistand"
+fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR ABDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:bistandsbeslutsdatum"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_INCR VBDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:bistandsbeslutsdatum"
+fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR VBDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-avslut"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_2007_2012 ADAT: \"YYYY-MM-DD. Avvikelser från detta format finns i 3 fall.\"; SOL_INCR ADAT states the same format and names 88 and 99."
+
+[[statement]]
+kind = "set"
+subject = "var:datum-avslut"
+fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR ADAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-verkstallighet"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_2007_2012 VDAT: \"YYYY-MM-DD. 1 observation har ett avvikande format.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-verkstallighet-bistandsbeslut"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_INCR VVDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-verkstallighet-bistandsbeslut"
+fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR VVDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:startdatum-for-avslutat-bistand"
+fields = { "date_encoding" = "date" }
+evidence = "#2674 (maintainer ruling 2026-12-21): the Socialstyrelsen SoL workbook's Värdemängd cell states the format and adds a remark, so the reader's whole-cell map leaves it out. SOL_INCR AVDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:startdatum-for-avslutat-bistand"
+fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
+evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR AVDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""

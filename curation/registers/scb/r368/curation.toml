@@ -1308,3 +1308,27 @@ kind = "set"
 subject = "set:lasar"
 fields = { "description" = "Läsåret startar på hösten ett kalenderår och avslutas på våren följande kalenderår. Variablerna anger det senaste läsår som eleven påbörjade i grundskolan respektive gymnasieskolan." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda delar definitionen av läsår och anger senast påbörjade läsår; skolformen skiljer dem åt.\ncatalog:variable_text:41634:16801:16983\ncatalog:variable_text:41635:16801:16983"
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\"; Operationell definition: \"Uppgift hämtas i första hand från Befolkningsregistret avseende halvårsskiftet, i andra hand Befolknigsregistret avseende årsskiftet.Värdet '0' betyder att personen inte har något invandringsdatum registrerat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "special_values" = [{ code = "0", label = "Inget invandringsdatum registrerat" }] }
+evidence = "Operationell definition: \"Uppgift hämtas i första hand från Befolkningsregistret avseende halvårsskiftet, i andra hand avseende årsskiftet. Värdet '0' betyder att personen inte har något invandringsdatum registrerat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/komvux-sfi/tidigaste-invandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Avser i sfiregistret det tidigaste datumet för invandring enligt RTB 2011-12-31.\". This variable's documentation names that source: Operationell definition: \"Beräknat från Befolkningsregistret. Värdet '0' betyder att personen inte har något invandringsdatum registrerat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:tidigaste-invandringsdatum"
+fields = { "special_values" = [{ code = "0", label = "Inget invandringsdatum registrerat" }] }
+evidence = "Operationell definition: \"Beräknat från Befolkningsregistret. Värdet '0' betyder att personen inte har något invandringsdatum registrerat.\""

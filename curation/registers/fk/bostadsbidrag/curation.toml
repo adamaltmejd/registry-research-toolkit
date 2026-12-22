@@ -48,3 +48,9 @@ kind = "assert"
 subject = "table:bostadsbidrag"
 fact = { entity = "table", fields = { description = "Bostadsbidrag till barnfamiljer och unga som betalas ut av Försäkringskassan: utbetalt belopp per ersättningsperiod, med markering av medsökande och tilläggsbidrag." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: bostadsbidrag): \"Bostadsbidrag till barnfamiljer och unga som betalas ut av Försäkringskassan. Registret innehåller utbetalt belopp per ersättningsperiod, inklusive markering av medsökande och tilläggsbidrag.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsmanad"
+fields = { "date_encoding" = "yyyymm" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) bidraget betalades ut.\""

@@ -8587,3 +8587,207 @@ kind = "set"
 subject = "var:efternamn"
 fields.identifier = true
 evidence = "Identifier: Efternamn is part of a person's name (maintainer ruling 2026-11-28, #2677: partial person names (förnamn, efternamn, tilltalsnamn alone) are identifiers; flag-more only). Provider definition: \"Efternamn - släktnamn.\""
+
+[[statement]]
+kind = "set"
+subject = "var:civdatrel"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:civildat-tidigare-rel"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:civilstandsdatum-civdat-2"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:civilstandsdatum-far"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för faderns civilstånd vid barnets födelse.\""
+
+[[statement]]
+kind = "set"
+subject = "var:civilstandsdatum-mor"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för moderns civilstånd vid barnets födelse.\""
+
+[[statement]]
+kind = "set"
+subject = "civilstandsandringar-skilda-1-3: civdatg"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\" Set on CivDatG only: TidCivilAndrDatum (6 characters, to 1997) is documented \"ÅÅMMDD\", which is none of the four encodings."
+
+[[statement]]
+kind = "set"
+subject = "civilstandsandringar-skilda: civdatg"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\" Set on CivDatG only: TidCivilAndrDatum (6 characters, to 1997) is documented \"ÅÅMMDD\", which is none of the four encodings."
+
+[[statement]]
+kind = "set"
+subject = "var:datavregrsv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-adoptivfar"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-adoptivmor"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-annan-person-1"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum-annan-person-2"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datumvard1"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:datumvard2"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:dodsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:fodelsedatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för barnets födelse.\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbdatfar"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för faderns folkbokföring vid barnets födelse.\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbdatg"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för folkbokföring där personen var folkbokförd före flyttidpunkten.\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbdatmor"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för moderns folkbokföring vid barnets födelse.\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbddatrel"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Folkbokföringsdatum gäller från-datum för aktuell folkbokföring vid civilståndsändringen.\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbokforingsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Folkbokföringsdatum gäller från-datum för aktuell folkbokföring vid utvandringen.\""
+
+[[statement]]
+kind = "set"
+subject = "var:medbdatfar"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:medbdatg"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD  Datum för prioriterat medborgarskap före medborgarskapsändringen.\""
+
+[[statement]]
+kind = "set"
+subject = "var:medbdatmor"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:medbdatrel"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:medborgarskapsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:sekretessdag"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/hushallens-boende/sekretessdag, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "folkbokforda-personer-kvartal-1-3: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\" Set on DatInv only: SenInvAr (to 1997) holds \"År för senaste invandring\"."
+
+[[statement]]
+kind = "set"
+subject = "folkbokforda-personer-kvartal: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\" Set on DatInv only: SenInvAr (to 1997) holds \"År för senaste invandring\"."
+
+[[statement]]
+kind = "set"
+subject = "utvandringar-kvartal-1-3: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\" Set on DatInv only: SenInvAr (to 1997) holds \"År för senaste invandring\"."
+
+[[statement]]
+kind = "set"
+subject = "utvandringar-kvartal: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\" Set on DatInv only: SenInvAr (to 1997) holds \"År för senaste invandring\"."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\""
+
+[[statement]]
+kind = "set"
+subject = "var:senutvdag"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte utvandrat finns inget värde för uppgiften.\""
+
+[[statement]]
+kind = "set"
+subject = "var:utvandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""

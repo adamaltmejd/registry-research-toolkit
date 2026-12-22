@@ -20743,3 +20743,9 @@ kind = "set"
 subject = "var:fastnr"
 fields.identifier = true
 evidence = "Identifier: Fastighetsnummer identifies a property or dwelling (maintainer ruling 2026-11-28, #2677: property and dwelling keys are identifiers; flag-more only). Provider definition: \"Fastighetsnummer\""
+
+[[statement]]
+kind = "set"
+subject = "var:dodsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""

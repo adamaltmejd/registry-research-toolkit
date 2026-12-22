@@ -1103,3 +1103,15 @@ kind = "assert"
 subject = "table:arbetsstallen-deso"
 fact = { entity = "table", fields = { description = "Koppling mellan arbetsställe (arbetsställenummer och organisationsnummer) och dess kommun och demografiska statistikområde (DeSO), SCB:s rikstäckande indelning som följer läns- och kommungränserna." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/scb/registers.csv, geografidatabasen): \"Geografidatabasen är ett register över geografiska indelningar och referenser (koder, namn och koordinater).\" Variabeln DeSO 2025: \"SCB:s demografiska statistikområden som är en rikstäckande indelning som följer läns- och kommungränserna\". Övriga variabler är arbetsställenummer, organisationsnummer, löpnummer och kommun för arbetsstället. Tabellen har inga utgåvor med egen text."
+
+[[statement]]
+kind = "set"
+subject = "var:datumavr"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"ÅÅÅÅMMDD; ÅÅÅÅ=Årtal, MM=Månad, DD=Dag\""
+
+[[statement]]
+kind = "set"
+subject = "var:datumin"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"ÅÅÅÅMMDD; ÅÅÅÅ=Årtal, MM=Månad, DD=Dag\""

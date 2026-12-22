@@ -30,3 +30,9 @@ kind = "assert"
 subject = "table:smittbararpenning"
 fact = { entity = "table", fields = { description = "Smittbärarpenning till den som inte får arbeta på grund av risk för att smitta andra (smittbärare) eller på grund av läkarundersökning enligt smittskyddslagen: utbetalt belopp per ersättningsperiod." } }
 evidence = "FK:s registerbeskrivning (catalog/source/transcriptions/fk/registers.csv: smittbararpenning): \"Smittbärarpenning till den som inte får arbeta på grund av risk för att smitta andra (smittbärare) eller på grund av läkarundersökning enligt smittskyddslagen. Registret innehåller utbetalt belopp per ersättningsperiod.\" Tabellen är registrets enda tabell, så beskrivningen återger registertexten."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsmanad"
+fields = { "date_encoding" = "yyyymm" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) ersättningen betalades ut.\""

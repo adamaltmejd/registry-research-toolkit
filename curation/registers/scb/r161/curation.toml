@@ -294,3 +294,9 @@ kind = "set"
 subject = "var:signal"
 fields.identifier = true
 evidence = "Identifier: Fartygets signal names the ship (name or call sign); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Fartygets anropssignal är unikt för fartyget och kan hänföras till ett lands skeppsregister\""
+
+[[statement]]
+kind = "set"
+subject = "var:datum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Datum avser fartygets ankomst/avgång och redovisas i formatet ÅÅÅÅMMDD\""

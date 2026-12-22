@@ -2348,3 +2348,15 @@ kind = "set"
 subject = "set:utbildningsniva"
 fields = { "description" = "Klassificering av nivån för en persons genomförda utbildning enligt Svensk utbildningsnomenklatur (SUN). Finns som kod och text enligt SUN 2000 och SUN 2020 samt aggregerad till grövre nivåer enligt SUN 2000." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna avser utbildningsnivå enligt SUN och skiljer sig åt i version, kod eller text och i detaljnivå.\ncatalog:variable_text:11136:7670:8035\ncatalog:variable_text:11149:7670:8035\ncatalog:variable_text:11150:17532:17897"
+
+[[statement]]
+kind = "set"
+subject = "var:medborgarskapsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/medborgarskapsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\""
+
+[[statement]]
+kind = "set"
+subject = "valdeltagande: datinv"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\" Set on DatInv only: seninvar holds a year in 4 characters."

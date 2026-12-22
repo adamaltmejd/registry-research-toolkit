@@ -1505,3 +1505,15 @@ kind = "set"
 subject = "set:sweref-koordinater"
 fields = { "description" = "Geografisk koordinatpunkt i koordinatsystemet SWEREF 99 TM, som nordlig respektive östlig koordinat. Koordinater finns tillgängliga för adresser." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma definition; nordlig och östlig koordinat framgår av etiketterna.\ncatalog:variable_text:15474:17897:18262"
+
+[[statement]]
+kind = "set"
+subject = "var:medborgarskapsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/medborgarskapsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\"; Operationell definition: \"Enligt uppgift i Registret över totalbefolkningen (RTB) 1999, kompletterat med information från RTB 1998 för de poster som inte matchat mot RTB 1999.\""
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-invandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\"; Operationell definition: \"Enligt uppgift i Registret över totalbefolkningen (RTB) 1999, kompletterat med information från RTB 1998 för de poster som inte matchat mot RTB 1999.\""

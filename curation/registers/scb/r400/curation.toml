@@ -642,3 +642,21 @@ kind = "set"
 subject = "var:lopnummer-bostadshushall"
 fields.identifier = true
 evidence = "Identifier: Löpnummer, bostadshushåll identifies a household; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsnummer för bostadshushåll. Ett bostadshushåll består av alla personer som är folkbokförda i samma lägenhet. Även småhus räknas som lägenheter.  Uppgifterna kommer från Skatteverket.\""
+
+[[statement]]
+kind = "set"
+subject = "var:dodsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/dodsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Döda\""
+
+[[statement]]
+kind = "set"
+subject = "var:folkbokforingsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/folkbokforingsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Födda\""
+
+[[statement]]
+kind = "set"
+subject = "var:utvandringsdatum"
+fields = { "date_encoding" = "yyyymmdd" }
+evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/utvandringsdatum, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Utvandringar\""
