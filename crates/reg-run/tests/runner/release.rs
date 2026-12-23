@@ -189,6 +189,9 @@ fn an_unreviewed_export_expires() {
     let kept: Vec<_> = fs::read_dir(server.run_dir(id))
         .unwrap()
         .map(|e| e.unwrap().file_name().into_string().unwrap())
+        // The record is rewritten after the run ends (its store's size), through a
+        // temporary file that may be there just now.
+        .filter(|name| !name.starts_with(".run.json.tmp-"))
         .collect();
     assert_eq!(kept, ["run.json"]);
 }

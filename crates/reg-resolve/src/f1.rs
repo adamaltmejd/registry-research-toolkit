@@ -7,8 +7,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use reg_frame::ValueSet;
 
 use crate::{
-    Finding, ResolvedOccurrence, ResolvedRelease, ResolvedTable, Segment, Subject, Variable,
-    label_key, placed,
+    Finding, ResolvedOccurrence, ResolvedRelease, ResolvedTable, Segment, Subject, TextRun,
+    Variable, label_key, placed,
 };
 
 #[allow(clippy::too_many_lines)]
@@ -180,20 +180,18 @@ pub(crate) fn changes(
                 );
             }
             let fields: Vec<String> = [
-                ("definition", &a.definition, &b.definition),
-                (
-                    "operational definition",
-                    &a.operational_definition,
-                    &b.operational_definition,
-                ),
+                ("definition", definitions(a), definitions(b)),
+                ("operational definition", operational(a), operational(b)),
             ]
             .into_iter()
-            .filter(|(_, old, new)| fold(old.as_ref()) != fold(new.as_ref()))
+            .filter(|(_, old, new)| old != new)
             .map(|(name, old, new)| {
-                let how = match (old, new) {
-                    (None, _) => "added",
-                    (_, None) => "removed",
-                    _ => "changed",
+                let how = if old.is_empty() {
+                    "added"
+                } else if new.is_empty() {
+                    "removed"
+                } else {
+                    "changed"
                 };
                 format!("{name} {how}")
             })
@@ -201,17 +199,13 @@ pub(crate) fn changes(
             if !fields.is_empty() {
                 push(v, "F1:definition-change", None, day, fields.join(", "));
             }
-            if a.unit != b.unit {
+            if units(a) != units(b) {
                 push(
                     v,
                     "F1:unit-change",
                     None,
                     day,
-                    format!(
-                        "{} → {}",
-                        a.unit.as_deref().unwrap_or("no unit"),
-                        b.unit.as_deref().unwrap_or("no unit")
-                    ),
+                    format!("{} → {}", unit_list(a), unit_list(b)),
                 );
             }
         }
@@ -262,8 +256,37 @@ pub(crate) fn changes(
 }
 
 /// A definition compares under the fold labels use: case and spacing.
-fn fold(text: Option<&String>) -> Option<String> {
-    text.map(|t| label_key(t))
+fn definitions(run: &TextRun) -> BTreeSet<String> {
+    run.definition.iter().map(|t| label_key(t)).collect()
+}
+
+/// What a run states as operational definition: its one text, or its rows' texts.
+fn operational(run: &TextRun) -> BTreeSet<String> {
+    let rows = run.row_texts.iter();
+    run.operational_definition
+        .iter()
+        .chain(rows.filter_map(|r| r.operational_definition.as_ref()))
+        .map(|t| label_key(t))
+        .collect()
+}
+
+/// The units a run states, likewise.
+fn units(run: &TextRun) -> BTreeSet<&str> {
+    let rows = run.row_texts.iter();
+    run.unit
+        .iter()
+        .chain(rows.filter_map(|r| r.unit.as_ref()))
+        .map(String::as_str)
+        .collect()
+}
+
+fn unit_list(run: &TextRun) -> String {
+    let units = Vec::from_iter(units(run)).join(", ");
+    if units.is_empty() {
+        "no unit".to_owned()
+    } else {
+        units
+    }
 }
 
 fn names(x: &ResolvedRelease) -> BTreeSet<&str> {

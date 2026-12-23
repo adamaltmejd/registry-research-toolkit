@@ -188,9 +188,9 @@
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r1","column":"X","source_key":"k1","label":"Belopp","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r2","column":"X","source_key":"k1","label":"Belopp","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r3","column":"X","source_key":"k1","label":"Belopp","dtype":"int"}
-{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r1","column":"A","source_key":"k2","label":"Kommun","dtype":"char"}
-{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r3","column":"A","source_key":"k2","label":"Kommun","dtype":"char"}
-{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r2","column":"B","source_key":"k3","label":"Kommun","dtype":"char"}
+{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r1","column":"A","source_key":"k2","label":"Kommun","definition":"Kommun vid skilsmässan.","dtype":"char"}
+{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r3","column":"A","source_key":"k2","label":"Kommun","definition":"Kommun vid partnerskapet.","dtype":"char"}
+{"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r2","column":"B","source_key":"k3","label":"Kommun","definition":"Kommun vid giftermålet.","dtype":"char"}
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r3","column":"Y","source_key":"k4","label":"Antal","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r2","column":"P","source_key":"k5","label":"Personal","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"conc","table":"t","release":"r3","column":"Q","source_key":"k5","label":"Personal","dtype":"int"}

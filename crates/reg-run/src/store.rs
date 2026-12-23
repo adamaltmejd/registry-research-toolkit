@@ -12,6 +12,7 @@
 //! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
 //! <state>/stores/<project>/<cache>/  a job's `$REG_CACHE`, shared by every branch
+//! <state>/stores/<project>/.gone-<inode>-<born>/  a removed store, until it is deleted
 //! <state>/keys/<project>/keys/cell_keys.csv
 //! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
@@ -129,6 +130,37 @@ pub struct Approval {
     pub seq: u64,
 }
 
+/// A folder's identity: one removed and replaced under the same name has another.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FolderId {
+    pub inode: u64,
+    /// Birth time, Unix nanoseconds; `None` where the filesystem keeps none.
+    pub born: Option<u64>,
+}
+
+/// The store folder a run's job got (DESIGN.md, "Caches").
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CacheFolder {
+    pub id: FolderId,
+    /// The runner made it for this run, so it started empty.
+    pub made: bool,
+    /// The store's size once the run had ended.
+    pub size: Option<Size>,
+}
+
+/// A store's size on disk, as measured.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Size {
+    /// The folder measured.
+    pub folder: FolderId,
+    /// `None` when it could not be read.
+    pub bytes: Option<u64>,
+    pub at: u64,
+}
+
 /// A run's record.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -193,6 +225,8 @@ pub struct Run {
     /// Whether `submit --cache` named it.
     #[serde(default)]
     pub cache_at_submit: bool,
+    /// The store's folder, set as the job gets it.
+    pub cache_folder: Option<CacheFolder>,
     /// Who had the store before, set as the job gets it: `Some` marks a run that
     /// used it.
     pub earlier: Option<Earlier>,
@@ -240,6 +274,7 @@ impl Run {
             export: true,
             cache: None,
             cache_at_submit: false,
+            cache_folder: None,
             earlier: None,
             job_started: None,
         }

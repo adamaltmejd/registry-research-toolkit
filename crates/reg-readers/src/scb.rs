@@ -34,7 +34,8 @@
 //!
 //! An occurrence whose rows name different value sets states them per population, as
 //! alternatives where one population's rows disagree; fields other rows disagree on are
-//! recorded as conflicts. A `CVID` holding only an uncoded marker (an item whose code,
+//! recorded as conflicts. Where the rows state different operational definitions or
+//! units, every one is kept ([`Occurrence::state_row_texts`]). A `CVID` holding only an uncoded marker (an item whose code,
 //! version and level are one of the config's `uncoded` names) states that the column
 //! carries no codes.
 //!
@@ -48,7 +49,7 @@ use std::path::Path;
 
 use reg_frame::{
     Endpoint, Frame, Item, Link, Locator, Notice, Occurrence, Population, PopulationValueSet,
-    Record, Register, Release, Table, ValueSet,
+    Record, Register, Release, RowText, Table, ValueSet,
 };
 use serde::Deserialize;
 
@@ -209,6 +210,8 @@ pub fn read(
     let mut variant_names: BTreeMap<(String, String), String> = BTreeMap::new();
     let mut releases: BTreeMap<String, Release> = BTreeMap::new();
     let mut occurrences: BTreeMap<(String, String, String), Occurrence> = BTreeMap::new();
+    // Each row's operational definition and unit, for the occurrences whose rows differ.
+    let mut row_texts: BTreeMap<(String, String, String), Vec<RowText>> = BTreeMap::new();
     let mut cvids: BTreeMap<(String, String, String), Rows> = BTreeMap::new();
     // (register handle, source key, source register text) → its first row.
     let mut derived: BTreeMap<(String, String, String), Locator> = BTreeMap::new();
@@ -339,6 +342,7 @@ pub fn read(
             definition: get(var_definition),
             operational_definition: get(var_operational),
             unit: get(unit),
+            row_texts: Vec::new(),
             dtype: literal.map(|t| config.types.get(&t).cloned().unwrap_or(t)),
             // `-1` states no length.
             length: get(length)
@@ -385,8 +389,18 @@ pub fn read(
         }
         match occurrences.entry((version, key, spelling)) {
             std::collections::btree_map::Entry::Occupied(mut o) => {
-                // Another population's row: one occurrence. Text stays provisional;
+                // Another row of the column-year: one occurrence. Text stays provisional;
                 // compatible types widen and genuine disagreements are recorded.
+                let text = |o: &Occurrence| RowText {
+                    operational_definition: o.operational_definition.clone(),
+                    unit: o.unit.clone(),
+                };
+                if text(o.get()) != text(&occurrence) {
+                    row_texts
+                        .entry(o.key().clone())
+                        .or_insert_with(|| vec![text(o.get())])
+                        .push(text(&occurrence));
+                }
                 let first = o.get_mut();
                 let first_family = family(first)?;
                 let differs = [
@@ -431,6 +445,12 @@ pub fn read(
     }
 
     drop(reader);
+    for (k, rows) in row_texts {
+        occurrences
+            .get_mut(&k)
+            .expect("rows of a read occurrence")
+            .state_row_texts(&rows);
+    }
 
     let needed: BTreeSet<u64> = cvids.values().flatten().map(|&(_, c)| c).collect();
     let validity = valid_dates(&mut archive, name)?;

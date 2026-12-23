@@ -610,9 +610,10 @@ fn exchange_full(
         head.push_str(h);
         head.push_str("\r\n");
     }
+    // One write: a server that refuses a request unread closes before a later one.
+    head.push_str("\r\n");
+    head.push_str(body);
     stream.write_all(head.as_bytes()).unwrap();
-    stream.write_all(b"\r\n").unwrap();
-    stream.write_all(body.as_bytes()).unwrap();
     let mut response = String::new();
     stream.read_to_string(&mut response).unwrap();
     let code = response[9..12].parse().unwrap();

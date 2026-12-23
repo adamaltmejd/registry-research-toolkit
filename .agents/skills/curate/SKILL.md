@@ -36,12 +36,12 @@ ask.
 
 ## Sources
 
-- Read every raw documentation row of a column and year. The reader keeps only the
-  first row per column-year (#2431), yet the provider's export can document one column
-  several times a year (one row per form or scheme, differing in the operational
-  definition). Catalog wordings can therefore be incomplete; a variable whose rows
-  differ carries an F6 source conflict in the findings. Never split or open on
-  first-row differences alone.
+- Read every row text of a column and year. The provider's export can document one column
+  several times a year (one row per form or scheme); the catalog keeps every operational
+  definition and unit (`show` with evidence, `occurrence_row_text`; `crates/DESIGN.md`,
+  "Row texts"), and `variable_text` states none for those years. The rows' labels and
+  definitions are not listed: where they differ, only the first row's stands, under an F6
+  source conflict.
 - Provider exports contain errors: a text recycled from another column's earlier year,
   paired columns swapped, a text copied between variables (a gain text on a loss
   column). Check the raw export first.
@@ -85,8 +85,8 @@ ask.
   materially different things: sector, scheme, unit, population, code meaning. Over
   time use `continues` with an evidenced `at`; parallel tables with different meanings
   are a candidate split without a succession edge.
-- Do not split on a lone contradicting row (open it), on first-row differences, or on a
-  historical recoding within one column.
+- Do not split on a lone contradicting row (open it), on differing row texts of one
+  column-year alone, or on a historical recoding within one column.
 - Set membership and the axis bar follow `crates/DESIGN.md`, "Sets and tags": a set is
   closely related variables of one register, not necessarily one measure; inputs stay
   out. When a variable is split by level of aggregation, each resulting variable stays

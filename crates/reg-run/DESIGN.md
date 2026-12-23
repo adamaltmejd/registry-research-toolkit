@@ -359,20 +359,65 @@ never leave the server.
   branch's result is built again. It does not notice a changed package, or a file a step
   reads without tracking it: the cache then keeps the other branch's result. A trial of
   an expensive step takes `--cache`, or it replaces the shared result.
+- **A store is a folder of its own.** A run whose `stores/<project>` or
+  `stores/<project>/<cache>` is a symlink ends `runner_error` before the job gets the
+  store, and the job's log says why, so no two names share one store through either. To
+  keep a project's stores on another disk, mount it at `stores/<project>`.
 - **Who had it last** is shown to the humans who decide and to the agent ("cache
   `pipeline`, last used by agent/x (run 41)", or "no earlier run"): on the run page, the
   start-approval page, the review page and in `reg-run wait`. It is the last run of the
   project, by when it started, whose job had a cache of that name, from the run records
-  alone, so a cache a human copied in has "no earlier run". The job's log does not say
-  it. Only the run before is named: an earlier branch's part in a result is not traced.
-- **Only the human removes or copies a cache.** Nothing is deleted automatically. A new
-  name starts from existing results when a human copies a folder on the server; the
-  run page gives the path. A `format = "file"` target under `$REG_CACHE` records an
-  absolute path, so a copy's such targets still point at the original: they read its
-  files, and are built again when those change or go.
+  alone, so a cache a human copied in under a new name has "no earlier run". So has a
+  folder the runner is about to make, whatever ran under the name before. The job's log
+  does not say it. Only the run before is named: an earlier branch's part in a result is
+  not traced.
+- **Only the human copies a cache.** A new name starts from existing results when a
+  human copies a folder on the server; the run page gives the path. A `format = "file"`
+  target under `$REG_CACHE` records an absolute path, so a copy's such targets still
+  point at the original: they read its files, and are built again when those change or
+  go.
 - **The old per-branch folders** (`<state>/caches/`, through 0.121.0) are never read or
   written again, so none is taken for a cache; a human moves the one to keep
   (`plugins/regkit/UPGRADING.md`).
+
+**The stores page and cleanup** (maintainer, 2026-12-23). `/projects/<project>/stores`,
+on the human socket, lists each store: a folder under `stores/<project>/` with a cache
+name, reached through no link. Anything else there is neither listed nor removed. It
+gives each store's size, the last run that had its folder with its branch and date, how
+it is removed, a Delete, and the free disk space.
+
+- **A folder, not a name, is what the page and removal go by.** A run that gets a store
+  records the folder's identity (inode and birth time) and whether the runner made it
+  just then. Last use, size, automatic removal and in-use come from every run record
+  that names that identity, under whatever project and cache name, so a human's rename
+  or move takes the history along.
+- **Sizes** are the disk blocks under the folder, links not followed, walked once a run
+  that had the store has ended, on a thread of its own and never under the run list's
+  lock (a store can be 44 GB); the page gives the date. A store no run has ended with
+  has no size. A size that cannot be recorded is measured again a minute later.
+- **Delete** takes a browser session and a confirmation page. It is refused while a
+  queued, awaiting-start or running run names the store or has its folder
+  (`store_in_use`), and when a run has had it since the confirmation was shown
+  (`store_changed`).
+- **Automatic removal** is for trial stores only, once no run has had one for
+  `retention_days`, checked with the environments ("Retention"); the page shows the
+  date. No store a queued, awaiting-start or running run names is removed.
+- **A trial store** is one a run made and that only `submit --cache` runs of its present
+  project and cache name have had. Every other store is removed by hand only:
+  - one a run had through `runner.toml` or the job's name, so naming a merged trial's
+    store in `runner.toml` (`cache = "trial"`) keeps it once a run has had it;
+  - one with a run that names another project or cache: a folder a human renamed or
+    moved, or one that had another name when a run used it, even if it is back;
+  - one no run made: there before its first run, copied or moved into the runner's
+    place, or deleted and made again by a job;
+  - any store on a filesystem that keeps no birth time (NFS, say).
+- **Removal** is one rename to `stores/<project>/.gone-<inode>-<birth time>` under the
+  run list's lock, so the name is free at once. The files are then deleted off the lock,
+  after a restart too. Only a folder whose name carries its own identity is deleted, so
+  a human's `.gone-backup` stays. So does a folder a human put at the store's name
+  between the check and the rename: it keeps the `.gone-` name, the log says where, and
+  it is the human's to move back. The server's log says which store is removed and why.
+- **No automatic `tar_prune()`:** it would delete other branches' steps.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
 snapshot and retention, is never copied, and is left out of any archive. A branch never
@@ -1021,7 +1066,8 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
 **The run page,** `/runs/<id>` on the human socket (a browser's request, by its
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
 submitter, the job's message and an exit code other than 0, its cache ("Caches") with
-its path on the server, which nothing on the agent socket gives, each status it has had
+its path on the server, which nothing on the agent socket gives, a link to the project's
+stores (the run list links them too), each status it has had
 with its time (UTC), links to the start's diff, the
 review, a refusal's gate findings, the note to the agent as one section (on a final
 run that is not approved), and a link to the logs (the raw-log route, plain text) with
@@ -1781,13 +1827,13 @@ and stock list; the old stock files are still installed.
 
 **Rolling back to 0.121.0, the last release with per-branch caches** (steps, no
 compatibility code). That reg-run refuses the run-record fields `cache_at_submit`,
-`earlier` and `job_started`, which this release writes into every record it saves. With
-no run queued or running and the runner stopped, remove them (`jq` needed) before
-`update <server> --rollback`:
+`cache_folder`, `earlier` and `job_started`, which this release writes into every record
+it saves. With no run queued or running and the runner stopped, remove them (`jq`
+needed) before `update <server> --rollback`:
 
 ```sh
 for f in <state>/runs/*/run.json; do
-  jq 'del(.cache_at_submit, .earlier, .job_started)' "$f" > "$f.new" && mv "$f.new" "$f"
+  jq 'del(.cache_at_submit, .cache_folder, .earlier, .job_started)' "$f" > "$f.new" && mv "$f.new" "$f"
 done
 ```
 
@@ -2001,7 +2047,8 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
   are no longer running (a lost step's `tmp` once its processes are stopped). Only `tmp`
   goes, and a link in it is removed, never followed. A removal that fails is logged and
   tried again, and the run's status is unchanged.
-- **Caches are never removed** ("Caches").
+- **Caches:** only trial stores are removed, checked once a minute as environments are
+  ("Caches").
 - **Environments** (maintainer, 2026-12-11), checked once a minute under the run list's
   lock, so no run starts or fixes its environment meanwhile: a built environment goes
   when no run
@@ -2046,7 +2093,8 @@ of the open questions below.
 - Runs bound to the commit through a hidden ref; a force-push or deleted branch leaves
   them running ("A run").
 - One cache per (project, cache name), shared by all branches, under `stores/`; no
-  choice of cache, no copying, no automatic removal (maintainer, 2026-12-23).
+  choice of cache, no copying, automatic removal of trial stores only (maintainer,
+  2026-12-23).
 - Whole real runs serialized per project because of key writes.
 - The key store layout and `keys new-epoch` arming the next run ("Cell keys").
 - A new final status, `finished`, for a job with `export = false` (STEER 2, 2026-12-18).

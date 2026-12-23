@@ -323,7 +323,9 @@ compared: an `ambiguous` segment is skipped and a gap is not a change.
   not explain still fire. The message counts codes added, removed and relabelled. This
   subset-and-edition rule amends D-9's former exact-set predicate.
 - `F1:label-drift`, `F1:definition-change`, `F1:unit-change`: consecutive text runs
-  differ. The definition message names the field, never the text.
+  differ. The definition message names the field, never the text. A run compares what it
+  states, the one text or its row texts, so a move from one text to several is
+  `changed`, not `removed`.
 - `F1:population-change`: the primary releases carrying the variable, in period order,
   state different population names. Undated releases and releases without populations
   are skipped.
@@ -658,7 +660,9 @@ make a variable sensitive. Where a source states the flag otherwise, a
   dropped when the other contains it; wordings compare by `reg_core::wording_key`
   (whitespace collapsed, case folded, trailing punctuation dropped), the same key the
   reader uses to deduplicate provider texts. Among occurrences with the winning key the
-  latest one's text is shown, then the smallest. Silent years do not block the fold.
+  latest one's text is shown, then the smallest. Silent years do not block the fold. A
+  variable with an occurrence that states several operational definitions gets no
+  default ("Row texts").
   Wordings that genuinely differ, including a partial fold (one wording inside two
   different longer ones), get no default; the reader keeps splitting them by years and
   they are curated. Scope (maintainer 2026-11-11): only variables with several wordings,
@@ -755,8 +759,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   matched by locator and kind: each row names its kind and address and is `added`,
   `removed` or its changed fields with old/new values. Older versions refuse with an
   instruction to run `reg-build lock`; locks are regenerated, never migrated.
-  Variable-level setters are `var:` setters containing only `sets`, `tags`, `label`,
-  `description`, `definition`, `operational_definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
+  Variable-level setters are `var:` setters containing only `sets`, `tags`, `facets`,
+  `label`, `description`, `definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
   SHA-256 of the sorted canonical locator JSON lines. Changed membership refuses with
   the variable subject and old/new counts, even when the counts are equal. Occurrence
   field values and container facts (register, table and release objects) are not
@@ -1096,13 +1100,32 @@ anything derived from all of them lives no longer than its phase.**
   B-1). Rows that differ only by population are one occurrence with every row as a
   locator; the release lists its populations, with a reference day when one date is
   stated. Compatible known type forms widen as above; a known type replaces an unknown
-  provisional type, and unknown rows do not widen known lengths. A label, definition,
-  operational definition, unit or known type family the rows disagree on keeps the first
-  row's as provisional and names the field in the occurrence's `conflicts`, which
-  resolve reports as F6 (source conflict), once per variable. The SCB export can
-  document one column several times a year (one row per form or scheme), so the
-  catalog's wording may be incomplete: a split or open decision reads every raw row
-  (#2431).
+  provisional type, and unknown rows do not widen known lengths. A label, definition or
+  known type family the rows disagree on keeps the first row's as provisional. Every
+  field the rows disagree on, the operational definition and unit included, is named in
+  the occurrence's `conflicts`, which resolve reports as F6 (source conflict), once per
+  variable.
+- **Row texts (maintainer 2026-12-22, #2431).** The SCB export documents one column
+  several times a year (one row per form or scheme), and the rows' operational
+  definitions and units are all kept. Each field is taken on its own: blanks are left
+  out, and texts equal by `reg_core::wording_key` are one, spelled as the first by
+  bytes; a text with an empty wording key (`%`) is compared as itself. A text another
+  contains stays, and nothing is matched more loosely. One value
+  left is the occurrence's, as for any column. Several leave the occurrence's field empty
+  and are listed with their rows in `row_texts` (catalog `occurrence_row_text`), so a
+  reader that does not know the list sees "not stated", never an arbitrary row's text.
+  The list is ordered by text, then unit, never by export row order.
+  - A curated `set operational_definition` or `set unit` states the field as usual, and
+    the list stays as evidence. The list is part of that statement's premise, so a
+    change in the provider's texts reopens the review.
+  - Neither segments nor ids read it. A text run carries it for the fields it states no
+    single value of, so F1 compares what each side states.
+  - A variable with a used occurrence that states several operational definitions gets
+    no default description; search indexes every listed one.
+  - `segments` shows the definition once and every text, one per line, and
+    `show(evidence=true)` gives each text its years and its row's unit. Where curation
+    states one operational definition in the list's place, `segments` shows that one and
+    only the evidence shows the provider's list.
 - **NFC.** The SCB export's text is held in CP1252 columns on SCB's server and arrives as
   UTF-16 (`bcp -N`), so it carries precomposed characters only and the fold needs no
   normalization step for it.
@@ -1203,7 +1226,7 @@ anything derived from all of them lives no longer than its phase.**
   key), never by row id, in eight sections: schema (`sqlite_master`), meta, row counts
   per table, ids (added, removed, kind changed, moved, retired), provider, register
   and set names and descriptions, table names, roles, cadences and spans, per-variable segments, label and
-  definition runs, value sets (including shared-hash sentinel changes and the codes
+  definition runs, row texts (only where both sides have them), value sets (including shared-hash sentinel changes and the codes
   added and removed where only a segment's value-set hash changed). Findings are not in
   the catalog; compare two builds' `--findings` files for those. Text shows at most `N`
   (default 20) per section; `--json` is complete. Text prints a variable description's
@@ -1428,11 +1451,14 @@ source spellings and a promoted top-level `definition` are not summary fields.
 of table, column name, period and provider wording, which the SPA timeline and MCP both
 read; no other operation repeats it. A segment is cut where the provider's wording
 changes, so each row carries one `wording`: the latest used occurrence's source
-definition and operational definition in that table over that period, never a curated
-correction. Equal or contained wording is shown once; otherwise the two original texts
-are joined by a newline. Comparison collapses whitespace, folds case and ignores
-trailing Unicode punctuation; displayed wording stays original. A silent provider has no
-`wording`. A fact the catalog does not state is absent, never `null`: no type, no value
+definition and operational definitions in that table over that period, never a curated
+correction, except that a curated operational definition stands for the row texts it
+replaces ("Row texts"). In a table with parallel files, a file's row takes its own
+release's occurrences, never another file's. The definition comes first, then each
+operational definition, one per line. A text the definition contains is left out, and the
+definition is left out only where every text contains it and one says more. Comparison
+collapses whitespace, folds case and ignores trailing Unicode punctuation; displayed
+wording stays original. A silent provider has no `wording`. A fact the catalog does not state is absent, never `null`: no type, no value
 set, `coded` unknown, and `state` clear (the default) are all left out, which keeps
 agent context small. Storage type stays in the catalog (orders use it) and is shown only
 when stated.
@@ -1465,7 +1491,9 @@ order file carries ids only.
 `show(ref, evidence=true)` adds `evidence`: provider definition/operational-definition
 texts use the same containment rule within each occurrence, then identical normalized
 texts are grouped with all their periods, preserving gaps. Each text retains its source
-occurrences: labels, units, periods, table, status, source keys and exact spellings. The
+occurrences: labels, units, periods, table, status, source keys and exact spellings.
+Where an occurrence has row texts, each is a text of its own, a source carries its row's
+unit (one source per unit where only units differ), and the definition is listed once. The
 input rows behind an occurrence are build provenance and stay in the build: the catalog
 has no `occurrence_locator` table (maintainer 2026-11-06, #2335; about 68 MB at 0.80.0,
 read by no curation workflow). Occurrences without either text are kept in
@@ -4109,7 +4137,8 @@ returns one ranked list.
 
 **Variable descriptions (#2039).** The one variable description (curated, else the
 default rule's) is indexed in `search_description`, alongside the primary name, labels,
-definitions and operational definitions so AND queries can span source and curated
+definitions and operational definitions, every row text of a used column included, so
+AND queries can span source and curated
 text. A description equal to a
 primary definition or operational definition is not indexed twice. The separate index
 keeps the primary BM25 corpus, scores and ranks unchanged; only new matches follow,
