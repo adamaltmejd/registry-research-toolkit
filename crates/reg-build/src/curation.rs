@@ -28,6 +28,20 @@ struct StoredPremise {
     objects: Vec<String>,
 }
 
+const LOCK: &str = "curation.lock";
+/// The first hex digit of a key names its part of a split lock.
+const DIGITS: &str = "0123456789abcdef";
+/// A longer lock is written in 16 parts: GitHub refuses a file of 100 MiB.
+const SPLIT_BYTES: usize = 16 << 20;
+
+fn part(digit: char) -> String {
+    format!("curation.{digit}.lock")
+}
+
+fn is_lock_file(name: &str) -> bool {
+    name == LOCK || DIGITS.chars().any(|digit| name == part(digit))
+}
+
 /// A lock being recorded, held as canonical JSON text and filled as each statement is
 /// evaluated. Kept as premises until the end, the real seed's locks outgrew the box:
 /// every statement held its own copy of each value set it read (crates/DESIGN.md,
@@ -58,23 +72,41 @@ impl Recorded {
             .insert(identity, reg_frame::canonical_line(&stored));
     }
 
-    /// The lock file's text: `canonical_line` of the version 4 lock, assembled from the
-    /// canonical lines already held (sorted keys, compact). Statement identities are
-    /// unique within a register, so every held object is referenced.
-    fn into_line(self) -> String {
-        fn object(entries: BTreeMap<String, String>) -> String {
-            let entries = entries
-                .into_iter()
+    /// The lock as (file name, text): `curation.lock`, or over `SPLIT_BYTES` all 16 parts,
+    /// each holding the statements and objects whose key starts with its digit.
+    fn into_files(self) -> Vec<(String, String)> {
+        let whole = self.document(None);
+        if whole.len() <= SPLIT_BYTES {
+            return vec![(LOCK.to_owned(), whole)];
+        }
+        DIGITS
+            .chars()
+            .map(|digit| (part(digit), self.document(Some(digit))))
+            .collect()
+    }
+
+    /// A version 4 lock with one record per line, assembled from the canonical lines
+    /// already held. Statement identities are unique within a register, so every held
+    /// object is referenced.
+    fn document(&self, digit: Option<char>) -> String {
+        let map = |entries: &BTreeMap<String, String>| {
+            let lines = entries
+                .iter()
+                .filter(|(key, _)| digit.is_none_or(|digit| key.starts_with(digit)))
                 .map(|(key, line)| {
-                    serde_json::to_string(&key).expect("a string serializes") + ":" + &line
+                    serde_json::to_string(key).expect("a string serializes") + ":" + line
                 })
                 .collect::<Vec<_>>();
-            format!("{{{}}}", entries.join(","))
-        }
+            if lines.is_empty() {
+                "{}".to_owned()
+            } else {
+                format!("{{\n{}\n}}", lines.join(",\n"))
+            }
+        };
         format!(
-            r#"{{"objects":{},"statements":{},"version":4}}"#,
-            object(self.objects),
-            object(self.statements)
+            "{{\"objects\":{},\"statements\":{},\"version\":4}}\n",
+            map(&self.objects),
+            map(&self.statements)
         )
     }
 }
@@ -89,24 +121,26 @@ struct Reviewed {
 }
 
 impl Reviewed {
-    fn new(lock: Lock) -> Result<Self> {
-        let mut objects = BTreeMap::new();
+    /// Add one lock file; `digit` is the one every key of a part starts with.
+    fn add(&mut self, lock: Lock, digit: Option<char>) -> Result<()> {
+        let placed = |key: &str| {
+            if digit.is_none_or(|digit| key.starts_with(digit)) {
+                Ok(())
+            } else {
+                Err(format!("{key} is in the wrong part; run reg-build lock"))
+            }
+        };
         for (key, object) in lock.objects {
+            placed(&key)?;
             let line = reg_frame::canonical_line(&object);
             if reg_core::sha256_hex(&line) != key {
                 return Err(format!("object digest mismatch for {key}; run reg-build lock").into());
             }
-            objects.insert(key, line);
+            self.objects.insert(key, line);
         }
-        let mut statements = BTreeMap::new();
         for (identity, premise) in lock.statements {
-            if let Some(key) = premise.objects.iter().find(|k| !objects.contains_key(*k)) {
-                return Err(format!(
-                    "statement {identity}: missing object {key}; run reg-build lock"
-                )
-                .into());
-            }
-            statements.insert(
+            placed(&identity)?;
+            self.statements.insert(
                 identity,
                 (
                     reg_frame::canonical_line(&premise.subjects),
@@ -114,9 +148,14 @@ impl Reviewed {
                 ),
             );
         }
-        Ok(Self {
-            objects,
-            statements,
+        Ok(())
+    }
+
+    /// A statement's objects may be in another part, so look once all files are added.
+    fn missing_object(&self) -> Option<(&str, &str)> {
+        self.statements.iter().find_map(|(identity, (_, keys))| {
+            let key = keys.iter().find(|key| !self.objects.contains_key(*key))?;
+            Some((identity.as_str(), key.as_str()))
         })
     }
 
@@ -1426,10 +1465,47 @@ fn merge_fields(current: &Record, delta: &FieldDelta) -> Result<Record> {
     Ok(serde_json::from_value(current)?)
 }
 
-fn previous(path: &Path, record: bool) -> Result<Reviewed> {
-    if record || !path.try_exists()? {
-        return Ok(Reviewed::default());
+/// The register's reviewed lock: `curation.lock` or its parts (`Recorded::into_files`).
+fn previous(directory: &Path, record: bool) -> Result<Reviewed> {
+    let mut reviewed = Reviewed::default();
+    if record {
+        return Ok(reviewed);
     }
+    let mut files = Vec::new();
+    for digit in std::iter::once(None).chain(DIGITS.chars().map(Some)) {
+        let path = directory.join(digit.map_or_else(|| LOCK.to_owned(), part));
+        if path.try_exists()? {
+            files.push((digit, path));
+        }
+    }
+    if files.len() > 1 && files[0].0.is_none() {
+        return Err(format!(
+            "{}: both {LOCK} and its parts; run reg-build lock",
+            directory.display()
+        )
+        .into());
+    }
+    for (digit, path) in &files {
+        reviewed
+            .add(read_lock(path)?, *digit)
+            .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?;
+    }
+    if let Some((identity, key)) = reviewed.missing_object() {
+        let split = files.iter().any(|(digit, _)| digit.is_some());
+        let file = match identity.chars().next() {
+            Some(digit) if split => part(digit),
+            _ => LOCK.to_owned(),
+        };
+        return Err(format!(
+            "{}: invalid premise lock: statement {identity}: missing object {key}; run reg-build lock",
+            directory.join(file).display()
+        )
+        .into());
+    }
+    Ok(reviewed)
+}
+
+fn read_lock(path: &Path) -> Result<Lock> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?;
@@ -1441,25 +1517,21 @@ fn previous(path: &Path, record: bool) -> Result<Reviewed> {
         )
         .into());
     }
-    let lock: Lock = serde_json::from_value(value)
-        .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?;
-    Ok(
-        Reviewed::new(lock)
-            .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?,
-    )
+    Ok(serde_json::from_value(value)
+        .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?)
 }
 
 fn checked_premise(
     statement: &LocatedStatement,
     premise: &Premise,
     old: &Reviewed,
-    path: &Path,
+    directory: &Path,
 ) -> Result<()> {
     let premise = LockedPremise::new(statement, premise);
     match old.premise(&statement.identity).as_ref() {
         None => Err(format!(
             "premise-missing: no reviewed premise in {}; run reg-build lock",
-            path.display()
+            directory.display()
         )
         .into()),
         Some(previous) if previous != &premise => {
@@ -1592,10 +1664,9 @@ fn run_selected(
         selected.insert(name.clone());
         selected.insert((*register).clone());
         let directory = root.join("registers").join(provider).join(register);
-        let path = directory.join("curation.lock");
         let ledger = ledger(root, provider, register, retired)?;
-        let old = previous(&path, record)?;
-        locks.insert((provider, register), (path, ledger, old));
+        let old = previous(&directory, record)?;
+        locks.insert((provider, register), (directory, ledger, old));
     }
     crate::timing::done("curation ledgers and locks", t);
     let mut conflict_overrides = None;
@@ -1677,7 +1748,7 @@ fn run_selected(
         let mut largest = (Duration::ZERO, String::new());
         for ((provider, register), group) in &groups {
             let group_start = std::time::Instant::now();
-            let Some((path, ledger, old)) = locks.get(&(provider, register)) else {
+            let Some((directory, ledger, old)) = locks.get(&(provider, register)) else {
                 continue;
             };
             let group = group
@@ -1780,7 +1851,8 @@ fn run_selected(
                     }
                     continue;
                 }
-                if !record && let Err(e) = checked_premise(statement, &resolved.premise, old, path)
+                if !record
+                    && let Err(e) = checked_premise(statement, &resolved.premise, old, directory)
                 {
                     refusals.push(Refusal::scoped(statement, format!("{at}: {e}")));
                     continue;
@@ -2360,7 +2432,7 @@ fn run_selected(
                 .map_err(|e| after_refusals(&refusals, e.into()))?;
         }
     }
-    for ((provider, register), (path, _, _)) in locks {
+    for ((provider, register), (directory, _, _)) in locks {
         if !registers.is_empty()
             && !registers
                 .iter()
@@ -2371,7 +2443,9 @@ fn run_selected(
         let Some(reviewed) = premises.remove(&(provider, register)) else {
             continue;
         };
-        pending.push((path, reviewed.into_line()));
+        for (file, text) in reviewed.into_files() {
+            pending.push((directory.join(file), text));
+        }
     }
     if record {
         for register in registers {
@@ -2406,7 +2480,7 @@ fn run_selected(
             super::tree(&root.join("registers"), "", &mut existing)?;
         }
         for file in existing {
-            let Some(name) = file.strip_suffix("/curation.lock") else {
+            let Some((name, _)) = file.rsplit_once('/').filter(|(_, f)| is_lock_file(f)) else {
                 continue;
             };
             let path = root.join("registers").join(&file);
