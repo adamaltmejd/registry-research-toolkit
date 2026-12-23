@@ -47,3 +47,7 @@
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Kvantitet","source_key":"k","label":"Kvantitet","dtype":"decimal","from":"2018-01-01","to":"2019-12-31","valueset":"ic12"}
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Kvantitet","source_key":"k","label":"Kvantitet","dtype":"decimal","from":"2020-01-01","to":"2021-12-31"}
 {"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Fast","source_key":"f","label":"Fast","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"ic12"}
+{"kind":"value_set","items":[{"code":"1","label":"Borttappad"},{"code":"2","label":"Ej mätt"}],"names":["icbort"]}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Koder","source_key":"ko","label":"Koder","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"icbort"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d1","label":"Delad andel","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"ic12"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d2","label":"Delat belopp","dtype":"decimal","from":"2018-01-01","to":"2021-12-31"}

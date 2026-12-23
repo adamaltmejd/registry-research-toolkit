@@ -1154,6 +1154,7 @@ pub fn validate_assignments(
         assignments,
         &[],
         &[],
+        &BTreeMap::new(),
         &mut affected,
     )
     .map(|_| ())
@@ -1169,7 +1170,15 @@ pub fn variable_members(
     ledger: &Ledger,
     assignments: &BTreeMap<crate::OccurrenceKey, String>,
 ) -> Result<BTreeMap<String, BTreeSet<crate::OccurrenceKey>>, String> {
-    let resolved = crate::resolve(records, ledger, &BTreeMap::new(), assignments, &[], &[])?;
+    let resolved = crate::resolve(
+        records,
+        ledger,
+        &BTreeMap::new(),
+        assignments,
+        &[],
+        &[],
+        &BTreeMap::new(),
+    )?;
     let mut variables: BTreeMap<String, BTreeSet<crate::OccurrenceKey>> = BTreeMap::new();
     let context = crate::OccurrenceContext::new(records);
     // A listing the neighbouring-owner rule shadowed is a duplicate, not a member:

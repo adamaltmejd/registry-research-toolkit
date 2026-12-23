@@ -33,6 +33,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store                 |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF bindings              |
 | bindings under `scb/frida/` in `project_data.json`                      | After 0.121.0: FRIDA bindings            |
+| a coded column typed `decimal` in `mock_spec.json`                      | After 0.121.0: integer codes             |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -524,3 +525,21 @@ holds now.
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: integer codes are integers, not decimals
+
+A numeric variable whose values are a list of plain whole-number codes (a yes or no answer,
+a set of categories) now has the type `integer` in the catalog, where it had `decimal`.
+Nothing in the project's files has to change for the tools to accept them, but:
+
+1. Run `reg-mock fetch`, `reg-mock compile` and `reg-mock generate` again, and commit
+   `mock_spec.json`. A column there that goes from `decimal` to `integer` is now written as
+   an integer (`int32` in Parquet, `long` in Stata) instead of a double, with the same codes.
+   Change pipeline code that expects a double.
+2. The delivered file may still store such a column as a double (`float`), so analysis code
+   must take either. Where the delivered storage is known, record it (`project-data` skill,
+   [delivered-data.md](skills/project-data/references/delivered-data.md)): the mock then
+   follows it.
+3. A binding with `"type": "decimal"` on such a variable now gets the warning
+   `binding_type_differs`. Remove the `type` unless it records how the delivered file
+   stores the column.

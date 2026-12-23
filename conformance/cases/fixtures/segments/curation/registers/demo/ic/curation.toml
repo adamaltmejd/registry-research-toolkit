@@ -9,3 +9,21 @@ kind = "set"
 subject = "ic: Fast"
 fields.type = "decimal"
 evidence = "Synthetic fixture: the amounts have decimals the code list does not show."
+
+[[statement]]
+kind = "set"
+subject = "ic: Koder"
+fields.sentinels = ["1", "2"]
+evidence = "Synthetic fixture: both codes say why a value is missing."
+
+[[statement]]
+kind = "assert"
+subject = "ic: Intygad"
+fact = { entity = "occurrence", fields = { label = "Intygad", type = "decimal" } }
+evidence = "Synthetic fixture: a delivery the source leaves out."
+
+[[statement]]
+kind = "assert"
+subject = "ic: Intygad"
+fact = { entity = "value-set", items = [{ code = "1", label = "Godkänd" }, { code = "2", label = "Underkänd" }] }
+evidence = "Synthetic fixture: the delivery's code list."

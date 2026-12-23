@@ -766,6 +766,7 @@ fn inventory(root: &Path, records: &[Record]) -> Result<Applied> {
                     field,
                     value: reg_resolve::curation::apply::rendered(&value),
                     source_value: None,
+                    pins_type: false,
                 },
                 statement: statement.hash.clone(),
             });
@@ -2151,16 +2152,8 @@ fn run_selected(
     }
     let t = std::time::Instant::now();
     if !result.links.is_empty() {
-        let resolved = resolve_catalog(
-            root,
-            retired,
-            &records,
-            &result.variables,
-            &result.metadata,
-            &result.classifications,
-            &result.overrides,
-        )
-        .map_err(|e| after_refusals(&refusals, e))?;
+        let resolved = resolve_catalog(root, retired, &records, &result)
+            .map_err(|e| after_refusals(&refusals, e))?;
         crate::timing::done("curation links: resolve catalog", t);
         let linked = crate::link::curate(root, &resolved, &records, &result.links, base)?;
         if !linked.refusals.is_empty() {
@@ -2297,16 +2290,8 @@ fn run_selected(
         let t = std::time::Instant::now();
         let resolved = match result.resolved.take() {
             Some(resolved) => resolved,
-            None => resolve_catalog(
-                root,
-                retired,
-                &records,
-                &result.variables,
-                &result.metadata,
-                &result.classifications,
-                &result.overrides,
-            )
-            .map_err(|e| after_refusals(&refusals, e))?,
+            None => resolve_catalog(root, retired, &records, &result)
+                .map_err(|e| after_refusals(&refusals, e))?,
         };
         let invalid = reg_resolve::curation::validate_set_presentation(&resolved, &result.sets);
         result.resolved = Some(resolved);
@@ -2369,16 +2354,8 @@ fn run_selected(
                 })
                 .cloned()
                 .collect::<Vec<_>>();
-            let resolved = resolve_catalog(
-                root,
-                retired,
-                &source,
-                &result.variables,
-                &result.metadata,
-                &result.classifications,
-                &result.overrides,
-            )
-            .map_err(|e| after_refusals(&refusals, e))?;
+            let resolved = resolve_catalog(root, retired, &source, &result)
+                .map_err(|e| after_refusals(&refusals, e))?;
             crate::sets::final_members(&resolved, statements)
                 .map_err(|e| after_refusals(&refusals, e.into()))?;
         }
@@ -2463,15 +2440,7 @@ pub(super) fn complete_findings(
     let t = std::time::Instant::now();
     let mut resolved = match resolved {
         Some(resolved) => resolved,
-        None => resolve_catalog(
-            root,
-            retired,
-            records,
-            &applied.variables,
-            &applied.metadata,
-            &applied.classifications,
-            &applied.overrides,
-        )?,
+        None => resolve_catalog(root, retired, records, applied)?,
     };
     crate::timing::done("findings: resolve catalog", t);
     let t = std::time::Instant::now();
@@ -2503,10 +2472,7 @@ pub(super) fn resolve_catalog(
     root: &Path,
     retired: &[crate::retired::Retired],
     records: &[Record],
-    variables: &BTreeMap<reg_resolve::OccurrenceKey, String>,
-    metadata: &[reg_resolve::curation::apply::Metadata],
-    classifications: &[reg_resolve::curation::apply::Classification],
-    claims: &[reg_resolve::provenance::Claim],
+    applied: &Applied,
 ) -> Result<Vec<reg_resolve::Resolved>> {
     let sets = records
         .iter()
@@ -2515,6 +2481,9 @@ pub(super) fn resolve_catalog(
             _ => None,
         })
         .collect();
+    // `set sentinels` only: a classification's exemptions are bound after the first
+    // resolve here, and its sets are never typed by the integer-code rule.
+    let declared = sentinel_codes(applied.sentinels.iter().filter(|s| s.inventory.is_none()));
     // One register's copy at a time, not a second copy of every record.
     let mut largest = (Duration::ZERO, String::new());
     let resolved = by_register(records)
@@ -2523,9 +2492,16 @@ pub(super) fn resolve_catalog(
             let start = std::time::Instant::now();
             let source = source.into_iter().cloned().collect::<Vec<_>>();
             let ledger = ledger(root, provider, register, retired)?;
-            let mut resolved =
-                reg_resolve::resolve(&source, &ledger, &sets, variables, classifications, claims)?;
-            reg_resolve::curation::apply_metadata(&mut resolved, metadata)?;
+            let mut resolved = reg_resolve::resolve(
+                &source,
+                &ledger,
+                &sets,
+                &applied.variables,
+                &applied.classifications,
+                &applied.overrides,
+                &declared,
+            )?;
+            reg_resolve::curation::apply_metadata(&mut resolved, &applied.metadata)?;
             reg_resolve::description_default::apply(&mut resolved);
             drop(source);
             let spent = start.elapsed();

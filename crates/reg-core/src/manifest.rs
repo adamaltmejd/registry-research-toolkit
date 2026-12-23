@@ -202,12 +202,16 @@ impl CodeFilter {
 
     /// The family a code filter selects a column stored as `sql_type` in: text for
     /// `char`, `varchar`, `nchar` and `nvarchar`, integer for `tinyint`, `smallint`,
-    /// `int` and `bigint`; none for any other type. Twin: `check_codes` in `extract.R`.
+    /// `int`, `bigint` and the `float`, `decimal` and `numeric` columns that hold whole
+    /// numbers; none for any other type. Twin: `check_codes` in `extract.R`.
+    /// simplify: `float` compares exactly only up to 2^53, far above any listed code.
     #[must_use]
     pub fn storage(sql_type: &str) -> Option<StorageFamily> {
         match sql_type.to_ascii_lowercase().as_str() {
             "char" | "varchar" | "nchar" | "nvarchar" => Some(StorageFamily::Text),
-            "tinyint" | "smallint" | "int" | "bigint" => Some(StorageFamily::Integer),
+            "tinyint" | "smallint" | "int" | "bigint" | "float" | "decimal" | "numeric" => {
+                Some(StorageFamily::Integer)
+            }
             _ => None,
         }
     }

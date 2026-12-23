@@ -2234,9 +2234,10 @@ fn stored_refusal(
             "filter_storage",
             format!(
                 "The held column {} is stored as {}, which a code filter can select by \
-                 exact codes of at most 18 digits only if it is tinyint, smallint, int or \
-                 bigint, by any code only if it is char, varchar, nchar or nvarchar, and \
-                 not at all otherwise. Remove the filter or the entries it cannot hold.",
+                 exact codes of at most 18 digits only if it is tinyint, smallint, int, \
+                 bigint, float, decimal or numeric, by any code only if it is char, \
+                 varchar, nchar or nvarchar, and not at all otherwise. Remove the filter \
+                 or the entries it cannot hold.",
                 column.name,
                 column.storage.dtype.as_deref().unwrap_or("an unknown type")
             ),

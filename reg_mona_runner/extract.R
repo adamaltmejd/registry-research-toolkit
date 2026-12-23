@@ -2070,7 +2070,7 @@ packed_terms <- function(codes, col, stored, type, bind) {
 
 # The parameter type a code filter binds its entries in, for the column's SQL
 # type: varchar or nvarchar like the column (the entries are ASCII), or bigint for
-# an integer column, which takes exact codes only (check_codes).
+# a numeric column, which takes exact codes only (check_codes).
 code_param_type <- function(type) {
   if (type %in% c("char", "varchar")) {
     return("varchar(8000)")
@@ -2082,7 +2082,8 @@ code_param_type <- function(type) {
 }
 
 # Refuse, before any row is read, a code filter its column's storage cannot
-# serve: text takes codes and prefixes, an integer exact whole-number codes only.
+# serve: text takes codes and prefixes; an integer, or a float, decimal or numeric
+# column of whole numbers, exact whole-number codes only.
 # Twin: CodeFilter::storage and CodeFilter::integer_code in
 # crates/reg-core/src/manifest.rs.
 check_codes <- function(file, types) {
@@ -2091,7 +2092,8 @@ check_codes <- function(file, types) {
     return(invisible())
   }
   type <- types$type[match(codes$column, file$columns)]
-  integer <- type %in% c(INT_TYPES, "bigint") && is.null(codes$packed)
+  integer <- type %in% c(INT_TYPES, "bigint", "float", "decimal", "numeric") &&
+    is.null(codes$packed)
   # A packed column is matched by concatenation and LIKE, which text and ntext
   # do not take (holdings_packed_storage at the build).
   ok <- if (!is.null(codes$packed)) {

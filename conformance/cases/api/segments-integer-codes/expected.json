@@ -92,5 +92,37 @@
         "decimal"
       ]
     }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "integer"
+      ]
+    }
   }
 ]

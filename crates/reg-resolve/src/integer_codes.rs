@@ -3,7 +3,7 @@
 //!
 //! A segment whose every covering occurrence is reader text (`char`), or every one
 //! `decimal`, with a documented code list of plain integers is an integer column. A
-//! decimal column can hold amounts beside its codes, so it has two more conditions.
+//! decimal column can hold amounts beside its codes, so it has more conditions.
 //! Curated > rule > source: a `set` may state a type only under its published name, so an
 //! override to text is `text`, which this rule never reads; an override to `decimal` is
 //! told from the source's by its claim. Provenance records each change as rule
@@ -17,7 +17,7 @@ use reg_frame::{ValueSet, widest_dtype};
 use crate::provenance::Claim;
 use crate::{
     OccurrenceIdentity, ResolvedOccurrence, Segment, Variable, agreed_encoding, fold_identity,
-    same_form, segment_encodings,
+    same_form, segment_encodings, share_rows,
 };
 
 /// `0`, `7`, `-12`: no sign without digits, no leading zero, no `-0`. A zero-padded or
@@ -41,11 +41,14 @@ fn special_code(code: &str) -> bool {
 }
 
 /// Whether the list alone shows that a decimal column holds its codes: at least two that
-/// are not special. A list of missing answers, or of one bound or zero, annotates amounts.
-fn names_categories(set: &ValueSet) -> bool {
+/// are neither special nor declared sentinels (`set sentinels`). A list of missing answers,
+/// or of one bound or zero, annotates amounts.
+fn names_categories(set: &ValueSet, sentinels: Option<&BTreeSet<String>>) -> bool {
     set.items
         .iter()
-        .filter(|item| !special_code(&item.code))
+        .filter(|item| {
+            !special_code(&item.code) && !sentinels.is_some_and(|s| s.contains(&item.code))
+        })
         .nth(1)
         .is_some()
 }
@@ -53,8 +56,9 @@ fn names_categories(set: &ValueSet) -> bool {
 /// Every covering occurrence must qualify, so the rule never splits a segment into text
 /// and integer years (G3). A decimal column (a variable's spelling in one table) converts
 /// only when all its decimal segments qualify: a delivery without such a list may hold
-/// real amounts. Identifiers stay text: a code list never covers every unit id
-/// (G2). Being a row key does not matter: a keyed period column (År, Månad) is integer like
+/// real amounts. So may another variable's, under that name in that table on the same
+/// days: it is the same physical column. Identifiers stay text: a code list never covers
+/// every unit id (G2). Being a row key does not matter: a keyed period column (År, Månad) is integer like
 /// any other. A classification governs its own codes. Sentinels are not
 /// removed: a non-integer sentinel keeps the column text (stricter than N1 was, and no
 /// 0.75.0 N1 review had one).
@@ -63,10 +67,11 @@ pub(crate) fn apply(
     resolved: &mut [ResolvedOccurrence],
     valuesets: &BTreeMap<&str, &ValueSet>,
     claims: &[Claim],
+    sentinels: &BTreeMap<String, BTreeSet<String>>,
 ) {
     let typed: BTreeSet<_> = claims
         .iter()
-        .filter(|c| c.change.kind == "occurrence" && c.change.field == "type")
+        .filter(|c| c.change.pins_type)
         .filter_map(|c| Some((&c.change.locator, c.change.identity.as_ref()?)))
         .collect();
     let pinned = |r: &ResolvedOccurrence| {
@@ -76,9 +81,10 @@ pub(crate) fn apply(
             .chain(&source.also)
             .any(|at| typed.contains(&(at, &identity)))
     };
-    let column = |v: usize, s: &Segment| (v, s.table, fold_identity(&s.spelling));
+    let physical = |s: &Segment| (s.table, fold_identity(&s.spelling));
     let mut candidates = Vec::new();
-    let mut amounts = BTreeSet::new();
+    // The decimal segments that stay decimal, by physical column.
+    let mut amounts = BTreeMap::<_, Vec<(usize, usize)>>::new();
     let mut flipped = BTreeSet::new();
     let mut covering = BTreeMap::<(usize, usize), Vec<usize>>::new();
     for (i, r) in resolved.iter().enumerate() {
@@ -101,25 +107,30 @@ pub(crate) fn apply(
                     && o.classification.is_none()
                     && o.identifier != Some(true)
                     && !(decimal && pinned(&resolved[i]))
-                    && o.valueset
-                        .as_deref()
-                        .and_then(|hash| valuesets.get(hash))
-                        .is_some_and(|set| {
+                    && o.valueset.as_deref().is_some_and(|hash| {
+                        valuesets.get(hash).is_some_and(|set| {
                             !set.items.is_empty()
                                 && set.items.iter().all(|item| integer_code(&item.code))
-                                && (!decimal || names_categories(set))
+                                && (!decimal || names_categories(set, sentinels.get(hash)))
                         })
+                    })
             });
         if qualifies {
             candidates.push((v, s, members, decimal));
         } else if decimal {
-            amounts.insert(column(v, segment));
+            amounts.entry(physical(segment)).or_default().push((v, s));
         }
     }
-    for (v, s, members, decimal) in candidates {
-        if decimal && amounts.contains(&column(v, &variables[v].segments[s])) {
-            continue;
-        }
+    candidates.retain(|&(v, s, _, decimal)| {
+        let segment = &variables[v].segments[s];
+        !decimal
+            || !amounts.get(&physical(segment)).is_some_and(|others| {
+                others.iter().any(|&(other, at)| {
+                    other == v || share_rows(&variables[other].segments[at], segment)
+                })
+            })
+    });
+    for (v, s, members, _) in candidates {
         variables[v].segments[s].dtype = Some("integer".to_owned());
         flipped.insert((v, s));
         for &i in &members {
