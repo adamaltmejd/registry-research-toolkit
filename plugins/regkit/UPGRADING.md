@@ -575,9 +575,8 @@ project still requests the intended data.
 | `boendeform-harledd` | `BO0064MM` | `boendeform-harledd-bo0064mm` | 2016–2020 |
 | `hustyp` | `BO0065M` | `hustyp-bo0065m` | 2016–2020 |
 | `hustyp` | `BO0066` | `hustyp-bo0066` | 2004–2005 |
-| `vilken-vaning-bor-up` | `BO0080` | `vilken-vaning-bor-up-bo0080` | 1977, 2006–2007 |
 | `besittningsform` | `BO0110` | `besittningsform-bo0110` | 1975–1976, 1982–1983, 1990–1991 |
-| `besittningsform` | `BO0111` | `besittningsform-bo0111` | 1977–1981, 1984–1985, 1993 |
+| `besittningsform` | `BO0111` | `besittningsform-bo0110` | 1977–1981, 1984–1985, 1993 |
 | `besittningsform` | `BO0112` | `besittningsform-2008` | 2008–2015 |
 | `besittningsform` | `BO0112M` | `besittningsform-bo0112m` | 2016–2020 |
 | `kok-kokvra-annat-stalle` | `BO0134` | `kok-kokvra-annat-stalle-bo0134` | 1999 |
@@ -656,13 +655,6 @@ project still requests the intended data.
 | `barn-4-foraldrar` | `FU0064` | `barn-4-foraldrar-fu0064` | 1984–1985 |
 | `barn-5-foraldrar` | `FU0065` | `barn-5-foraldrar-fu0065` | 1984–1985 |
 | `barn-6-foraldrar` | `FU0066` | `barn-6-foraldrar-fu0066` | 1984–1985 |
-| `barn-1-bor` | `FU0181` | `barn-1-bor-2014` | 2014–2020 |
-| `barn-2-bor` | `FU0182` | `barn-2-bor-2014` | 2014–2020 |
-| `barn-3-bor` | `FU0183` | `barn-3-bor-2014` | 2014–2020 |
-| `barn-4-bor` | `FU0184` | `barn-4-bor-2014` | 2014–2020 |
-| `barn-5-bor` | `FU0185` | `barn-5-bor-2014` | 2014–2020 |
-| `barn-6-bor` | `FU0186` | `barn-6-bor-2014` | 2014–2015, 2018–2020 |
-| `barn-7-bor` | `FU0187` | `barn-7-bor-2018` | 2018–2019 |
 | `foralder-kontakt-barn-2` | `FU0284` | `foralder-kontakt-barn-2-fu0284` | 1984–1985 |
 | `foralder-kontakt-barn-3` | `FU0294` | `foralder-kontakt-barn-3-fu0294` | 1984–1985 |
 | `foralder-kontakt-barn-4` | `FU0304` | `foralder-kontakt-barn-4-fu0304` | 1984–1985 |
@@ -681,21 +673,14 @@ project still requests the intended data.
 | `avstand-barn-7` | `FU0476` | `avstand-barn-7-1984` | 1984 |
 | `avstand-barn-7` | `FU0476` | `avstand-barn-7-1985` | 1985 |
 | `byter-mellan-foraldrar-barn-3` | `FU2133` | `byter-mellan-foraldrar-barn-3-1993` | 1993 |
-| `funktionshinder-3-barn-1` | `FU2631` | `funktionshinder-3-barn-1-2002` | 2002 |
-| `funktionshinder-3-barn-2` | `FU2632` | `funktionshinder-3-barn-2-2002` | 2002 |
-| `funktionshinder-3-barn-3` | `FU2633` | `funktionshinder-3-barn-3-2002` | 2002 |
-| `funktionshinder-3-barn-4` | `FU2634` | `funktionshinder-3-barn-4-2002` | 2002 |
 | `tillsyn-1-barn-1` | `GO0102` | `tillsyn-1-barn-1-go0102` | 1975–1978 |
 | `tillsyn-1-barn-1` | `GO0103` | `tillsyn-1-barn-1-go0103` | 1979–1985 |
-| `tillsyn-1-barn-1` | `GO0104` | `tillsyn-1-barn-1-1990` | 1990–1991 |
 | `tillsyn-1-barn-1` | `GO0104R` | `tillsyn-1-barn-1-go0104r` | 2008–2020 |
 | `tillsyn-2-barn-1` | `GO0105` | `tillsyn-2-barn-1-go0105` | 1975–1978 |
-| `tillsyn-2-barn-1` | `GO0107` | `tillsyn-2-barn-1-1990` | 1990–1991 |
 | `go0107r` | `GO0107` | `tillsyn-2-barn-1-go0107` | 2004–2005 |
-| `tillsyn-2-barn-1` | `GO0107` | `tillsyn-2-barn-1-go0107` | 2006–2007 |
+| `tillsyn-2-barn-1` | `GO0107` | `tillsyn-2-barn-1-go0107` | 1990–1991, 2006–2007 |
 | `tillsyn-3-barn-1` | `GO0108` | `tillsyn-3-barn-1-go0108` | 1975–1978 |
-| `tillsyn-3-barn-1` | `GO0110` | `tillsyn-3-barn-1-1990` | 1990–1991 |
-| `tillsyn-3-barn-1` | `GO0110` | `tillsyn-3-barn-1-go0110` | 2004–2007 |
+| `tillsyn-3-barn-1` | `GO0110` | `tillsyn-3-barn-1-go0110` | 1990–1991, 2004–2007 |
 | `tillsyn-1-skolbarn-1` | `GO0111` | `tillsyn-1-skolbarn-1-go0111` | 1975–1978 |
 | `tillsyn-1-skolbarn-1` | `GO0113` | `tillsyn-1-skolbarn-1-go0113` | 1990–1991 |
 | `tillsyn-2-skolbarn-1` | `GO0114` | `tillsyn-2-skolbarn-1-go0114` | 1975–1978 |
@@ -708,16 +693,13 @@ project still requests the intended data.
 | `go0160` | `GO0161` | `go0161` | 1998–2001 |
 | `tillsyn-1-barn-2` | `GO0202` | `tillsyn-1-barn-2-go0202` | 1975–1978 |
 | `tillsyn-1-barn-2` | `GO0203` | `tillsyn-1-barn-2-go0203` | 1979–1985 |
-| `tillsyn-1-barn-2` | `GO0204` | `tillsyn-1-barn-2-1990` | 1990–1991 |
 | `tillsyn-1-barn-2` | `GO0204R` | `tillsyn-1-barn-2-go0204r` | 2008–2020 |
 | `tillsyn-2-barn-2` | `GO0205` | `tillsyn-2-barn-2-go0205` | 1975–1978 |
-| `tillsyn-2-barn-2` | `GO0207` | `tillsyn-2-barn-2-1990` | 1990–1991 |
 | `go0207r` | `GO0207` | `tillsyn-2-barn-2-go0207` | 2004–2005 |
-| `tillsyn-2-barn-2` | `GO0207` | `tillsyn-2-barn-2-go0207` | 2006–2007 |
+| `tillsyn-2-barn-2` | `GO0207` | `tillsyn-2-barn-2-go0207` | 1990–1991, 2006–2007 |
 | `tillsyn-2-barn-2` | `GO0207R` | `go0207r` | 2016–2017 |
 | `tillsyn-3-barn-2` | `GO0208` | `tillsyn-3-barn-2-go0208` | 1975–1978 |
-| `tillsyn-3-barn-2` | `GO0210` | `tillsyn-3-barn-2-1990` | 1990–1991 |
-| `tillsyn-3-barn-2` | `GO0210` | `tillsyn-3-barn-2-go0210` | 2004–2007 |
+| `tillsyn-3-barn-2` | `GO0210` | `tillsyn-3-barn-2-go0210` | 1990–1991, 2004–2007 |
 | `tillsyn-1-skolbarn-2` | `GO0211` | `tillsyn-1-skolbarn-2-go0211` | 1975–1978 |
 | `tillsyn-1-skolbarn-2` | `GO0213` | `tillsyn-1-skolbarn-2-go0213` | 1990–1991 |
 | `tillsyn-2-skolbarn-2` | `GO0214` | `tillsyn-2-skolbarn-2-go0214` | 1975–1978 |
@@ -730,16 +712,13 @@ project still requests the intended data.
 | `go0260` | `GO0261` | `go0261` | 1998–2001 |
 | `tillsyn-1-barn-3` | `GO0302` | `tillsyn-1-barn-3-go0302` | 1975–1978 |
 | `tillsyn-1-barn-3` | `GO0303` | `tillsyn-1-barn-3-go0303` | 1979–1985 |
-| `tillsyn-1-barn-3` | `GO0304` | `tillsyn-1-barn-3-1990` | 1990–1991 |
 | `tillsyn-1-barn-3` | `GO0304R` | `tillsyn-1-barn-3-go0304r` | 2008–2020 |
 | `tillsyn-2-barn-3` | `GO0305` | `tillsyn-2-barn-3-go0305` | 1975–1978 |
-| `tillsyn-2-barn-3` | `GO0307` | `tillsyn-2-barn-3-1990` | 1990–1991 |
 | `go0307r` | `GO0307` | `tillsyn-2-barn-3-go0307` | 2004–2005 |
-| `tillsyn-2-barn-3` | `GO0307` | `tillsyn-2-barn-3-go0307` | 2006–2007 |
+| `tillsyn-2-barn-3` | `GO0307` | `tillsyn-2-barn-3-go0307` | 1990–1991, 2006–2007 |
 | `tillsyn-2-barn-3` | `GO0307R` | `go0307r` | 2011–2012, 2016–2017 |
 | `tillsyn-3-barn-3` | `GO0308` | `tillsyn-3-barn-3-go0308` | 1975–1978 |
-| `tillsyn-3-barn-3` | `GO0310` | `tillsyn-3-barn-3-1990` | 1990–1991 |
-| `tillsyn-3-barn-3` | `GO0310` | `tillsyn-3-barn-3-go0310` | 2004–2005 |
+| `tillsyn-3-barn-3` | `GO0310` | `tillsyn-3-barn-3-go0310` | 1990–1991, 2004–2005 |
 | `tillsyn-1-skolbarn-3` | `GO0311` | `tillsyn-1-skolbarn-3-go0311` | 1975–1978 |
 | `tillsyn-1-skolbarn-3` | `GO0313` | `tillsyn-1-skolbarn-3-go0313` | 1990–1991 |
 | `tillsyn-2-skolbarn-3` | `GO0314` | `tillsyn-2-skolbarn-3-go0314` | 1975–1978 |
@@ -752,15 +731,12 @@ project still requests the intended data.
 | `go0360` | `GO0361` | `go0361` | 1998–2001 |
 | `tillsyn-1-barn-4` | `GO0402` | `tillsyn-1-barn-4-go0402` | 1975–1978 |
 | `tillsyn-1-barn-4` | `GO0403` | `tillsyn-1-barn-4-go0403` | 1979–1985 |
-| `tillsyn-1-barn-4` | `GO0404` | `tillsyn-1-barn-4-1990` | 1990–1991 |
 | `tillsyn-1-barn-4` | `GO0404R` | `tillsyn-1-barn-4-go0404r` | 2008–2020 |
 | `tillsyn-2-barn-4` | `GO0405` | `tillsyn-2-barn-4-go0405` | 1975–1978 |
-| `tillsyn-2-barn-4` | `GO0407` | `tillsyn-2-barn-4-1990` | 1990–1991 |
 | `tillsyn-2-for-barn-nr-4` | `GO0407` | `tillsyn-2-barn-4-go0407` | 2004 |
-| `tillsyn-2-barn-4` | `GO0407` | `tillsyn-2-barn-4-go0407` | 2007 |
+| `tillsyn-2-barn-4` | `GO0407` | `tillsyn-2-barn-4-go0407` | 1990–1991, 2007 |
 | `tillsyn-3-barn-4` | `GO0408` | `tillsyn-3-barn-4-go0408` | 1975–1978 |
-| `tillsyn-3-barn-4` | `GO0410` | `tillsyn-3-barn-4-1990` | 1990–1991 |
-| `tillsyn-3-barn-4` | `GO0410` | `tillsyn-3-barn-4-go0410` | 2007 |
+| `tillsyn-3-barn-4` | `GO0410` | `tillsyn-3-barn-4-go0410` | 1990–1991, 2007 |
 | `tillsyn-1-skolbarn-4` | `GO0411` | `tillsyn-1-skolbarn-4-go0411` | 1975–1978 |
 | `tillsyn-1-skolbarn-4` | `GO0413` | `tillsyn-1-skolbarn-4-go0413` | 1990–1991 |
 | `tillsyn-2-skolbarn-4` | `GO0414` | `tillsyn-2-skolbarn-4-go0414` | 1975–1978 |
@@ -773,7 +749,6 @@ project still requests the intended data.
 | `go0460` | `GO0461` | `go0461` | 1998–2001 |
 | `tillsyn-1-barn-5` | `GO0502` | `tillsyn-1-barn-5-go0502` | 1975–1978 |
 | `tillsyn-1-barn-5` | `GO0503` | `tillsyn-1-barn-5-go0503` | 1979–1985 |
-| `tillsyn-1-barn-5` | `GO0504` | `tillsyn-1-barn-5-1990` | 1990–1991 |
 | `tillsyn-1-barn-5` | `GO0504R` | `tillsyn-1-barn-5-go0504r` | 2008–2020 |
 | `tillsyn-2-barn-5` | `GO0505` | `tillsyn-2-barn-5-go0505` | 1975–1978 |
 | `tillsyn-2-barn-5` | `GO0507` | `tillsyn-2-barn-5-go0507` | 1990–1991 |
@@ -797,7 +772,6 @@ project still requests the intended data.
 | `fritidsgard-barn-2` | `GO0719` | `fritidsgard-barn-2-go0719` | 1982–1983 |
 | `idrott-barn-3` | `GO0811` | `idrott-barn-3-go0811` | 1982–1983 |
 | `fritidsgard-barn-3` | `GO0819` | `fritidsgard-barn-3-go0819` | 1982–1983 |
-| `syn-3` | `HA0193` | `syn-3-2007` | 2007 |
 | `fardtjanst` | `HA0339` | `fardtjanst-ha0339` | 1994 |
 | `utgift-fardtjanst-manad` | `HA0357` | `utgift-fardtjanst-manad-1994` | 1994 |
 | `motion` | `HA0394` | `motion-ha0394` | 1977 |
@@ -817,7 +791,6 @@ project still requests the intended data.
 | `stiga-upp` | `HA1090` | `stiga-upp-ha1090` | 1990–1991 |
 | `bad` | `HA1150` | `bad-ha1150` | 1990–1991 |
 | `ansokt-hjalp-kommunen` | `HA1386` | `ansokt-hjalp-kommunen-ha1386` | 2004–2005 |
-| `hjalp-av-nagon-annan` | `HA14HLPANB` | `hjalp-av-nagon-annan-ha14hlpanb` | 2014–2015, 2017–2018 |
 | `ensam-och-overgiven` | `HA1752` | `ensam-och-overgiven-ha1752` | 2002–2003 |
 | `besittningsform` | `HHBO0112M` | `besittningsform-bo0112m` | 2021–2025 |
 | `sambo-gift` | `HHBO0675_22` | `sambo-gift-hhbo0675-22` | 2022–2025 |
@@ -921,7 +894,6 @@ project still requests the intended data.
 | `heltid-helar-2` | `SY0082` | `heltid-helar-2-1984` | 1984 |
 | `arbetsgivare-sektor` | `SY0100` | `arbetsgivare-sektor-sy0100` | 1975–1981 |
 | `huvud-skal-ej-arbeta` | `SY0150` | `huvud-skal-ej-arbeta-sy0150` | 1975, 1977 |
-| `tillsvidareanstalld` | `SY0214` | `tillsvidareanstalld-1993` | 1993 |
 | `hektar-akerjord-jordbrukare` | `SY0340` | `hektar-akerjord-jordbrukare-2007` | 2007 |
 | `hektar-skog-jordbrukare` | `SY0341` | `hektar-skog-jordbrukare-2007` | 2007 |
 | `typ-av-pension` | `SY0386` | `typ-av-pension-sy0386` | 1977–1978 |
@@ -939,7 +911,6 @@ project still requests the intended data.
 | `fardsatt-skola` | `TK0144` | `fardsatt-skola-tk0144` | 1982–1983 |
 | `fardsatt-till-arbetet` | `TK0164` | `fardsatt-till-arbetet-tk0164` | 1982–1983 |
 | `restid-arbetet-kollektivt` | `TK0167` | `restid-arbetet-kollektivt-tk0167` | 1999 |
-| `tillgang-till-butiksbuss-e-dyl-tk0183` | `TK0183` | `tillgang-till-butiksbuss-e-dyl-tk0183-1978` | 1978 |
 | `slag-av-handelse-1` | `TR0094` | `slag-av-handelse-1-tr0094` | 1978 |
 | `slag-av-handelse-2` | `TR0095` | `slag-av-handelse-2-tr0095` | 1978 |
 | `slag-av-handelse-3` | `TR0096` | `slag-av-handelse-3-tr0096` | 1978 |
@@ -966,7 +937,6 @@ project still requests the intended data.
 | `plats-hot-handelse-6` | `TR14VAR6` | `plats-hot-handelse-6-tr14var6` | 2016–2017, 2020 |
 | `hogsta-avslutade-utbildningen` | `UT0023` | `hogsta-avslutade-utbildningen-ut0023` | 2004–2005 |
 | `linje-gymnasium` | `UT0490` | `linje-gymnasium-ut0490` | 1979, 1984–1985 |
-| `fullfoljd-kommunal-vuxenutbildning` | `UT0517` | `fullfoljd-kommunal-vuxenutbildning-ut0517` | 1994–1995 |
 | `kursarrangor-kurs-1` | `UT1600` | `kursarrangor-kurs-1-ut1600` | 1975–1977 |
 | `kursarrangor-kurs-1` | `UT1601` | `kursarrangor-kurs-1-ut1601` | 1978–1981 |
 | `kursarrangor-kurs-1` | `UT1602` | `kursarrangor-kurs-1-ut1602` | 1982–1983, 1985 |
