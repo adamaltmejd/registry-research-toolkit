@@ -6,15 +6,15 @@ evidence = "Same column name, different facts: arpost states the admission round
 
 [[statement]]
 kind = "set"
-subject = "alpost: ATB"
+subject = "alpost: ATB @1982-07-01..1986-06-30"
 fields = { "variable" = "atb-alpost" }
-evidence = "Same column name, different facts: arpost states the admission round or selection number, alpost whether the applicant withdrew.\n1977-07-01 Antagningsomgång: Anges 1 eller blankt.\n1982-07-01 Återbud: 1=återbud.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls), posten Sökalternativ (ALPOST); catalog/evidence/riksarkivet/a1/"
+evidence = "Same column name, different facts: arpost states the admission round or selection number, alpost whether the applicant withdrew.\n1982-07-01 Återbud: 1=återbud.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls), posten Sökalternativ (ALPOST); catalog/evidence/riksarkivet/a1/"
 
 [[statement]]
 kind = "set"
-subject = "arpost: MOTSV"
+subject = "arpost: MOTSV @1982-07-01..1992-06-30"
 fields = { "variable" = "motsv-arpost" }
-evidence = "Same column name, different facts: arpost marks equivalent education or a dispensation request, btpost holds an equivalent study code.\n1977-07-01 Markerad motsvarande utbildning: 1=motsvarande utbildning.\n1982-07-01 Dispens: 1-2=dispens sökt.\n1991-07-01 Sökande begärt dispens från krav för särskild behörighet: 1 = dispens sökt.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls), posten Ansökan (ARPOST); catalog/evidence/riksarkivet/a1/"
+evidence = "Same column name, different facts: arpost marks equivalent education or a dispensation request, btpost holds an equivalent study code.\n1982-07-01 Dispens: 1-2=dispens sökt.\n1991-07-01 Sökande begärt dispens från krav för särskild behörighet: 1 = dispens sökt.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls), posten Ansökan (ARPOST); catalog/evidence/riksarkivet/a1/"
 
 [[statement]]
 kind = "set"
@@ -3213,6 +3213,60 @@ kind = "set"
 subject = "var:x-antagen-utanfor-kvotgrupp-kvot-xantag-8"
 fields = { "tags" = ["education"] }
 evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls); catalog/evidence/riksarkivet/a1/"
+
+[[statement]]
+kind = "set"
+subject = "alpost: ATB @1977-07-01..1982-06-30"
+fields = { "variable" = "antagningsomgang-atb" }
+evidence = "Maintainer delegation 2026-12-23 (night curation): two different quantities never share an id.\nALPOST ATB is Antagningsomgång (1 eller blankt) at position 83 or 90 until VT82 and Återbud (1=återbud) at position 107 or 114 from HT82. From HT86 the admission round at that position is the field AOG.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9157\ncatalog:occurrence:9307"
+
+[[statement]]
+kind = "set"
+subject = "var:antagningsomgang-atb"
+fields = { "tags" = ["education"] }
+evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)"
+
+[[statement]]
+kind = "set"
+subject = "arpost: MOTSV @1977-07-01..1982-06-30"
+fields = { "variable" = "markerad-motsvarande-utbildning" }
+evidence = "Maintainer delegation 2026-12-23 (night curation): two different quantities never share an id.\nARPOST position 209 marks equivalent education (1=motsvarande utbildning) until VT82 and a dispensation request (Dispens, 1-2=dispens sökt) from HT82.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9628\ncatalog:occurrence:9746"
+
+[[statement]]
+kind = "set"
+subject = "var:markerad-motsvarande-utbildning"
+fields = { "tags" = ["education"] }
+evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)"
+
+[[statement]]
+kind = "set"
+subject = "arpost: AR_023 @1986-07-01..1987-06-30"
+fields = { "variable" = "ar-023-svar-ar-522" }
+evidence = "Maintainer delegation 2026-12-23 (night curation): two different quantities never share an id.\nIn HT86-VT87 AR_023 is UHÄ:s reply (J=delar, N=deltar inte) to AR_522, the wish to take part in the admission of care staff to the medical programme; from HT87 it states general eligibility in Swedish and English (codes 1-3).\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9788\ncatalog:occurrence:9833"
+
+[[statement]]
+kind = "set"
+subject = "var:ar-023-svar-ar-522"
+fields = { "tags" = ["education"] }
+evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)"
+
+[[statement]]
+kind = "set"
+subject = "arpost: ALEH @1977-07-01..1977-12-31"
+fields = { "variable" = "ytterligare-handl-ale" }
+evidence = "Maintainer delegation 2026-12-23 (night curation): two different quantities never share an id.\nIn HT77 ALEH marks that extra documents on work experience are attached (1=bifogar); the printout ends that use from VT78. From HT82 ALEH states eligibility (2-4) for the preschool and leisure-time teacher programmes.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9563\ncatalog:occurrence:9723"
+
+[[statement]]
+kind = "set"
+subject = "var:ytterligare-handl-ale"
+fields = { "tags" = ["education"] }
+evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)"
+
+[[statement]]
+kind = "set"
+subject = "arpost: ORT2 @1977-07-01..1977-12-31"
+fields = { "label" = "Ortnamn" }
+evidence = "Maintainer ruling 2026-11-14: curate mislabels. The HT77 layout and the 1979 printout call the field Ortnummer; it is the same 23 characters after the postal code (positions 114-136) that the VT78 layout of the same delivery and every later one call Ortnamn or Ortsnamn. Layout label: Ortnummer\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9631\ncatalog:occurrence:9675"
 
 # Row keys: the columns that identify a row (set row_key).
 
