@@ -130023,8 +130023,8 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:gymnasium"
-fields = { "description" = "Om urvalspersonen har gått i gymnasium. 1975–1979 räknas inte den nya gymnasieskolan. 1984–1985 gäller uppgiften den som har gått eller går i gymnasium eller gymnasieskola, och 1994–1995 i gymnasium, gymnasieskola eller fackskola." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\n1975-1979 by the definition; 1984-1985 by UT0370's operational definition and ulf19844.pdf, fråga 110 a; 1994-1995 as ulf951234.pdf, fråga 136 a, asks it (the export's definition still excludes gymnasieskolan).\ncatalog:occurrence:495723\ncatalog:occurrence:503603"
+fields = { "description" = "Om urvalspersonen har gått i gymnasium. 1975 och 1979 räknas inte den nya gymnasieskolan. 1984–1985 gäller uppgiften den som har gått eller går i gymnasium eller gymnasieskola, och 1994–1995 i gymnasium, gymnasieskola eller fackskola." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\n1975 and 1979 by the definition; 1984-1985 by UT0370's operational definition and ulf19844.pdf, fråga 110 a; 1994-1995 as ulf951234.pdf, fråga 136 a, asks it (the export's definition still excludes gymnasieskolan).\ncatalog:occurrence:495723\ncatalog:occurrence:503603"
 
 [[statement]]
 kind = "set"
