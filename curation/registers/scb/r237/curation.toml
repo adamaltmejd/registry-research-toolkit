@@ -146071,7 +146071,7 @@ evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and 
 [[statement]]
 kind = "set"
 subject = "set:bilforsakring"
-fields = { "description" = "Om hushållets bil är helförsäkrad eller har vagnskadegaranti. Svaren är numrerade olika 1978 och senare år." }
+fields = { "description" = "Om hushållets bil är helförsäkrad eller har vagnskadegaranti. 1978 är helförsäkring och vagnskadegaranti skilda svar, senare ett gemensamt, så koderna skiljer sig." }
 evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and tags\". The members are scb/ulf/bilforsakring and the ids split from it, one question in one group. EK0224 and EK0225 number the answers differently.\ncatalog:variable_text:55001:2922:3287\ncatalog:variable_text:55001:5113:5844\ncatalog:variable_text:55001:8401:8766\ncatalog:variable_text:55001:10957:11688"
 
 [[statement]]
@@ -146167,7 +146167,7 @@ evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and 
 [[statement]]
 kind = "set"
 subject = "set:utbyte-av-tjanster"
-fields = { "description" = "Om urvalspersonen brukar utbyta små tjänster med någon i området där hen bor. Koderna 1 och 2 betyder tvärtom 1975 mot senare år." }
+fields = { "description" = "Om urvalspersonen brukar utbyta små tjänster med någon i området där hen bor. Koderna 1 och 2 har omvänd betydelse 1975 jämfört med senare år." }
 evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and tags\". The members are scb/ulf/utbyte-av-tjanster and the ids split from it, one question in one group. Codes 1 and 2 are reversed between BO0430 and BO0431.\ncatalog:variable_text:60264:1826:2191\ncatalog:variable_text:60264:2191:2557\ncatalog:variable_text:60264:2557:2922\ncatalog:variable_text:60264:3287:3652\ncatalog:variable_text:60264:3652:5844\ncatalog:variable_text:60264:7305:8035\ncatalog:variable_text:60264:8401:9496\ncatalog:variable_text:60264:9496:11688\ncatalog:variable_text:60264:11688:16071"
 
 [[statement]]
@@ -146209,7 +146209,7 @@ evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and 
 [[statement]]
 kind = "set"
 subject = "set:nojd-med-arbetet"
-fields = { "description" = "Hur nöjd den som förvärvsarbetar är med sitt nuvarande arbete. Fem svarssteg 2016–2020 och skalan 0–10 från 2021." }
+fields = { "description" = "Hur nöjd den som förvärvsarbetar är med sitt nuvarande arbete. Fem svarssteg 2016–2017 och 2020 och skalan 0–10 från 2021." }
 evidence = "Variable groups for ULF: group rules in crates/DESIGN.md \"Sets and tags\". The members are scb/ulf/nojd-med-arbetet and the ids split from it, one question in one group. A 0-10 scale against five steps.\ncatalog:variable_text:58081:16801:17532\ncatalog:variable_text:58081:18262:18628\ncatalog:variable_text:58081:18628:20454"
 
 [[statement]]
