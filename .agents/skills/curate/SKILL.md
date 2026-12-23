@@ -66,7 +66,8 @@ ask.
   general. Never extend a fact beyond the years or members whose text states it.
 - Rewording to fix errors, typos and awkward phrasing is allowed; say only what the
   provider texts or a located source support.
-- Swedish, plain, in the style of the existing curated descriptions.
+- In the language of the provider's own labels (Swedish for most holders, English for GU's UGU),
+  plain, in the style of the existing curated descriptions.
 - Evidence form: the ruling line, a one-line reason, then one
   `catalog:variable_text:<variable>:<start>:<end>` line per run that carries a wording.
 - A set description says what ties the members together, and names axes only when the
@@ -130,7 +131,7 @@ Run all of it before the PR is ready.
 1. Mechanical check, scripted and run on every batch: each subject is on the worklist or
    is a split half you created; not a set member; no earlier curated description;
    exactly one description statement; every cited `variable_text` id exists in the
-   catalog; no documentation-narration phrases; Swedish.
+   catalog; no documentation-narration phrases; the provider's label language.
 2. Fresh-agent audit. A subagent that did not write the text gets only the provider
    wordings per year (every raw row) and the written description, not your reasons.
    Per item: which claims the wordings do not support; what important content is
@@ -144,7 +145,7 @@ Run all of it before the PR is ready.
      round's rate and "audited N/N".
    - Convergence: if findings do not stop after two or three re-audits, make the item
      open instead of rewording again, or restrict later rounds to actionable defects
-     (unsupported claim, wrong Swedish, a missing axis in a set that meets the axis bar).
+     (unsupported claim, wrong language, a missing axis in a set that meets the axis bar).
 3. Lock on the build VM (build-db, "Run on the build VM"), with OPS's go: commit the
    batch, then `buildvm.sh run <out-dir> <worktree> lock <registers…>`. It reads the whole
    corpus, and the script runs one at a time (exit 3 when busy). Batch locks: one at the
