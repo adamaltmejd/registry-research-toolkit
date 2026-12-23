@@ -122075,7 +122075,7 @@ evidence = "COS 2026-12-22: keep descriptions right for every id that is joined.
 [[statement]]
 kind = "set"
 subject = "individtabeller: SKAP @2000..2006 where key = 'v735'"
-fields = { "variable" = "scb/frida/statlig-inkomstskatt-kapitalinkomster" }
+fields = { "variable" = "statlig-inkomstskatt-kapitalinkomster" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187740\ncatalog:occurrence:192556"
 
 [[statement]]
@@ -122093,7 +122093,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: SSFVI @2000..2006 where key = 'v8299'"
-fields = { "variable" = "scb/frida/statlig-inkomstskatt-forvarv" }
+fields = { "variable" = "statlig-inkomstskatt-forvarv" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187764\ncatalog:occurrence:192582"
 
 [[statement]]
@@ -122111,7 +122111,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: BBOSTOF @2000..2006 where key = 'v706'"
-fields = { "variable" = "scb/frida/bostadsforman-ej-smahusfastighet" }
+fields = { "variable" = "bostadsforman-ej-smahusfastighet" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187272\ncatalog:occurrence:192057"
 
 [[statement]]
@@ -122135,7 +122135,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: BBOSTSF @2000..2006 where key = 'v705'"
-fields = { "variable" = "scb/frida/bostadsforman-smahusfastighet" }
+fields = { "variable" = "bostadsforman-smahusfastighet" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187273\ncatalog:occurrence:192058"
 
 [[statement]]
@@ -122159,7 +122159,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: PSPT @2000..2006 where key = 'v724'"
-fields = { "variable" = "scb/frida/sarskilt-pensionstillagg" }
+fields = { "variable" = "sarskilt-pensionstillagg" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187716\ncatalog:occurrence:192529"
 
 [[statement]]
@@ -122177,7 +122177,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: PSTP @2000..2006 where key = 'v2507'"
-fields = { "variable" = "scb/frida/tjanstepension-stp" }
+fields = { "variable" = "tjanstepension-stp" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187718\ncatalog:occurrence:192531"
 
 [[statement]]
@@ -122195,7 +122195,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: SPENAVA @2000..2006 where key = 'v731'"
-fields = { "variable" = "scb/frida/allman-pensionsavgift-anstallning" }
+fields = { "variable" = "allman-pensionsavgift-anstallning" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187756\ncatalog:occurrence:192568"
 
 [[statement]]
@@ -122213,7 +122213,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: SPENAVF @2000..2006 where key = 'v730'"
-fields = { "variable" = "scb/frida/allman-pensionsavgift-forvarvsarbete" }
+fields = { "variable" = "allman-pensionsavgift-forvarvsarbete" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187757\ncatalog:occurrence:192569"
 
 [[statement]]
@@ -122231,7 +122231,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: SKUARB @2004..2006 where key = 'v21818'"
-fields = { "variable" = "scb/frida/avdragen-preliminar-a-skatt-arbetsgivare" }
+fields = { "variable" = "avdragen-preliminar-a-skatt-arbetsgivare" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190400\ncatalog:occurrence:189741\ncatalog:occurrence:192559"
 
 [[statement]]
@@ -122243,7 +122243,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "individtabeller: SKUSOC @2004..2006 where key = 'v21816'"
-fields = { "variable" = "scb/frida/preliminar-a-skatt-pension-forsakring" }
+fields = { "variable" = "preliminar-a-skatt-pension-forsakring" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190402\ncatalog:occurrence:192561"
 
 [[statement]]
@@ -122261,7 +122261,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-n8: V8461 @2016..2024 where key = 'v26801'"
-fields = { "variable" = "scb/frida/begart-substansminskningsavdrag" }
+fields = { "variable" = "begart-substansminskningsavdrag" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164563\ncatalog:occurrence:164523"
 
 [[statement]]
@@ -122279,7 +122279,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-n8: V8481 @2016..2024 where key = 'v26792'"
-fields = { "variable" = "scb/frida/v8481" }
+fields = { "variable" = "v8481" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164568\ncatalog:occurrence:164528"
 
 [[statement]]
@@ -122297,7 +122297,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-n3b: V7015 @2015 where key = 'v16377'"
-fields = { "variable" = "scb/frida/rakenskapsarets-borjan" }
+fields = { "variable" = "rakenskapsarets-borjan" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163741\ncatalog:occurrence:163815"
 
 [[statement]]
@@ -122321,7 +122321,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-n3b: V7016 @2015 where key = 'v16373'"
-fields = { "variable" = "scb/frida/rakenskapsarets-slut-v7016" }
+fields = { "variable" = "rakenskapsarets-slut-v7016" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163742\ncatalog:occurrence:163816"
 
 [[statement]]
@@ -122339,7 +122339,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-k10: V4720 @2012..2014 where key = 'v26718'"
-fields = { "variable" = "scb/frida/gransbelopp-avyttring-fore-utdelning" }
+fields = { "variable" = "gransbelopp-avyttring-fore-utdelning" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158585\ncatalog:occurrence:158828"
 
 [[statement]]
@@ -122357,7 +122357,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "bilaga-k10: V4730 @2012..2014 where key = 'v26716'"
-fields = { "variable" = "scb/frida/sparat-utd-avyttring-fore-utdelning" }
+fields = { "variable" = "sparat-utd-avyttring-fore-utdelning" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158591\ncatalog:occurrence:158834"
 
 [[statement]]
@@ -122375,7 +122375,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "finansbolag: VA14 @2022..2024 where key = 'v27697'"
-fields = { "variable" = "scb/frida/va14" }
+fields = { "variable" = "va14" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177293\ncatalog:occurrence:176657"
 
 [[statement]]
@@ -122393,7 +122393,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "finansbolag: VG25 @2022..2024 where key = 'v4204'"
-fields = { "variable" = "scb/frida/forutbetalda-upplupna-rantor" }
+fields = { "variable" = "forutbetalda-upplupna-rantor" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177604\ncatalog:occurrence:176968"
 
 [[statement]]
