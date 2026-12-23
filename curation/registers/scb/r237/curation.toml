@@ -130023,8 +130023,8 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:gymnasium"
-fields = { "description" = "Om urvalspersonen har gått i gymnasium. Den nya gymnasieskolan räknas inte, utom 1984–1985, då uppgiften gäller den som har gått eller går i gymnasium eller gymnasieskola." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe 1975-1995 columns only; the reversed 1996-1999 column is its own variable.\ncatalog:occurrence:495723\ncatalog:occurrence:503603"
+fields = { "description" = "Om urvalspersonen har gått i gymnasium. 1975–1979 räknas inte den nya gymnasieskolan. 1984–1985 gäller uppgiften den som har gått eller går i gymnasium eller gymnasieskola, och 1994–1995 i gymnasium, gymnasieskola eller fackskola." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\n1975-1979 by the definition; 1984-1985 by UT0370's operational definition and ulf19844.pdf, fråga 110 a; 1994-1995 as ulf951234.pdf, fråga 136 a, asks it (the export's definition still excludes gymnasieskolan).\ncatalog:occurrence:495723\ncatalog:occurrence:503603"
 
 [[statement]]
 kind = "set"
@@ -134364,3 +134364,63 @@ object = "scb/ulf/svarigheter-funktionsnedsattning-2021"
 at = "2022-01-01.."
 evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. PHHAFUNK21B (2021) codes 1 = some, 2 = great, 5 = none; PHHAFUNK22B and 23B (2022-) code 1 = none, 2 = some, 3 = great (#2709).\ncatalog:occurrence:530620\ncatalog:occurrence:530999\ncatalog:occurrence:531384"
 caveat = "2021 är 1 = vissa svårigheter, 2 = stora, 3 = något som personen inte alls klarar av och 5 = inga svårigheter. Från 2022 är 1 = inga svårigheter, 2 = vissa, 3 = stora och 4 = något som personen inte alls klarar av."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0291 @1996..1999 where key = 'v10483'"
+fields = { "variable" = "folkhogskola-fran-1996" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0291 codes 1 = yes, attends now, 2 = yes, has attended, 3 = no (ulf199834.pdf, fråga 206 a); UT0280 and UT0290 code 1 = yes, 2 = no (ulf19844.pdf, fråga 113)."
+
+[[statement]]
+kind = "set"
+subject = "var:folkhogskola-fran-1996"
+fields = { "label" = "Folkhögskola (från 1996)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0291 codes 1 = yes, attends now, 2 = yes, has attended, 3 = no (ulf199834.pdf, fråga 206 a); UT0280 and UT0290 code 1 = yes, 2 = no (ulf19844.pdf, fråga 113).\ncatalog:occurrence:510690"
+
+[[statement]]
+kind = "set"
+subject = "var:folkhogskola-fran-1996"
+fields = { "sets" = ["folkhogskola"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/folkhogskola, from which it was split.\ncatalog:occurrence:510690"
+
+[[statement]]
+kind = "set"
+subject = "var:folkhogskola-fran-1996"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/folkhogskola, from which it was split.\ncatalog:occurrence:510690"
+
+[[statement]]
+kind = "link"
+subject = "var:folkhogskola-fran-1996"
+relation = "continues"
+object = "scb/ulf/folkhogskola"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0291 codes 1 = yes, attends now, 2 = yes, has attended, 3 = no (ulf199834.pdf, fråga 206 a); UT0280 and UT0290 code 1 = yes, 2 = no (ulf19844.pdf, fråga 113).\ncatalog:occurrence:495720\ncatalog:occurrence:499950\ncatalog:occurrence:501683\ncatalog:occurrence:510690"
+caveat = "Till och med 1993 är 1 = ja och 2 = nej. Från 1996 är 1 = ja, går nu, 2 = ja, har gått och 3 = nej."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0512 @1994..1995 where key = 'v11544'"
+fields = { "variable" = "ut0512" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0512 (1994-1995) codes 1 = yes, has studied, 2 = yes, studies now (ulf951234.pdf, fråga 138 a); UT0511 (1996-2001) codes 1 = yes, attends now, 2 = yes, has attended (ulf199834.pdf, fråga 207 a)."
+
+[[statement]]
+kind = "set"
+subject = "var:ut0512"
+fields = { "label" = "Kommunal vuxenutbildning (1994–1995)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0512 (1994-1995) codes 1 = yes, has studied, 2 = yes, studies now (ulf951234.pdf, fråga 138 a); UT0511 (1996-2001) codes 1 = yes, attends now, 2 = yes, has attended (ulf199834.pdf, fråga 207 a).\ncatalog:occurrence:508498"
+
+[[statement]]
+kind = "set"
+subject = "var:ut0512"
+fields = { "sets" = ["komvux"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ut0511, from which it was split.\ncatalog:occurrence:508498"
+
+[[statement]]
+kind = "link"
+subject = "var:ut0511"
+relation = "continues"
+object = "scb/ulf/ut0512"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0512 (1994-1995) codes 1 = yes, has studied, 2 = yes, studies now (ulf951234.pdf, fråga 138 a); UT0511 (1996-2001) codes 1 = yes, attends now, 2 = yes, has attended (ulf199834.pdf, fråga 207 a).\ncatalog:occurrence:508498\ncatalog:occurrence:510700"
+caveat = "1994–1995 är 1 = ja, har studerat och 2 = ja, studerar nu. Från 1996 är 1 = ja, går nu och 2 = ja, har gått."

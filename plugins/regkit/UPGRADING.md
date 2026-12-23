@@ -362,6 +362,8 @@ columns, rather than automatically adding both. In pattern rows, substitute each
 | `flickskola` | `UT0074` | `flickskola-fran-1996` | 1996–2001 |
 | `fackskola` | `UT0075` | `fackskola-fran-1996` | 1996–2001 |
 | `gymnasium` | `UT0077` | `gymnasium-fran-1996` | 1996–1999 |
+| `folkhogskola` | `UT0291` | `folkhogskola-fran-1996` | 1996–1999 |
+| `ut0511` | `UT0512` | `ut0512` | 1994–1995 |
 | `ut0590` | `UT0591` | `ut0591` | 1980–1981 |
 | `ut0600` | `UT0601` | `ut0601` | 1980–1981 |
 | `ut0610` | `UT0611` | `ut0611` | 1980–1981 |
