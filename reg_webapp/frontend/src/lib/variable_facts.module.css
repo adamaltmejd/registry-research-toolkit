@@ -4,3 +4,8 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
+
+/* Years run into file names here; tabular figures would widen the semicolons. */
+.files {
+  font-variant-numeric: normal;
+}

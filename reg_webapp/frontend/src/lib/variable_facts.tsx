@@ -1,8 +1,9 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
+import type { FileOf } from "./add_columns";
 import type { CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
-import { catalogHref } from "./catalog";
+import { catalogHref, svCollator } from "./catalog";
 import { segmentYears } from "./catalog_period";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
@@ -75,9 +76,43 @@ export function groupFact<T>(
   return { groups: [...groups], unstated };
 }
 
-/** A fact's years, muted, as a fact that differs by period lists them. */
-export function FactYears(props: { segments: readonly CatalogSegment[] }) {
-  return <span class={styles.years}>{segmentYears(props.segments)}</span>;
+/** The years of rows in parallel files, each file's behind its name, first
+ * delivered first; rows of no named file keep their years alone. */
+function fileYears(segments: readonly CatalogSegment[], fileOf: FileOf) {
+  const files = new Map<string, CatalogSegment[]>();
+  for (const segment of segments) {
+    const file = fileOf(segment);
+    files.set(file, [...(files.get(file) ?? []), segment]);
+  }
+  const first = (rows: readonly CatalogSegment[]) =>
+    rows.map((row) => row.period.start ?? "").sort()[0] ?? "";
+  return (
+    [...files]
+      .sort(
+        ([a, x], [b, y]) =>
+          first(x).localeCompare(first(y)) || svCollator.compare(a, b),
+      )
+      // Years can hold commas, so the files are set apart by semicolons.
+      .map(([file, rows]) =>
+        [file, segmentYears(rows)].filter(Boolean).join(" "),
+      )
+      .join("; ")
+  );
+}
+
+/** A fact's years, muted, as a fact that differs by period lists them; named by
+ * parallel file where `fileOf` is given. */
+export function FactYears(props: {
+  segments: readonly CatalogSegment[];
+  fileOf?: FileOf;
+}) {
+  return (
+    <span class={[styles.years, props.fileOf && styles.files]}>
+      {props.fileOf
+        ? fileYears(props.segments, props.fileOf)
+        : segmentYears(props.segments)}
+    </span>
+  );
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no

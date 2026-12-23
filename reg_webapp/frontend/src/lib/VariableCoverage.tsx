@@ -145,12 +145,14 @@ export function VariableCoverage(props: {
   const [error, setError] = createSignal<string | null>(null);
   const [done, setDone] = createSignal<"added" | "removed" | null>(null);
   // A bound table is read whole for the days its releases share: there a source
-  // takes only the releases it names, releaseless rows included.
+  // takes only the releases it names, releaseless rows included. A table with
+  // parallel files is read before a press, which names a file's releases.
   const sharedDays = createCatalogRead(() =>
     sharedDaysReads(
       distinct(
         props.subjects.flatMap((subject) =>
           subject.segments.flatMap((segment) =>
+            props.fileOf(segment) ||
             bindingSources(project().draft, subject.fqid, segment.table)
               .length > 0
               ? [segment.table]
@@ -171,10 +173,9 @@ export function VariableCoverage(props: {
       neighbourColumns: props.succession.columns,
       neighbourTables: props.succession.tables,
       sharedDays: new Map(
-        Object.entries(sharedDays()).map(([table, read]) => [
-          table,
-          read.value ?? [],
-        ]),
+        Object.entries(sharedDays()).flatMap(([table, read]) =>
+          read.value ? [[table, read.value] as const] : [],
+        ),
       ),
       draft: project().draft,
       allowAdd: props.context !== null,
@@ -189,13 +190,7 @@ export function VariableCoverage(props: {
     setPeriod(next);
   };
   const toggle = (id: string) => {
-    const binding = model().bindingOf(id);
-    if (!binding) return;
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(binding)) next.add(binding);
-      return next;
-    });
+    setSelected((previous) => model().toggle(previous, id));
     setDone(null);
     setError(null);
   };
@@ -328,7 +323,10 @@ export function VariableCoverage(props: {
                 )}
               </Show>
             }
-            disabled={!props.tables}
+            disabled={
+              !props.tables ||
+              Object.values(sharedDays()).some((read) => read.loading)
+            }
             focus={props.focus}
             breaks={props.breaks}
             onToggle={props.context === null ? undefined : toggle}
@@ -408,9 +406,11 @@ export function VariableCoverage(props: {
           </Show>
         </StatusRow>
       </Show>
-      <Show when={model().adds > 0 || model().removeKeys.length > 0}>
+      <Show when={model().addKeys.length > 0 || model().removeKeys.length > 0}>
         <AddBar
           adds={model().adds}
+          addsFile={model().addsFile}
+          addNote={model().fileNote}
           removes={model().removeKeys.length > 0}
           note={model().removalNote}
           onAdd={() => commit("added")}
@@ -428,6 +428,10 @@ const years = (window: ProjectStudyWindow | null): [number, number] | null =>
 function AddBar(props: {
   /** The variables staged to add. */
   adds: number;
+  /** Files are staged for a variable the project has. */
+  addsFile: boolean;
+  /** What else an add takes, said before the press. */
+  addNote: string | null;
   removes: boolean;
   /** What else a removal takes, said before the press. */
   note: string | null;
@@ -435,8 +439,14 @@ function AddBar(props: {
   onRemove: () => void;
 }) {
   const noteId = createUniqueId();
+  const addNoteId = createUniqueId();
   return (
     <div class={addBarStyles.addBar}>
+      <Show when={props.addNote}>
+        <p id={addNoteId} class={addBarStyles.note}>
+          {props.addNote}
+        </p>
+      </Show>
       <Show when={props.note}>
         <p id={noteId} class={addBarStyles.note}>
           {props.note}
@@ -451,9 +461,15 @@ function AddBar(props: {
           Remove from project
         </Button>
       </Show>
-      <Show when={props.adds > 0}>
-        <Button variant="primary" onPress={() => props.onAdd()}>
-          {`Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`}
+      <Show when={props.adds > 0 || props.addsFile}>
+        <Button
+          variant="primary"
+          aria-describedby={props.addNote ? addNoteId : undefined}
+          onPress={() => props.onAdd()}
+        >
+          {props.adds > 0
+            ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
+            : "Add to project"}
         </Button>
       </Show>
     </div>

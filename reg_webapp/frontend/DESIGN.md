@@ -724,7 +724,9 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   of columns under it; values have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page
   without one it is the provider's wording: once when every period agrees, otherwise
-  each wording under its years. On a group page it is the group's curated description,
+  each wording under its years, with each parallel file that states it named before
+  that file's years ("Gifta 1968–1997; Änkor/ änklingar 1968–1997; From 1998"), so
+  one text in several files is one entry (#3061). On a group page it is the group's curated description,
   else the one description every member states alike; with neither there is no
   Description panel. A member shows its own curated description under its lane name
   only where it differs from the group's; members' provider wordings are not on the
@@ -1088,8 +1090,14 @@ are proposals approved through that instruction, rather than individual rulings.
   carries the file with no name of its own (SCB's one yearly file from 1998), so it
   never reads as the continuation of a named one; a file row never shares spans with
   another file's
-  (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
-  them still picks the variable in that table. A steward site's catalog lists no releases,
+  (maintainer question, 2026-12-22; layout proposed by the implementer). A press on a
+  file's row adds the variable with that file's releases named in the source (#3061;
+  the rest of this rule is new, proposed by the implementer). A file the project leaves
+  out stays "check to add" for a variable already in the table, and adds to the named
+  releases; a row the project takes removes the variable from the table, all its files,
+  and dropping one file is the source card's "Deliveries". The table's row names no
+  release: it shows a file's staged add as its own, and unticking it takes back the
+  whole add. A steward site's catalog lists no releases,
   so there a file is named by its qualifier alone, and files with none share rows as their
   years pack them.
   One row per variable and table ("Maybe they should always share a row?", maintainer,
@@ -1420,7 +1428,11 @@ grow new visual language meanwhile.
   (a source's deliveries) is the same control with multiple selection.
 - **AddBar:** the shared sticky bottom bar for a staged change on the variable or group
   page. Its `primary` button reads "Add N variables to project", counting variables, not
-  columns (Operator proposal, #2408, not yet confirmed); a staged removal adds the
+  columns (Operator proposal, #2408, not yet confirmed), and "Add to project" where it
+  only adds files of a variable the project has. A source names its releases for all
+  its columns, so where the table has another variable a line says so before the press
+  ("Gifta is ordered for every column of Civilståndsändringar in the project.") (new
+  rule, proposed by the implementer, #3061); a staged removal adds the
   `danger` "Remove from project", and the press is the confirmation, with no dialog
   (Operator, #2408, 2026-11-11). Where a removal takes a table's last variable, a line
   beside the buttons says so before the press ("Also removes Slutbetyg from the
@@ -1562,7 +1574,9 @@ grow new visual language meanwhile.
   clear the finding above it; the choice writes the source's `releases` and none removes it. A named release that
   serves none of the shared years stays listed, "(not for these years)", so its finding
   can be cleared on the card, and a name the project spells otherwise shows as the
-  catalog spells it (an order matches it under the identity fold). If the table's
+  catalog spells it (an order matches it under the identity fold). The card's finding
+  for years delivered more than once says "Choose deliveries below" where the server's
+  message names the project file's field. If the table's
   deliveries do not load, the card says so in an `err` row with Retry in place of the
   choice (new rule, proposed by the implementer).
 - **ColumnList:** a `label` header that names whose items they are ("Variables in

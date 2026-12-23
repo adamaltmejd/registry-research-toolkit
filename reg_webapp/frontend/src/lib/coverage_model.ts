@@ -3,6 +3,8 @@ import {
   bindingSources,
   columnWindowPeriod,
   type FileOf,
+  releaseFiles,
+  releasesToName,
   removeBindings,
   type SharedDays,
   type TablePeriodMetadata,
@@ -63,11 +65,12 @@ export interface CoverageInput {
   neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
   /** The neighbours' other registers' tables, for their cadence. */
   neighbourTables: readonly TablePeriodMetadata[];
-  /** The bound tables' shared days, by table. */
+  /** The shared days of the bound tables and of those with parallel files, by
+   * table; a table is missing until its days are read. */
   sharedDays: ReadonlyMap<string, SharedDays>;
   draft: ProjectData | null;
   allowAdd: boolean;
-  /** The staged lanes, by lane id. */
+  /** The staged keys (`PickerSpan.pick`). */
   selected: ReadonlySet<string>;
   /** The years to add as last moved, or null for the study window's. */
   period: ProjectStudyWindow | null;
@@ -209,12 +212,6 @@ export function coverageModel({
       ? bindings.map((binding) => [binding.key, binding.subject.fqid])
       : [],
   );
-  const adds = bindings.filter(
-    (binding) =>
-      selected.has(binding.key) &&
-      binding.sources.length === 0 &&
-      inWindow(binding, active).length > 0,
-  );
   const removes = bindings.filter(
     (binding) => selected.has(binding.key) && binding.sources.length > 0,
   );
@@ -252,6 +249,32 @@ export function coverageModel({
     ]),
   );
   const spans = [...spansOf.values()].flat();
+  // A variable is added to a table it is not yet bound in, or a parallel file's
+  // releases to one it is.
+  const adds = bindings.flatMap((binding) => {
+    const files = unique(
+      spans.flatMap((span) =>
+        span.binding === binding.key &&
+        span.file &&
+        !span.pick.removes &&
+        selected.has(span.pick.key)
+          ? [span.file]
+          : [],
+      ),
+    );
+    const bound = binding.sources.length > 0;
+    const table =
+      !bound &&
+      selected.has(binding.key) &&
+      inWindow(binding, active).length > 0;
+    return table || files.length ? [{ binding, bound, files }] : [];
+  });
+  const fileOfName = (table: string) =>
+    releaseFiles(
+      table,
+      subjects.flatMap((subject) => subject.segments),
+      fileOf,
+    );
   const neighbours = mergeSuccession(
     successions.map((graph) =>
       successionLanes({
@@ -345,18 +368,93 @@ export function coverageModel({
         : []),
     ].join(" ") || null;
 
-  /** The staged lanes that a new window leaves something to do in. */
-  const keepStaged = (next: ProjectStudyWindow | null) =>
-    new Set(
-      bindings
-        .filter(
-          (binding) =>
-            selected.has(binding.key) &&
-            (binding.sources.length > 0 ||
-              inWindow(binding, next ?? seed).length > 0),
+  // A source names its releases for all its columns, so a file one variable
+  // picks is ordered for every variable of the table.
+  const fileNote =
+    unique(adds.map(({ binding }) => binding.table))
+      .flatMap((table) => {
+        const staged = adds.filter((add) => add.binding.table === table);
+        const sources = (draft?.sources ?? []).filter(
+          (source) => isCatalogSource(source) && source.table === table,
+        );
+        const variables = new Set([
+          ...sources.flatMap((source) =>
+            catalogBindings(source).map((binding) => binding.variable),
+          ),
+          ...staged.map(({ binding }) => binding.subject.fqid),
+        ]);
+        const files = unique(staged.flatMap((add) => add.files)).filter(
+          (file) =>
+            sources.length === 0 ||
+            sources.some(
+              (source) =>
+                releasesToName(
+                  source,
+                  sharedDays.get(table) ?? [],
+                  file,
+                  fileOfName(table),
+                ).length > 0,
+            ),
+        );
+        return variables.size > 1 && files.length
+          ? [
+              `${listNames(files)} ${files.length === 1 ? "is" : "are"} ordered for every column of ${tableName(table)} in the project.`,
+            ]
+          : [];
+      })
+      .join(" ") || null;
+
+  /** The staged keys that a new window leaves something to do with. */
+  const keepStaged = (next: ProjectStudyWindow | null) => {
+    const window = next ?? seed;
+    const kept = bindings.flatMap((binding) => [
+      ...(selected.has(binding.key) &&
+      (binding.sources.length > 0 || inWindow(binding, window).length > 0)
+        ? [binding.key]
+        : []),
+      ...spans.flatMap((span) =>
+        span.binding === binding.key &&
+        span.file &&
+        !span.pick.removes &&
+        selected.has(span.pick.key) &&
+        inWindow(binding, window).some((column) =>
+          column.segments.some((segment) => fileOf(segment) === span.file),
         )
-        .map(({ key }) => key),
+          ? [span.pick.key]
+          : [],
+      ),
+    ]);
+    return new Set(kept);
+  };
+  /** The staged keys after a press on the span `id`. Unpressing a table's row
+   * takes back its whole change; an add and a removal of one variable in one
+   * table never both stand. */
+  const toggle = (staged: ReadonlySet<string>, id: string) => {
+    const span = spans.find((each) => each.id === id);
+    const next = new Set(staged);
+    if (!span) return next;
+    const files = spans.flatMap((each) =>
+      each.binding === span.binding && each.file
+        ? [fileLane(each.binding, each.file)]
+        : [],
     );
+    if (span.isSelected) {
+      next.delete(span.pick.key);
+      if (span.pick.key === span.binding)
+        for (const key of files) next.delete(key);
+      return next;
+    }
+    next.add(span.pick.key);
+    if (span.pick.removes) for (const key of files) next.delete(key);
+    else if (
+      span.file &&
+      bindings.some(
+        (binding) => binding.key === span.binding && binding.sources.length,
+      )
+    )
+      next.delete(span.binding);
+    return next;
+  };
   /** The project with every staged variable added, and the variables. */
   const added = (current: ProjectData) => {
     if (!tables)
@@ -368,12 +466,33 @@ export function coverageModel({
     let project = current;
     const picks: string[] = [];
     for (const subject of subjects) {
-      const adding = adds
-        .filter((binding) => binding.subject === subject)
-        .flatMap((binding) => inWindow(binding, active).map(offered));
+      const own = adds.filter(({ binding }) => binding.subject === subject);
+      const adding = own.flatMap(({ binding }) =>
+        inWindow(binding, active).map(offered),
+      );
       if (adding.length === 0) continue;
-      project = addColumns(project, subject.fqid, adding, active, tables);
-      picks.push(subject.fqid);
+      project = addColumns(
+        project,
+        subject.fqid,
+        adding,
+        active,
+        tables,
+        (source) => {
+          const files =
+            own.find(({ binding }) => binding.table === source.table)?.files ??
+            [];
+          if (files.length === 0) return [];
+          const shared = sharedDays.get(source.table);
+          if (!shared)
+            throw new Error(
+              "The table's deliveries are not loaded. Reload the page and try again.",
+            );
+          return files.flatMap((file) =>
+            releasesToName(source, shared, file, fileOfName(source.table)),
+          );
+        },
+      );
+      if (own.some(({ bound }) => !bound)) picks.push(subject.fqid);
     }
     return { project, picks };
   };
@@ -477,11 +596,21 @@ export function coverageModel({
     lanes,
     spans: [...spans, ...neighbours.spans],
     edges: neighbours.edges,
-    /** What a span of the page's own picks: the variable in that table. */
-    bindingOf: (id: string) => spans.find((span) => span.id === id)?.binding,
+    toggle,
     empty: bindings.length === 0,
-    adds: new Set(adds.map(({ subject }) => subject.fqid)).size,
-    addKeys: adds.map(({ key }) => key),
+    /** The variables a press would add, and whether it would only add files of
+     * variables the project has. */
+    adds: new Set(
+      adds.flatMap(({ binding, bound }) =>
+        bound ? [] : [binding.subject.fqid],
+      ),
+    ).size,
+    addsFile: adds.some(({ bound }) => bound),
+    addKeys: adds.flatMap(({ binding, files }) => [
+      binding.key,
+      ...files.map((file) => fileLane(binding.key, file)),
+    ]),
+    fileNote,
     removeKeys: removes.map(({ key }) => key),
     removalNote,
     keepStaged,
@@ -489,6 +618,8 @@ export function coverageModel({
     removed,
   };
 }
+
+const unique = (items: readonly string[]) => [...new Set(items)];
 
 /** "A", "A and B", "A, B and C". */
 function listNames(items: readonly string[]): string {

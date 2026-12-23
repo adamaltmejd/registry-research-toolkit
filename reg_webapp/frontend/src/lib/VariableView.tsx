@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { fileOfReleases } from "./add_columns";
+import { type FileOf, fileOfReleases } from "./add_columns";
 import {
   type CatalogSegment,
   type Context,
@@ -39,11 +39,13 @@ import {
 } from "./variable_facts";
 
 /** The curated description, else the provider's wording: once when every
- * stated period agrees, otherwise each wording with the years it is used. */
+ * stated period agrees, otherwise each wording with the years it is used, and
+ * the parallel files that use it. */
 function Description(props: {
   description: string | null | undefined;
   /** The rows whose wording stands in for a missing description. */
   segments: readonly CatalogSegment[];
+  fileOf: FileOf;
 }) {
   const wordings = createMemo(() =>
     groupFact(props.segments, (row) =>
@@ -65,7 +67,10 @@ function Description(props: {
               {([text, group]) => (
                 <div class={variableStyles.wording}>
                   <p>
-                    <FactYears segments={group.segments} />
+                    <FactYears
+                      segments={group.segments}
+                      fileOf={props.fileOf}
+                    />
                   </p>
                   <Paragraphs text={text} />
                 </div>
@@ -226,6 +231,7 @@ function VariablePage(props: {
       <Description
         description={props.node.description}
         segments={props.wording ?? []}
+        fileOf={fileOf()}
       />
       <SeriesBreaks breaks={props.breaks} />
       <VariableCoverage

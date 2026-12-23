@@ -12,6 +12,7 @@ import {
   issuePlace,
   issueRefs,
   issueTitle,
+  pageMessage,
   plainIssueText,
   type ValidationIssue,
 } from "./validation";
@@ -203,7 +204,7 @@ export function LocatedIssue(props: {
               <code>{period(says("period"))}</code>
             </span>
           </Show>
-          <span class={styles.message}>{plain(props.issue.message)}</span>
+          <span class={styles.message}>{plain(pageMessage(props.issue))}</span>
           <Show when={props.issue.successor_fqid}>
             {(fqid) => (
               <Show

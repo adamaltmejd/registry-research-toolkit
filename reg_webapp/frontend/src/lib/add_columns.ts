@@ -185,6 +185,51 @@ export function sourceReleaseNames(
 
 const EVERY_DAY: Interval = ["0001-01-01", "9999-12-31"];
 
+const sharedInterval = (days: SharedDays[number]): Interval => [
+  days.period.start ?? EVERY_DAY[0],
+  catalogLastDate(days.period) ?? EVERY_DAY[1],
+];
+
+/** The parallel file of each of `table`'s releases, by name: as the release's
+ * rows in `segments` have it, else as the catalog lists it (`fileOf`). */
+export function releaseFiles(
+  table: string,
+  segments: readonly CatalogSegment[],
+  fileOf: FileOf,
+): (release: string) => string {
+  const rows = new Map(
+    segments.flatMap((segment) =>
+      segment.table === table && segment.release
+        ? [[segment.release, fileOf(segment)] as const]
+        : [],
+    ),
+  );
+  return (release) => rows.get(release) ?? fileOf({ table, release });
+}
+
+/** The releases of the parallel file `file` that `source` has yet to name:
+ * those delivering days it asks for that another release delivers too. */
+export function releasesToName(
+  source: ProjectSource,
+  shared: SharedDays,
+  file: string,
+  fileOfName: (release: string) => string,
+): string[] {
+  const period = sourcePeriodIntervals(source.period);
+  if ("error" in period) return [];
+  const named = new Set(sourceReleaseNames(source, shared));
+  const asked = period.intervals ?? [EVERY_DAY];
+  return [
+    ...new Set(
+      shared.flatMap((days) =>
+        overlapIntervals([sharedInterval(days)], asked).length
+          ? days.releases
+          : [],
+      ),
+    ),
+  ].filter((name) => !named.has(name) && fileOfName(name) === file);
+}
+
 /** A part of a catalog row a source takes. */
 export interface ServedPiece {
   segment: CatalogSegment;
@@ -220,13 +265,7 @@ export function columnsInSource(
   const served = serveIntervals(
     rows.map(({ segment }) => [segmentDays(segment), segment.release ?? null]),
     requested ?? [EVERY_DAY],
-    shared.map((days) => [
-      [
-        days.period.start ?? EVERY_DAY[0],
-        catalogLastDate(days.period) ?? EVERY_DAY[1],
-      ],
-      days.releases,
-    ]),
+    shared.map((days) => [sharedInterval(days), days.releases]),
     sourceReleaseNames(source, shared),
   );
   rows.forEach(({ id, segment }, i) => {
@@ -415,6 +454,24 @@ export function removeBindings(
   return candidate;
 }
 
+/** Whether `sources` together ask for every one of `days`: then adding a
+ * file to their variable widens none of them, so a table split by years never
+ * takes one year twice. */
+function covers(
+  sources: readonly ProjectSource[],
+  days: readonly Interval[],
+): boolean {
+  const have = sources.flatMap((source) => {
+    const period = sourcePeriodIntervals(source.period);
+    return "error" in period ? [] : (period.intervals ?? [EVERY_DAY]);
+  });
+  return (
+    renderIntervals(
+      mergeIntervals(overlapIntervals([...days], mergeIntervals(have))),
+    ) === renderIntervals(mergeIntervals([...days]))
+  );
+}
+
 /** Build and check a candidate before the caller sends it through the store. */
 export function addColumns(
   project: ProjectData,
@@ -422,6 +479,9 @@ export function addColumns(
   columns: readonly VariableColumn[],
   window: ProjectStudyWindow,
   tables: readonly TablePeriodMetadata[],
+  /** The releases the add names on a source of the variable's, over its new
+   * years: none for a press that names no parallel file. */
+  toName: (source: ProjectCatalogSource) => readonly string[] = () => [],
 ): ProjectData {
   // A copy, so the loop below edits the candidate and never the open project.
   const sources: ProjectSource[] = structuredClone(project.sources);
@@ -457,11 +517,15 @@ export function addColumns(
       : sourcePeriodFromWire(
           renderIntervals(mergeIntervals(requested.intervals)),
         );
-    // An add goes to a catalog source only, never into one entered by hand.
-    let source = sources.find(
-      (entry): entry is ProjectCatalogSource =>
-        isCatalogSource(entry) && entry.table === table,
-    );
+    // An add goes to a catalog source only, never into one entered by hand:
+    // to one that binds the variable already (a file added to it), if any.
+    const held = bindingSources({ ...project, sources }, variable, table);
+    let source =
+      held[0] ??
+      sources.find(
+        (entry): entry is ProjectCatalogSource =>
+          isCatalogSource(entry) && entry.table === table,
+      );
     if (!source) {
       source = {
         name: sourceName(sources, table),
@@ -475,7 +539,10 @@ export function addColumns(
       if ("error" in existing) throw new Error(existing.message);
       // An unbounded source already covers every year. An add never narrows it.
       if (requested.timeless) source.period = "_default";
-      else if (existing.intervals !== null)
+      else if (
+        existing.intervals !== null &&
+        !covers(held, requested.intervals)
+      )
         source.period = periodCoverageUnion(source.period, period);
     }
     if (
@@ -484,6 +551,15 @@ export function addColumns(
       )
     )
       source.bindings.push(defaultBinding(variable, requested.segments));
+    for (const bound of bindingSources(
+      { ...project, sources },
+      variable,
+      table,
+    )) {
+      const releases = toName(bound);
+      if (releases.length)
+        bound.releases = [...(bound.releases ?? []), ...releases];
+    }
   }
   const candidate = { ...project, sources };
   const checked = checkProject(JSON.stringify(candidate));
