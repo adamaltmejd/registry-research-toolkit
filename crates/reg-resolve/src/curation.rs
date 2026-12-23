@@ -56,7 +56,6 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
                     | "label"
                     | "description"
                     | "definition"
-                    | "operational_definition"
                     | "special_values"
             )
         }))

@@ -1,7 +1,7 @@
 [[statement]]
 kind = "set"
 subject = "var:published"
-fields = { label = "Published income", definition = "Income concept.", operational_definition = "Income in source units.", description = "Income description." }
+fields = { label = "Published income", definition = "Income concept.", description = "Income description." }
 evidence = "Variable metadata applies across all matched occurrences."
 
 [[statement]]

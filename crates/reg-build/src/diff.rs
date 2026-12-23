@@ -735,8 +735,8 @@ fn hash_changes(pid: &str, old: &[&Seg], new: &[&Seg]) -> Vec<HashChange> {
 /// A listed row text as `(start, end, operational definition, unit)`.
 type ListedText = (i64, i64, Option<String>, Option<String>);
 
-/// Each variable's row texts; `None`
-/// before schema 20, whose absence says nothing about the texts.
+/// Each variable's row texts; `None` before schema 20, whose absence says nothing
+/// about the texts.
 type RowTexts = BTreeMap<String, BTreeSet<ListedText>>;
 
 fn row_texts(conn: &Connection) -> Result<Option<RowTexts>> {

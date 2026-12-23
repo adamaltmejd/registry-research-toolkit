@@ -759,8 +759,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   matched by locator and kind: each row names its kind and address and is `added`,
   `removed` or its changed fields with old/new values. Older versions refuse with an
   instruction to run `reg-build lock`; locks are regenerated, never migrated.
-  Variable-level setters are `var:` setters containing only `sets`, `tags`, `label`,
-  `description`, `definition`, `operational_definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
+  Variable-level setters are `var:` setters containing only `sets`, `tags`, `facets`,
+  `label`, `description`, `definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
   SHA-256 of the sorted canonical locator JSON lines. Changed membership refuses with
   the variable subject and old/new counts, even when the counts are equal. Occurrence
   field values and container facts (register, table and release objects) are not
@@ -1109,7 +1109,8 @@ anything derived from all of them lives no longer than its phase.**
   several times a year (one row per form or scheme), and the rows' operational
   definitions and units are all kept. Each field is taken on its own: blanks are left
   out, and texts equal by `reg_core::wording_key` are one, spelled as the first by
-  bytes. A text another contains stays, and nothing is matched more loosely. One value
+  bytes; a text with an empty wording key (`%`) is compared as itself. A text another
+  contains stays, and nothing is matched more loosely. One value
   left is the occurrence's, as for any column. Several leave the occurrence's field empty
   and are listed with their rows in `row_texts` (catalog `occurrence_row_text`), so a
   reader that does not know the list sees "not stated", never an arbitrary row's text.
