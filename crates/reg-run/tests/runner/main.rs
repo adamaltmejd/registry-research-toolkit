@@ -20,5 +20,6 @@ mod packages;
 mod release;
 mod serve;
 mod sessions;
+mod store;
 mod support;
 mod tunnel;

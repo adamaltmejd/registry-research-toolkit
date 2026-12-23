@@ -273,10 +273,10 @@ checks it against the server's files ("The gate").
 - `$REG_OUTPUT`: the project's output folder, the server config's `output`, where it gives
   one and `runner.toml` declares `output = true`; unset otherwise ("Output folders").
   Fixed when the run starts, as `$REG_DATA` is.
-- `$REG_CACHE`: a persistent, opaque cache for each (project, cache name, branch).
-  A job's `cache` (a slug) names it; without one the cache name is the job's own. Jobs
-  naming the same cache share it (maintainer, 2026-12-10). Reusable file targets go
-  here, never in staging.
+- `$REG_CACHE`: a persistent, opaque cache for each (project, cache name), shared by
+  every branch ("Caches"). A job's `cache` (a slug) names it; without one the cache
+  name is the job's own. Jobs naming the same cache share it (maintainer, 2026-12-10).
+  Reusable file targets go here, never in staging.
 - `$REG_KEYS`: the project's cell-key store ("Cell keys"), for an exporting job only.
 - **`export`** (default `true`): whether the job exports through the gate. A job with
   `export = false` gets no `$REG_EXPORT` or `$REG_KEYS`, no gate, seal, review or
@@ -337,22 +337,40 @@ job did or why it stopped, never what the data showed.
 
 ## Caches, keys, output folders
 
-**Caches.** One per (project, cache name, branch); the cache name is the job's `cache`,
-else its own name, and the run records it when it starts. Caches can hold person-level
-intermediates and never leave the server. Runs that share a cache are serialized: in v1
-every real run of a project is ("Cell keys"), so jobs sharing a cache never overlap.
+**Caches.** One per (project, cache name), at `<state>/stores/<project>/<name>`, shared
+by every branch, `main` included (maintainer, 2026-12-23). A runner project builds one
+pipeline of some 30 hours as a series of runs, on a filesystem that cannot clone: with a
+cache per branch, each new `agent/*` branch computed everything again, and a merged
+branch's results never reached `main`. Caches can hold person-level intermediates and
+never leave the server.
 
-- For the trial a new branch starts empty, or from a copy-on-write clone of main's
-  cache of the same name taken under main's lock (`cp --reflink=always` on Linux,
-  `cp -c` on APFS); if the filesystem cannot clone, it starts empty. Never hard links:
-  `targets` appends to its metadata in place, and a hard-linked copy would silently
-  corrupt main's cache.
-  `always` rather than `auto` because `auto` falls back to a full copy, which is
-  correct but can be large.
-- A branch's caches are scratch: retention removes them once the branch is gone from
-  the runner's repository, never main's, and never while a run on that branch is
-  queued, waiting to start or running (maintainer, 2026-12-11; "Retention").
-- Later: main adopts the cache of a branch merged at exactly the commit it last ran.
+- **The name** is `submit --cache <name>`, for that run alone, else the job's `cache`,
+  else its own name. It is fixed at submission; a `--cache` that is not a slug is
+  refused `bad_cache`, and one that is the job's own name counts as not set. A new name
+  is empty, which is how to compute everything again without a commit.
+  `reg-run local` has no `--cache`.
+- **Runs that share a cache are serialized:** in v1 every real run of a project is
+  ("Cell keys"). `simplify:` per-project serialization is now also what protects the
+  cache; running branches of one project in parallel would need separate caches again.
+- **One cache across branches costs computing, not results**, as far as the job checks
+  what it reuses: `targets` compares each step with its code and data, so another
+  branch's result is built again. It does not notice a changed package, or a file a step
+  reads without tracking it: the cache then keeps the other branch's result. A trial of
+  an expensive step takes `--cache`, or it replaces the shared result.
+- **Who had it last** is shown to the humans who decide and to the agent ("cache
+  `pipeline`, last used by agent/x (run 41)", or "no earlier run"): on the run page, the
+  start-approval page, the review page and in `reg-run wait`. It is the last run of the
+  project, by when it started, whose job had a cache of that name, from the run records
+  alone, so a cache a human copied in has "no earlier run". The job's log does not say
+  it. Only the run before is named: an earlier branch's part in a result is not traced.
+- **Only the human removes or copies a cache.** Nothing is deleted automatically. A new
+  name starts from existing results when a human copies a folder on the server; the
+  run page gives the path. A `format = "file"` target under `$REG_CACHE` records an
+  absolute path, so a copy's such targets still point at the original: they read its
+  files, and are built again when those change or go.
+- **The old per-branch folders** (`<state>/caches/`, through 0.121.0) are never read or
+  written again, so none is taken for a cache; a human moves the one to keep
+  (`plugins/regkit/UPGRADING.md`).
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the
 snapshot and retention, is never copied, and is left out of any archive. A branch never
@@ -515,7 +533,8 @@ reading a log.
 State survives the runner. At start the runner unlinks stale sockets and looks at each
 run it left running: an exit-status file means the job ended, and the run goes on to the
 gate; a live supervisor (pid and start time both match) is watched again; anything else
-is `interrupted`. A gate step cut short is run again into a fresh gate folder: the gate
+is `interrupted`, and the run says whether its job had started and that it must be
+submitted again. A gate step cut short is run again into a fresh gate folder: the gate
 is deterministic.
 
 State writes are durable: a record is written to a temporary file, flushed, renamed and
@@ -535,7 +554,8 @@ A closed, versioned contract (the version, `status_version`, is in every agent A
 response; 2 since a status answer may carry file sizes and a gate-file mismatch, 3 since
 a mismatch names its source and which side is behind, with both versions, 4 since
 `finished`, 5 since a `queued` status may carry `wait_reason`, 6 since a status may
-carry the job's `message`).
+carry the job's `message`, 7 since it may carry the job's `cache` and, on
+`interrupted`, `job_started`).
 
 - **Decided before the code reads data:** `queued`, `awaiting_start_approval`,
   `running`, `ref_not_found`, `job_not_found`, `env_missing`, `gate_config_mismatch`,
@@ -913,8 +933,8 @@ it. Per-agent tokens come with a server several people's agents share.
 | Request                                | Answer                                                                                             |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | git under `/git/<project>.git/`        | fetch; push to `refs/heads/agent/*` only                                                           |
-| `POST /runs {project, ref, job}`       | the run id and the resolved commit (null if the ref did not resolve)                               |
-| `GET /runs/<id>?wait=<≤60>`            | one status code, the job's `message` if the server config names its exit code, a queued run's `wait_reason`, a refusal's gate findings (with file sizes beside a `too_large`), or a gate-file mismatch; held up to `wait` seconds and answered as soon as it changes |
+| `POST /runs {project, ref, job, cache?}` | the run id and the resolved commit (null if the ref did not resolve)                             |
+| `GET /runs/<id>?wait=<≤60>`            | one status code, the job's `message` if the server config names its exit code, a queued run's `wait_reason`, a refusal's gate findings (with file sizes beside a `too_large`), a gate-file mismatch, the job's `cache` (its name, never its path, and the branch and id of the run that had it last) once the job has it or when `--cache` named it, or an interrupted run's `job_started`; held up to `wait` seconds and answered as soon as it changes |
 | `POST /runs/<id>/cancel`               | cancel a run this account submitted on the agent socket while it is queued, awaiting start approval or running (204); `not_your_run` for any other run, `not_cancellable` from `awaiting_review` on |
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
@@ -998,7 +1018,8 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
 
 **The run page,** `/runs/<id>` on the human socket (a browser's request, by its
 `Accept`; the CLI gets the status there): the run's job, project, commit, branch and
-submitter, the job's message and an exit code other than 0, each status it has had
+submitter, the job's message and an exit code other than 0, its cache ("Caches") with
+its path on the server, which nothing on the agent socket gives, each status it has had
 with its time (UTC), links to the start's diff, the
 review, a refusal's gate findings, the note to the agent as one section (on a final
 run that is not approved), and a link to the logs (the raw-log route, plain text) with
@@ -1211,8 +1232,8 @@ runner of the account runs, from the same scan.
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
 | `reg-run remote <server> <project>`  | laptop        | the human git remote, with its credential helper                                         |
 | `reg-run update <server> [--rollback]` | laptop      | move the server's reg-run and gate to the latest release, or back ("Updating the server") |
-| `reg-run submit <project> <ref> <job>` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
-| `reg-run wait <run>`                | box, laptop agent | wait for a run at `$REG_RUN_URL`; install an approved package |
+| `reg-run submit <project> <ref> <job> [--cache <name>]` | box, laptop | `POST /runs`; print the run id, its page on stderr, and a run final at submission (exit 10) |
+| `reg-run wait <run>`                | box, laptop agent | wait for a run at `$REG_RUN_URL`, its status on stderr at first and at each change; install an approved package |
 | `reg-run cancel <run>`              | box, laptop agent | cancel a run the agent submitted, before it awaits review, at `$REG_RUN_URL` |
 | `reg-run local <job> [--keep-cache]` | box, laptop   | a mock run with the server's contract                                                    |
 | `reg-run config-dir`                 | laptop, server | print reg-run's folder ("The config folder")                                          |
@@ -1597,7 +1618,8 @@ mismatch (rulings R2 and "always latest", installer plan round 8).
   stable id (`session id`) for `packages`' lock bumped it to 6. `packages` asking instead
   of always draining (`GET /hold`, `POST /hold` modes and running-run list) and queued
   runs' `wait_reason` (`STATUS_VERSION` 5) shipped together under 7. The status
-  answer's job `message` (`STATUS_VERSION` 6) bumped it to 8.
+  answer's job `message` (`STATUS_VERSION` 6) bumped it to 8. `submit --cache` and the
+  status answer's `cache` and `job_started` (`STATUS_VERSION` 7) bumped it to 9.
 - **The tunnel's preamble** (`reg-run-tunnel <protocol> <release>`) carries the
   server's protocol and release. `connect` and `packages`' own tunnel check it before
   any relay and stop at once: no git, UI or agent route over a mismatched runner. One
@@ -1754,6 +1776,20 @@ after the check is the record removed, so a failed rollback is rerun and a secon
 says there is nothing to roll back to. One previous release is enough: an update
 overwrites the record, and there is no `--to` mode. The old reg-run writes its own pin
 and stock list; the old stock files are still installed.
+
+**Rolling back to 0.121.0, the last release with per-branch caches** (steps, no
+compatibility code). That reg-run refuses the run-record fields `cache_at_submit`,
+`earlier` and `job_started`, which this release writes into every record it saves. With
+no run queued or running and the runner stopped, remove them (`jq` needed) before
+`update <server> --rollback`:
+
+```sh
+for f in <state>/runs/*/run.json; do
+  jq 'del(.cache_at_submit, .earlier, .job_started)' "$f" > "$f.new" && mv "$f.new" "$f"
+done
+```
+
+It then uses `<state>/caches/` again, not `stores/`.
 
 **Rolling back to the last release before output folders** (0.115.0; steps, no
 compatibility code). Rollback goes one release back, so this applies to that release alone. That reg-run refuses unknown fields in the server
@@ -1963,18 +1999,17 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
   are no longer running (a lost step's `tmp` once its processes are stopped). Only `tmp`
   goes, and a link in it is removed, never followed. A removal that fails is logged and
   tried again, and the run's status is unchanged.
-- **Caches and environments** (maintainer, 2026-12-11), checked once a minute under the
-  run list's lock, so no run starts or fixes its environment meanwhile: a branch's caches
-  go once the branch is gone from the project's repository (never main's, nor one a
-  run in flight on that branch may still use); a built environment goes when no run
+- **Caches are never removed** ("Caches").
+- **Environments** (maintainer, 2026-12-11), checked once a minute under the run list's
+  lock, so no run starts or fixes its environment meanwhile: a built environment goes
+  when no run
   that keeps its folders uses it, no run waiting to start needs it, it is not the one
   main's commit needs, and it is older than N days (so one a human just built for a
   branch outlives the wait for its run). No environment goes while a package install holds
   the queue, nor any of a project whose need cannot be read (a waiting run's or main's
   `runner.toml` or lockfile, or main itself): a failed lookup never deletes one. An
   environment is set aside by a rename before it is removed, and a removal that fails
-  is tried again, as a run's are. Only the runner makes the cache tree's folders down
-  to each branch's: a job writes inside its own branch's cache.
+  is tried again, as a run's are.
 - **Later:** an archive action that bundles a finished project's packages, receipts and
   approvals.
 
@@ -1997,7 +2032,7 @@ thousands of runs).
    gate's noise, staging as a target, `runner.toml`, its git dependency pushed to the
    runner, no committed results.
 3. **After the trial:** the Solid review UI, hints, the multi-user scheduler features,
-   cache adoption, the archive action, and the container backend once a Mac server
+   the archive action, and the container backend once a Mac server
    exists.
 
 ## Decisions
@@ -2008,7 +2043,8 @@ of the open questions below.
 
 - Runs bound to the commit through a hidden ref; a force-push or deleted branch leaves
   them running ("A run").
-- `cp --reflink=always`, not `auto`, for a new branch's cache.
+- One cache per (project, cache name), shared by all branches, under `stores/`; no
+  choice of cache, no copying, no automatic removal (maintainer, 2026-12-23).
 - Whole real runs serialized per project because of key writes.
 - The key store layout and `keys new-epoch` arming the next run ("Cell keys").
 - A new final status, `finished`, for a job with `export = false` (STEER 2, 2026-12-18).
@@ -2057,7 +2093,7 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   SHA-256 (`reg-export-gate --version` prints it), and sealing checks every receipt
   against the pinned version.
 - A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
-  records the branch for its cache and the UI.
+  records the branch for the UI, the review's baseline and "last used by".
 - The queue: a run held back by its project's running run does not hold back other
   projects. A run that does not fit the budget holds back every later run.
 - Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else `server.toml` in

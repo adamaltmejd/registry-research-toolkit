@@ -16,7 +16,7 @@ use utoipa::{OpenApi, PartialSchema, ToSchema};
 use crate::engine::Release;
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
-use crate::status::{Status, WaitReason};
+use crate::status::{CacheUse, Earlier, Status, WaitReason};
 
 /// The longest `wait` a status request may hold, in seconds.
 pub const MAX_WAIT: u64 = 60;
@@ -57,6 +57,10 @@ pub struct Submission {
     #[serde(rename = "ref")]
     pub branch: String,
     pub job: String,
+    /// The store this run alone uses, in place of the job's: a name as
+    /// `runner.toml`'s `cache` takes.
+    #[serde(default)]
+    pub cache: Option<String>,
 }
 
 /// The run's id and the commit the branch resolved to (`null` when it did not).
@@ -75,7 +79,9 @@ pub struct Submitted {
 /// the report's sizes of the declared files. On `gate_config_mismatch`,
 /// `mismatch`: which gate file is not the pinned one, and both SHA-256s. On
 /// `queued`, `wait_reason`: why the scheduler has not started the run yet (config
-/// paths and budget numbers, never a value).
+/// paths and budget numbers, never a value). `cache`: the job's store, its name and
+/// never its path, once the job has it (who had it before) or when `submit` set the
+/// name. On `interrupted`, `job_started`: whether the job had started.
 #[derive(Debug, Serialize, ToSchema)]
 pub struct RunStatus {
     pub status_version: u32,
@@ -90,6 +96,10 @@ pub struct RunStatus {
     pub mismatch: Option<Mismatch>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub wait_reason: Option<WaitReason>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub cache: Option<CacheUse>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub job_started: Option<bool>,
 }
 
 /// A human's note on a failed or rejected run, if there is one. It never holds a
@@ -109,7 +119,7 @@ pub struct Releases {
 #[derive(Debug, Serialize, ToSchema)]
 pub struct Refusal {
     /// `bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,
-    /// `over_budget`, `not_your_run`, `not_cancellable`, `not_approved`,
+    /// `over_budget`, `bad_cache`, `not_your_run`, `not_cancellable`, `not_approved`,
     /// `package_mismatch`, `runner_error` or `version_mismatch`.
     pub error: String,
 }
@@ -119,8 +129,8 @@ pub struct Refusal {
     info(title = "reg-run agent API", version = "1"),
     paths(submit, run_status, cancel, release, note, releases),
     components(schemas(
-        Submission, Submitted, RunStatus, Finding, FileSize, Mismatch, WaitReason, Note, Releases,
-        Release, Refusal, Status
+        Submission, Submitted, RunStatus, Finding, FileSize, Mismatch, WaitReason, CacheUse,
+        Earlier, Note, Releases, Release, Refusal, Status
     ))
 )]
 pub struct AgentApi;
@@ -140,7 +150,7 @@ pub struct AgentApi;
         (status = 400, body = Refusal, description = "`bad_request`"),
         (status = 404, body = Refusal, description = "`unknown_project`"),
         (status = 409, body = Refusal, description = "`version_mismatch`"),
-        (status = 422, body = Refusal, description = "`over_budget`"),
+        (status = 422, body = Refusal, description = "`over_budget` or `bad_cache`"),
     )
 )]
 #[allow(dead_code)]

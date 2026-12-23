@@ -357,6 +357,12 @@ pub fn state(dir: &Path) -> State {
     read_json(&dir.join(EXIT)).map_or(State::Lost, State::Ended)
 }
 
+/// Whether the step in `dir` got as far as starting its command.
+#[must_use]
+pub fn launched(dir: &Path) -> bool {
+    dir.join(JOB).exists()
+}
+
 /// Asks the supervisor in `dir` to stop its step (`TERM`, then `KILL`).
 ///
 /// # Errors

@@ -88,3 +88,46 @@ update replaced) and `connect`. A run awaiting review under the old gate can the
 approved (`gate_changed`): resubmit it. The server's gate is pinned by
 `reg-run gate pin <binary>` on the server, never in its config; `reg-run gate` there
 prints the pin. A server human who installs a gate by hand uses the same command.
+
+## Moving to one store per cache name
+
+This applies once the server runs a release after 0.121.0. A job's `$REG_CACHE` is then
+`<state>/stores/<project>/<cache name>`, one folder for every branch, `main` included;
+`<state>` is the server config's `state`. Nothing there is deleted automatically, and the
+run page gives each run's path.
+
+The old per-branch folders, `<state>/caches/<project>/<cache name>/<branch>/` (a `/` in a
+branch is written `%2F`), are no longer read. Move the one to keep: after
+`reg-run update <server>`, with no run of the project queued or running, and before
+submitting a new one. On the server, for each cache name:
+
+```sh
+cd <state>
+old=caches/<project>/<cache>
+du -sh "$old"/*                      # choose the folder to keep
+mkdir -p stores/<project>
+mv -T "$old/<keep>" stores/<project>/<cache>
+ln -s "$PWD/stores/<project>/<cache>" "$old/<keep>"
+grep -o "$old/[^/|*]*" stores/<project>/<cache>/meta/meta | sort -u
+```
+
+`mv -T` stops if `stores/<project>/<cache>` already holds something: a run has computed
+into it. Remove that folder first if its results are not wanted.
+
+**Keep the link** while the last command prints anything. A `format = "file"` target under
+`$REG_CACHE` records an absolute path, so `targets` finds it through the link; without the
+link it is computed again. A target records its new path when it is next computed. The
+command reads a `targets` store's metadata; a job that records paths some other way needs
+its own check.
+
+Then delete the other folders. If the command also printed another folder than `<keep>`
+(a store first cloned from that branch's), keep that one too until it no longer does.
+
+```sh
+find "$old" -mindepth 1 -maxdepth 1 ! -name '<keep>' -exec rm -rf {} +
+```
+
+**Starting a new name from existing results:** with no run of the project queued or
+running, `cp -a stores/<project>/<cache> stores/<project>/<new>` (the new folder must not
+exist). The copy's `format = "file"` targets still point at the original: the copy reads
+the original's files, and computes such a target again when its file changes or goes.

@@ -29,6 +29,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
 | `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit  |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF answer scales |
+| `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store      |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -368,3 +369,16 @@ id for them.
 
 Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: one store per cache name
+
+Runner projects only, once the server runs a release after 0.121.0. A job's `$REG_CACHE`
+is one folder per project and cache name, shared by every branch, and no longer one per
+branch. No project file changes. Tell the user:
+
+1. A human moves the store to keep and deletes the rest, once, before the next run:
+   [runner-human.md](skills/research/references/runner-human.md), "Moving to one store per
+   cache name". Without this the next run computes everything again.
+2. A branch's run now replaces what the others reuse. Before trying a change to an
+   expensive step that may be thrown away, submit with `--cache <name>`
+   (`reg-run submit <project> <ref> <job> --cache <name>`), which starts empty.
