@@ -1557,7 +1557,10 @@ fn apply_fields(
                         })
                     })
                 });
-            if winning != losing || resolves_conflict {
+            // `decimal` pins a source decimal against the integer-code rule: its claim
+            // is the only trace.
+            let pins = field == "type" && winning == "decimal";
+            if winning != losing || resolves_conflict || pins {
                 out.changes.push(change(
                     context,
                     &after,

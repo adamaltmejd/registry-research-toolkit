@@ -679,7 +679,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   evidence in the existing `statement`/`override` tables; every curated winner carries
   statement file, line, evidence and caveat. Segment evidence names its statement.
   Overlapping curated values for the same field conflict at both locations, even when
-  equal. A value equal to the source produces a redundant-set finding.
+  equal. A value equal to the source produces a redundant-set finding, except `type = "decimal"`
+  ("Integer codes").
 - Premises capture the overridden source field and its dependencies. Coding changes
   depend on type, existing value sets and population alternatives; period changes depend
   on release placement and parent coverage. Source changes reopen review. With no
@@ -3558,30 +3559,45 @@ asked for its last two years, whose earlier identifier column the file must stil
 carry) and one holdings refusal (`spell-end-is-start`). The SQL is checked by hand on
 MONA.
 
-### Integer-coded text
+### Integer codes
 
-Reader text (`char`) whose documented code list is all plain integers publishes as
-`integer` (`reg-resolve/src/integer_codes.rs`). A plain integer is `0` or an optional
-`-` and digits without a leading zero; a zero-padded, alphanumeric, decimal or comma
-code keeps the column text, and so does a code list that includes a non-integer
-sentinel. The rule judges a whole published segment: every delivery in it must be reader
-`char` with such a code list, not `coded = false`, not classification-bound and not an
-identifier; a curated row key that is not an identifier (a period column) qualifies like
-any other column. Otherwise the segment stays text, so
-the rule never splits a segment into text and integer years. It runs in resolution after
-the segments are built and before F1, so a type change between an integer segment and a
-text neighbour is an ordinary `F1:type-change` notice.
+Reader text (`char`) or `decimal` whose documented code list is all plain integers
+publishes as `integer` (`reg-resolve/src/integer_codes.rs`). A plain integer is `0` or an
+optional `-` and digits without a leading zero; a zero-padded, alphanumeric, decimal or
+comma code keeps the column's type, and so does a code list that includes a non-integer
+sentinel. The rule judges a whole published segment: every delivery in it must be of the
+one reader type with such a code list, not `coded = false`, not classification-bound and
+not an identifier; a curated row key that is not an identifier (a period column)
+qualifies like any other column. Otherwise the segment keeps its type, so the rule never
+splits a segment into two types. It runs in resolution after the segments are built and
+before F1, so a type change between an integer segment and a text or decimal neighbour is
+an ordinary `F1:type-change` notice.
+
+A decimal column may hold amounts beside its codes (SCB types whole columns as float,
+codes and amounts alike), so a decimal segment has two more conditions (they replace D's
+2026-10-28 ruling, which left integer/decimal switches to curation, for this pattern):
+
+- Each delivery's code list holds at least two codes that are not special. A special code
+  is, by convention, one kept for a missing or special answer: negative, all 7s or all 8s,
+  or 9s that may end in 5-8 (`9`, `95`, `99`, `998`, `9999`). A list of missing answers,
+  or of one bound or zero (`0` "Ingen", `99` "Uppgift saknas"), annotates amounts. A
+  single tick code therefore stays decimal too.
+- Every decimal segment of the column (one variable's spelling in one table) qualifies. A
+  delivery without such a list may hold real amounts, and the rule never splits a column
+  into integer and decimal years.
 
 Curated > rule > source: a `set` may name a type only by its published name (`type-name`
 refusal otherwise), so an override to text is `text`, which the rule never reads, and
-`set type = "text"` pins a column as text. An `assert` transcribes a delivery in reader
-vocabulary, so the rule reads its `char` like a source record's. Each change the rule
-makes is provenance: an occurrence override on `type`, rule `integer-codes`, with the
-stated `char` as its source value. A converted segment that now matches an adjacent
-integer segment of one form joins it, as segment building joins adjacent runs. The rule
-reads documented code literals only, never MONA rows, names or sampling. It proposes no
-decimal: D's 2026-10-28 ruling keeps integer/decimal switches to evidenced curation, and
-a code list proves its codes, not that an uncoded amount is integral.
+`set type = "text"` pins a column as text. `decimal` is also the reader's name, so the
+rule reads the override's claim: `set type = "decimal"` pins a column as decimal, and is
+never a redundant set, even over a source decimal. An `assert` transcribes a delivery in
+reader vocabulary, so the rule reads its `char` or `decimal` like a source record's. Each
+change the rule makes is provenance: an occurrence override on `type`, rule
+`integer-codes`, with the stated type as its source value. A converted segment that now
+matches an adjacent integer segment of one form joins it, as segment building joins
+adjacent runs. The rule reads documented code literals only, never labels, MONA rows,
+names or sampling, so a list of two or more ordinary integers on an amount column, in
+every year, converts it; the pin is the remedy.
 
 The adopted type is catalog metadata. Extract files take their types from SQL storage
 (`reg_mona_runner/DESIGN.md`, "Types per format"), an SCB löpnummer as int64, so the

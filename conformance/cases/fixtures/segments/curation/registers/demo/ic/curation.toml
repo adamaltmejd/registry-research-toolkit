@@ -3,3 +3,9 @@ kind = "set"
 subject = "ic: var:id"
 fields.row_key = true
 evidence = "Synthetic fixture: the column identifies the table's row."
+
+[[statement]]
+kind = "set"
+subject = "ic: Fast"
+fields.type = "decimal"
+evidence = "Synthetic fixture: the amounts have decimals the code list does not show."

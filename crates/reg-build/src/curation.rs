@@ -2158,6 +2158,7 @@ fn run_selected(
             &result.variables,
             &result.metadata,
             &result.classifications,
+            &result.overrides,
         )
         .map_err(|e| after_refusals(&refusals, e))?;
         crate::timing::done("curation links: resolve catalog", t);
@@ -2303,6 +2304,7 @@ fn run_selected(
                 &result.variables,
                 &result.metadata,
                 &result.classifications,
+                &result.overrides,
             )
             .map_err(|e| after_refusals(&refusals, e))?,
         };
@@ -2374,6 +2376,7 @@ fn run_selected(
                 &result.variables,
                 &result.metadata,
                 &result.classifications,
+                &result.overrides,
             )
             .map_err(|e| after_refusals(&refusals, e))?;
             crate::sets::final_members(&resolved, statements)
@@ -2467,6 +2470,7 @@ pub(super) fn complete_findings(
             &applied.variables,
             &applied.metadata,
             &applied.classifications,
+            &applied.overrides,
         )?,
     };
     crate::timing::done("findings: resolve catalog", t);
@@ -2502,6 +2506,7 @@ pub(super) fn resolve_catalog(
     variables: &BTreeMap<reg_resolve::OccurrenceKey, String>,
     metadata: &[reg_resolve::curation::apply::Metadata],
     classifications: &[reg_resolve::curation::apply::Classification],
+    claims: &[reg_resolve::provenance::Claim],
 ) -> Result<Vec<reg_resolve::Resolved>> {
     let sets = records
         .iter()
@@ -2519,7 +2524,7 @@ pub(super) fn resolve_catalog(
             let source = source.into_iter().cloned().collect::<Vec<_>>();
             let ledger = ledger(root, provider, register, retired)?;
             let mut resolved =
-                reg_resolve::resolve(&source, &ledger, &sets, variables, classifications)?;
+                reg_resolve::resolve(&source, &ledger, &sets, variables, classifications, claims)?;
             reg_resolve::curation::apply_metadata(&mut resolved, metadata)?;
             reg_resolve::description_default::apply(&mut resolved);
             drop(source);

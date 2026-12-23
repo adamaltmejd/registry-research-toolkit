@@ -543,6 +543,7 @@ pub fn resolve(
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
 ) -> Result<Resolved, String> {
     resolve_located(
         records,
@@ -550,6 +551,7 @@ pub fn resolve(
         valuesets,
         assignments,
         classifications,
+        claims,
         &mut BTreeSet::new(),
     )
 }
@@ -561,6 +563,7 @@ pub(crate) fn resolve_located(
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
     affected: &mut BTreeSet<OccurrenceKey>,
 ) -> Result<Resolved, String> {
     resolve_pass(
@@ -569,6 +572,7 @@ pub(crate) fn resolve_located(
         valuesets,
         assignments,
         classifications,
+        claims,
         affected,
         true,
     )
@@ -583,6 +587,7 @@ fn resolve_pass(
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
     affected: &mut BTreeSet<OccurrenceKey>,
     owners: bool,
 ) -> Result<Resolved, String> {
@@ -613,6 +618,7 @@ fn resolve_pass(
             valuesets,
             &BTreeMap::new(),
             classifications,
+            claims,
             &mut BTreeSet::new(),
             false,
         )?)
@@ -1651,7 +1657,7 @@ fn resolve_pass(
     }
     // Before any finding names a segment by index (it rejoins segments) and before F1,
     // so type changes compare the published segment types.
-    integer_codes::apply(&mut variables, &mut resolved, valuesets);
+    integer_codes::apply(&mut variables, &mut resolved, valuesets, claims);
 
     // Evaluate the exemption on final segments, after adjacent components have joined.
     // Assignments can merge keys; this exemption applies only within one source key.
