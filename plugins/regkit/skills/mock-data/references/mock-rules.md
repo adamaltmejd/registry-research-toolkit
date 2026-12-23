@@ -12,7 +12,7 @@ The file holds `"version": 3`, `sources` (one entry per project source), optiona
 | Field | Meaning | Constraint |
 | --- | --- | --- |
 | `population` | `age_min`, `age_max`, and `include_departed` for registers that keep the dead and emigrated (cause of death) | |
-| `rows_per_unit` | `mean` (below 1, the share with a row; above 1, the mean count) and `reason`; `per_key: "<pool>"` draws `mean` rows per pool instance instead of per unit and year | |
+| `rows_per_unit` | `mean` per eligible unit and year in each file of the source, those without a row included (below 1, the share with a row; above 1, the mean count), and `reason`; `per_key: "<pool>"` draws `mean` rows per pool instance instead of per unit and year | |
 | `columns` | rules by column name (below) | |
 
 The source's `unit` (`"person"` or `"firm"`, required) and `unit_key` live in

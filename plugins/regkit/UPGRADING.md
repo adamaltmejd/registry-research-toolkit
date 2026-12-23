@@ -27,6 +27,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
 | bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
+| `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit  |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF answer scales |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -329,6 +330,20 @@ only to the listed columns; keep the source's intended tables and years.
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check calibrated rows per unit
+
+The `mock-data` skill used to take `rows_per_unit.mean` from a describe package as
+`n_units / n_persons`, which is rows per person who has a row. `generate` reads `mean` per
+eligible person (or firm) and year, so such a mean of 1 or more gives every one of them a
+row: a deaths register, say, then holds a death for every mock resident every year.
+
+1. For each source in `mock_rules.json`, check whether `rows_per_unit.mean` came from a
+   describe package (its `reason`, or the history of the file). Leave the others.
+2. Recompute it as in the [mock-data](skills/mock-data/SKILL.md) skill, section 4, step 2,
+   and apply it once the user accepts.
+3. Run `reg-mock compile` and `reg-mock generate`, and commit the rules and
+   `mock_spec.json`.
 
 ## After 0.121.0: check ULF bindings of the 1980s work questions
 
