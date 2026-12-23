@@ -578,19 +578,26 @@ impl WaitReason {
     }
 }
 
+/// Binary units, as `runner.toml` writes them.
+const UNITS: &[(char, u64)] = &[
+    ('T', 1 << 40),
+    ('G', 1 << 30),
+    ('M', 1 << 20),
+    ('K', 1 << 10),
+];
+
 /// Formats bytes as `64G`, `512M`, etc., matching `runner.toml`'s units.
 fn format_memory(bytes: u64) -> String {
-    const UNITS: &[(char, u64)] = &[
-        ('T', 1 << 40),
-        ('G', 1 << 30),
-        ('M', 1 << 20),
-        ('K', 1 << 10),
-    ];
     for &(unit, size) in UNITS {
         if bytes >= size && bytes.is_multiple_of(size) {
             return format!("{}{unit}", bytes / size);
         }
     }
+    rounded_bytes(bytes)
+}
+
+/// Bytes to one decimal in the largest unit they reach: `44.1G`.
+pub(crate) fn rounded_bytes(bytes: u64) -> String {
     for &(unit, size) in UNITS {
         if bytes >= size {
             let tenths = (u128::from(bytes) * 10 + u128::from(size) / 2) / u128::from(size);

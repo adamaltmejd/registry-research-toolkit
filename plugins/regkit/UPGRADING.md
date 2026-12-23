@@ -415,6 +415,11 @@ branch. No project file changes. Tell the user:
 3. A job can't leave a process running: what it leaves is stopped when the job ends. A
    process the runner cannot read (an `ssh-agent`, say) is not stopped; the server's log
    names it, and after a job that ended by itself the run goes on.
+4. A store that only `--cache` runs have used is removed once none has used it for the
+   server's `retention_days`. To keep a trial's results, name the store in `runner.toml`
+   (`cache = "<name>"`) and run the job. A human sees every store's size and date, and
+   deletes stores, on the project's stores page
+   ([runner-human.md](skills/research/references/runner-human.md), "Stores").
 
 ## After 0.121.0: check ULF bindings against their columns
 
