@@ -28,6 +28,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF bindings |
+| bindings under `scb/frida/` in `project_data.json`                     | After 0.121.0: FRIDA bindings |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -361,6 +362,48 @@ columns, rather than automatically adding both. In pattern rows, substitute each
 The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
 yes or no list for those years does not fit them. A project that selects rows by those
 codes must drop the filter.
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check FRIDA bindings against their columns
+
+SCB's documentation gave some FRIDA columns each other's description in some years,
+and the catalog now follows the column. For every source using `scb/frida`, compare
+its bindings with the catalog's columns, tables and years. A successful validation does
+not show that the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/frida/` have been removed:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv-2` | `SSFVI` | `statlig-inkomstskatt-forvarv` | all |
+| `rakenskapsarets-slut-v7015` | `V7015`, the start of the year | `rakenskapsarets-borjan` | 2015 |
+| `rakenskapsarets-borjan-alt` | `V7016`, the end of the year | `rakenskapsarets-slut-v7016` | 2015 |
+| `forutbetalda-kostnader-och-upplupna-intakter-vg25` | `VG25` | `forutbetalda-upplupna-rantor` | 2022–2024 |
+
+These retained ids lost the columns below, most of them in exchange for the other column
+of a pair. A project that wanted the amount an id names must request the column the id
+holds now.
+
+| Retained id (under `scb/frida/`) | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv` | `SKAP` | `statlig-inkomstskatt-kapitalinkomster` | 2000–2006 |
+| `statlig-inkomstskatt-kapitalinkomster` | `SSFVI` | `statlig-inkomstskatt-forvarv` | 2000–2006 |
+| `bostadsforman-smahusfastighet` | `BBOSTOF` | `bostadsforman-ej-smahusfastighet` | 2000–2006 |
+| `bostadsforman-ej-smahusfastighet` | `BBOSTSF` | `bostadsforman-smahusfastighet` | 2000–2006 |
+| `tjanstepension-stp` | `PSPT` | `sarskilt-pensionstillagg` | 2000–2006 |
+| `sarskilt-pensionstillagg` | `PSTP` | `tjanstepension-stp` | 2000–2006 |
+| `allman-pensionsavgift-forvarvsarbete` | `SPENAVA` | `allman-pensionsavgift-anstallning` | 2000–2006 |
+| `allman-pensionsavgift-anstallning` | `SPENAVF` | `allman-pensionsavgift-forvarvsarbete` | 2000–2006 |
+| `preliminar-a-skatt-pension-forsakring` | `SKUARB` | `avdragen-preliminar-a-skatt-arbetsgivare` | 2004–2006 |
+| `skusoc` | `SKUSOC` | `preliminar-a-skatt-pension-forsakring` | 2004–2006 |
+| `begart-substansminskningsavdrag` | `V8481` | `v8481` | 2016–2024 |
+| `v8481` | `V8461` | `begart-substansminskningsavdrag` | 2016–2024 |
+| `sparat-utd-avyttring-fore-utdelning` | `V4720` | `gransbelopp-avyttring-fore-utdelning` | 2012–2014 |
+| `gransbelopp-avyttring-fore-utdelning` | `V4730` | `sparat-utd-avyttring-fore-utdelning` | 2012–2014 |
+| `forutbetalda-upplupna-rantor` | `VA14` | `va14` | 2022–2024 |
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
