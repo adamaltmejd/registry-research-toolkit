@@ -4,10 +4,11 @@
 //! things the rules cannot take as published are in it (codes to type in, `(other)` with
 //! and without codes to spread over, a year without a code list, quantiles of the period
 //! column and of year-split dates, sentinels among the codes). Fails if a published figure
-//! is carried wrongly or a suppressed one filled in, if a row mean ignores the stated
-//! number of persons or is changed when the delivery's coverage is not stated, if the
-//! draft stops compiling or stops being the same bytes, if a folder that is no gated
-//! `aggregates` export is read, or if the rules file can be written over.
+//! is carried wrongly or a suppressed or missing one counted as zero, if a row mean
+//! ignores the stated number of persons or is changed when the delivery's coverage is not
+//! stated, if the draft stops compiling or stops being the same bytes, if a folder that is
+//! no gated `describe` export is read, or if the draft can be written over the rules or
+//! away from them.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -66,8 +67,7 @@ fn integers(rows: &[Value], i: usize) -> ArrayRef {
 }
 
 /// `package.json` as the gate writes a package: a receipt and two Parquet files.
-fn write_package(dir: &Path) {
-    let package = read(&fixture("package.json"));
+fn write_package(dir: &Path, package: &Value) {
     fs::create_dir_all(dir).expect("mkdir");
     fs::write(dir.join("receipt.json"), package["receipt"].to_string()).expect("receipt");
     let counts = package["counts"].as_array().expect("rows");
@@ -129,7 +129,7 @@ impl Case {
         let _ = fs::remove_dir_all(&tmp);
         write_answers(&tmp.join("answers"));
         let package = tmp.join("2026-01-02-describe");
-        write_package(&package);
+        write_package(&package, &read(&fixture("package.json")));
         let rules = tmp.join("mock_rules.json");
         fs::copy(fixture("rules.json"), &rules).expect("copy");
         Self {
@@ -211,10 +211,22 @@ fn a_package_calibrates_to_the_expected_draft() {
     let before = fs::read(&case.rules).unwrap();
     assert_eq!(refusal(&case.calibrate(&case.rules, None)), "calibrate_out");
     assert_eq!(fs::read(&case.rules).unwrap(), before);
+    let elsewhere = case.tmp.join("elsewhere");
+    fs::create_dir(&elsewhere).unwrap();
+    let away = case.calibrate(&elsewhere.join("draft.json"), None);
+    assert_eq!(refusal(&away), "calibrate_out");
+
+    // Research results pass the same gate and schema, and hold no describe tables.
+    let mut results = read(&fixture("package.json"));
+    results["counts"] = json!([]);
+    results["quantiles"] = json!([]);
+    write_package(&case.package, &results);
+    assert_eq!(refusal(&case.calibrate(&draft, None)), "package_invalid");
+    write_package(&case.package, &read(&fixture("package.json")));
 
     fs::write(
         case.package.join("receipt.json"),
-        r#"{"schema": {"name": "aggregates", "version": 4}}"#,
+        r#"{"format": "reg-export-gate/receipt", "schema": {"name": "aggregates", "version": 4}}"#,
     )
     .unwrap();
     assert_eq!(refusal(&case.calibrate(&draft, None)), "package_invalid");
@@ -256,4 +268,80 @@ fn the_stated_coverage_sets_the_row_means() {
             ["not_carried", "/sources/pers/rows_per_unit"]
         ])
     );
+}
+
+/// The `counts` row of `package.json` under `table`, `column` and `group`.
+fn row<'a>(package: &'a mut Value, table: &str, column: &str, group: &str) -> &'a mut Value {
+    let counts = package["counts"].as_array_mut().expect("rows");
+    counts
+        .iter_mut()
+        .find(|r| r[0] == table && r[3] == column && r[4] == group)
+        .expect("a row")
+}
+
+#[test]
+fn a_suppressed_or_missing_figure_keeps_the_current_value() {
+    let case = Case::new("reg-mock-calibrate-suppressed");
+    let mut package = read(&fixture("package.json"));
+    // The count of one `(other)` and of one year's special date are suppressed.
+    for (table, column, group) in [
+        ("describe_codes", "civil", "(other)"),
+        ("describe_dates", "datum", "1900-01-01"),
+    ] {
+        let row = row(&mut package, table, column, group);
+        (row[6], row[7]) = (Value::Null, Value::Null);
+    }
+    // Two columns publish `(other)` alone: one with a code to take it, one without.
+    row(&mut package, "describe_codes", "kod", "X")[4] = json!("(other)");
+    row(&mut package, "describe_codes", "diag", "A01")[4] = json!("(other)");
+    let counts = package["counts"].as_array_mut().expect("rows");
+    counts.retain(|r| !(r[3] == "kod" && r[4] == "Y7" || r[3] == "diag" && r[4] == "B02"));
+    // vard's years in one file each, with coverage of 2021 alone.
+    for file in counts
+        .iter_mut()
+        .filter(|r| r[0] == "describe_files" && r[3] == "vard")
+    {
+        file[1] = Value::Null;
+    }
+    counts.push(json!([
+        "describe_coverage",
+        2021,
+        "vard",
+        "indatum",
+        null,
+        null,
+        100,
+        100
+    ]));
+    write_package(&case.package, &package);
+
+    let draft = case.tmp.join("draft.json");
+    let output = succeeded(case.calibrate(&draft, Some("national")));
+    let draft = read(&draft);
+    let vard = &draft["sources"]["vard"];
+    assert_eq!(
+        vard["columns"]["civil"]["weights"],
+        json!({ "01": 0.9, "02": 0.1 })
+    );
+    assert_eq!(vard["columns"]["datum"], Value::Null);
+    assert_eq!(vard["columns"]["diag"]["weights"], Value::Null);
+    assert_eq!(
+        draft["sources"]["pers"]["columns"]["kod"]["weights"],
+        json!({ "(other)": 60.0 })
+    );
+    assert_eq!(
+        vard["rows_per_unit"],
+        json!({ "mean": 3.0, "reason": "a guess" })
+    );
+    let notes = notes(&output);
+    for (code, at) in [
+        ("not_carried", "/sources/vard/columns/civil"),
+        ("dropped_share", "/sources/vard/columns/diag"),
+        ("not_carried", "/sources/vard/rows_per_unit"),
+    ] {
+        assert!(
+            notes.iter().any(|n| n["code"] == code && n["at"] == at),
+            "{code} {at}: {notes:?}"
+        );
+    }
 }

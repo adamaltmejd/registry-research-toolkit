@@ -218,28 +218,22 @@ fn run_calibrate(mut args: impl Iterator<Item = String>) -> ! {
     else {
         usage("calibrate: --project, --rules, --answers, --package and --out are required");
     };
+    let project = read_json(&project);
+    let rules_path = rules;
+    let rules = read_rules(&rules_path);
     let same = |a: &Path, b: &Path| matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b);
-    if same(&out, &rules) {
+    let rules_dir = folder(&rules_path);
+    if !same(folder(&out), rules_dir) || same(&out, &rules_path) {
         refuse(&[Refusal::new(
             "calibrate_out",
             out.display().to_string(),
-            "--out is the rules file: name the draft beside it, so the two can be compared",
+            "name the draft beside --rules and not as it: lookup files are found from that \
+             folder, and the two are compared",
         )]);
     }
-    let project = read_json(&project);
-    let rules_dir = folder(&rules);
-    let rules = read_rules(&rules);
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
-    let calibrated = calibrate(
-        &project,
-        &rules,
-        rules_dir,
-        folder(&out),
-        &answers,
-        &package,
-        covers,
-    )
-    .unwrap_or_else(|r| refuse(&r));
+    let calibrated = calibrate(&project, &rules, rules_dir, &answers, &package, covers)
+        .unwrap_or_else(|r| refuse(&r));
     write_json(&out, &calibrated.rules);
     if !calibrated.notes.is_empty() {
         println!("{}", json!({ "warnings": calibrated.notes }));

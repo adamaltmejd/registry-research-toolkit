@@ -207,7 +207,7 @@ user has approved the package for model access and it is imported to
    ```bash
    reg-mock calibrate --project project_data.json --rules .regkit/mock/mock_rules.json \
      --answers .regkit/mock/answers --package results/<date>-describe \
-     --out .regkit/mock/mock_rules.draft.json --persons national
+     --out .regkit/mock/mock_rules.draft.json --persons <national|N>
    ```
 
    `--persons` states what the delivery covers: `national` for every resident, else the

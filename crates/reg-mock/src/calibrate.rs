@@ -28,6 +28,8 @@ use crate::{Refusal, Warning};
 
 /// The `aggregates` schema version the package must state.
 const SCHEMA_VERSION: u64 = 5;
+/// The `format` of the export gate's receipt.
+const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The persons simulated to count who is eligible, and their seed.
 const PERSONS: u64 = 100_000;
 const SEED: u64 = 1;
@@ -56,19 +58,17 @@ pub struct Calibrated {
     pub notes: Vec<Warning>,
 }
 
-/// Lay `package`'s published figures over `rules`. `rules_dir` holds them, and
-/// `draft_dir` will hold the draft, which must compile there. Without `covers` no
-/// `rows_per_unit.mean` is changed.
+/// Lay `package`'s published figures over `rules`. `rules_dir` holds them and will hold the
+/// draft, which must compile there. Without `covers` no `rows_per_unit.mean` is changed.
 ///
 /// # Errors
 ///
-/// `package_invalid` for a folder that is not a gated `aggregates` package, else what
+/// `package_invalid` for a folder that is not a gated `describe` package, else what
 /// [`compile`] refuses in the current rules or the draft.
 pub fn calibrate(
     project: &Value,
     rules: &Rules,
     rules_dir: &Path,
-    draft_dir: &Path,
     answers: &Answers,
     package: &Path,
     covers: Option<Covers>,
@@ -82,7 +82,7 @@ pub fn calibrate(
     rows_per_unit(
         &spec, &built, &checked, &package, covers, &mut draft, &mut notes,
     );
-    compile(project, &draft, draft_dir, answers)?;
+    compile(project, &draft, rules_dir, answers)?;
     Ok(Calibrated {
         rules: draft,
         notes,
@@ -192,7 +192,7 @@ fn int(array: &Int64Array, row: usize) -> Count {
 
 impl Package {
     /// The package's figures. The import step checked its hashes against the receipt
-    /// (the `project-data` skill), so only the receipt's schema is read here.
+    /// (the `project-data` skill), so only the receipt's format and schema are read here.
     fn load(dir: &Path) -> Result<Self, Refusal> {
         let receipt = dir.join("receipt.json");
         let stated: Value = std::fs::read(&receipt)
@@ -204,11 +204,16 @@ impl Package {
                     "no readable receipt.json: name the folder of a gated export",
                 )
             })?;
-        if stated["schema"]["name"] != "aggregates" || stated["schema"]["version"] != SCHEMA_VERSION
+        if stated["format"] != RECEIPT_FORMAT
+            || stated["schema"]["name"] != "aggregates"
+            || stated["schema"]["version"] != SCHEMA_VERSION
         {
             return Err(invalid(
                 &receipt,
-                format!("not an export of the `aggregates` schema, version {SCHEMA_VERSION}"),
+                format!(
+                    "not the export gate's receipt for the `aggregates` schema, version \
+                     {SCHEMA_VERSION}"
+                ),
             ));
         }
         let mut package = Self {
@@ -218,7 +223,14 @@ impl Package {
             files: BTreeMap::new(),
             columns: BTreeMap::new(),
         };
-        package.counts(&dir.join("counts.parquet"))?;
+        let counts = dir.join("counts.parquet");
+        package.counts(&counts)?;
+        if package.files.is_empty() {
+            return Err(invalid(
+                &counts,
+                "no describe tables: name the folder of a describe_data.R export",
+            ));
+        }
         package.quantiles(&dir.join("quantiles.parquet"))?;
         Ok(package)
     }
@@ -596,11 +608,13 @@ fn special_names(held: &Held<'_>) -> BTreeSet<String> {
 /// The dates the mock does not write as the delivery does: unread ones and forms with an
 /// unknown part that nothing states.
 fn date_notes(group: &Group<'_>, figures: &Figures, at: &str, notes: &mut Vec<Warning>) {
-    let total: i64 = figures.dates.values().flatten().sum();
+    // A share of a total with a suppressed cell in it would be overstated.
+    let total: Option<i64> = figures.dates.values().copied().sum();
     let stated: BTreeSet<String> = group.columns.iter().flat_map(special_names).collect();
     for (name, &rows) in &figures.dates {
-        let Some(rows) = rows else { continue };
-        let share = percent(rows, total);
+        let share = rows
+            .zip(total)
+            .map_or_else(|| "some".to_owned(), |(rows, total)| percent(rows, total));
         if name == "unread" {
             notes.push(note(
                 "date_values",
@@ -701,7 +715,6 @@ impl Carry<'_> {
                 published.push((code.as_str(), rows?));
             }
         }
-        let other = self.figures.codes.get(OTHER_WEIGHT_KEY).copied().flatten();
         let columns = &self.group.columns;
         // A code is the value the column writes, so an integer column's `1` is the
         // catalog's `01`.
@@ -759,13 +772,13 @@ impl Carry<'_> {
                 .all(|(code, _)| c.column.codes.iter().any(|own| own.code == code.code))
         });
         if !complete {
-            let home = if columns.iter().any(|c| c.entered) {
-                Some("manual.codes in project_data.json".to_owned())
-            } else {
-                rule.codes_from
-                    .as_ref()
-                    .map(|from| format!("the lookup file {}", from.file))
-            };
+            let lookup = rule.codes_from.as_ref();
+            let home = lookup
+                .map(|from| format!("the lookup file {}", from.file))
+                .or_else(|| {
+                    let entered = columns.iter().any(|c| c.entered);
+                    entered.then(|| "manual.codes in project_data.json".to_owned())
+                });
             if let Some(home) = home {
                 let lacked: Vec<&str> = chosen
                     .iter()
@@ -790,8 +803,13 @@ impl Carry<'_> {
             // A coded column takes no quantiles.
             rule.quantiles = None;
         }
-        if !weights.is_empty() {
-            self.weights(rule, &weights, other);
+        match self.figures.codes.get(OTHER_WEIGHT_KEY) {
+            // Absent is none; suppressed leaves every named code's share unknown.
+            Some(None) => self.note(
+                "not_carried",
+                "the `(other)` count is suppressed: the weights are kept",
+            ),
+            other => self.weights(rule, &weights, other.copied().flatten()),
         }
         Some(missing)
     }
@@ -817,26 +835,42 @@ impl Carry<'_> {
                 shares.insert(OTHER_WEIGHT_KEY.to_owned(), other as f64);
             } else {
                 let share = percent(other, other + weights.values().sum::<i64>());
+                let so = if weights.is_empty() {
+                    "its weights are kept"
+                } else {
+                    "the named codes are drawn that much too often"
+                };
                 self.note(
                     "dropped_share",
                     format!(
                         "{share} of its coded rows hold codes the package does not name, and the \
-                         column has no other code to spread them over: the named codes are drawn \
-                         that much too often"
+                         column has no other code to spread them over: {so}"
                     ),
                 );
             }
         }
-        rule.weights = Some(shares);
+        if !shares.is_empty() {
+            rule.weights = Some(shares);
+            // A coded column's zeros are one of its weights.
+            rule.zero_rate = None;
+        }
+    }
+
+    /// How many of the columns' special values the dates hold, and their rows; `None` when
+    /// one of those counts is suppressed.
+    fn special_dates(&self) -> (usize, Option<i64>) {
+        let columns = &self.group.columns;
+        let names: BTreeSet<String> = columns.iter().flat_map(special_names).collect();
+        let counts: Vec<Count> = names
+            .iter()
+            .filter_map(|name| self.figures.dates.get(name).copied())
+            .collect();
+        (counts.len(), counts.into_iter().sum())
     }
 
     /// `null_rate` and `zero_rate` from `describe_present`, whose `missing` is SQL NULL
     /// alone: missing-value codes and special dates are missing too.
     fn rates(&mut self, rule: &mut ColumnRules, sentinels: &Missing) {
-        // A coded column's zeros are one of its weights.
-        if !self.figures.codes.is_empty() && rule.weights.is_some() {
-            rule.zero_rate = None;
-        }
         if self.figures.present.is_empty() {
             return;
         }
@@ -860,12 +894,9 @@ impl Carry<'_> {
         let columns = &self.group.columns;
         let null = counts.get("missing").copied().unwrap_or(0);
         let mut zero = counts.get("zero").copied().unwrap_or(0);
-        let special: BTreeSet<String> = columns.iter().flat_map(special_names).collect();
-        let special: Vec<i64> = special
-            .iter()
-            .filter_map(|name| self.figures.dates.get(name).copied().flatten())
-            .collect();
-        let mut missing = null + sentinels.rows + special.iter().sum::<i64>();
+        let (kinds, special) = self.special_dates();
+        let kinds = sentinels.kinds + kinds;
+        let mut missing = null + sentinels.rows;
         if zero > 0 && columns.iter().any(|c| c.column.encoding.is_some()) {
             if columns
                 .iter()
@@ -910,14 +941,20 @@ impl Carry<'_> {
         } else if self.figures.codes.is_empty() {
             rule.zero_rate = None;
         }
-        // `zero_rate` is drawn first, so the missing share is of the other rows.
-        let rest = 1.0 - zeros;
-        rule.null_rate = Some(if rest > 0.0 {
-            significant((share(missing) / rest).min(1.0))
+        if let Some(special) = special {
+            // `zero_rate` is drawn first, so the missing share is of the other rows.
+            let rest = 1.0 - zeros;
+            rule.null_rate = Some(if rest > 0.0 {
+                significant((share(missing + special) / rest).min(1.0))
+            } else {
+                0.0
+            });
         } else {
-            0.0
-        });
-        let kinds = sentinels.kinds + special.len();
+            self.note(
+                "not_carried",
+                "a special-date count is suppressed: null_rate is kept",
+            );
+        }
         if kinds > 0 && null > 0 {
             self.note(
                 "missing_shape",
@@ -1193,8 +1230,9 @@ fn source_rows(
         let years: BTreeSet<i32> = mock.iter().map(|&(_, y)| y).collect();
         let rows = years
             .iter()
-            .filter_map(|y| coverage.get(y).copied().flatten())
-            .sum();
+            .map(|y| coverage.get(y).copied().flatten())
+            .sum::<Option<i64>>()
+            .ok_or("its period column's rows are not published for every year of the mock")?;
         (rows, ", rows by the year of its period column")
     } else {
         let rows = counted.iter().map(|&(_, rows, _)| rows).sum();

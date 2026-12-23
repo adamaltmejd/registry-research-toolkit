@@ -774,14 +774,16 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 current rules and writes a draft `mock_rules.json`; `calibrate.rs` is the one place. It
 changes neither `compile`, the rules format nor `generate`: it compiles the current rules,
 so population, keys and attributes stand and the catalog's codes and sentinel flags are
-known, and it compiles the draft before writing it. It is a command and not a skill recipe because a column can
-publish a thousand codes, which an agent cannot retype, and only the compiled spec knows
-the sentinels. `--rules` is never written over.
+known, and it compiles the draft before writing it. It is a command and not a skill recipe
+because a column can publish a thousand codes, which an agent cannot retype, and only the
+compiled spec knows the sentinels. `--out` is a file beside `--rules`, so lookup files
+resolve as they do for the rules, and `--rules` is never written over.
 
-The package is a folder whose `receipt.json` names the `aggregates` schema, version 5; the
-import step checked its hashes, so `calibrate` does not. The draft holds published counts,
-so they reach `mock_rules.json` and `mock_spec.json`, in the project's git beside the
-package.
+The package is a folder with the export gate's `receipt.json` for the `aggregates` schema,
+version 5, and `describe` tables in it: research results pass the same gate and schema and
+are refused. The import step checked its hashes, so `calibrate` does not. The draft holds
+published counts, so they reach `mock_rules.json` and `mock_spec.json`, in the project's
+git beside the package.
 
 A field is replaced only where the package publishes the figure; a suppressed cell keeps
 the current value and nothing is reconstructed.
@@ -800,8 +802,10 @@ the current value and nothing is reconstructed.
   columns with `codes_from` take no `codes`: the project or the lookup file is their home,
   so the note names the codes to add there.
 - **`(other)`** is kept only where the column has an unlisted code to spread it over, the
-  existing rule. Otherwise it is dropped and its share noted: the package says nothing
-  about the tail, so no prefix rule invents one.
+  existing rule, also when it is all a column publishes. Otherwise it is dropped and its
+  share noted: the package says nothing about the tail, so no prefix rule invents one. A
+  suppressed `(other)` keeps the current weights, since the named codes' shares are unknown
+  without it.
 - **Years.** Rules have no year and the package pools codes and quantiles, so those are
   drawn in every year. Date quantiles are carried only for a column whose sources compile
   to one file; in year-split files they would put the described years' dates into every
@@ -815,8 +819,8 @@ the current value and nothing is reconstructed.
   So without `--persons` every `mean` stands and is listed as not carried.
 - **Rows per unit.** `mean` = delivered rows / eligible person-years: rows from
   `describe_files` (for one file holding several years, from the period column's coverage,
-  else its total), eligible persons from a population of 100 000 simulated with seed 1,
-  admitted by `generate::eligible` and scaled to SCB's yearly totals, or to the stated
+  where a mock year without a published count keeps the mean; without coverage, its total),
+  eligible persons from a population of 100 000 simulated with seed 1, admitted by `generate::eligible` and scaled to SCB's yearly totals, or to the stated
   number of persons in every year. A source with one row per person in every file is capped
   at 1. `per_key` and firm sources, and a source with a failed or suppressed file, are
   left. Two limits are printed and not solved: the rules cannot state the share with a row
