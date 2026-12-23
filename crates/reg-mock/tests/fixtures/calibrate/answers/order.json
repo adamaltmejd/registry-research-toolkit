@@ -1,0 +1,16 @@
+{
+  "data": {
+    "project": { "project_hash": "PROJECT_HASH" },
+    "entries": [
+      { "source": "vard", "binding": 0, "table": "scb/v/vard", "release": null, "variable": "scb/v/lopnr", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "lopnr" },
+      { "source": "vard", "binding": 1, "table": "scb/v/vard", "release": null, "variable": "scb/v/indatum", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "indatum" },
+      { "source": "vard", "binding": 2, "table": "scb/v/vard", "release": null, "variable": "scb/v/diag", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "diag" },
+      { "source": "vard", "binding": 3, "table": "scb/v/vard", "release": null, "variable": "scb/v/civil", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "civil" },
+      { "source": "vard", "binding": 4, "table": "scb/v/vard", "release": null, "variable": "scb/v/ssyk", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "ssyk" },
+      { "source": "vard", "binding": 5, "table": "scb/v/vard", "release": null, "variable": "scb/v/belopp", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "belopp" },
+      { "source": "vard", "binding": 6, "table": "scb/v/vard", "release": null, "variable": "scb/v/datum", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "datum" }
+    ],
+    "row_keys": []
+  },
+  "meta": { "generation": "g1" }
+}

@@ -3,6 +3,7 @@
 //! `compile` and `generate`, which the `reg-mock` binary runs offline on the
 //! researcher's machine. Reads no data rows: only catalog metadata and the rules.
 
+pub mod calibrate;
 pub mod compile;
 mod dates;
 pub mod describe;

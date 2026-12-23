@@ -1,0 +1,52 @@
+{
+  "version": 3,
+  "sources": {
+    "pers": {
+      "population": {},
+      "rows_per_unit": {
+        "mean": 1.0,
+        "reason": "calibrated from 2026-01-02-describe: 30000000 delivered rows over 10452326 eligible person-years (a simulated population scaled to SCB's yearly totals)"
+      },
+      "columns": {
+        "dag": {
+          "null_rate": 0.0,
+          "quantiles": { "p10": 18000.0, "p25": 18100.0, "p50": 18200.0, "p75": 18300.0, "p90": 18400.0 }
+        },
+        "kod": { "null_rate": 0.07 }
+      }
+    },
+    "vard": {
+      "population": {},
+      "rows_per_unit": {
+        "mean": 0.5,
+        "reason": "calibrated from 2026-01-02-describe: 10486941 delivered rows over 20973882 eligible person-years (a simulated population scaled to SCB's yearly totals)"
+      },
+      "columns": {
+        "belopp": {
+          "null_rate": 0.2857,
+          "zero_rate": 0.3,
+          "quantiles": { "p10": 100.0, "p25": 200.0, "p50": 300.0, "p75": 400.0, "p90": 500.0 }
+        },
+        "civil": {
+          "null_rate": 0.15,
+          "weights": { "01": 1200.0, "02": 400.0, "(other)": 100.0 }
+        },
+        "datum": { "null_rate": 0.05 },
+        "diag": {
+          "null_rate": 0.1,
+          "weights": { "A01": 900.0, "B02": 600.0 },
+          "codes": [{ "code": "A01" }, { "code": "B02" }]
+        },
+        "ssyk": {
+          "null_rate": 0.0,
+          "weights": { "111": 1200.0, "222": 800.0 },
+          "codes": [
+            { "code": "111", "label": "ett" },
+            { "code": "222", "label": "tva" },
+            { "code": "333", "label": "tre" }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,14 @@
+[
+  ["date_values", "/sources/vard/columns/datum"],
+  ["dropped_share", "/sources/vard/columns/diag"],
+  ["missing_shape", "/sources/vard/columns/civil"],
+  ["not_carried", "/sources/pers/columns/kod"],
+  ["not_carried", "/sources/pers/columns/kod"],
+  ["not_carried", "/sources/vard/columns/borta"],
+  ["not_carried", "/sources/vard/columns/datum"],
+  ["not_carried", "/sources/vard/columns/indatum"],
+  ["pooled_years", "/sources"],
+  ["rows_per_unit", "/sources"],
+  ["rows_per_unit", "/sources/pers/rows_per_unit"],
+  ["rows_per_unit", "/sources/vard/rows_per_unit"]
+]

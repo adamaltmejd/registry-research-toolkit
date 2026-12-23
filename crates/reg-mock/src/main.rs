@@ -1,11 +1,12 @@
 //! `reg-mock`: local mock data (`DESIGN.md`). `fetch` saves the catalog's answers;
-//! `compile` and `generate` run offline on them.
+//! `compile`, `generate` and `calibrate` run offline on them.
 //!
 //! ```text
 //! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
 //! reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]
+//! reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE
 //! ```
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
@@ -28,6 +29,10 @@
 //! `--structure-only` reads none; `--figures`, once per source, only that source's files,
 //! or those of the years listed. The other files get their structure alone.
 //!
+//! `calibrate` writes to `--out`, beside `--rules` and never over it, a draft of the rules
+//! with the figures of `--package`, an approved and gated `describe_data.R` export, and
+//! prints on stdout what it did not carry over.
+//!
 //! A refusal prints `{"refusals": [...]}` (every located refusal at once) on stderr and
 //! exits 2; a usage error exits 64.
 
@@ -35,6 +40,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
+use reg_mock::calibrate::calibrate;
 use reg_mock::compile::{compile, key_warnings, load_answers};
 use reg_mock::describe::{Figures, describe};
 use reg_mock::fetch::{Catalog, Mode, fetch};
@@ -46,7 +52,8 @@ use serde_json::{Value, json};
 const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
-                     reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]";
+                     reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]\n       \
+                     reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE";
 
 /// `help`, `-h` or `--help` alone, or as a subcommand's first argument, prints the usage
 /// on stdout. Later arguments are values and are not scanned.
@@ -75,6 +82,7 @@ fn main() {
         Some("compile") => run_compile(args),
         Some("generate") => run_generate(args),
         Some("describe") => run_describe(args),
+        Some("calibrate") => run_calibrate(args),
         Some("--version") => {
             println!("reg-mock {}", env!("REG_SHOWN_VERSION"));
         }
@@ -162,21 +170,8 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
         usage("compile: --project, --rules, --answers and --out are required");
     };
     let project = read_json(&project);
-    let rules_dir = rules
-        .parent()
-        .filter(|p| !p.as_os_str().is_empty())
-        .unwrap_or_else(|| Path::new("."));
-    let raw = read_json(&rules);
-    if let Some(version) = raw["version"].as_u64() {
-        check_version(version).unwrap_or_else(|r| refuse(&[r]));
-    }
-    let rules: Rules = reg_mock::from_json(&raw).unwrap_or_else(|e| {
-        refuse(&[Refusal::new(
-            "rules_invalid",
-            rules.display().to_string(),
-            e,
-        )])
-    });
+    let rules_dir = folder(&rules);
+    let rules = read_rules(&rules);
     let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
     let (spec, mut warnings) =
         compile(&project, &rules, rules_dir, &answers).unwrap_or_else(|r| refuse(&r));
@@ -185,12 +180,86 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
     if !warnings.is_empty() {
         println!("{}", json!({ "warnings": warnings }));
     }
-    let mut text = serde_json::to_string_pretty(&spec).expect("the spec serializes");
-    text.push('\n');
-    std::fs::write(&out, text).unwrap_or_else(|e| {
-        refuse(&[Refusal::new("io", out.display().to_string(), e.to_string())])
-    });
+    write_json(&out, &spec);
     std::process::exit(0);
+}
+
+fn run_calibrate(mut args: impl Iterator<Item = String>) -> ! {
+    let (mut project, mut rules, mut answers, mut package, mut out) =
+        (None, None, None, None, None);
+    while let Some(flag) = args.next() {
+        let slot = match flag.as_str() {
+            "--project" => &mut project,
+            "--rules" => &mut rules,
+            "--answers" => &mut answers,
+            "--package" => &mut package,
+            "--out" => &mut out,
+            _ => usage(&format!("calibrate: unknown flag {flag}")),
+        };
+        *slot = Some(PathBuf::from(
+            args.next()
+                .unwrap_or_else(|| usage(&format!("{flag} needs a value"))),
+        ));
+    }
+    let (Some(project), Some(rules), Some(answers), Some(package), Some(out)) =
+        (project, rules, answers, package, out)
+    else {
+        usage("calibrate: --project, --rules, --answers, --package and --out are required");
+    };
+    let same = |a: &Path, b: &Path| matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b);
+    if same(&out, &rules) {
+        refuse(&[Refusal::new(
+            "calibrate_out",
+            out.display().to_string(),
+            "--out is the rules file: name the draft beside it, so the two can be compared",
+        )]);
+    }
+    let project = read_json(&project);
+    let rules_dir = folder(&rules);
+    let rules = read_rules(&rules);
+    let answers = load_answers(&answers).unwrap_or_else(|r| refuse(&[r]));
+    let calibrated = calibrate(
+        &project,
+        &rules,
+        rules_dir,
+        folder(&out),
+        &answers,
+        &package,
+    )
+    .unwrap_or_else(|r| refuse(&r));
+    write_json(&out, &calibrated.rules);
+    if !calibrated.notes.is_empty() {
+        println!("{}", json!({ "warnings": calibrated.notes }));
+    }
+    std::process::exit(0);
+}
+
+/// The folder `file` is in, which `codes_from` paths resolve against.
+fn folder(file: &Path) -> &Path {
+    file.parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."))
+}
+
+fn read_rules(path: &Path) -> Rules {
+    let raw = read_json(path);
+    if let Some(version) = raw["version"].as_u64() {
+        check_version(version).unwrap_or_else(|r| refuse(&[r]));
+    }
+    reg_mock::from_json(&raw)
+        .unwrap_or_else(|e| refuse(&[Refusal::new("rules_invalid", path.display().to_string(), e)]))
+}
+
+fn write_json(path: &Path, document: &impl serde::Serialize) {
+    let mut text = serde_json::to_string_pretty(document).expect("a contract document serializes");
+    text.push('\n');
+    std::fs::write(path, text).unwrap_or_else(|e| {
+        refuse(&[Refusal::new(
+            "io",
+            path.display().to_string(),
+            e.to_string(),
+        )])
+    });
 }
 
 fn read_json(path: &Path) -> Value {
