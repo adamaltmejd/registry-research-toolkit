@@ -170,6 +170,8 @@ lane.
 
 ## Reporting
 
+- Every curation task records the provider errors it confirms, with the proof, in
+  `.local/curation-errors/LIST.md` of the main checkout.
 - PR body: scope; rulings cited; counts (written, split, identity fix, occurrence
   correction, open, set-skipped); identity-change table (register, change, new ids);
   open list with located reasons; judgment calls, each with its reason;

@@ -53,6 +53,8 @@ interface Props {
   coverage?: LaneCoverage;
   /** Laid over the coverage row's track (the period slider), on `axis`. */
   overlay?: JSX.Element;
+  /** A floating action above the drawing, aligned to the track. */
+  above?: JSX.Element;
   disabled?: boolean;
   onToggle?: (spanId: string) => void;
   /** The lane whose name takes focus once it is first drawn, when nothing else
@@ -269,6 +271,23 @@ export function LaneGraph(props: Props) {
 
   return (
     <div class={styles.frame}>
+      <Show when={geometry()}>
+        {(g) => (
+          <Show when={props.above}>
+            {(above) => (
+              <div
+                class={styles.above}
+                style={{
+                  left: `${g().trackX}px`,
+                  width: `${g().trackWidth}px`,
+                }}
+              >
+                {above()}
+              </div>
+            )}
+          </Show>
+        )}
+      </Show>
       <Show when={geometry()?.stacked && props.coverage?.caption}>
         <p class={styles.stackedCaption} aria-hidden="true">
           {props.coverage?.caption}
@@ -295,15 +314,6 @@ export function LaneGraph(props: Props) {
                 active={active()}
                 breaks={breaks().map((mark) => mark.at)}
               />
-              <For each={breaks()} keyed={(mark) => mark.day}>
-                {(mark) => (
-                  <BreakMark
-                    labels={mark().labels}
-                    left={at(g(), mark().at)}
-                    top={g().axisY}
-                  />
-                )}
-              </For>
               {/* Two conditions: a read of the overlay with the geometry would build
                   the slider again on every step. */}
               <Show when={g().coverageY !== null}>
@@ -323,6 +333,15 @@ export function LaneGraph(props: Props) {
                   )}
                 </Show>
               </Show>
+              <For each={breaks()} keyed={(mark) => mark.day}>
+                {(mark) => (
+                  <BreakMark
+                    labels={mark().labels}
+                    left={at(g(), mark().at)}
+                    top={g().axisY}
+                  />
+                )}
+              </For>
               <Show when={!g().stacked && g().coverageY !== null}>
                 <span
                   class={styles.coverageCaption}
@@ -975,6 +994,13 @@ function Span(props: {
               class={styles.face}
               cutTitle={false}
             />
+            <Show when={segment().beside}>
+              {(name) => (
+                <span class={styles.beside} aria-hidden="true">
+                  {name()}
+                </span>
+              )}
+            </Show>
           </span>
         )}
       </For>
