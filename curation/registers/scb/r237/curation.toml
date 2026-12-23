@@ -134424,3 +134424,135 @@ object = "scb/ulf/ut0512"
 at = "1996-01-01.."
 evidence = "OPS decision 2026-12-23 (suspects in our own curation, audit of round 2). Checked against the raw SCB export of 2026-12-07. UT0512 (1994-1995) codes 1 = yes, has studied, 2 = yes, studies now (ulf951234.pdf, fråga 138 a); UT0511 (1996-2001) codes 1 = yes, attends now, 2 = yes, has attended (ulf199834.pdf, fråga 207 a).\ncatalog:occurrence:508498\ncatalog:occurrence:510700"
 caveat = "1994–1995 är 1 = ja, har studerat och 2 = ja, studerar nu. Från 1996 är 1 = ja, går nu och 2 = ja, har gått."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT1760 @1994..1995 where key = 'v13335'"
+fields = { "variable" = "studiestod-kurs-1-fran-1994" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1760 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1761 (1978-1979) codes 1 = yes, 2 = no."
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-1-fran-1994"
+fields = { "label" = "Studiestöd kurs 1 (1994–1995)" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1760 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1761 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:508563"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-1-fran-1994"
+fields = { "sets" = ["studiestod-for-kurs"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-1, from which it was split.\ncatalog:occurrence:508563"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-1-fran-1994"
+fields = { "tags" = ["transfers"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-1, from which it was split.\ncatalog:occurrence:508563"
+
+[[statement]]
+kind = "link"
+subject = "var:studiestod-kurs-1-fran-1994"
+relation = "continues"
+object = "scb/ulf/studiestod-kurs-1"
+at = "1994-01-01.."
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1760 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1761 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:498293\ncatalog:occurrence:508563"
+caveat = "1978–1979 är 1 = ja och 2 = nej. 1994–1995 är 1 = ja, vuxenstudiestöd, 2 = ja, studiemedel och 3 = nej."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT1770 @1994..1995 where key = 'v13336'"
+fields = { "variable" = "studiestod-kurs-2-fran-1994" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1770 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1771 (1978-1979) codes 1 = yes, 2 = no."
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-2-fran-1994"
+fields = { "label" = "Studiestöd kurs 2 (1994–1995)" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1770 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1771 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:508564"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-2-fran-1994"
+fields = { "sets" = ["studiestod-for-kurs"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-2, from which it was split.\ncatalog:occurrence:508564"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-2-fran-1994"
+fields = { "tags" = ["transfers"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-2, from which it was split.\ncatalog:occurrence:508564"
+
+[[statement]]
+kind = "link"
+subject = "var:studiestod-kurs-2-fran-1994"
+relation = "continues"
+object = "scb/ulf/studiestod-kurs-2"
+at = "1994-01-01.."
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1770 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1771 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:498294\ncatalog:occurrence:508564"
+caveat = "1978–1979 är 1 = ja och 2 = nej. 1994–1995 är 1 = ja, vuxenstudiestöd, 2 = ja, studiemedel och 3 = nej."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT1780 @1994..1995 where key = 'v13337'"
+fields = { "variable" = "studiestod-kurs-3-fran-1994" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1780 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1781 (1978-1979) codes 1 = yes, 2 = no."
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-3-fran-1994"
+fields = { "label" = "Studiestöd kurs 3 (1994–1995)" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1780 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1781 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:508565"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-3-fran-1994"
+fields = { "sets" = ["studiestod-for-kurs"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-3, from which it was split.\ncatalog:occurrence:508565"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-3-fran-1994"
+fields = { "tags" = ["transfers"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-3, from which it was split.\ncatalog:occurrence:508565"
+
+[[statement]]
+kind = "link"
+subject = "var:studiestod-kurs-3-fran-1994"
+relation = "continues"
+object = "scb/ulf/studiestod-kurs-3"
+at = "1994-01-01.."
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1780 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1781 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:498295\ncatalog:occurrence:508565"
+caveat = "1978–1979 är 1 = ja och 2 = nej. 1994–1995 är 1 = ja, vuxenstudiestöd, 2 = ja, studiemedel och 3 = nej."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT1790 @1994..1995 where key = 'v13338'"
+fields = { "variable" = "studiestod-kurs-4-fran-1994" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1790 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1791 (1978-1979) codes 1 = yes, 2 = no."
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-4-fran-1994"
+fields = { "label" = "Studiestöd kurs 4 (1994–1995)" }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1790 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1791 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:508566"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-4-fran-1994"
+fields = { "sets" = ["studiestod-for-kurs"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-4, from which it was split.\ncatalog:occurrence:508566"
+
+[[statement]]
+kind = "set"
+subject = "var:studiestod-kurs-4-fran-1994"
+fields = { "tags" = ["transfers"] }
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/studiestod-kurs-4, from which it was split.\ncatalog:occurrence:508566"
+
+[[statement]]
+kind = "link"
+subject = "var:studiestod-kurs-4-fran-1994"
+relation = "continues"
+object = "scb/ulf/studiestod-kurs-4"
+at = "1994-01-01.."
+evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1790 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1791 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:498296\ncatalog:occurrence:508566"
+caveat = "1978–1979 är 1 = ja och 2 = nej. 1994–1995 är 1 = ja, vuxenstudiestöd, 2 = ja, studiemedel och 3 = nej."

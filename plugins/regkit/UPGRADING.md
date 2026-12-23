@@ -371,6 +371,10 @@ columns, rather than automatically adding both. In pattern rows, substitute each
 | `anvant-internet-pa-fritiden` | `PSBO0264_22` | `anvant-internet-pa-fritiden-hur-ofta` | 2022 |
 | `varit-ute-i-skog-och-mark` | `PSFT3225_21` | `varit-ute-i-skog-och-mark-fran-2021` | 2021–2025 |
 | `svarigheter-funktionsnedsattning` | `PHHAFUNK21B` | `svarigheter-funktionsnedsattning-2021` | 2021 |
+| `studiestod-kurs-1` | `UT1760` | `studiestod-kurs-1-fran-1994` | 1994–1995 |
+| `studiestod-kurs-2` | `UT1770` | `studiestod-kurs-2-fran-1994` | 1994–1995 |
+| `studiestod-kurs-3` | `UT1780` | `studiestod-kurs-3-fran-1994` | 1994–1995 |
+| `studiestod-kurs-4` | `UT1790` | `studiestod-kurs-4-fran-1994` | 1994–1995 |
 
 The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
 yes or no list for those years does not fit them. A project that selects rows by those
