@@ -931,7 +931,9 @@ Time is the axis every relation is drawn on.
   days that table delivers it within the source's period (the dragged window's while
   a thumb moves), not the column's whole coverage (Operator proposal, #2409; rows,
   #2408). A column the period does not reach is not drawn. A column available for
-  part of the period is a shorter span, not a finding. The card is headed by the table's register, by name, with
+  part of the period is a shorter span, not a finding. The card is headed by the table's
+  register, by name, in the `h3` style (15 px, weight 600), stronger than the findings
+  below it (maintainer ruling, design details, 2026-12-23), with
   the table's pill as a link and "Years:" with the period's years under it. Where two
   tables of one register would share that heading, the heading names its table with
   the table's pill under the register: the table's own name, never an invented label
