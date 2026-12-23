@@ -92421,6 +92421,12 @@ evidence = "Som utgåvan 2022: etiketten anger antal aktier, enheten är Antal 2
 
 [[statement]]
 kind = "set"
+subject = "finansbolag: VG77 where key = 'v27758' and release = 'r20498'"
+fields = { "unit" = "Antal" }
+evidence = "Utgåvan 2024 anger åter 1000-tal kronor; etiketten anger antal aktier och enheten är Antal 2008-2021.\nbcp-filer_ny.zip/MonaMetaPlusReg:row=330355 (r20498)"
+
+[[statement]]
+kind = "set"
 subject = "var:bsadel40"
 fields = { "description" = "Antal bosättningsår i Sverige för sjuk- och aktivitetsersättning, räknat i 40-delar. Värdet är antalet bosättningsår i Sverige delat med 40." }
 evidence = "SCB:s etikett och definition (v26989) är avkortade vid 'sjuk- och aktivitetsers'. Samma nyckel och kolumn BSADEL40 i FASIT har operationaliseringen 'Värdet motsvarar antal 40-delar, alltså antalet bosättningsår i Sverige/40', och registret skriver ut 'sjuk- och aktivitetsersättning' i närliggande nycklar.\ncurrent-scb-inputs.zip/Registerinformation.csv:row=191653 (r15604)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=858898 (r11725)"
@@ -94984,8 +94990,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:utgaende-lager-punktskatter-gas"
-fields = { "description" = "Utgående lager i ansökningar om återbetalning för industri med utsläppsrätter (gasol) och för framställning av el (bensin)." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\n2021–2023 anger utgående lager av gasol för industri med utsläppsrätter; meningen ”framställning av el, bensin” 2019–2021 står ordagrant också i naturgaskolumnen NGASUTG och namnger blanketten, inte bränslet.\ncatalog:variable_text:27117:17897:18628\ncatalog:variable_text:27117:18628:19723\nRegisterinformation.csv:row=390670\nRegisterinformation.csv:row=404933\nRegisterinformation.csv:row=404936\nRegisterinformation.csv:row=863729"
+fields = { "description" = "Utgående lager av gasol i ton, redovisat för punktskatt. 2021–2023 gäller det industri med utsläppsrätter." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.121.0.\n\nKolumnen GASUTG är gasol: etiketten anger gasol och enheten ton. Operationaliseringen 2019–2020 ”framställning av el, bensin” står ordagrant också i naturgaskolumnen NGASUTG och är fel; 2021–2023 anger gasol för industri med utsläppsrätter.\ncatalog:variable_text:27671:17897:18628\ncatalog:variable_text:27671:18628:19723"
 
 [[statement]]
 kind = "set"

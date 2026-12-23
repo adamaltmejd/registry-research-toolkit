@@ -3865,6 +3865,18 @@ evidence = "Rename audit #208/#209: Avlon_K is persons and Av_arb_K hours throug
 
 [[statement]]
 kind = "set"
+subject = "kostnadsenkaten: Inkop_Satt_kr @2020-01-01..2020-12-31 where key = 'v41238' and release = 'r17599'"
+fields = { "spelling" = "Inkop_Satt_kg" }
+evidence = "In r17599 (2020) SCB lists v41238 'Inköp av levande vattenbruksorganismer, mängd' (kg) as Inkop_Satt_kr and v41239 '..., kostnad' (kronor) as Inkop_Satt_kg. Every other release (2016, 2018, 2019, 2021-2024) has Inkop_Satt_kg on v41238 and Inkop_Satt_kr on v41239. Follow column continuity.\ncurrent-scb-inputs.zip/Registerinformation.csv"
+
+[[statement]]
+kind = "set"
+subject = "kostnadsenkaten: Inkop_Satt_kg @2020-01-01..2020-12-31 where key = 'v41239' and release = 'r17599'"
+fields = { "spelling" = "Inkop_Satt_kr" }
+evidence = "In r17599 (2020) SCB lists v41238 'Inköp av levande vattenbruksorganismer, mängd' (kg) as Inkop_Satt_kr and v41239 '..., kostnad' (kronor) as Inkop_Satt_kg. Every other release (2016, 2018, 2019, 2021-2024) has Inkop_Satt_kg on v41238 and Inkop_Satt_kr on v41239. Follow column continuity.\ncurrent-scb-inputs.zip/Registerinformation.csv"
+
+[[statement]]
+kind = "set"
 subject = "vattenbruk: SRodp_salt @2018-01-01..2018-12-31 where key = 'v39824' and release = 'r13664'"
 fields = { "variable" = "produktion-av-roding-for-utsattning" }
 evidence = "Rename audit #210: SRodp_salt is röding in 2019-2024; SOringp_salt independently carries öring in 2018-2024 with the same sea-production scope and kg unit. The 2018 SRodp_salt label and definition copied öring. SCB JO1201 quality declaration 2024, pp. 4-5, distinguishes the species and stocking-fish production. Assign the complete 2018 occurrence to röding, correct its text and remove the obsolete continues edge; the emptied ledger ID is retained. https://www.scb.se/contentassets/1053bf51c1744233b29e7b17172a5c30/jo1201_kd_2024.pdf"
