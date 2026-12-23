@@ -22,7 +22,7 @@ The job's contract, the variables it gets:
 | `REG_DATA`      | the input folder, read-only: the server's data folder, which `.regkit/mock-data/` mirrors |
 | `REG_EXPORT`    | an empty staging folder, new each run: the schema's files, truths and keys; only an exporting job gets it |
 | `REG_OUTPUT`    | the project's output folder, kept across runs, where `runner.toml` declares `output = true` and the server's human gives the project one (else unset); `.regkit/output/` in a mock run |
-| `REG_CACHE`     | the job's cache (the `targets` store), kept per branch                 |
+| `REG_CACHE`     | the job's cache (the `targets` store), one per project and cache name, shared by every branch |
 | `REG_KEYS`      | the project's cell-key file, kept by the runner                        |
 | `REG_NEW_EPOCH` | `1` for the one run that starts a new key epoch, armed by a human      |
 | `REG_CPUS`      | the job's `cpus` from `runner.toml`; size workers from it, never `parallel::detectCores()` (NA in a macOS sandbox) |
@@ -80,6 +80,7 @@ there. An agent pushes only to `agent/*` branches; `main` is a human's.
 | `reg-run local pipeline`                  | the mock run, with the server's contract and the gate        |
 | `git push runner HEAD:agent/<name>`       | the code to the runner                                       |
 | `reg-run submit <project> agent/<name> pipeline` | a run; prints its id (exit 10 and why on stderr when it is already final) |
+| `reg-run submit <project> agent/<name> pipeline --cache trial` | a run on the cache `trial`      |
 | `reg-run wait <id>`                       | waits; installs an approved package in `results/<id>/`       |
 | `reg-run cancel <id>`                     | stops a run you submitted, while it is queued, awaiting its start or running |
 
@@ -221,6 +222,38 @@ admin may turn that off per project (`start_approval` in the server config).
 
 The admin decides. An agent never proposes turning it off and never changes it.
 
+## The cache
+
+A job's cache is shared by every branch, `main` included: a run reuses what any branch
+built, and replaces it where its own code differs.
+
+`--cache <name>` on `submit` gives that one run the cache of that name; a new name starts
+empty, so the run computes everything. Use it before trying a change to an expensive step,
+or the shared result is overwritten.
+
+`targets` does not notice a package update, so when the lockfile changes, or a step reads
+a file `targets` does not track, a cache keeps the old results without a sign. Submit with
+a name that has no cache yet: a reused one holds old results too. When that change is
+merged, name the new cache in `runner.toml`, or ask the researcher to delete the shared
+one, or `main` keeps the old results.
+
+Otherwise reuse one trial name instead of making new ones: each cache can be tens of GB.
+When a trial's change is merged and its results should be kept, name the trial cache in
+`runner.toml` (`cache = "trial"`): `main` then uses it. It is now the shared cache, and
+`--cache trial` no longer keeps a run apart from it, so give the next trial another name.
+To start a new cache from existing results, ask the researcher to copy the folder on the
+server before the name's first run ([runner-human.md](runner-human.md)).
+
+A cache that only `--cache` runs have used, and that nobody has copied in, renamed or
+moved, is removed once unused for the server's `retention_days`. To keep its results,
+name it in `runner.toml` (`cache = "<name>"`) and run the job before then.
+
+`reg-run wait` says which cache the run has and which run had it before
+(``cache `pipeline`, last used by agent/x (run 41)``, or `no earlier run`).
+
+A job cannot leave a process running: what it leaves is stopped when it ends, except a
+process the runner cannot read (an `ssh-agent`, say).
+
 ## Status codes
 
 - **In progress:** `queued`, `running`.
@@ -247,7 +280,8 @@ succeeded: nothing to review or release), `timeout`, `gate_refused:<category>`
   declares them, else a `position`; beside a `too_large`, a `size:` line per declared
   file with its staged bytes, rows and written bytes), `approved`, `rejected`,
   `expired`.
-- **The runner's own:** `interrupted`, `runner_error`. Tell the researcher.
+- **The runner's own:** `interrupted`, `runner_error`. Tell the researcher. `interrupted`
+  says whether the job had started; submit the run again.
 
 A `code_error` without a message comes with no text: the agent never sees logs. Ask the researcher to read
 the log on the run page and write a note there (`wait` prints it; the note says what,

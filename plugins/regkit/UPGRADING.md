@@ -414,7 +414,9 @@ branch. No project file changes. Tell the user:
    cache name". Without the move the next run computes everything again.
 2. A branch's run now replaces what the others reuse. Before trying a change to an
    expensive step that may be thrown away, submit with `--cache <name>`
-   (`reg-run submit <project> <ref> <job> --cache <name>`), which starts empty.
+   (`reg-run submit <project> <ref> <job> --cache <name>`); a new name starts empty.
+   `targets` misses a package update: when `rv.lock` changes, use a cache name not used yet
+   ([runner.md](skills/research/references/runner.md), "The cache", says what `main` needs).
 3. A job can't leave a process running: what it leaves is stopped when the job ends. A
    process the runner cannot read (an `ssh-agent`, say) is not stopped; the server's log
    names it, and after a job that ended by itself the run goes on.
