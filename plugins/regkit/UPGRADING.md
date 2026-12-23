@@ -29,6 +29,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.120.0: ULF bindings              |
 | `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit             |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF answer scales         |
+| a runner `make.R` that prints no `==== STEPS ====`                      | After 0.121.0: job log (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -381,3 +382,16 @@ id for them.
 
 Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: job log (optional)
+
+Runner projects only, and safe to skip: the run and what it releases are the same. The
+template's `make.R` now puts a time on each line of the job's log (unless `_targets.yaml`
+names a reporter) and ends the build with one line per step: how many of its branches, or
+the step itself, were computed and reused. Replacing it computes no step again.
+
+1. Replace the job's `make.R` (`src/make.R`, or where the project keeps it) with the
+   template's [src/make.R](skills/project-setup/template/src/make.R). Carry over
+   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`, which sees
+   base R only: call anything else there as `package::name`.
+2. `reg-run local pipeline`.
