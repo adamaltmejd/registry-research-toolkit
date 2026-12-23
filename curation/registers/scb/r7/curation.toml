@@ -4652,8 +4652,8 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 [[statement]]
 kind = "set"
 subject = "set:fasadstandard"
-fields = { "description" = "Standarden på värderingsenhetens exteriör, bland annat fasaden." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nTre medlemmar anger fasad/fasadmaterial; Standard, exteriör är den samlande variabeln för exteriörens standard.\ncatalog:variable_text:28705:12784:12785\ncatalog:variable_text:28720:12053:12054\ncatalog:variable_text:28847:10227:10228"
+fields = { "description" = "Värderingsenhetens typ av fasadmaterial, angiven med de standardpoäng materialet ger." }
+evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla fyra kodar fasadmaterial. Standard, exteriör (kolumn ExtFasad 1998-2002) har samma kodlista som Exteriör, fasad (lantbruksenheter): 0 annat material, 2 trä, plåt, puts eller plast, 3 tegel eller annat stenmaterial. Texten \"typ av fasadmaterial och antal standardpoäng fasad\" står för den senare formen.\ncatalog:valueset:14083\ncatalog:variable_text:28854:10227:10228\ncatalog:variable_text:28723:12053:12054\ncatalog:variable_text:28708:12784:12785"
 
 [[statement]]
 kind = "set"
