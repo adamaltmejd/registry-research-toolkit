@@ -134017,7 +134017,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0081 @1978 where key = 'v13368'"
 fields = { "variable" = "stold-i-bostad-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0081 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0181 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0081 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0181 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134066,7 +134066,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0082 @1978 where key = 'v13370'"
 fields = { "variable" = "stold-pa-vind-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0082 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0182 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0082 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0182 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134115,7 +134115,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0083 @1978 where key = 'v13369'"
 fields = { "variable" = "stold-i-fritidsbostad-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0083 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0183 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0083 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0183 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134164,7 +134164,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0084 @1978 where key = 'v13359'"
 fields = { "variable" = "stold-av-bil-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0084 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0184 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0084 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0184 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134213,7 +134213,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0085 @1978 where key = 'v13367'"
 fields = { "variable" = "stold-fran-bil-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0085 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0185 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0085 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0185 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134262,7 +134262,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0086 @1978 where key = 'v13360'"
 fields = { "variable" = "stold-av-cykel-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0086 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0186 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0086 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0186 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134311,7 +134311,7 @@ caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte
 kind = "set"
 subject = "individer-16-74-ar-ulf: TR0087 @1978 where key = 'v8988'"
 fields = { "variable" = "annan-stold-ja-nej" }
-evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0087 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0187 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise)."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. TR0087 (1978-1983) asks yes or no per type of theft (ulf19834.pdf, fråga 158, codes 1 = ja, 2 = nej); TR0187 (from 1984) asks how many times, 97 = none (ulf19844.pdf, fråga 161; ulf951234.pdf, ulf199834.pdf and ulf_2000.pdf likewise). For 1978 this rests on the export's yes or no list and the column name shared with 1982-1983: no 1978 questionnaire is in the inputs."
 
 [[statement]]
 kind = "set"
@@ -134886,3 +134886,66 @@ object = "scb/ulf/studiestod-kurs-4"
 at = "1994-01-01.."
 evidence = "COS go 2026-12-23 (suspects in our own curation, study support). Checked against the raw SCB export of 2026-12-07. UT1790 (1994-1995) codes 1 = yes, adult study support, 2 = yes, study allowance, 3 = no (ulf951234.pdf, fråga 142 e); UT1791 (1978-1979) codes 1 = yes, 2 = no.\ncatalog:occurrence:498296\ncatalog:occurrence:508566"
 caveat = "1978–1979 är 1 = ja och 2 = nej. 1994–1995 är 1 = ja, vuxenstudiestöd, 2 = ja, studiemedel och 3 = nej."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-i-bostad"
+relation = "continues"
+object = "scb/ulf/stold-i-bostad-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0081 (1978-1983) asks yes or no, TR0181 (from 1984) asks how many times.\ncatalog:occurrence:498080\ncatalog:occurrence:501647\ncatalog:occurrence:503542\ncatalog:occurrence:518056"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-pa-vind"
+relation = "continues"
+object = "scb/ulf/stold-pa-vind-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0082 (1978-1983) asks yes or no, TR0182 (from 1984) asks how many times.\ncatalog:occurrence:498081\ncatalog:occurrence:501648\ncatalog:occurrence:503543\ncatalog:occurrence:518057"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-i-fritidsbostad"
+relation = "continues"
+object = "scb/ulf/stold-i-fritidsbostad-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0083 (1978-1983) asks yes or no, TR0183 (from 1984) asks how many times.\ncatalog:occurrence:498082\ncatalog:occurrence:501649\ncatalog:occurrence:503544\ncatalog:occurrence:518058"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-av-bil"
+relation = "continues"
+object = "scb/ulf/stold-av-bil-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0084 (1978-1983) asks yes or no, TR0184 (from 1984) asks how many times.\ncatalog:occurrence:498083\ncatalog:occurrence:501650\ncatalog:occurrence:503545\ncatalog:occurrence:518059"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-fran-bil"
+relation = "continues"
+object = "scb/ulf/stold-fran-bil-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0085 (1978-1983) asks yes or no, TR0185 (from 1984) asks how many times.\ncatalog:occurrence:498084\ncatalog:occurrence:501651\ncatalog:occurrence:503546\ncatalog:occurrence:518060"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:stold-av-cykel"
+relation = "continues"
+object = "scb/ulf/stold-av-cykel-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0086 (1978-1983) asks yes or no, TR0186 (from 1984) asks how many times.\ncatalog:occurrence:498085\ncatalog:occurrence:501652\ncatalog:occurrence:503547\ncatalog:occurrence:518061"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
+
+[[statement]]
+kind = "link"
+subject = "var:annan-stold"
+relation = "continues"
+object = "scb/ulf/annan-stold-ja-nej"
+at = "1984-01-01.."
+evidence = "OPS review of #3075, 2026-12-23. Checked against the raw SCB export of 2026-12-07. TR0087 (1978-1983) asks yes or no, TR0187 (from 1984) asks how many times.\ncatalog:occurrence:498086\ncatalog:occurrence:501653\ncatalog:occurrence:503548\ncatalog:occurrence:518062"
+caveat = "Till och med 1983 är svaret ja eller nej, från 1984 antal gånger."
