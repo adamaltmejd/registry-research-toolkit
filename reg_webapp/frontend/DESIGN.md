@@ -934,8 +934,9 @@ Time is the axis every relation is drawn on.
   a thumb moves), not the column's whole coverage (Operator proposal, #2409; rows,
   #2408). A column the period does not reach is not drawn. A column available for
   part of the period is a shorter span, not a finding. The card is headed by the table's
-  register, by name, in the `h3` style (15 px, weight 600), stronger than the findings
-  below it (maintainer ruling, design details, 2026-12-23), with
+  register, by name, stronger than the findings below it (maintainer ruling, design
+  details, 2026-12-23), using the existing `h3` style (15 px, weight 600; proposed by
+  the implementer), with
   the table's pill as a link and "Years:" with the period's years under it. Where two
   tables of one register would share that heading, the heading names its table with
   the table's pill under the register: the table's own name, never an invented label
@@ -1146,8 +1147,8 @@ Time is the axis every relation is drawn on.
   2026-11-05, #2321). A span is the column pill stretched over its years: the pill's height,
   padding, font and column glyph, the column name only; the axis gives the years, which
   stay in its accessible name (maintainer, #2399, approved 2026-11-11). Its 24 px slot
-  keeps the target height; the 21 px pill sits centred in it. No text is drawn outside
-  a span's box; only a staged change's "+" or "−", or a blocked span's ✕, leads it, in
+  keeps the target height; the 21 px pill sits centred in it. Names stay inside their
+  boxes except for the one-year labels above. A staged change's "+" or "−", or a blocked span's ✕, leads it, in
   the gap before it. The graph is never wider than its column and never scrolls
   sideways: a span too narrow for its name is a bare bar. The maintainer, 2026-11-17:
   "there is clipping/scrolling inside the timeline view, instead of it fitting on the
