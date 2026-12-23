@@ -13957,18 +13957,6 @@ evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-col
 
 [[statement]]
 kind = "set"
-subject = "var:avsattningar-finansforetag"
-fields = { "sets" = ["avsattningar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23413:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-finansforetag"
-fields = { "tags" = ["business"] }
-evidence = "Källkolumnens etikett och ägare ändras.\ncatalog:occurrence:160961\ncatalog:occurrence:161596"
-
-[[statement]]
-kind = "set"
 subject = "var:avsattningar-for-garantier"
 fields = { "sets" = ["avsattningar"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23414:10957:14975"
@@ -14002,18 +13990,6 @@ kind = "set"
 subject = "var:avsattningar-for-pensioner-v7331"
 fields = { "tags" = ["business"] }
 evidence = "Variabeln avser företagens pensionsavsättningar.\ncatalog:variable_text:15682:13514:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-for-pensioner-va23"
-fields = { "sets" = ["avsattningar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23417:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-for-pensioner-va23"
-fields = { "tags" = ["business"] }
-evidence = "Samma källkolumn har olika ägare.\ncatalog:occurrence:160656\ncatalog:occurrence:161292"
 
 [[statement]]
 kind = "set"
@@ -27502,18 +27478,6 @@ kind = "set"
 subject = "var:forutbetalda-kostnader-och-upplupna-intakter-v7263"
 fields = { "tags" = ["business"] }
 evidence = "Variabeln avser företagsredovisning.\ncatalog:variable_text:16927:13514:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:forutbetalda-kostnader-och-upplupna-intakter-vg25"
-fields = { "sets" = ["forutbetalda-kostnader-och-upplupna-intakter"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Förutbetalda kostnader och upplupna intäkter\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24650:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:forutbetalda-kostnader-och-upplupna-intakter-vg25"
-fields = { "tags" = ["business"] }
-evidence = "Källkolumnen har olika ägare i olika observerade perioder.\ncatalog:occurrence:160957\ncatalog:occurrence:161593"
 
 [[statement]]
 kind = "set"
@@ -53026,18 +52990,6 @@ kind = "set"
 subject = "var:statlig-inkomstskatt-forvarv"
 fields = { "tags" = ["taxation"] }
 evidence = "Källkolumnen har olika skattebaser i olika perioder.\ncatalog:occurrence:175271\ncatalog:occurrence:175993"
-
-[[statement]]
-kind = "set"
-subject = "var:statlig-inkomstskatt-forvarv-2"
-fields = { "sets" = ["statlig-inkomstskatt"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Statlig inkomstskatt\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:27124:10957:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:statlig-inkomstskatt-forvarv-2"
-fields = { "tags" = ["taxation"] }
-evidence = "Källkolumnen har olika ägare i observerade perioder.\ncatalog:occurrence:175297\ncatalog:occurrence:176019"
 
 [[statement]]
 kind = "set"
@@ -91347,12 +91299,6 @@ evidence = "#2102 same-label cluster 'Förutbetalda kostnader och upplupna intä
 
 [[statement]]
 kind = "set"
-subject = "var:forutbetalda-kostnader-och-upplupna-intakter-vg25"
-fields = { "label" = "Förutbetalda kostnader och upplupna intäkter (finansbolag)" }
-evidence = "#2102 same-label cluster 'Förutbetalda kostnader och upplupna intäkter' (3 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; V0205 (shared tables, to 2011), V7263 (aktiebolag from 2007) and VG25 (finansbolag from 2022) have no opdef; VG25 is the only member in finansbolag, while V7263 shares aktiebolag with V0205, so a table qualifier would not separate them and V7263 gets its code."
-
-[[statement]]
-kind = "set"
 subject = "var:lagerforandring-minskning"
 fields = { "label" = "Förändring av lager och pågående arbete (minskning) (ej handelsvaror)" }
 evidence = "#2102 same-label cluster 'Förändring av lager och pågående arbete (minskning)' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; V0510 opdef is 'Ej Handelsvaror' on every occurrence; V7510 has no opdef so it keeps its code."
@@ -91710,18 +91656,6 @@ kind = "set"
 subject = "var:lab2"
 fields = { "label" = "Periodiseringsfond (LAB2)" }
 evidence = "#2102 same-label cluster 'Periodiseringsfond (RBB2)' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; Proposal kept: opdef, definition, code list and table support the qualifiers for every occurrence."
-
-[[statement]]
-kind = "set"
-subject = "var:rakenskapsarets-borjan-alt"
-fields = { "label" = "Räkenskapsårets början (V7016, bilaga N3B)" }
-evidence = "#2102 same-label cluster 'Räkenskapsårets början' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; Proposal kept: opdef, definition, code list and table support the qualifiers for every occurrence."
-
-[[statement]]
-kind = "set"
-subject = "var:rakenskapsarets-slut-v7015"
-fields = { "label" = "Räkenskapsårets slut (V7015, bilaga N3B)" }
-evidence = "#2102 same-label cluster 'Räkenskapsårets slut' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; Proposal kept: opdef, definition, code list and table support the qualifiers for every occurrence."
 
 [[statement]]
 kind = "set"
@@ -109390,12 +109324,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:forutbetalda-kostnader-och-upplupna-intakter-vg25"
-fields = { "facets" = { "foretagstyp" = { "value" = "finansbolag", "label" = "Finansbolag" } } }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Förutbetalda kostnader och upplupna intäkter\", from the variable's label and provider texts.\ncatalog:variable_text:24650:18993:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:ovrigt-upplupna"
 fields = { "facets" = { "foretagstyp" = { "value" = "finansbolag", "label" = "Finansbolag" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Förutbetalda kostnader och upplupna intäkter\", from the variable's label and provider texts.\ncatalog:variable_text:26369:17167:18628"
@@ -117280,12 +117208,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:rakenskapsarets-slut-v7015"
-fields = { "sets" = ["rakenskapsar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:26618:16436:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:rakenskapsarets-borjan"
 fields = { "sets" = ["rakenskapsar"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:26615:19358:19723"
@@ -117295,12 +117217,6 @@ kind = "set"
 subject = "var:handelbolagets-rakenskapsar-fr-o-m"
 fields = { "sets" = ["rakenskapsar"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24825:19723:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:rakenskapsarets-borjan-alt"
-fields = { "sets" = ["rakenskapsar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:26616:16436:16801"
 
 [[statement]]
 kind = "set"
@@ -122137,3 +122053,384 @@ kind = "set"
 subject = "var:fastighetsskatt-industri"
 fields = { "description" = "Underlag för fastighetsskatt avseende industri. För aktiebolag omfattar det industribyggnader och elproduktion." }
 evidence = "COS 2026-12-22: keep descriptions right for every id that is joined. The joined id would show the absorbed column's text. The Aktiebolag column's text states a tax rate; the other tables' texts state no rate.\ncatalog:occurrence:182138\ncatalog:occurrence:184794\ncatalog:occurrence:187182\ncatalog:occurrence:191966"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKAP @2000..2006 where key = 'v735'"
+fields = { "variable" = "statlig-inkomstskatt-kapitalinkomster" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187740\ncatalog:occurrence:192556"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKAP @2000..2006 where key = 'v735'"
+fields = { "label" = "Statlig inkomstskatt på kapitalinkomster" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187740\ncatalog:occurrence:192556"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKAP @2000..2006 where key = 'v735'"
+fields = { "definition" = "Överskott av kapital resulterar i en statlig skatt på kapitalinkomster." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187740\ncatalog:occurrence:192556"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SSFVI @2000..2006 where key = 'v8299'"
+fields = { "variable" = "statlig-inkomstskatt-forvarv" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187764\ncatalog:occurrence:192582"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SSFVI @2000..2006 where key = 'v8299'"
+fields = { "label" = "Statlig inkomstskatt på förvärvsinkomster" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187764\ncatalog:occurrence:192582"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SSFVI @2000..2006 where key = 'v8299'"
+fields = { "definition" = "Statlig inkomstskatt på förvärvsinkomster." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKAP and SSFVI each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187764\ncatalog:occurrence:192582"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTOF @2000..2006 where key = 'v706'"
+fields = { "variable" = "bostadsforman-ej-smahusfastighet" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187272\ncatalog:occurrence:192057"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTOF @2000..2006 where key = 'v706'"
+fields = { "label" = "Bostadsförmån som inte är utgiven i småhusfastighet" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187272\ncatalog:occurrence:192057"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTOF @2000..2006 where key = 'v706'"
+fields = { "definition" = "Bostadsförmån som inte är utgiven i småhusfastighet." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187272\ncatalog:occurrence:192057"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTOF @2000..2006 where key = 'v706'"
+fields = { "value_set" = "fc366019e70458bc9b06cec91515156c830749ae4c370c3a60581dba0e38288c" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187272\ncatalog:occurrence:192057"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTSF @2000..2006 where key = 'v705'"
+fields = { "variable" = "bostadsforman-smahusfastighet" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187273\ncatalog:occurrence:192058"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTSF @2000..2006 where key = 'v705'"
+fields = { "label" = "Bostadsförmån i småhusfastighet" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187273\ncatalog:occurrence:192058"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTSF @2000..2006 where key = 'v705'"
+fields = { "definition" = "Bostadsförmån i småhusfastighet." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187273\ncatalog:occurrence:192058"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BBOSTSF @2000..2006 where key = 'v705'"
+fields = { "value_set" = "cf498c6a61ad5bbcaed0c284f2fdfcce7cb270475e0e29799db5c482e7278d95" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives BBOSTOF and BBOSTSF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187273\ncatalog:occurrence:192058"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSPT @2000..2006 where key = 'v724'"
+fields = { "variable" = "sarskilt-pensionstillagg" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187716\ncatalog:occurrence:192529"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSPT @2000..2006 where key = 'v724'"
+fields = { "label" = "Särskilt pensionstillägg" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187716\ncatalog:occurrence:192529"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSPT @2000..2006 where key = 'v724'"
+fields = { "definition" = "Särskilt pensionstillägg." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187716\ncatalog:occurrence:192529"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSTP @2000..2006 where key = 'v2507'"
+fields = { "variable" = "tjanstepension-stp" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187718\ncatalog:occurrence:192531"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSTP @2000..2006 where key = 'v2507'"
+fields = { "label" = "Tjänste- och tilläggspension från STP" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187718\ncatalog:occurrence:192531"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: PSTP @2000..2006 where key = 'v2507'"
+fields = { "definition" = "Tjänste- och tilläggspension från STP." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives PSPT and PSTP each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187718\ncatalog:occurrence:192531"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVA @2000..2006 where key = 'v731'"
+fields = { "variable" = "allman-pensionsavgift-anstallning" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187756\ncatalog:occurrence:192568"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVA @2000..2006 where key = 'v731'"
+fields = { "label" = "Allmän pensionsavgift, anställning" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187756\ncatalog:occurrence:192568"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVA @2000..2006 where key = 'v731'"
+fields = { "definition" = "Allmän pensionsavgift, anställning." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187756\ncatalog:occurrence:192568"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVF @2000..2006 where key = 'v730'"
+fields = { "variable" = "allman-pensionsavgift-forvarvsarbete" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187757\ncatalog:occurrence:192569"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVF @2000..2006 where key = 'v730'"
+fields = { "label" = "Allmän pensionsavgift, annat förvärvsarbete" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187757\ncatalog:occurrence:192569"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SPENAVF @2000..2006 where key = 'v730'"
+fields = { "definition" = "Allmän pensionsavgift, annat förvärvsarbete." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SPENAVA and SPENAVF each other's row in 2000-2006; the columns' 2016 rows, and the same column names in HEK, IoT, LINDA and FASIT, give the meaning used here.\ncatalog:occurrence:187757\ncatalog:occurrence:192569"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKUARB @2004..2006 where key = 'v21818'"
+fields = { "variable" = "avdragen-preliminar-a-skatt-arbetsgivare" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190400\ncatalog:occurrence:189741\ncatalog:occurrence:192559"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKUARB @2004..2006 where key = 'v21818'"
+fields = { "definition" = "Avdragen preliminär A-skatt enligt från arbetsgivare." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190400\ncatalog:occurrence:189741\ncatalog:occurrence:192559"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKUSOC @2004..2006 where key = 'v21816'"
+fields = { "variable" = "preliminar-a-skatt-pension-forsakring" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190402\ncatalog:occurrence:192561"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKUSOC @2004..2006 where key = 'v21816'"
+fields = { "label" = "Avdragen preliminär A-skatt från pensions- och försäkringsutbetalare" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190402\ncatalog:occurrence:192561"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: SKUSOC @2004..2006 where key = 'v21816'"
+fields = { "definition" = "Avdragen preliminär A-skatt enligt kontrolluppgift från pensions- och försäkringsutbetalare." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives SKUARB and SKUSOC each other's row in 2004-2006; 2000-2003 and 2016 give SKUARB the employer and 2016 gives SKUSOC the pension and insurance payer.\ncatalog:occurrence:190402\ncatalog:occurrence:192561"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8461 @2016..2024 where key = 'v26801'"
+fields = { "variable" = "begart-substansminskningsavdrag" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164563\ncatalog:occurrence:164523"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8461 @2016..2024 where key = 'v26801'"
+fields = { "label" = "Begärt substansminskningsavdrag för beskattningsåret Fastighet 1, ägd andel" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164563\ncatalog:occurrence:164523"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8461 @2016..2024 where key = 'v26801'"
+fields = { "definition" = "Begärt substansminskningsavdrag för beskattningsåret Fastighet 1, ägd andel" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164563\ncatalog:occurrence:164523"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8481 @2016..2024 where key = 'v26792'"
+fields = { "variable" = "v8481" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164568\ncatalog:occurrence:164528"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8481 @2016..2024 where key = 'v26792'"
+fields = { "label" = "Återfört substansminskningsavdrag för beskattningsåret, Fastighet 1, ägd andel" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164568\ncatalog:occurrence:164528"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n8: V8481 @2016..2024 where key = 'v26792'"
+fields = { "definition" = "Återfört substansminskningsavdrag för beskattningsåret, Fastighet 1, ägd andel" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V8461 and V8481 each other's row from 2016; V846x is the claimed deduction (V8462 in every year) and V848x the recovered one (V8482 in every year), as V8461 and V8481 read in 2007-2015.\ncatalog:occurrence:164568\ncatalog:occurrence:164528"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7015 @2015 where key = 'v16377'"
+fields = { "variable" = "rakenskapsarets-borjan" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163741\ncatalog:occurrence:163815"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7015 @2015 where key = 'v16377'"
+fields = { "label" = "Räkenskapsårets början" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163741\ncatalog:occurrence:163815"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7015 @2015 where key = 'v16377'"
+fields = { "definition" = "Tidpunkt för räkenskapsårets början." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163741\ncatalog:occurrence:163815"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7015 @2015 where key = 'v16377'"
+fields = { "operational_definition" = "Räkenskapsårets början" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163741\ncatalog:occurrence:163815"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7016 @2015 where key = 'v16373'"
+fields = { "variable" = "rakenskapsarets-slut-v7016" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163742\ncatalog:occurrence:163816"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7016 @2015 where key = 'v16373'"
+fields = { "label" = "Räkenskapsårets slut" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163742\ncatalog:occurrence:163816"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-n3b: V7016 @2015 where key = 'v16373'"
+fields = { "definition" = "Tidpunkt för räkenskapsårets slut." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V7015 the end and V7016 the start of the financial year in 2015; in 2017 and in 2023-2024 V7015 is the start and V7016 the end.\ncatalog:occurrence:163742\ncatalog:occurrence:163816"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4720 @2012..2014 where key = 'v26718'"
+fields = { "variable" = "gransbelopp-avyttring-fore-utdelning" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158585\ncatalog:occurrence:158828"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4720 @2012..2014 where key = 'v26718'"
+fields = { "label" = "Vid avyttring eller gåva innan utdelningstillfället punkt 1.4" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158585\ncatalog:occurrence:158828"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4720 @2012..2014 where key = 'v26718'"
+fields = { "definition" = "Vid avyttring eller gåva innan utdelningstillfället punkt 1.4" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158585\ncatalog:occurrence:158828"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4730 @2012..2014 where key = 'v26716'"
+fields = { "variable" = "sparat-utd-avyttring-fore-utdelning" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158591\ncatalog:occurrence:158834"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4730 @2012..2014 where key = 'v26716'"
+fields = { "label" = "Vid avyttring eller gåva innan utdelningstillfället punkt 2.5" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158591\ncatalog:occurrence:158834"
+
+[[statement]]
+kind = "set"
+subject = "bilaga-k10: V4730 @2012..2014 where key = 'v26716'"
+fields = { "definition" = "Vid avyttring eller gåva innan utdelningstillfället punkt 2.5" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The export gives V4720 punkt 2.5 and V4730 punkt 1.4 in 2012-2014, against the form's numbering: V4721-V4725 are förenklingsregeln (punkt 1.x) and V4731-V4734 huvudregeln (punkt 2.x) in the same years, and from 2015 V4720 is punkt 1.4 and V4730 punkt 2.5.\ncatalog:occurrence:158591\ncatalog:occurrence:158834"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA14 @2022..2024 where key = 'v27697'"
+fields = { "variable" = "va14" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177293\ncatalog:occurrence:176657"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA14 @2022..2024 where key = 'v27697'"
+fields = { "label" = "Förutbetalda kostnader och upplupna intäkter, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177293\ncatalog:occurrence:176657"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA14 @2022..2024 where key = 'v27697'"
+fields = { "definition" = "Förutbetalda kostnader och upplupna intäkter, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177293\ncatalog:occurrence:176657"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG25 @2022..2024 where key = 'v4204'"
+fields = { "variable" = "forutbetalda-upplupna-rantor" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177604\ncatalog:occurrence:176968"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG25 @2022..2024 where key = 'v4204'"
+fields = { "label" = "Förutbetalda kostnader och upplupna intäkter, Upplupna räntor" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177604\ncatalog:occurrence:176968"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG25 @2022..2024 where key = 'v4204'"
+fields = { "definition" = "Förutbetalda kostnader och upplupna intäkter, Upplupna räntor" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177604\ncatalog:occurrence:176968"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "variable" = "va23" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "label" = "Avsättningar, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "definition" = "Avsättningar, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "variable" = "avsattningar-for-pensioner-mm" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "label" = "Avsättningar, Avsättningar för pensioner m.m." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "definition" = "Avsättningar, Avsättningar för pensioner m.m." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "link"
+subject = "var:preliminar-a-skatt-pension-forsakring"
+relation = "continues"
+object = "scb/frida/skusoc"
+at = "2004-01-01.."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. SKUSOC is one column; its 2000-2003 rows give tax from the employer on sickness benefit, and its ids divide at 2004.\ncatalog:occurrence:189743\ncatalog:occurrence:192561"
+caveat = "Till och med 2003 beskriver SCB kolumnen SKUSOC som skatt från arbetsgivare, avseende sjukpenning, och den har då variabeln skusoc."
