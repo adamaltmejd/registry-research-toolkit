@@ -149751,3 +149751,9 @@ kind = "set"
 subject = "var:folkbokforingsforsamling"
 fields = { "description" = "Länet, kommunen och församlingen där urvalspersonen är folkbokförd. En församlingskod kan stå för olika församlingar olika år." }
 evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw SCB export of 2026-12-07. The export's lists give one parish code to other parishes in later years.\ncatalog:variable_text:55804:1826:5844\ncatalog:variable_text:55804:7305:8035\ncatalog:variable_text:55804:8401:11688\ncatalog:variable_text:55804:11688:16436"
+
+[[statement]]
+kind = "set"
+subject = "var:syn-3"
+fields = { "description" = "Om urvalspersonen har mer än ledsyn, endast ledsyn eller mindre än ledsyn, med eller utan glasögon. 2007 är frågan markerad som tilläggsfråga och svarslistan saknar svaret ingen synnedsättning." }
+evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw SCB export of 2026-12-07. The export's rows of 2007 are marked \"Tilläggsfråga 2007\" and their list has no 0, no visual impairment (COS condition 2026-12-23).\ncatalog:occurrence:522891\ncatalog:variable_text:59481:3652:4383\ncatalog:variable_text:59481:9496:10227\ncatalog:variable_text:59481:11688:13149\ncatalog:variable_text:59481:13514:13879"
