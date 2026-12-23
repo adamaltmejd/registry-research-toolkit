@@ -184,8 +184,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    among its own exports, so the next batch would review every row. On a runner server
    `reg-run wait` installs the package in `results/<run>/`.
 
-   `reg-mock` never reads the package directly. Read the approved `counts.parquet`,
-   `quantiles.parquet` and `statistics.parquet`:
+   Read the approved `counts.parquet`, `quantiles.parquet` and `statistics.parquet`:
    - `describe_files`, `describe_columns`, `describe_layout`, `describe_headers`: match
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
@@ -260,9 +259,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    save the updated `project_data.json`, run `reg-mock describe` again (`reg-mock fetch`
    first if anything else than `delivery`, `stored`, `unit`, `unit_key` and
    `statistics` changed, such as a source's `period`, its bindings or a manual item), and run a second roundtrip to obtain statistics for the matched files.
-5. **Update mock data and inputs** (`mock-data` skill): propose
-   `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
-   `src/inputs.R` against `describe_files` and `describe_columns`.
+5. **Update mock data and inputs** (`mock-data` skill, step 4): draft `mock_rules.json`
+   from the package with `reg-mock calibrate`, then compile and generate. Check
+   `SOURCES` in `src/inputs.R` against `describe_files` and `describe_columns`.
 
 `describe_data.R` reads files only: Parquet, `.dta` and delimited text get full
 descriptions once matched. `.sas7bdat` files get a file and column inventory only, with no

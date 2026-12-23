@@ -1,0 +1,60 @@
+{
+  "receipt": { "format": "reg-export-gate/receipt", "schema": { "name": "aggregates", "version": 5 } },
+  "counts_columns": ["table", "year", "group_1", "group_2", "group_3", "group_4", "n_persons", "n_units"],
+  "counts": [
+    ["describe_files", 2021, "scb_v_vard_2021.csv", "vard", "csv", null, 2613081, 5226163],
+    ["describe_files", 2022, "scb_v_vard_2022.csv", "vard", "csv", null, 2630389, 5260778],
+    ["describe_files", 2021, "pers_2021.csv", "pers", "csv", null, 30000000, 30000000],
+
+    ["describe_present", 2021, "vard", "diag", "missing", null, 100, 100],
+    ["describe_present", 2021, "vard", "diag", "value", null, 900, 900],
+    ["describe_present", 2022, "vard", "diag", "missing", null, 100, 100],
+    ["describe_present", 2022, "vard", "diag", "value", null, 900, 900],
+    ["describe_codes", null, "vard", "diag", "A01", null, 900, 900],
+    ["describe_codes", null, "vard", "diag", "B02", null, 600, 600],
+    ["describe_codes", null, "vard", "diag", "(other)", null, 300, 300],
+
+    ["describe_present", 2021, "vard", "civil", "value", null, 1000, 1000],
+    ["describe_present", 2022, "vard", "civil", "missing", null, 100, 100],
+    ["describe_present", 2022, "vard", "civil", "value", null, 900, 900],
+    ["describe_codes", null, "vard", "civil", "1", null, 1200, 1200],
+    ["describe_codes", null, "vard", "civil", "2", null, 400, 400],
+    ["describe_codes", null, "vard", "civil", "99", null, 200, 200],
+    ["describe_codes", null, "vard", "civil", "(other)", null, 100, 100],
+
+    ["describe_present", 2021, "vard", "ssyk", "value", null, 1000, 1000],
+    ["describe_present", 2022, "vard", "ssyk", "value", null, 1000, 1000],
+    ["describe_codes", null, "vard", "ssyk", "111", null, 1200, 1200],
+    ["describe_codes", null, "vard", "ssyk", "222", null, 800, 800],
+
+    ["describe_present", 2021, "vard", "belopp", "missing", null, 200, 200],
+    ["describe_present", 2021, "vard", "belopp", "zero", null, 300, 300],
+    ["describe_present", 2021, "vard", "belopp", "value", null, 500, 500],
+    ["describe_present", 2022, "vard", "belopp", "missing", null, 200, 200],
+    ["describe_present", 2022, "vard", "belopp", "zero", null, 300, 300],
+    ["describe_present", 2022, "vard", "belopp", "value", null, 500, 500],
+
+    ["describe_present", 2021, "vard", "datum", "value", null, 1000, 1000],
+    ["describe_present", 2022, "vard", "datum", "value", null, 1000, 1000],
+    ["describe_dates", 2021, "vard", "datum", "date", null, 950, 950],
+    ["describe_dates", 2021, "vard", "datum", "1900-01-01", null, 50, 50],
+    ["describe_dates", 2022, "vard", "datum", "date", null, 850, 850],
+    ["describe_dates", 2022, "vard", "datum", "1900-01-01", null, 50, 50],
+    ["describe_dates", 2022, "vard", "datum", "unread", null, 100, 100],
+
+    ["describe_codes", null, "vard", "borta", "A", null, 20, 20],
+
+    ["describe_present", 2021, "pers", "kod", "missing", null, null, null],
+    ["describe_present", 2021, "pers", "kod", "value", null, 100, 100],
+    ["describe_codes", null, "pers", "kod", "X", null, 60, 60],
+    ["describe_codes", null, "pers", "kod", "Y7", null, 40, 40],
+
+    ["describe_present", 2021, "pers", "dag", "value", null, 100, 100]
+  ],
+  "quantiles": [
+    ["vard", "indatum", 20210115, 20210401, 20210701, 20211001, 20211215],
+    ["vard", "belopp", 100, 200, 300, 400, 500],
+    ["vard", "datum", 18000, 18100, 18200, 18300, 18400],
+    ["pers", "dag", 18000, 18100, 18200, 18300, 18400]
+  ]
+}

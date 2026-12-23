@@ -340,8 +340,9 @@ row: a deaths register, say, then holds a death for every mock resident every ye
 
 1. For each source in `mock_rules.json`, check whether `rows_per_unit.mean` came from a
    describe package (its `reason`, or the history of the file). Leave the others.
-2. Recompute it as in the [mock-data](skills/mock-data/SKILL.md) skill, section 4, step 2,
-   and apply it once the user accepts.
+2. Recompute it with `reg-mock calibrate`, as in the [mock-data](skills/mock-data/SKILL.md)
+   skill, section 4, stating what the delivery covers with `--persons`, and apply it once
+   the user accepts.
 3. Run `reg-mock compile` and `reg-mock generate`, and commit the rules and
    `mock_spec.json`.
 

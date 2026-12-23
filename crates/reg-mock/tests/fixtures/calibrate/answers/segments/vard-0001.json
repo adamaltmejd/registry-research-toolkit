@@ -1,0 +1,16 @@
+{
+  "data": {
+    "items": [
+      { "variable": "scb/v/lopnr", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "text", "identifier": true },
+      { "variable": "scb/v/indatum", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "integer" },
+      { "variable": "scb/v/diag", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "text" },
+      { "variable": "scb/v/civil", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "integer", "value_set": { "hash": "civil" } },
+      { "variable": "scb/v/ssyk", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2022-01-01" }, "type": "text" },
+      { "variable": "scb/v/ssyk", "table": "scb/v/vard", "period": { "start": "2022-01-01", "end": "2023-01-01" }, "type": "text", "value_set": { "hash": "ssyk" } },
+      { "variable": "scb/v/belopp", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "integer" },
+      { "variable": "scb/v/datum", "table": "scb/v/vard", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "type": "date", "special_values": [{ "code": "19000101" }] }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

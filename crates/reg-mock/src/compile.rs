@@ -512,13 +512,24 @@ pub(crate) fn check_answers_hash(
 /// the rules name that the order lacks (or the reverse for sources), a column whose type
 /// is unknown or unsupported, a missing segment or value set page, an outside or invalid
 /// lookup file, a file name the runner would refuse or that two files share.
-#[allow(clippy::too_many_lines)]
 pub fn compile(
     project: &Value,
     rules: &Rules,
     rules_dir: &Path,
     answers: &Answers,
 ) -> Result<(Spec, Vec<Warning>), Vec<Refusal>> {
+    compile_built(project, rules, rules_dir, answers).map(|(spec, warnings, _)| (spec, warnings))
+}
+
+/// [`compile`], keeping each file's column sources, which the spec drops and
+/// `calibrate` needs.
+#[allow(clippy::too_many_lines)]
+pub(crate) fn compile_built(
+    project: &Value,
+    rules: &Rules,
+    rules_dir: &Path,
+    answers: &Answers,
+) -> Result<(Spec, Vec<Warning>, Vec<Built>), Vec<Refusal>> {
     let mut refusals = Vec::new();
     let mut warnings = Vec::new();
     let project = check_project(project)?;
@@ -548,8 +559,8 @@ pub fn compile(
         check_steward_delivery(&project, &built, &mut refusals);
     }
     let mut codes_cache = CodesCache::new();
-    let files = apply_rules(
-        built,
+    apply_rules(
+        &mut built,
         &project,
         rules,
         rules_dir,
@@ -557,6 +568,7 @@ pub fn compile(
         &mut codes_cache,
         &mut refusals,
     );
+    let files: Vec<SpecFile> = built.iter().map(|b| b.file.clone()).collect();
     let (keys, key_checks) = compile_keys(
         &rules.keys,
         &files,
@@ -590,7 +602,7 @@ pub fn compile(
         keys,
         files,
     };
-    Ok((spec, warnings))
+    Ok((spec, warnings, built))
 }
 
 /// A rules entry for each project source, and none for another.
@@ -2590,16 +2602,16 @@ pub(crate) fn apply_file_delivery(
 /// `columns`) from `mock_rules.json`.
 #[allow(clippy::too_many_lines)]
 fn apply_rules(
-    built: Vec<Built>,
+    built: &mut [Built],
     project: &ProjectData,
     rules: &Rules,
     rules_dir: &Path,
     format: ExtractFormat,
     codes_cache: &mut CodesCache,
     refusals: &mut Vec<Refusal>,
-) -> Vec<SpecFile> {
-    let lookup_codes = resolve_code_rules(&built, project, rules, rules_dir, codes_cache, refusals);
-    let names = ColumnNames::new(&built);
+) {
+    let lookup_codes = resolve_code_rules(built, project, rules, rules_dir, codes_cache, refusals);
+    let names = ColumnNames::new(built);
     let source_by_name: BTreeMap<&str, &Source> =
         project.sources.iter().map(|s| (s.name(), s)).collect();
     let units = resolve_source_units(project, refusals);
@@ -2612,7 +2624,7 @@ fn apply_rules(
     // `describe`), so a row-key component or carried key without an `identifier` flag
     // stays protected in `compile` and in the saved spec.
     let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
-    for b in &built {
+    for b in built.iter() {
         for ((col, srcs), meta) in b
             .file
             .columns
@@ -2635,9 +2647,8 @@ fn apply_rules(
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
     let mut matched_period_end: BTreeSet<String> = BTreeSet::new();
     let mut runner_sources: BTreeSet<String> = BTreeSet::new();
-    let mut files = Vec::new();
     for Built {
-        mut file,
+        file,
         column_sources,
         column_refs,
         column_meta,
@@ -2649,7 +2660,7 @@ fn apply_rules(
     {
         let orig_name = file.name.clone();
         let sources: BTreeSet<&String> = column_sources.iter().flatten().collect();
-        if runner_file {
+        if *runner_file {
             for s in &sources {
                 runner_sources.insert((*s).clone());
             }
@@ -2691,9 +2702,9 @@ fn apply_rules(
             file.rows_per_unit = first.rows_per_unit.mean;
             file.per_key.clone_from(&first.rows_per_unit.per_key);
         }
-        if !runner_file {
+        if !*runner_file {
             apply_file_delivery(
-                &mut file,
+                file,
                 &orig_name,
                 &project_sources,
                 &mut matched_delivery_files,
@@ -2721,7 +2732,7 @@ fn apply_rules(
                     Unit::Person => Attribute::PersonKey,
                     Unit::Firm => Attribute::FirmKey,
                 };
-                for (column, origin) in file.columns.iter_mut().zip(&column_origins) {
+                for (column, origin) in file.columns.iter_mut().zip(column_origins.iter()) {
                     if project_sources
                         .iter()
                         .any(|s| names.is(s.name(), key_col, &column.name, origin))
@@ -2750,10 +2761,10 @@ fn apply_rules(
         for ((((column, sources), refs), meta), origin) in file
             .columns
             .iter_mut()
-            .zip(&column_sources)
-            .zip(&column_refs)
-            .zip(&column_meta)
-            .zip(&column_origins)
+            .zip(column_sources.iter())
+            .zip(column_refs.iter())
+            .zip(column_meta.iter())
+            .zip(column_origins.iter())
         {
             let folded_name = reg_core::fold_identity(&column.name);
             let col_protected = meta.protected
@@ -2843,11 +2854,11 @@ fn apply_rules(
         // Apply `delivery.period` on unfiltered files after column rules so a compatible
         // key-pool date attribute stays the sole draw (validating encoding and endpoint
         // order against it) and Year/YearEnd is used only when no pool supplies the date.
-        if !has_row_filter {
+        if !*has_row_filter {
             apply_unfiltered_period(
-                &mut file,
-                &column_meta,
-                &column_origins,
+                file,
+                column_meta,
+                column_origins,
                 &names,
                 &orig_name,
                 &project_sources,
@@ -2865,7 +2876,7 @@ fn apply_rules(
             admit(column, filter, file_format);
         }
         let file_at = file.display_stem();
-        for (column, meta) in file.columns.iter_mut().zip(&column_meta) {
+        for (column, meta) in file.columns.iter_mut().zip(column_meta.iter()) {
             let at = format!("{file_at}/{}", column.name);
             if let Err(refusal) =
                 dates::settle_special_values(column, file_format, meta.stated_special, &at)
@@ -2873,7 +2884,6 @@ fn apply_rules(
                 refusals.push(refusal);
             }
         }
-        files.push(file);
     }
     for source in &project.sources {
         let name = source.name();
@@ -2927,7 +2937,6 @@ fn apply_rules(
             }
         }
     }
-    files
 }
 
 type CodesCache = BTreeMap<CodesFrom, Result<Vec<Code>, (&'static str, String)>>;
@@ -3489,7 +3498,7 @@ fn check_draws(
 
 /// Whether a spec column is protected as an identifier, löpnummer, row-key component or
 /// carried key: never eligible for `weights` or `quantiles`.
-fn is_protected_column(column: &SpecColumn) -> bool {
+pub(crate) fn is_protected_column(column: &SpecColumn) -> bool {
     column.protected || column.identifier || column.dtype == ColumnType::Identifier || column.lopnr
 }
 
@@ -3584,7 +3593,7 @@ fn quantile_scale_fits_kind(scale: QuantileScale, kind: Option<Kind>) -> bool {
 /// integer) cannot change how published quantiles are interpreted. Refuses a true
 /// conflict between the binding override and the catalog statistics class
 /// (`quantiles_statistics_conflict`) with guidance to set `statistics` explicitly.
-fn resolve_column_quantiles(
+pub(crate) fn resolve_column_quantiles(
     project: &ProjectData,
     column: &mut SpecColumn,
     refs: &[(String, Option<usize>)],
@@ -3786,7 +3795,7 @@ fn check_weights_totals(
 /// Validate per-column `quantiles`: uncoded numeric or date column (`quantiles_not_numeric`),
 /// finite (`quantiles_invalid`), non-decreasing (`quantiles_non_monotone`), and within the
 /// column's storage and output format bounds (`quantiles_invalid`).
-fn check_quantiles(
+pub(crate) fn check_quantiles(
     column: &SpecColumn,
     format: ExtractFormat,
     at: &dyn Fn() -> String,
@@ -3900,7 +3909,7 @@ fn check_quantile_bounds(
 }
 
 /// A column drawn as a number from its type: what `zero_rate` applies to.
-fn amount(column: &SpecColumn) -> bool {
+pub(crate) fn amount(column: &SpecColumn) -> bool {
     matches!(column.dtype, ColumnType::Integer | ColumnType::Decimal)
         && column.encoding.is_none()
         && !column.identifier
