@@ -8,7 +8,6 @@
   ["not_carried", "/sources/vard/columns/datum"],
   ["not_carried", "/sources/vard/columns/indatum"],
   ["pooled_years", "/sources"],
-  ["rows_per_unit", "/sources"],
   ["rows_per_unit", "/sources/pers/rows_per_unit"],
   ["rows_per_unit", "/sources/vard/rows_per_unit"]
 ]

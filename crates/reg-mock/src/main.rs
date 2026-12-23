@@ -6,7 +6,7 @@
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
 //! reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]
-//! reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE
+//! reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE [--persons national|N]
 //! ```
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
@@ -31,7 +31,8 @@
 //!
 //! `calibrate` writes to `--out`, beside `--rules` and never over it, a draft of the rules
 //! with the figures of `--package`, an approved and gated `describe_data.R` export, and
-//! prints on stdout what it did not carry over.
+//! prints on stdout what it did not carry over. `--persons` states what the delivery
+//! covers, every resident or that many persons; without it no row mean is changed.
 //!
 //! A refusal prints `{"refusals": [...]}` (every located refusal at once) on stderr and
 //! exits 2; a usage error exits 64.
@@ -40,7 +41,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
-use reg_mock::calibrate::calibrate;
+use reg_mock::calibrate::{Covers, calibrate};
 use reg_mock::compile::{compile, key_warnings, load_answers};
 use reg_mock::describe::{Figures, describe};
 use reg_mock::fetch::{Catalog, Mode, fetch};
@@ -53,7 +54,7 @@ const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|ma
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
                      reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]\n       \
-                     reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE";
+                     reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE [--persons national|N]";
 
 /// `help`, `-h` or `--help` alone, or as a subcommand's first argument, prints the usage
 /// on stdout. Later arguments are values and are not scanned.
@@ -187,8 +188,19 @@ fn run_compile(mut args: impl Iterator<Item = String>) -> ! {
 fn run_calibrate(mut args: impl Iterator<Item = String>) -> ! {
     let (mut project, mut rules, mut answers, mut package, mut out) =
         (None, None, None, None, None);
+    let mut covers = None;
     while let Some(flag) = args.next() {
         let slot = match flag.as_str() {
+            "--persons" => {
+                covers = Some(match args.next().as_deref() {
+                    Some("national") => Covers::EveryResident,
+                    n => match n.and_then(|n| n.parse().ok()).filter(|&n| n > 0) {
+                        Some(n) => Covers::Persons(n),
+                        None => usage("--persons needs `national` or a number of persons"),
+                    },
+                });
+                continue;
+            }
             "--project" => &mut project,
             "--rules" => &mut rules,
             "--answers" => &mut answers,
@@ -225,6 +237,7 @@ fn run_calibrate(mut args: impl Iterator<Item = String>) -> ! {
         folder(&out),
         &answers,
         &package,
+        covers,
     )
     .unwrap_or_else(|r| refuse(&r));
     write_json(&out, &calibrated.rules);

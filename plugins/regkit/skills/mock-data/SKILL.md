@@ -207,8 +207,13 @@ user has approved the package for model access and it is imported to
    ```bash
    reg-mock calibrate --project project_data.json --rules .regkit/mock/mock_rules.json \
      --answers .regkit/mock/answers --package results/<date>-describe \
-     --out .regkit/mock/mock_rules.draft.json
+     --out .regkit/mock/mock_rules.draft.json --persons national
    ```
+
+   `--persons` states what the delivery covers: `national` for every resident, else the
+   number of persons it covers (a sample or cohort: `--persons 25000`). The package cannot
+   say. Ask the user and never guess; if they do not know, leave the option out, and every
+   `rows_per_unit.mean` stays as it is.
 
    The current rules must compile; the draft keeps them and replaces a field only where
    the package publishes the figure: `null_rate`, `zero_rate`, `weights` (published row
@@ -228,14 +233,14 @@ user has approved the package for model access and it is imported to
    - `missing_shape`: the mock writes every missing draw as a missing-value code, in equal
      shares.
    - `pooled_years`: codes and number quantiles are the described years pooled.
-   - `rows_per_unit`: each mean is delivered rows per **eligible** person and year, in the
-     national population. **For a sample or cohort these are far too low:** ask the user
-     how many persons the delivery covers and set `mean` = rows / (persons × years).
-     Below 1, `mean` is the share with a row and nobody gets two in a year; from 1 up,
-     everybody has a row. A firm source is left as it is: `mean` = rows / (firms the
-     delivery covers × years), from a number the user states. A `per_key` source is left
-     too: its `mean` is per pool instance, which the package does not count. Never guess a
-     number of persons or firms.
+   - `rows_per_unit`: each mean is delivered rows per **eligible** person and year among
+     those `--persons` states. A number of persons is taken to have Sweden's age structure
+     every year: for a cohort that does not (one age, or only the old), set `mean` = rows /
+     (eligible persons × years) from what the user says about it. Below 1, `mean` is the
+     share with a row and nobody gets two in a year; from 1 up, everybody has a row. A firm
+     source is left as it is: `mean` = rows / (firms the delivery covers × years), from a
+     number the user states. A `per_key` source is left too: its `mean` is per pool
+     instance, which the package does not count. Never guess a number of persons or firms.
 4. **Show the user how the draft differs** from the rules. Once they accept, move the
    draft over `.regkit/mock/mock_rules.json`, compile and regenerate
    `.regkit/mock-data/`.

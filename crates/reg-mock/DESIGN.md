@@ -10,7 +10,7 @@ drives it lives in `plugins/regkit`.
 - **No data rows.** Mocks read catalog metadata, the project and the researcher's reviewed
   rules (crates/DESIGN.md, "Local mock skill, later"). `calibrate` also reads a gated
   export package that the user has approved for model access: published aggregates, never
-  rows (maintainer, 2026-12-23). Keys are synthetic, never real person numbers.
+  rows. Keys are synthetic, never real person numbers.
 - **Not a server capability.** The hosted MCP exposes metadata only. Mock generation
   runs in the `reg-mock` binary on the researcher's machine, offline.
 - **Network in `fetch` only.** `reg-mock fetch` saves the catalog's answers verbatim
@@ -769,12 +769,12 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 
 ## Calibrate (`reg-mock calibrate`)
 
-`reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE`
-(#3018) lays the figures of a gated `describe` package over the current rules and writes a
-draft `mock_rules.json`; `calibrate.rs` is the one place. It changes neither `compile`, the
-rules format nor `generate`: it compiles the current rules, so population, keys and
-attributes stand and the catalog's codes and sentinel flags are known, and it compiles the
-draft before writing it. It is a command and not a skill recipe because a column can
+`reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE
+[--persons national|N]` (#3018) lays the figures of a gated `describe` package over the
+current rules and writes a draft `mock_rules.json`; `calibrate.rs` is the one place. It
+changes neither `compile`, the rules format nor `generate`: it compiles the current rules,
+so population, keys and attributes stand and the catalog's codes and sentinel flags are
+known, and it compiles the draft before writing it. It is a command and not a skill recipe because a column can
 publish a thousand codes, which an agent cannot retype, and only the compiled spec knows
 the sentinels. `--rules` is never written over.
 
@@ -808,13 +808,19 @@ the current value and nothing is reconstructed.
   year, and a day in the row's own year is better.
 - **Columns sharing rules.** Sources that share a column's rules entry must have the same
   figures, else nothing is carried for it.
+- **What the delivery covers** is stated, never assumed:
+  `--persons national` for every resident, or the number of persons it covers. The package
+  cannot say, and taking the nation for a sample or cohort gives means too low by the ratio
+  of the two, with nothing in the draft to show it; an unchanged mean is better than that.
+  So without `--persons` every `mean` stands and is listed as not carried.
 - **Rows per unit.** `mean` = delivered rows / eligible person-years: rows from
   `describe_files` (for one file holding several years, from the period column's coverage,
   else its total), eligible persons from a population of 100 000 simulated with seed 1,
-  admitted by `generate::eligible` and scaled to SCB's yearly totals. A source with one
-  row per person in every file is capped at 1. `per_key` and firm sources, and a source
-  with a failed or suppressed file, are left. Two limits are printed and not solved: the
-  rules cannot state the share with a row apart from their rows, and the denominator is
-  the national population, so a sample's means are too low.
+  admitted by `generate::eligible` and scaled to SCB's yearly totals, or to the stated
+  number of persons in every year. A source with one row per person in every file is capped
+  at 1. `per_key` and firm sources, and a source with a failed or suppressed file, are
+  left. Two limits are printed and not solved: the rules cannot state the share with a row
+  apart from their rows, and a stated number of persons is taken to have Sweden's age
+  structure, so for a cohort of one age the means are set by hand.
 - **Never drawn by rules**, so listed: attribute, key, pool, identifier and packed
   columns. `mean` and `sd` are not used, and there are no joint distributions.

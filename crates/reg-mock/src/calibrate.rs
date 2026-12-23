@@ -42,6 +42,14 @@ const DATE_FORMS: [(&str, &str); 4] = [
     ("YYYY-00-00", "YYYY0000"),
 ];
 
+/// What the delivery covers, as the person states it: the package does not say.
+#[derive(Clone, Copy)]
+pub enum Covers {
+    EveryResident,
+    /// This many persons, taken to have Sweden's age structure in every year.
+    Persons(u64),
+}
+
 /// A draft of the rules, and what it did not carry over or cannot state.
 pub struct Calibrated {
     pub rules: Rules,
@@ -49,7 +57,8 @@ pub struct Calibrated {
 }
 
 /// Lay `package`'s published figures over `rules`. `rules_dir` holds them, and
-/// `draft_dir` will hold the draft, which must compile there.
+/// `draft_dir` will hold the draft, which must compile there. Without `covers` no
+/// `rows_per_unit.mean` is changed.
 ///
 /// # Errors
 ///
@@ -62,6 +71,7 @@ pub fn calibrate(
     draft_dir: &Path,
     answers: &Answers,
     package: &Path,
+    covers: Option<Covers>,
 ) -> Result<Calibrated, Vec<Refusal>> {
     let package = Package::load(package).map_err(|r| vec![r])?;
     let (spec, _, built) = compile_built(project, rules, rules_dir, answers)?;
@@ -69,7 +79,9 @@ pub fn calibrate(
     let mut draft = rules.clone();
     let mut notes = Vec::new();
     columns(&spec, &built, &checked, &package, &mut draft, &mut notes);
-    rows_per_unit(&spec, &built, &checked, &package, &mut draft, &mut notes);
+    rows_per_unit(
+        &spec, &built, &checked, &package, covers, &mut draft, &mut notes,
+    );
     compile(project, &draft, draft_dir, answers)?;
     Ok(Calibrated {
         rules: draft,
@@ -986,20 +998,23 @@ impl Carry<'_> {
     }
 }
 
-/// Who is eligible each year: a simulated population scaled to SCB's yearly totals.
+/// Who is eligible each year: a simulated population scaled to the persons the delivery
+/// covers, SCB's yearly totals when that is every resident.
 struct Eligibility {
     demography: Demography,
     population: Population,
+    covers: Covers,
 }
 
 impl Eligibility {
-    fn new(spec: &Spec) -> Self {
+    fn new(spec: &Spec, covers: Covers) -> Self {
         let demography = Demography::embedded();
         let (first, last) = window(&spec.files);
         let population = Population::simulate(&demography, SEED, PERSONS, first, last);
         Self {
             demography,
             population,
+            covers,
         }
     }
 
@@ -1008,7 +1023,11 @@ impl Eligibility {
         let persons = &self.population.persons;
         let admitted = persons.iter().filter(|p| eligible(file, p, year)).count();
         let resident = persons.iter().filter(|p| p.resident(year)).count();
-        admitted as f64 * self.demography.total(year) / resident as f64
+        let covered = match self.covers {
+            Covers::EveryResident => self.demography.total(year),
+            Covers::Persons(n) => n as f64,
+        };
+        admitted as f64 * covered / resident as f64
     }
 }
 
@@ -1025,10 +1044,11 @@ fn rows_per_unit(
     built: &[Built],
     project: &ProjectData,
     package: &Package,
+    covers: Option<Covers>,
     draft: &mut Rules,
     notes: &mut Vec<Warning>,
 ) {
-    let eligibility = Eligibility::new(spec);
+    let eligibility = covers.map(|covers| Eligibility::new(spec, covers));
     let mut proposals: BTreeMap<&str, Result<Rows, String>> = project
         .sources
         .iter()
@@ -1038,8 +1058,14 @@ fn rows_per_unit(
                 Err("its rows hang off a key pool, which the package does not count".to_owned())
             } else if source.unit() == Some(Unit::Firm) {
                 Err("a firm source: the package does not say how many firms it covers".to_owned())
+            } else if let Some(eligibility) = &eligibility {
+                source_rows(spec, built, project, package, eligibility, name)
             } else {
-                source_rows(spec, built, project, package, &eligibility, name)
+                Err(
+                    "what the delivery covers is not stated: run again with --persons national \
+                     (every resident) or the number of persons it covers"
+                        .to_owned(),
+                )
             };
             (name, proposal)
         })
@@ -1099,12 +1125,14 @@ fn rows_per_unit(
             }
         }
     }
-    if carried {
+    if carried && let Some(Covers::Persons(n)) = covers {
         notes.push(note(
             "rows_per_unit",
             "/sources",
-            "eligible persons are counted in the national population: for a sample or cohort \
-             the means are too low, so set them from the number of persons it holds",
+            format!(
+                "the {n} persons are taken to have Sweden's age structure in every year: where \
+                 they do not, as in a cohort of one age, set the means by hand"
+            ),
         ));
     }
 }
@@ -1193,11 +1221,15 @@ fn source_rows(
     }
     let mean = significant(mean);
     let delivered = beside(&counted, &mock, eligibility, mean);
+    let scaled = match eligibility.covers {
+        Covers::EveryResident => "SCB's yearly totals".to_owned(),
+        Covers::Persons(n) => format!("the {n} persons the delivery covers"),
+    };
     Ok(Rows {
         mean,
         reason: format!(
             "calibrated from {}: {rows} delivered rows over {person_years:.0} eligible \
-             person-years (a simulated population scaled to SCB's yearly totals){basis}",
+             person-years (a simulated population scaled to {scaled}){basis}",
             package.name
         ),
         delivered,

@@ -4,9 +4,10 @@
 //! things the rules cannot take as published are in it (codes to type in, `(other)` with
 //! and without codes to spread over, a year without a code list, quantiles of the period
 //! column and of year-split dates, sentinels among the codes). Fails if a published figure
-//! is carried wrongly or a suppressed one filled in, if the draft stops compiling or
-//! stops being the same bytes, if a folder that is no gated `aggregates` export is read,
-//! or if the rules file can be written over.
+//! is carried wrongly or a suppressed one filled in, if a row mean ignores the stated
+//! number of persons or is changed when the delivery's coverage is not stated, if the
+//! draft stops compiling or stops being the same bytes, if a folder that is no gated
+//! `aggregates` export is read, or if the rules file can be written over.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -115,41 +116,72 @@ fn refusal(output: &Output) -> String {
         .to_owned()
 }
 
+/// The fixtures laid out in a folder of their own.
+struct Case {
+    tmp: PathBuf,
+    package: PathBuf,
+    rules: PathBuf,
+}
+
+impl Case {
+    fn new(name: &str) -> Self {
+        let tmp = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        let _ = fs::remove_dir_all(&tmp);
+        write_answers(&tmp.join("answers"));
+        let package = tmp.join("2026-01-02-describe");
+        write_package(&package);
+        let rules = tmp.join("mock_rules.json");
+        fs::copy(fixture("rules.json"), &rules).expect("copy");
+        Self {
+            tmp,
+            package,
+            rules,
+        }
+    }
+
+    fn calibrate(&self, out: &Path, persons: Option<&str>) -> Output {
+        let project = fixture("project.json");
+        let answers = self.tmp.join("answers");
+        let mut flags = vec![
+            "calibrate",
+            "--project",
+            "--rules",
+            "--answers",
+            "--package",
+            "--out",
+        ];
+        let mut values = vec![&*project, &*self.rules, &*answers, &*self.package, out];
+        if let Some(persons) = persons {
+            flags.push("--persons");
+            values.push(Path::new(persons));
+        }
+        reg_mock(&flags, &values)
+    }
+}
+
+/// The notes a run printed.
+fn notes(output: &Output) -> Vec<Value> {
+    let printed: Value = serde_json::from_slice(&output.stdout).expect("notes");
+    printed["warnings"].as_array().expect("notes").clone()
+}
+
+fn succeeded(output: Output) -> Output {
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    output
+}
+
 #[test]
 fn a_package_calibrates_to_the_expected_draft() {
-    let tmp = Path::new(env!("CARGO_TARGET_TMPDIR")).join("reg-mock-calibrate");
-    let _ = fs::remove_dir_all(&tmp);
-    let answers = tmp.join("answers");
-    write_answers(&answers);
-    let package = tmp.join("2026-01-02-describe");
-    write_package(&package);
-    let (project, rules) = (fixture("project.json"), tmp.join("mock_rules.json"));
-    fs::copy(fixture("rules.json"), &rules).expect("copy");
-
-    let calibrate = |package: &Path, out: &Path| {
-        reg_mock(
-            &[
-                "calibrate",
-                "--project",
-                "--rules",
-                "--answers",
-                "--package",
-                "--out",
-            ],
-            &[&project, &rules, &answers, package, out],
-        )
-    };
-    let draft = tmp.join("mock_rules.draft.json");
-    let first = calibrate(&package, &draft);
-    assert!(
-        first.status.success(),
-        "{}",
-        String::from_utf8_lossy(&first.stderr)
-    );
+    let case = Case::new("reg-mock-calibrate");
+    let draft = case.tmp.join("mock_rules.draft.json");
+    let first = succeeded(case.calibrate(&draft, Some("national")));
     assert_eq!(read(&draft), read(&fixture("expected_draft.json")));
 
-    let printed: Value = serde_json::from_slice(&first.stdout).expect("notes");
-    let notes = printed["warnings"].as_array().expect("notes");
+    let notes = notes(&first);
     let mut found: Vec<Value> = notes.iter().map(|n| json!([n["code"], n["at"]])).collect();
     found.sort_by_key(Value::to_string);
     assert_eq!(json!(found), read(&fixture("expected_notes.json")));
@@ -158,32 +190,70 @@ fn a_package_calibrates_to_the_expected_draft() {
         notes.iter().any(|n| n["message"]
             .as_str()
             .is_some_and(|m| m.contains("manual.codes") && m.contains("Y7"))),
-        "{printed}"
+        "{notes:?}"
     );
 
-    let again = tmp.join("again.json");
-    let second = calibrate(&package, &again);
+    let again = case.tmp.join("again.json");
+    let second = succeeded(case.calibrate(&again, Some("national")));
     assert_eq!(second.stdout, first.stdout);
     assert_eq!(fs::read(&again).unwrap(), fs::read(&draft).unwrap());
 
-    let compiled = reg_mock(
+    succeeded(reg_mock(
         &["compile", "--project", "--rules", "--answers", "--out"],
-        &[&project, &draft, &answers, &tmp.join("spec.json")],
-    );
-    assert!(
-        compiled.status.success(),
-        "{}",
-        String::from_utf8_lossy(&compiled.stderr)
-    );
+        &[
+            &fixture("project.json"),
+            &draft,
+            &case.tmp.join("answers"),
+            &case.tmp.join("spec.json"),
+        ],
+    ));
 
-    let before = fs::read(&rules).unwrap();
-    assert_eq!(refusal(&calibrate(&package, &rules)), "calibrate_out");
-    assert_eq!(fs::read(&rules).unwrap(), before);
+    let before = fs::read(&case.rules).unwrap();
+    assert_eq!(refusal(&case.calibrate(&case.rules, None)), "calibrate_out");
+    assert_eq!(fs::read(&case.rules).unwrap(), before);
 
     fs::write(
-        package.join("receipt.json"),
+        case.package.join("receipt.json"),
         r#"{"schema": {"name": "aggregates", "version": 4}}"#,
     )
     .unwrap();
-    assert_eq!(refusal(&calibrate(&package, &draft)), "package_invalid");
+    assert_eq!(refusal(&case.calibrate(&draft, None)), "package_invalid");
+}
+
+#[test]
+fn the_stated_coverage_sets_the_row_means() {
+    let case = Case::new("reg-mock-calibrate-coverage");
+
+    // 40 000 000 persons, resident in each year: vard's 10 486 941 rows over two years,
+    // and pers's 30 000 000 over one.
+    let some = case.tmp.join("some.json");
+    succeeded(case.calibrate(&some, Some("40000000")));
+    let some = read(&some);
+    let mean = |source: &str| some["sources"][source]["rows_per_unit"]["mean"].clone();
+    assert_eq!((mean("vard"), mean("pers")), (json!(0.1311), json!(0.75)));
+
+    // Coverage not stated: the rules' means stand, and the columns are carried as before.
+    let unstated = case.tmp.join("unstated.json");
+    let output = succeeded(case.calibrate(&unstated, None));
+    let mut expected = read(&fixture("expected_draft.json"));
+    for source in ["vard", "pers"] {
+        expected["sources"][source]["rows_per_unit"] = json!({ "mean": 3.0, "reason": "a guess" });
+    }
+    assert_eq!(read(&unstated), expected);
+    let listed: Vec<Value> = notes(&output)
+        .iter()
+        .filter(|n| {
+            n["at"]
+                .as_str()
+                .is_some_and(|at| at.ends_with("rows_per_unit"))
+        })
+        .map(|n| json!([n["code"], n["at"]]))
+        .collect();
+    assert_eq!(
+        json!(listed),
+        json!([
+            ["not_carried", "/sources/vard/rows_per_unit"],
+            ["not_carried", "/sources/pers/rows_per_unit"]
+        ])
+    );
 }
