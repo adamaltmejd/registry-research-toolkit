@@ -439,9 +439,10 @@ export function VariableCoverage(props: {
       <Show when={model().addKeys.length > 0 || model().removeKeys.length > 0}>
         <AddBar
           adds={model().adds}
-          addsFile={model().addsFile}
+          addsDeliveries={model().addsDeliveries}
           addNote={model().fileNote}
           removes={model().removeKeys.length > 0}
+          removesDeliveries={model().removesDeliveries}
           held={model().held}
           note={model().removalNote}
           onAdd={() => commit("added")}
@@ -455,15 +456,22 @@ export function VariableCoverage(props: {
 const years = (window: ProjectStudyWindow | null): [number, number] | null =>
   window ? [window.from, window.to] : null;
 
+/** The deliveries a button counts: "delivery", "2 deliveries". */
+const deliveries = (count: number) =>
+  count === 1 ? "delivery" : `${count} deliveries`;
+
 /** The pane's actions while a change is staged. */
 function AddBar(props: {
   /** The variables staged to add. */
   adds: number;
-  /** Files are staged for a variable the project has. */
-  addsFile: boolean;
+  /** The deliveries staged for variables the project has. */
+  addsDeliveries: number;
   /** What else an add takes, said before the press. */
   addNote: string | null;
   removes: boolean;
+  /** The deliveries a removal takes where every variable stays; 0 where one
+   * goes. */
+  removesDeliveries: number;
   /** Deliveries of the staged change are still unread: no press yet. */
   held: boolean;
   /** What else a removal takes, said before the press. */
@@ -492,10 +500,12 @@ function AddBar(props: {
           aria-describedby={props.note ? noteId : undefined}
           onPress={() => props.onRemove()}
         >
-          Remove from project
+          {props.removesDeliveries === 0
+            ? "Remove from project"
+            : `Remove ${deliveries(props.removesDeliveries)} from project`}
         </Button>
       </Show>
-      <Show when={props.adds > 0 || props.addsFile}>
+      <Show when={props.adds > 0 || props.addsDeliveries > 0}>
         <Button
           variant="primary"
           inert={props.held}
@@ -504,7 +514,7 @@ function AddBar(props: {
         >
           {props.adds > 0
             ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
-            : "Add to project"}
+            : `Add ${deliveries(props.addsDeliveries)} to project`}
         </Button>
       </Show>
     </div>

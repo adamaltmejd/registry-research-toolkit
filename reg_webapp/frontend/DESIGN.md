@@ -728,8 +728,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   follow its name, and a parallel file's follow the file's too ("Döda 1968–1997",
   "Civilståndsändringar, Skilda 1968–1997"); in one table with parallel files each
   file's years follow the file's name, and years of no named file the table's
-  ("Civilståndsändringar From 1998"). Years stand alone only for one table without
-  parallel files. One text in several places is one entry (#3061, COS 2026-12-23). On a
+  ("Civilståndsändringar from 1998", "from" in lower case after a name). Years stand alone only for one table without
+  parallel files. Years a table's name already says are not repeated after it ("Familjer
+  från 1998-", not "Familjer från 1998- 1998–2025"; proposed by the implementer). One
+  text in several places is one entry (#3061, COS 2026-12-23). On a
   group page it is the group's curated description,
   else the one description every member states alike; with neither there is no
   Description panel. A member shows its own curated description under its lane name
@@ -1444,14 +1446,15 @@ grow new visual language meanwhile.
   (a source's deliveries) is the same control with multiple selection.
 - **AddBar:** the shared sticky bottom bar for a staged change on the variable or group
   page. Its `primary` button reads "Add N variables to project", counting variables, not
-  columns (Operator proposal, #2408, not yet confirmed), and "Add to project" where it
-  only adds files of a variable the project has. A source names its releases for all
-  its columns, so where the table has another variable a line says so before the press,
-  naming every file the added columns are ordered from
-  ("Your choice of Gifta applies to all Civilståndsändringar columns in the project.",
-  COS 2026-12-23; for a file taken out, "Removes Skilda from all
-  Civilståndsändringar columns in the project.", proposed by the implementer, #3061); a
-  staged removal adds the
+  columns (Operator proposal, #2408, not yet confirmed). Where the press only adds
+  deliveries of variables the project has, it reads "Add delivery to project" ("Add 2
+  deliveries to project"), and a removal that leaves every variable reads "Remove
+  delivery from project" (COS 2026-12-23). A source names its releases for all its
+  columns, so where the table has another variable a line says so before the press,
+  naming every delivery the added columns are ordered from: 'The delivery "Gifta" applies
+  to all Civilståndsändringar columns in the project.', 'Removes the delivery "Gifta" from
+  all Civilståndsändringar columns in the project.' (COS 2026-12-23). A staged removal
+  adds the
   `danger` "Remove from project", and the press is the confirmation, with no dialog
   (Operator, #2408, 2026-11-11). Where a removal takes a table's last variable, a line
   beside the buttons says so before the press ("Also removes Slutbetyg from the

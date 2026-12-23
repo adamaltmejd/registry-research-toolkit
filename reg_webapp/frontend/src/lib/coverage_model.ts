@@ -389,7 +389,7 @@ export function coverageModel({
     (table) =>
       variablesOf(table) > 1
         ? [
-            `Removes ${listNames(
+            `Removes ${namedDeliveries(
               unique(
                 drops.flatMap((drop) =>
                   drop.binding.table === table ? drop.files : [],
@@ -478,7 +478,7 @@ export function coverageModel({
         );
         return variables > 1 && files.length
           ? [
-              `Your choice of ${listNames(files)} applies to all ${tableName(table)} columns in the project.`,
+              `${namedDeliveries(files).replace("the", "The")} ${files.length === 1 ? "applies" : "apply"} to all ${tableName(table)} columns in the project.`,
             ]
           : [];
       })
@@ -698,14 +698,14 @@ export function coverageModel({
     edges: neighbours.edges,
     toggle,
     empty: bindings.length === 0,
-    /** The variables a press would add, and whether it would only add files of
+    /** The variables a press would add, and the deliveries it would add for
      * variables the project has. */
     adds: new Set(
       adds.flatMap(({ binding, bound }) =>
         bound ? [] : [binding.subject.fqid],
       ),
     ).size,
-    addsFile: adds.some(({ bound }) => bound),
+    addsDeliveries: deliveryCount(adds.filter(({ bound }) => bound)),
     addKeys: adds.flatMap(({ binding, files }) => [
       binding.key,
       ...files.map((file) => fileLane(binding.key, file)),
@@ -725,6 +725,9 @@ export function coverageModel({
       ),
     ],
     removalNote,
+    /** The deliveries a removal takes where every variable stays; 0 where a
+     * variable goes. */
+    removesDeliveries: removes.length ? 0 : deliveryCount(drops),
     keepStaged,
     added,
     removed,
@@ -732,6 +735,24 @@ export function coverageModel({
 }
 
 const unique = (items: readonly string[]) => [...new Set(items)];
+
+/** How many deliveries `changes` name, one that several variables share once. */
+const deliveryCount = (
+  changes: readonly {
+    binding: { table: string };
+    files: readonly string[];
+  }[],
+) =>
+  unique(
+    changes.flatMap(({ binding, files }) =>
+      files.map((file) => fileLane(binding.table, file)),
+    ),
+  ).length;
+
+/** `the delivery "Gifta"`: quoted, so a delivery's name does not read as a
+ * category. */
+const namedDeliveries = (files: readonly string[]) =>
+  `the ${files.length === 1 ? "delivery" : "deliveries"} ${listNames(files.map((file) => `"${file}"`))}`;
 
 /** "A", "A and B", "A, B and C". */
 function listNames(items: readonly string[]): string {
