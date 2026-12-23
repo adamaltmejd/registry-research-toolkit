@@ -1436,6 +1436,10 @@ Rules:
 - **Errors** are `{error, meta}` with
   `error = {code, class, message, remediation, fields}`; MCP returns the same document
   as a tool error.
+- **A tool answer carries its document twice**, as `structuredContent` and as a text
+  block, because Claude Code gives the model the former on success but only the text
+  block on an error, and Codex's model writes a script over the whole result that may read
+  either (Claude Code 2.1.357, Codex 0.180.0; #3054).
 - **Few, coarse MCP tools**, about ten, because every tool's schema occupies agent
   context. Fine-grained HTTP routes map onto the same operations.
 - **Catalog selection is configuration**: one catalog per process, chosen at start.
