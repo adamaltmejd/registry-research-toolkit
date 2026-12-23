@@ -4269,6 +4269,7 @@ fn check_files(
         }
         if let Some(filter) = &file.code_filter {
             check_filter(file, filter, refusals);
+            check_filter_storage(file, filter, refusals);
         }
         if let Some(filter) = &file.code_filter
             && !file.columns.iter().any(|c| c.name == filter.column)
@@ -4906,6 +4907,33 @@ fn check_filter(file: &SpecFile, filter: &manifest::CodeFilter, refusals: &mut V
     }
 }
 
+/// The runner's `filter_storage`: a filtered column whose storage the filter cannot select
+/// exactly is refused, not mocked with rows the extract would not hold.
+fn check_filter_storage(
+    file: &SpecFile,
+    filter: &manifest::CodeFilter,
+    refusals: &mut Vec<Refusal>,
+) {
+    let storage = file
+        .columns
+        .iter()
+        .find(|c| c.name == filter.column)
+        .and_then(|c| c.storage.as_ref()?.dtype.as_deref());
+    if let Some(sql) = storage
+        && !manifest::CodeFilter::selects(sql, &filter.codes, &filter.prefixes)
+    {
+        refusals.push(Refusal::new(
+            "filter_storage",
+            file.display_stem(),
+            format!(
+                "the column {} is stored as {sql}, which the code filter cannot select: \
+                 remove the filter or the entries it cannot hold",
+                filter.column
+            ),
+        ));
+    }
+}
+
 /// A column under a code filter draws only codes the filter keeps, and is never
 /// missing, so that few generated rows fail the filter (the generator drops those). A
 /// documented list with no kept code stays as it is: none of its rows survive, as none
@@ -4935,7 +4963,7 @@ fn admit(column: &mut SpecColumn, filter: &manifest::CodeFilter, format: Extract
     column.null_rate = Some(0.0);
 }
 
-/// Whether a code filter on `column` compares numbers: on integer held storage, or
+/// Whether a code filter on `column` compares numbers: on integer or float held storage, or
 /// without one on an integer type. simplify: a project's type override hides the held
 /// storage, so a text variable overridden to integer compares as numbers; carry the
 /// held family into the spec if such a filter ever matters.

@@ -57,7 +57,8 @@ fn names_categories(set: &ValueSet, sentinels: Option<&BTreeSet<String>>) -> boo
 /// and integer years (G3). A decimal column (a variable's spelling in one table) converts
 /// only when all its decimal segments qualify: a delivery without such a list may hold
 /// real amounts. So may another variable's, under that name in that table on the same
-/// days: it is the same physical column. Identifiers stay text: a code list never covers
+/// days: it is the same physical column. A segment kept decimal for either reason keeps
+/// its neighbours in the same way ([`keep_decimal`]). Identifiers stay text: a code list never covers
 /// every unit id (G2). Being a row key does not matter: a keyed period column (År, Månad) is integer like
 /// any other. A classification governs its own codes. Sentinels are not
 /// removed: a non-integer sentinel keeps the column text (stricter than N1 was, and no
@@ -81,10 +82,9 @@ pub(crate) fn apply(
             .chain(&source.also)
             .any(|at| typed.contains(&(at, &identity)))
     };
-    let physical = |s: &Segment| (s.table, fold_identity(&s.spelling));
     let mut candidates = Vec::new();
-    // The decimal segments that stay decimal, by physical column.
-    let mut amounts = BTreeMap::<_, Vec<(usize, usize)>>::new();
+    // The decimal segments that do not qualify.
+    let mut amounts = Vec::new();
     let mut flipped = BTreeSet::new();
     let mut covering = BTreeMap::<(usize, usize), Vec<usize>>::new();
     for (i, r) in resolved.iter().enumerate() {
@@ -118,18 +118,10 @@ pub(crate) fn apply(
         if qualifies {
             candidates.push((v, s, members, decimal));
         } else if decimal {
-            amounts.entry(physical(segment)).or_default().push((v, s));
+            amounts.push((v, s));
         }
     }
-    candidates.retain(|&(v, s, _, decimal)| {
-        let segment = &variables[v].segments[s];
-        !decimal
-            || !amounts.get(&physical(segment)).is_some_and(|others| {
-                others.iter().any(|&(other, at)| {
-                    other == v || share_rows(&variables[other].segments[at], segment)
-                })
-            })
-    });
+    keep_decimal(variables, &mut candidates, amounts);
     for (v, s, members, _) in candidates {
         variables[v].segments[s].dtype = Some("integer".to_owned());
         flipped.insert((v, s));
@@ -142,6 +134,41 @@ pub(crate) fn apply(
         segment.date_encoding = agreed_encoding(&encodings);
     }
     rejoin(variables, resolved, &flipped);
+}
+
+/// Drop from `candidates` every decimal segment that shares a physical column (one name in
+/// one table) with one of `kept`, as the same variable's or on days of its rows, and so on
+/// from each dropped one: no column is left decimal on some of those days and integer on
+/// others.
+fn keep_decimal(
+    variables: &[Variable],
+    candidates: &mut Vec<(usize, usize, Vec<usize>, bool)>,
+    mut kept: Vec<(usize, usize)>,
+) {
+    let physical = |s: &Segment| (s.table, fold_identity(&s.spelling));
+    let mut open = BTreeMap::<_, Vec<(usize, usize)>>::new();
+    for &(v, s, _, decimal) in candidates.iter() {
+        if decimal {
+            let column = physical(&variables[v].segments[s]);
+            open.entry(column).or_default().push((v, s));
+        }
+    }
+    let mut dropped = BTreeSet::new();
+    while let Some((v, s)) = kept.pop() {
+        let segment = &variables[v].segments[s];
+        let Some(others) = open.get_mut(&physical(segment)) else {
+            continue;
+        };
+        others.retain(|&(other, at)| {
+            let shares = other == v || share_rows(segment, &variables[other].segments[at]);
+            if shares {
+                dropped.insert((other, at));
+                kept.push((other, at));
+            }
+            !shares
+        });
+    }
+    candidates.retain(|&(v, s, _, _)| !dropped.contains(&(v, s)));
 }
 
 /// A converted segment can now match its integer neighbour, which segment building kept

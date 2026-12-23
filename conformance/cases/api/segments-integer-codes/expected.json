@@ -105,6 +105,7 @@
     "status": 200,
     "json": {
       "/data/items/*/type": [
+        "decimal",
         "decimal"
       ]
     }

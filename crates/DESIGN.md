@@ -3392,10 +3392,11 @@ source, as `row_filter_union`:
   (a `simplify:` in `code_filter`).
 - The held storage decides how the runner compares: `char`, `varchar`, `nchar` and
   `nvarchar` take codes and prefixes; `tinyint`, `smallint`, `int` and `bigint` exact
-  integer codes only, and so do `float`, `decimal` and `numeric`, in which SCB stores
-  whole-number codes (`CodeFilter::storage` and `integer_code`, whose twin is the runner's
-  `check_codes`). A prefix or a non-integer code against numeric storage, or any filter
-  against other storage (`text`, `ntext`, `bit`, `real`, money or date), blocks (`filter_storage`).
+  integer codes only, and so does `float`, in which SCB stores whole-number codes, below
+  2^53 in magnitude: above it SQL Server rounds the bound `bigint` to the column's `float`
+  (`CodeFilter::selects`, whose twin is the runner's `check_codes`). A prefix, a non-integer
+  code or a larger one against such storage, or any filter against other storage (`text`,
+  `ntext`, `bit`, `real`, decimal, money or date), blocks (`filter_storage`).
   A column the order marks `lopnr` blocks as `filter_variable_not_coded`, whatever the
   catalog's identifier flag says. The catalog type was checked at the order check; this catches a
   holdings storage that differs from it.
@@ -3408,7 +3409,7 @@ source, as `row_filter_union`:
 **Runner** ([runner design](../reg_mona_runner/DESIGN.md), "SQL", ruling 4). The terms
 are bound parameters, never SQL text: an exact code is `col = @pN` (bound as text, in a
 parameter of the column's own kind: `varchar` or `nvarchar`, or `bigint`, which SQL
-Server converts to the column's type), a prefix `col LIKE @pN` with the bound
+Server converts exactly within that bound), a prefix `col LIKE @pN` with the bound
 value the prefix with `[`, `%` and `_` escaped as `[[]`, `[%]`, `[_]`, plus `%`. The
 comparison runs under the column's own collation, so the filter can use an index on the
 column; codes are matched as SQL Server compares them there (MONA's default collation
@@ -3587,9 +3588,12 @@ codes and amounts alike), so a decimal segment has more conditions (they replace
 - Every decimal segment of the column (one variable's spelling in one table) qualifies. A
   delivery without such a list may hold real amounts, and the rule never splits a column
   into integer and decimal years.
-- No decimal segment that fails these conditions, of any variable, has the same spelling
-  in the same table on days the segment holds (in one release, as for rival claimants):
-  several variables can share one physical column, amounts among them.
+- No decimal segment that stays decimal, of any variable, has the same spelling in the
+  same table on days the segment holds (in one release, as for rival claimants): several
+  variables can share one physical column, amounts among them.
+
+A segment the last two keep decimal keeps others by them in turn, to a fixed point, so no
+column is decimal and integer over days it shares.
 
 Curated > rule > source: a `set` may name a type only by its published name (`type-name`
 refusal otherwise), so an override to text is `text`, which the rule never reads, and
