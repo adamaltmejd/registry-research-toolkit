@@ -105,7 +105,7 @@ columns, and source `unit`/`unit_key`) live in `project_data.json`, not in
       }
     },
     "par": {
-      "rows_per_unit": { "mean": 1.8, "reason": "about two outpatient visits a year" }
+      "rows_per_unit": { "mean": 1.8, "reason": "1.8 outpatient visits per resident and year" }
     }
   }
 }
@@ -115,8 +115,9 @@ Four choices need judgment:
 
 - **`population`**: `age_min`, `age_max`, and `include_departed` for registers that keep
   the dead and emigrated (cause of death).
-- **`rows_per_unit`**: `mean` (below 1, the share with a row; above 1, the mean count) and
-  `reason`.
+- **`rows_per_unit`**: `mean` and `reason`. `mean` counts rows per eligible person (or
+  firm) and year, those without a row included: below 1, the share with a row; above 1,
+  the mean count. Eligible is everyone the source's `population` admits that year.
 - **Key columns**: mark the row's own person or firm id `person_key` or `firm_key` in
   every file it should join across, unless the source's `unit_key` in `project_data.json`
   already names it; a parent's id is `mother_key` or `father_key`. Any other identifier is
@@ -200,9 +201,28 @@ approved and brought back to the laptop:
    (`counts.parquet` and `quantiles.parquet`) and apply them only once the user accepts.
    Skip any rate or rule whose required published counts or quantiles are suppressed
    (null), and **never** reconstruct, interpolate or guess withheld values:
-   - `rows_per_unit`: from `describe_files` in `counts.parquet` (`n_units / n_persons`
-     per source and year where both are published, averaging across years or noting
-     variation in `reason`);
+   - `rows_per_unit`: `mean` $=$ rows $/$ eligible persons (or firms) for a year, **not**
+     `n_units / n_persons`, which is rows per person who has a row: a `mean` of 1 or more
+     gives every eligible person a row.
+     - Rows: `n_units` of `describe_files` in `counts.parquet`, summed over the source's
+       files of that year, all of them published. For one file holding several years, use
+       the period column's `describe_coverage` `n_units` per year, or else the file's
+       total divided by its number of years (say so in `reason`).
+     - Eligible: those the source's `population` admits that year among the people the
+       delivery covers. The source's own figures do not count them. Use the `n_persons`
+       that year of a delivered source holding exactly those persons (a yearly population
+       register with the same age bounds); else, for a delivery covering every resident,
+       SCB's population of those ages that year (name the table in `reason`); for a sample
+       or cohort, ask the user how many persons it holds. Never guess: without this
+       number, leave `mean` as it is and tell the user.
+
+     Average over the years and note variation in `reason`. Where `n_units` and
+     `n_persons` are about equal (one row per person), keep `mean` at 1 or below. One
+     number cannot state both the share with a row and their rows: below 1 nobody gets two
+     rows in a year, from 1 up everybody gets one. With `include_departed`, `generate`
+     also admits those who died or emigrated in earlier mock years, so a mean over
+     residents gives somewhat more rows than the delivery holds. Leave a `per_key`
+     source's `mean`: it is per pool instance, which the package does not count;
    - `null_rate` and `zero_rate`: from `describe_present` in `counts.parquet`
      (`group_3` = `missing`, `zero`, `value`, pooled across years or from a
      representative year; skip if any required cell is suppressed). Because `reg-mock`
