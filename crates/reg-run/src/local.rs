@@ -17,8 +17,9 @@ use tokio::signal::unix::SignalKind;
 use crate::backend::{BaseEnv, End, Step, supervise};
 use crate::config::Source;
 use crate::fsx;
-use crate::gate::{self, COMPLETED, Check, STOPPED};
+use crate::gate::{self, COMPLETED, Check, ReportFile, STOPPED};
 use crate::project::{GateSpec, Job, RUNNER_TOML, RunnerToml, pinned};
+use crate::protocol::UPGRADE;
 use crate::signal;
 use crate::status::Status;
 
@@ -173,11 +174,6 @@ fn gated<'a>(root: &Path, runner: &'a RunnerToml) -> Result<Result<Gated<'a>, St
     Ok(Ok(Gated { binary, spec, pins }))
 }
 
-/// Where the gate is updated from. `simplify:` one fixed line until the installer
-/// ships; it names the install command then.
-const UPDATE: &str =
-    "update it from https://github.com/adamaltmejd/registry-research-toolkit/releases/latest";
-
 /// `check-config` on the project's pinned schema and policy: `None` when the gate
 /// loads them, `gate_config_mismatch` when it refuses them (its findings on
 /// stderr), and an error naming the stale gate when it has no `check-config` (an
@@ -201,17 +197,17 @@ fn config_check(gate: &Path, schema: &Path, policy: &Path) -> Result<Option<Stat
     match end {
         End::Exited { code: 10 } => {
             eprintln!(
-                "reg-run: {gate} does not load {} and {}: if it is not the latest release's, {UPDATE}",
+                "reg-run: {gate} does not load {} and {}: if it is not the latest release's, update it with {UPGRADE}",
                 schema.display(),
                 policy.display()
             );
             Ok(Some(Status::GateConfigMismatch))
         }
         End::Exited { code: 2 } => Err(format!(
-            "{gate} has no check-config: it is older than this reg-run; {UPDATE}"
+            "{gate} has no check-config: it is older than this reg-run; update it with {UPGRADE}"
         )),
         end => Err(format!(
-            "{gate} did not finish its config check ({end:?}); {UPDATE}"
+            "{gate} did not finish its config check ({end:?}); update it with {UPGRADE}"
         )),
     }
 }
@@ -393,24 +389,13 @@ struct Report {
     /// Empty on a setup or inventory refusal. A report without the key (a gate
     /// older than the size statistics) reads as empty.
     #[serde(default)]
-    files: Vec<FileSize>,
+    files: Vec<ReportFile>,
 }
 
 #[derive(serde::Deserialize)]
 struct Caps {
     max_file_bytes: u64,
     max_rows: u64,
-}
-
-#[derive(serde::Deserialize)]
-struct FileSize {
-    file: String,
-    /// Null when the gate could not stat the staged file.
-    staged_bytes: Option<u64>,
-    /// Null when the gate could not read the file's footer.
-    rows: Option<u64>,
-    /// Null unless the run reached the rewrite.
-    written_bytes: Option<u64>,
 }
 
 /// Warns of each file past [`MOCK_SHARE`] of a cap, from the gate's report: its
@@ -651,7 +636,7 @@ fn warn_behind(gate: &Path, pins: &GateSpec, out: &Path) {
     for (kind, pin) in [("schema", &pins.schema), ("policy", &pins.policy)] {
         if let Some((s, _)) = stock
             .iter()
-            .find(|(s, _)| s.file == kind && s.name == pin.name && s.version > pin.version)
+            .find(|(s, _)| s.is(kind, &pin.name) && s.version > pin.version)
         {
             eprintln!(
                 "warning: runner.toml pins {kind} {} version {}; the gate on PATH ships version {}: \

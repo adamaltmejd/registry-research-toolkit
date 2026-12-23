@@ -15,7 +15,7 @@ use std::io;
 use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, killpg};
@@ -23,6 +23,7 @@ use nix::unistd::Pid;
 use serde::{Deserialize, Serialize};
 
 use crate::fsx::write_atomic;
+use crate::locked;
 
 /// After `TERM` to the group, how long until `KILL`.
 const GRACE: Duration = Duration::from_secs(5);
@@ -407,7 +408,7 @@ static STOPPED: Mutex<BTreeSet<(PathBuf, u32)>> = Mutex::new(BTreeSet::new());
 /// How many processes of the step in `dir` have been killed since the last call.
 #[must_use]
 pub fn take_stopped(dir: &Path) -> usize {
-    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut stopped = locked(&STOPPED);
     let before = stopped.len();
     stopped.retain(|(of, _)| of != dir);
     before - stopped.len()
@@ -565,8 +566,7 @@ impl Scan<'_> {
                     if let Ok(pid) = i32::try_from(pid) {
                         let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
                     }
-                    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
-                    stopped.insert((self.dir.to_owned(), pid));
+                    locked(&STOPPED).insert((self.dir.to_owned(), pid));
                     left = true;
                 }
                 Class::Moved => moved = true,
@@ -696,10 +696,7 @@ fn say(dir: &Path, why: &str) {
     use std::collections::BTreeSet;
     use std::sync::Mutex;
     static SAID: Mutex<BTreeSet<(PathBuf, String)>> = Mutex::new(BTreeSet::new());
-    let mut said = SAID
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if said.insert((dir.to_owned(), why.to_owned())) {
+    if locked(&SAID).insert((dir.to_owned(), why.to_owned())) {
         eprintln!("reg-run: step {}: {why}", dir.display());
     }
 }

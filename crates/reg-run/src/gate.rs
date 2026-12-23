@@ -203,11 +203,14 @@ struct Report {
 
 /// A file's sizes as the gate's report gives them; any other field is left behind.
 #[derive(Deserialize)]
-struct ReportFile {
-    file: String,
-    staged_bytes: Option<u64>,
-    rows: Option<u64>,
-    written_bytes: Option<u64>,
+pub(crate) struct ReportFile {
+    pub(crate) file: String,
+    /// Null when the gate could not stat the staged file.
+    pub(crate) staged_bytes: Option<u64>,
+    /// Null when the gate could not read the file's footer.
+    pub(crate) rows: Option<u64>,
+    /// Null unless the run reached the rewrite.
+    pub(crate) written_bytes: Option<u64>,
 }
 
 /// The names a schema declares: each file's name and its columns' names.

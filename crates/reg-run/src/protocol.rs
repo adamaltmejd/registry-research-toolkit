@@ -12,6 +12,16 @@ pub const VERSION: &str = env!("REG_META_VERSION");
 /// Request and response headers: the sender's protocol and release.
 pub const PROTOCOL_HEADER: &str = "reg-run-protocol";
 pub const VERSION_HEADER: &str = "reg-run-version";
+/// The approved receipt's SHA-256 on a release.
+pub const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
+/// The approved run's job and commit on a release, as the release index gives
+/// them: `reg-run wait` records them in `results/manifest.json`.
+pub const JOB_HEADER: &str = "reg-run-job";
+pub const COMMIT_HEADER: &str = "reg-run-commit";
+
+/// How the reg-run tools on a laptop or a box are updated.
+pub(crate) const UPGRADE: &str =
+    "`brew upgrade regkit`, or the plugin's scripts/install.sh without Homebrew";
 
 /// What a human reads when the two sides differ: both releases, and which to update.
 #[must_use]
@@ -23,9 +33,9 @@ pub fn mismatch(theirs: Option<u32>, their_version: Option<&str>) -> String {
         _ => "a reg-run older than the runner protocol".to_owned(),
     };
     let update = if theirs.is_some_and(|p| p > RUNNER_PROTOCOL) {
-        "update reg-run here (`brew upgrade regkit`, or the plugin's scripts/install.sh without Homebrew)"
+        format!("update reg-run here ({UPGRADE})")
     } else {
-        "update the server: `reg-run update <server>` on the laptop"
+        "update the server: `reg-run update <server>` on the laptop".to_owned()
     };
     format!(
         "version_mismatch: this is reg-run {VERSION} (runner protocol {RUNNER_PROTOCOL}), \

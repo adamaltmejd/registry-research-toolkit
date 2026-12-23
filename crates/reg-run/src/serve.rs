@@ -37,7 +37,10 @@ use crate::api::{MAX_WAIT, Note, Releases, RunStatus, Submission, Submitted};
 use crate::config::{Config, GateBinary};
 use crate::engine::{Engine, HoldMode, HoldOutcome, HoldRefused, Refused, SyncFailed, View};
 use crate::fsx;
-use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
+use crate::protocol::{
+    COMMIT_HEADER, JOB_HEADER, PROTOCOL_HEADER, RECEIPT_HEADER, RUNNER_PROTOCOL, VERSION,
+    VERSION_HEADER,
+};
 use crate::repo::ROLE_VAR;
 use crate::sessions::{REFUSED, Sessions, control_socket};
 use crate::status::{self, CacheUse, STATUS_VERSION, Status};
@@ -68,12 +71,6 @@ const LOGIN_SCRIPT: &str = "location.replace(\"/\")";
 const POLL: Duration = Duration::from_millis(200);
 /// How long a hold request waits for the running runs to end.
 const HOLD_WAIT: Duration = Duration::from_secs(55);
-/// The approved receipt's SHA-256 on a release.
-const RECEIPT_HEADER: &str = "reg-run-receipt-sha256";
-/// The approved run's job and commit on a release, as the release index gives
-/// them: `reg-run wait` records them in `results/manifest.json`.
-const JOB_HEADER: &str = "reg-run-job";
-const COMMIT_HEADER: &str = "reg-run-commit";
 
 /// The human socket's path in the state folder.
 #[must_use]
@@ -398,7 +395,7 @@ async fn stamp(mut response: Response) -> Response {
 /// past the check.
 async fn agent_guard(req: Request, next: Next) -> Response {
     // A loopback Host, as the agent route gives it: a rebound name is refused.
-    if host_ok(req.headers()).is_none() {
+    if host_named(req.headers(), &["localhost", "127.0.0.1", "[::1]"]).is_none() {
         return refuse(StatusCode::BAD_REQUEST, "bad_host");
     }
     if req.headers().contains_key(header::ORIGIN) {
@@ -423,17 +420,14 @@ fn cookie_name(host: &str) -> String {
     format!("reg_run_session_{port}")
 }
 
-/// The Host a forward gives: loopback, or on the human socket ([`human_host`]) also
-/// [`BROWSER_HOST`]; any port (a number, as `cookie_name` uses it).
-fn host_ok(headers: &HeaderMap) -> Option<String> {
-    host_named(headers, &["localhost", "127.0.0.1", "[::1]"])
-}
-
-/// [`host_ok`] for the human socket: [`BROWSER_HOST`] too, where the browser logs in.
+/// The Host a forward to the human socket gives: loopback, or [`BROWSER_HOST`], where
+/// the browser logs in.
 fn human_host(headers: &HeaderMap) -> Option<String> {
     host_named(headers, &["localhost", "127.0.0.1", "[::1]", BROWSER_HOST])
 }
 
+/// The Host, when it is one of `names` at any port (a number, as `cookie_name` uses
+/// it).
 fn host_named(headers: &HeaderMap, names: &[&str]) -> Option<String> {
     let host = headers.get(header::HOST)?.to_str().ok()?;
     let name = match host.rsplit_once(':') {
@@ -458,12 +452,6 @@ fn ask_git() -> Response {
     response
 }
 
-/// The human socket's guard: Host, the protocol, Origin and `Sec-Fetch-Site` on every
-/// request; then the credential, by route. `/git/*` takes the git token as `Basic`
-/// and nothing else. Elsewhere the human token as `Bearer` or a browser session's
-/// cookie on [`BROWSER_HOST`]; the git token is `403 git_only` (a browser may cache a
-/// `Basic` credential, so it never reaches a page). No live credential is `401`,
-/// which stops `connect`; a live one outside its scope is `403`, which does not.
 /// Header `name`'s one value, `None` when absent; `Err` when sent twice or not
 /// readable text, which a guard refuses rather than reads as absent.
 fn one_header<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>, ()> {
@@ -478,6 +466,12 @@ fn one_header<'a>(headers: &'a HeaderMap, name: &str) -> Result<Option<&'a str>,
     Ok(first)
 }
 
+/// The human socket's guard: Host, the protocol, Origin and `Sec-Fetch-Site` on every
+/// request; then the credential, by route. `/git/*` takes the git token as `Basic`
+/// and nothing else. Elsewhere the human token as `Bearer` or a browser session's
+/// cookie on [`BROWSER_HOST`]; the git token is `403 git_only` (a browser may cache a
+/// `Basic` credential, so it never reaches a page). No live credential is `401`,
+/// which stops `connect`; a live one outside its scope is `403`, which does not.
 async fn human_guard(State(app): State<App>, mut req: Request, next: Next) -> Response {
     let headers = req.headers();
     let Some(host) = human_host(headers) else {
@@ -1122,10 +1116,12 @@ async fn cancel(
     decided(app.engine.cancel(id, only.as_ref()), &headers)
 }
 
-/// A human decision's answer: [`done`], or its fixed refusal.
+/// A human decision's answer: back to the run list for a browser, no body for the
+/// CLI, or its fixed refusal.
 fn decided(result: Result<(), &'static str>, headers: &HeaderMap) -> Response {
     match result {
-        Ok(()) => done(headers),
+        Ok(()) if headers.contains_key(header::ORIGIN) => Redirect::to("/").into_response(),
+        Ok(()) => StatusCode::NO_CONTENT.into_response(),
         Err("unknown_run") => refuse(StatusCode::NOT_FOUND, "unknown_run"),
         Err("not_your_run") => refuse(StatusCode::FORBIDDEN, "not_your_run"),
         Err("runner_error") => refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error"),
@@ -1183,15 +1179,6 @@ fn gate_changed(run: &Run, live: &GateBinary) -> String {
         escape(&live.version),
         escape(&live.sha256),
     )
-}
-
-/// A form's answer: back to the run list for a browser, no body for the CLI.
-fn done(headers: &HeaderMap) -> Response {
-    if headers.contains_key(header::ORIGIN) {
-        Redirect::to("/").into_response()
-    } else {
-        StatusCode::NO_CONTENT.into_response()
-    }
 }
 
 async fn approve_start(

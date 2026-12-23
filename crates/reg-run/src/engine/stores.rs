@@ -9,9 +9,10 @@ use std::os::unix::fs::MetadataExt as _;
 use std::path::{Path, PathBuf};
 use std::time::{Instant, UNIX_EPOCH};
 
-use super::{CLEAN_EVERY, Engine, TICK, locked};
+use super::{CLEAN_EVERY, Engine, TICK};
 use crate::config::Config;
 use crate::fsx;
+use crate::locked;
 use crate::status::Status;
 use crate::store::{FolderId, Run, Size, now};
 
@@ -363,7 +364,8 @@ fn expiry(
 /// What a file or folder takes on disk, links not followed. What vanishes during
 /// the walk (the next run may be writing) counts nothing.
 ///
-/// `simplify:` a file with several links counts once for each.
+/// `simplify:` a file with several links counts once for each; count each file once
+/// if a store whose job hard-links files shows a size far above what it takes.
 fn disk_bytes(path: &Path) -> io::Result<u64> {
     let gone = |e: &io::Error| e.kind() == io::ErrorKind::NotFound;
     let meta = match fs::symlink_metadata(path) {

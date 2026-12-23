@@ -151,7 +151,7 @@ fn laptop_id() -> Result<String, String> {
 
 /// The address a browser opens the human port at: [`BROWSER_HOST`], whose cookie no
 /// server on another port of `127.0.0.1` receives.
-fn browser_url(port: u16) -> String {
+fn browser_url(port: impl std::fmt::Display) -> String {
     format!("http://{BROWSER_HOST}:{port}")
 }
 
@@ -180,6 +180,11 @@ pub(crate) fn url(server: &str) -> Result<String, String> {
         }
         other => other.map_err(|e| format!("{}: {e}", path.display()))?,
     };
+    written_url(&text, &path, server)
+}
+
+/// The address `text`, read from `path`, holds, if it is one `connect` writes.
+fn written_url(text: &str, path: &Path, server: &str) -> Result<String, String> {
     let url = text.trim();
     if is_loopback_url(url) {
         Ok(url.to_owned())
@@ -215,15 +220,7 @@ pub(crate) fn ready_url(server: &str) -> Result<Option<String>, String> {
     if !connect_ready(server)? || read()?.as_ref() != Some(&before) {
         return Ok(None);
     }
-    let url = before.trim();
-    if is_loopback_url(url) {
-        Ok(Some(url.to_owned()))
-    } else {
-        Err(format!(
-            "{} is not an address reg-run connect wrote: run reg-run connect {server} again",
-            path.display()
-        ))
-    }
+    written_url(&before, &path, server).map(Some)
 }
 
 /// The client for `$REG_RUN_URL` and `$REG_RUN_TOKEN_FILE`: the file must be a running
@@ -375,15 +372,8 @@ fn lock_file(path: &Path, busy: &str) -> Result<fs::File, String> {
 /// `connect`'s, whose port another program may hold now.
 fn ready_lock(server: &str) -> Result<fs::File, String> {
     let path = laptop_dir(server)?.join(format!("{server}.ready"));
-    let file = fs::File::options()
-        .create(true)
-        .truncate(false)
-        .write(true)
-        .open(&path)
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    file.try_lock()
-        .map_err(|e| format!("{}: {e}", path.display()))?;
-    Ok(file)
+    let busy = format!("{}: {}", path.display(), fs::TryLockError::WouldBlock);
+    lock_file(&path, &busy)
 }
 
 /// Whether a `connect` to `server` holds [`ready_lock`]. Only a lock held elsewhere
@@ -554,7 +544,7 @@ pub fn open(server: &str, launch: bool) -> Result<(), String> {
         ));
     };
     let port = url.rsplit_once(':').map_or("", |(_, p)| p);
-    let base = format!("http://{BROWSER_HOST}:{port}");
+    let base = browser_url(port);
     let page = login_page(
         server,
         &Client::with_timeout(&url, Some(tokens.human), REQUEST)?,
@@ -711,10 +701,6 @@ impl Backoff {
         let wait = self.wait;
         self.wait = (self.wait * 2).min(RECONNECT_MAX);
         Ok(Next::After(wait, reason))
-    }
-
-    fn reset(&mut self) {
-        *self = Backoff::new();
     }
 }
 
@@ -1162,7 +1148,7 @@ fn run(server: &str, port: u16, agent: &str, open: bool) -> Result<(), String> {
                 id,
             )?);
         }
-        backoff.reset();
+        backoff = Backoff::new();
         // Said by `announce` at the first answer: the next state change is said anew.
         status = Status::default();
         let closed = watch.hold(&mut tunnel, &mut sensor, &stopped)?;

@@ -1,8 +1,8 @@
 //! `reg-run`, the runner for private research servers (DESIGN.md): a run queue on the
 //! server, the export gate as a fixed step after the job, a human review before
-//! anything leaves, and an agent API. Built so far: the process backend,
-//! `reg-run local` (the mock run) and `reg-run serve` on the human socket (git,
-//! submission, the queue, the gate and sealing).
+//! anything leaves, and an agent API.
+
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 pub mod api;
 pub mod backend;
@@ -30,3 +30,8 @@ pub mod store;
 pub mod tunnel;
 pub mod update;
 pub mod upstream;
+
+/// `m`'s lock, also after a thread panicked while it held it.
+fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
+}

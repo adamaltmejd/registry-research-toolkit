@@ -1,71 +1,21 @@
-//! The `reg-run` binary (DESIGN.md, "Commands").
+//! The `reg-run` binary: DESIGN.md, "Commands" and "The config folder"; each
+//! command's usage line is in [`COMMANDS`].
 //!
-//! - `local <job> [--keep-cache]`: a mock run of the project around the working
-//!   directory, with an empty cache or, with `--keep-cache`, the one kept from earlier
-//!   such runs; prints the status the server would give. Exit status: 0 when the run
-//!   would await review or end `finished`, 10 for any other status (printed), 2 when
-//!   it cannot start.
-//! - `serve [--config FILE]`: the runner, on the server.
-//! - `session [--config FILE] list` and `session [--config FILE] revoke --all`: on
-//!   the server, over ssh from any machine: the laptop sessions, and ending them all
-//!   (DESIGN.md, "Sessions").
-//! - `tunnel [--config FILE]`: on the server, run by `connect` and `packages` over ssh
-//!   (internal): the tunnel's streams on stdin and stdout (`reg_run::tunnel`).
-//! - `log [--config FILE] [-f] <run>`: a run's raw logs, for a human on the server;
-//!   with `-f`, followed until the run is no longer queued, running or awaiting its
-//!   start.
-//! - `keys [--config FILE] new-epoch <project>`: arms the project's next exporting real run to
-//!   start a new cell-key epoch; refused while a run of the project is queued or
-//!   running.
-//! - `gate [--config FILE]`: the pinned gate (DESIGN.md, "The gate pin"); `gate
-//!   [--config FILE] pin <binary>` pins `binary`, which the runner takes at its next
-//!   start or reload.
-//! - `submit <project> <ref> <job> [--cache <name>]`: submits a run at the runner
-//!   `$REG_RUN_URL` names (the box's agent route, or on the laptop `connect`'s agent
-//!   address, `http://127.0.0.1:7651` by default) and prints its id, and its page's
-//!   address on stderr. A run already final prints why on stderr and exits 10.
-//!   `--cache` names the store this run alone uses.
-//! - `wait <run>`: waits for a run (at `$REG_RUN_URL`) and installs an approved package
-//!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
-//!   installed or `finished`, 10 any other final status, 11 the run awaits review, 12 no
-//!   answer for ten minutes, 13 the package failed verification, 14 the status
-//!   answer is not the contract (each printed), 2 when it cannot start or cannot
+//! Exit statuses:
+//! - `local`: 0 when the run would await review or end `finished`, 10 for any other
+//!   status (printed), 2 when it cannot start.
+//! - `submit`: 10 when the run is already final (why on stderr).
+//! - `wait`: 0 installed or `finished`, 10 any other final status, 11 the run awaits
+//!   review, 12 no answer for ten minutes, 13 the package failed verification, 14 the
+//!   status answer is not the contract (each printed), 2 when it cannot start or cannot
 //!   record an installed run.
-//! - `cancel <run>`: cancels a run this agent submitted (at `$REG_RUN_URL`)
-//!   while it is queued, awaiting its start or running. Exit
-//!   status: 0 cancelled (a running one stops shortly), 1 refused or unreachable (printed).
-//! - `connect <server> [--port NUMBER] [--agent ADDRESS] [--no-open]`: on the laptop,
-//!   reg-run's tunnel to the server and its listeners (the human socket on
-//!   127.0.0.1:NUMBER, 7650 by default; the agent socket on ADDRESS, 127.0.0.1:7651),
-//!   one laptop session for the run (its tokens and the human address kept in the config
-//!   folder, the session ended and the token file deleted at its stop); when a run
-//!   needs a human it says so in the terminal and rings its bell, and it opens the UI
-//!   logged in unless `--no-open`.
-//! - `open <server> [--no-open]`: on the laptop while `connect` runs: a new one-time
-//!   login page for a browser, opened, or with `--no-open` its path printed.
-//! - `packages <server> <project> <ref> [--git-source <package>=<path>]...`: on the
-//!   laptop: installs the environment of the commit's lockfile on the server, after
-//!   pushing a git source's pinned commit the server lacks from a local clone (exit 0
-//!   built, 1 declined or failed).
-//! - `remote <server> <project>`: on the laptop, in the project's folder: the human
-//!   git remote, named after the server, with `credential` as its helper.
-//! - `update <server> [--rollback]`: on the laptop, by a human at a terminal: the
-//!   server's reg-run and gate moved to the latest release (`gh` downloads and checks
-//!   them), after one y/N; pins the new gate, restarts or reloads and checks the
-//!   reg-run that runs. `--rollback` puts back what the last update replaced.
-//! - `credential <server> <operation>`: git's credential helper (internal).
-//! - `--version`: the toolkit release the binary ships in.
-//! - `config-dir`: the config folder, absolute (DESIGN.md, "The config folder"):
-//!   `$XDG_CONFIG_HOME/reg-run` when that is absolute, else `~/.config/reg-run`; on a
-//!   second line its real path, when a symlinked ancestor makes it differ.
-//! - `supervise <step dir>` and `hook pre-receive`: internal.
+//! - `cancel`: 0 cancelled (a running one stops shortly), 1 refused or unreachable
+//!   (printed).
+//! - `packages`: 0 built, 1 declined or failed.
 //!
-//! The config is `--config`, else `$REG_RUN_CONFIG`, else `server.toml` in the
-//! config folder. A server command but `serve` whose config is not a running
-//! runner's is refused (DESIGN.md, "The config folder"). Usage errors exit 2; a
-//! server command that fails exits 1 with the reason on stderr. Any server-side
-//! process (`serve`, a supervisor, `keys`) exits 3 at once when a state
-//! change is visible but cannot be flushed to disk (`fsx::fatal`).
+//! Usage errors exit 2; a server command that fails exits 1 with the reason on stderr.
+//! Any server-side process (`serve`, a supervisor, `keys`) exits 3 at once when a
+//! state change is visible but cannot be flushed to disk (`fsx::fatal`).
 
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -232,12 +182,14 @@ fn main() -> ExitCode {
             update(server, flags).map_or_else(usage, done)
         }
         ("credential", [server, operation]) => done(reg_run::client::credential(server, operation)),
-        ("log", [run]) => match run.parse() {
-            Ok(id) => done(server_config().and_then(|p| log(&p, id))),
-            Err(_) => usage(),
-        },
-        ("log", ["-f", run]) => match run.parse() {
-            Ok(id) => done(server_config().and_then(|p| follow(&p, id))),
+        ("log", [run] | ["-f", run]) => match run.parse() {
+            Ok(id) => done(server_config().and_then(|p| {
+                if rest.len() == 2 {
+                    follow(&p, id)
+                } else {
+                    log(&p, id)
+                }
+            })),
             Err(_) => usage(),
         },
         ("supervise", [dir]) if args.len() == 2 => {
@@ -523,9 +475,9 @@ fn new_epoch(config_path: &Path, project: &str) -> Result<(), String> {
 }
 
 fn print_pin(pin: &reg_run::config::GatePin, old: Option<&reg_run::config::GatePin>) {
-    println!("binary: {}", pin.binary.display());
-    println!("sha256: {}", pin.sha256);
-    println!("version: {}", pin.version);
+    println!("binary: {}", pin.gate.binary.display());
+    println!("sha256: {}", pin.gate.sha256);
+    println!("version: {}", pin.gate.version);
     println!("{}", pin.stock_line(old));
 }
 

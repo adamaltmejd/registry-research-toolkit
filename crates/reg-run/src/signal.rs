@@ -2,6 +2,7 @@
 //! before they exit: `reg-run local` (the job's process group), `reg-run connect`
 //! (its tunnel), and `packages` and `update` (their own ssh session).
 
+use std::io::Write as _;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -43,6 +44,21 @@ pub fn flag_on(kinds: &[SignalKind]) -> Arc<AtomicBool> {
         });
     });
     flag
+}
+
+/// Prints `prompt` and reads one line of stdin: empty at the end of input, `None`
+/// once stopped (a Ctrl-C at the prompt), the prompt's line then ended.
+pub(crate) fn prompt(prompt: &str, stop: &AtomicBool) -> Result<Option<String>, String> {
+    print!("{prompt}");
+    std::io::stdout().flush().map_err(|e| e.to_string())?;
+    let Some(answered) = until_stopped(stop, || {
+        let mut answer = String::new();
+        std::io::stdin().read_line(&mut answer).map(|_| answer)
+    }) else {
+        println!();
+        return Ok(None);
+    };
+    answered.map(Some).map_err(|e| e.to_string())
 }
 
 /// Runs `work` on a thread of its own and waits for it, or for `stop`: a blocking

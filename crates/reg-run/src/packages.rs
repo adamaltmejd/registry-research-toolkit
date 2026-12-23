@@ -27,9 +27,9 @@ use tokio::signal::unix::SignalKind;
 use serde_json::Value;
 
 use crate::connect::{Session, own_session, session};
-use crate::engine::RunningRun;
+use crate::engine::{HoldMode, RunningRun};
 use crate::upstream::{self, Upstream};
-use crate::{fsx, signal};
+use crate::{fsx, locked, signal};
 
 /// The port on the server's loopback the sync's proxy is forwarded to.
 pub const REMOTE_PORT: u16 = 7652;
@@ -114,9 +114,8 @@ pub fn packages(
     // When preview ran over `connect` and stdin is a terminal, check for running
     // runs before opening `packages`' own tunnel so choosing stop costs no extra
     // ssh login.
-    let pre_choice = match check_running(&session, server, &stop)? {
-        Some(OnRunning::Stop) => return Ok(None),
-        choice => choice,
+    let Some(mode) = hold_mode(&session, server, &stop)? else {
+        return Ok(None);
     };
     // The install's listener needs a tunnel of the command's own: one login, also
     // while `connect` runs.
@@ -134,7 +133,7 @@ pub fn packages(
         .collect();
     let mut held = Held::default();
     let result = install(
-        &session, server, project, &info, hosts, upstream, pre_choice, &mut held, &stop,
+        &session, server, project, &info, hosts, upstream, mode, &mut held, &stop,
     );
     // Released whatever happened, once the listener is closed: a release while the
     // sync runs stops it.
@@ -165,14 +164,6 @@ pub fn packages(
         (Ok(_), Err(e)) | (Err(e), Ok(())) => Err(e),
         (Err(e), Err(r)) => Err(format!("{e}\n{r}")),
     }
-}
-
-/// What the human chose when runs are already running on the server.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum OnRunning {
-    Continue,
-    Wait,
-    Stop,
 }
 
 /// Closed answer to `GET /hold`.
@@ -213,15 +204,19 @@ fn decode_object<T: serde::de::DeserializeOwned>(value: Value, what: &str) -> Re
     serde_json::from_value(value).map_err(|_| format!("the runner's {what} answer is not valid"))
 }
 
-/// Checks for running runs over `connect`'s session before opening `packages`' own
-/// tunnel, so choosing stop costs no extra ssh login.
-fn check_running(
+/// How the install takes its slot, asking over `connect`'s session before opening
+/// `packages`' own tunnel, so choosing stop (`None`) costs no extra ssh login.
+/// Without a terminal it waits; unasked, it takes the slot only when nothing runs.
+fn hold_mode(
     session: &Session,
     server: &str,
     stop: &Arc<AtomicBool>,
-) -> Result<Option<OnRunning>, String> {
-    if session.tunnel().is_some() || !std::io::stdin().is_terminal() {
-        return Ok(None);
+) -> Result<Option<HoldMode>, String> {
+    if !std::io::stdin().is_terminal() {
+        return Ok(Some(HoldMode::Wait));
+    }
+    if session.tunnel().is_some() {
+        return Ok(Some(HoldMode::IfIdle));
     }
     let client = session.client().clone();
     let (status, answer) =
@@ -234,21 +229,21 @@ fn check_running(
         return Err("the runner's /hold answer is not valid".into());
     }
     if parsed.running.is_empty() {
-        Ok(None)
+        Ok(Some(HoldMode::IfIdle))
     } else {
-        ask_on_running(&parsed.running, server, stop).map(Some)
+        ask_on_running(&parsed.running, server, stop)
     }
 }
 
 /// Lists the running runs, states the risk of installing beside them, and asks
-/// continue now / wait / stop. Without a terminal, waits (today's behaviour).
+/// continue now / wait / stop (`None`). Without a terminal, waits.
 fn ask_on_running(
     running: &[RunningRun],
     server: &str,
     stop: &Arc<AtomicBool>,
-) -> Result<OnRunning, String> {
+) -> Result<Option<HoldMode>, String> {
     if !std::io::stdin().is_terminal() {
-        return Ok(OnRunning::Wait);
+        return Ok(Some(HoldMode::Wait));
     }
     println!("Runs currently running on {server}:");
     for run in running {
@@ -256,24 +251,18 @@ fn ask_on_running(
     }
     println!("Installing now opens a route from the server to the package hosts while they run.");
     loop {
-        print!("Continue now, wait until they finish, or stop? [c/w/s] ");
-        std::io::stdout().flush().map_err(|e| e.to_string())?;
-        let Some(answered) = signal::until_stopped(stop, || {
-            let mut answer = String::new();
-            std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
-        }) else {
-            println!();
-            return Ok(OnRunning::Stop);
+        let asked = "Continue now, wait until they finish, or stop? [c/w/s] ";
+        let Some(answer) = signal::prompt(asked, stop)? else {
+            return Ok(None);
         };
-        let (read, answer) = answered.map_err(|e| e.to_string())?;
-        if read == 0 {
+        if answer.is_empty() {
             println!();
-            return Ok(OnRunning::Stop);
+            return Ok(None);
         }
         match answer.trim().to_ascii_lowercase().as_str() {
-            "c" | "continue" | "continue now" => return Ok(OnRunning::Continue),
-            "w" | "wait" => return Ok(OnRunning::Wait),
-            "s" | "stop" => return Ok(OnRunning::Stop),
+            "c" | "continue" | "continue now" => return Ok(Some(HoldMode::Now)),
+            "w" | "wait" => return Ok(Some(HoldMode::Wait)),
+            "s" | "stop" => return Ok(None),
             _ => println!("Please answer c (continue now), w (wait), or s (stop)."),
         }
     }
@@ -307,18 +296,11 @@ fn refusal(answer: &Value) -> String {
 /// Asks `question` with `[y/N]`: `Ok(false)` on a no, a Ctrl-C or an end of input in a
 /// terminal; with no terminal to answer, it says where to run the command (`args`).
 fn confirm(question: &str, stop: &Arc<AtomicBool>, args: &str) -> Result<bool, String> {
-    print!("{question} [y/N] ");
-    std::io::stdout().flush().map_err(|e| e.to_string())?;
     // Ctrl-C at the prompt is a no.
-    let Some(answered) = signal::until_stopped(stop, || {
-        let mut answer = String::new();
-        std::io::stdin().read_line(&mut answer).map(|n| (n, answer))
-    }) else {
-        println!();
+    let Some(answer) = signal::prompt(&format!("{question} [y/N] "), stop)? else {
         return Ok(false);
     };
-    let (read, answer) = answered.map_err(|e| e.to_string())?;
-    if read == 0 {
+    if answer.is_empty() {
         println!();
         if std::io::stdin().is_terminal() {
             return Ok(false);
@@ -546,26 +528,19 @@ fn package_lines(lock: &Lock, info: &Value) -> Result<Vec<String>, String> {
 /// reach (the proxy's first such failure, after its retry).
 type Failed = Arc<Mutex<Option<String>>>;
 
-/// Acquires the server's install slot according to `pre_choice` (and the user's
-/// answer when `if_idle` finds live runs). Returns `Ok(None)` if the user chose
-/// stop.
+/// Acquires the server's install slot in `mode` (and by the user's answer when
+/// `if_idle` finds live runs). Returns `Ok(None)` if the user chose stop.
 fn acquire_slot(
     session: &Session,
     server: &str,
     project: &str,
     key: Option<&str>,
-    pre_choice: Option<OnRunning>,
+    mut mode: HoldMode,
     held: &mut Held,
     stop: &Arc<AtomicBool>,
 ) -> Result<Option<u64>, String> {
     let stopped = || stop.load(Ordering::Relaxed);
     let stopped_text = || "stopped".to_owned();
-    let mut mode = match pre_choice {
-        Some(OnRunning::Continue) => "now",
-        Some(OnRunning::Stop) => return Ok(None),
-        None if std::io::stdin().is_terminal() => "if_idle",
-        Some(OnRunning::Wait) | None => "wait",
-    };
     // Each request answers within a minute; a Ctrl-C is acted on at its answer, so
     // the hold it takes is known and released.
     loop {
@@ -578,59 +553,34 @@ fn acquire_slot(
         if status != 200 {
             return Err(refusal(&answer));
         }
-        match mode {
-            "now" => {
-                let parsed: HeldAnswer = decode_object(answer, "/hold")?;
-                if !valid_running(&parsed.running) {
-                    return Err("the runner's /hold answer is not valid".into());
-                }
-                held.hold = Some(parsed.hold);
-                if stopped() {
-                    return Err(stopped_text());
-                }
-                return Ok(Some(parsed.hold));
+        // `if_idle` with runs running: no hold was taken.
+        if mode == HoldMode::IfIdle && answer.get("hold").is_none() {
+            let parsed: BusyAnswer = decode_object(answer, "/hold")?;
+            if parsed.idle || parsed.running.is_empty() || !valid_running(&parsed.running) {
+                return Err("the runner's /hold answer is not valid".into());
             }
-            "wait" => {
-                let parsed: HeldAnswer = decode_object(answer, "/hold")?;
-                if !valid_running(&parsed.running) {
-                    return Err("the runner's /hold answer is not valid".into());
-                }
-                held.hold = Some(parsed.hold);
-                if stopped() {
-                    return Err(stopped_text());
-                }
-                if parsed.idle {
-                    return Ok(Some(parsed.hold));
-                }
-                println!("waiting for the running runs to end");
+            if stopped() {
+                return Err(stopped_text());
             }
-            "if_idle" => {
-                if answer.is_object() && answer.get("hold").is_some() {
-                    let parsed: HeldAnswer = decode_object(answer, "/hold")?;
-                    if !parsed.idle || !valid_running(&parsed.running) {
-                        return Err("the runner's /hold answer is not valid".into());
-                    }
-                    held.hold = Some(parsed.hold);
-                    if stopped() {
-                        return Err(stopped_text());
-                    }
-                    return Ok(Some(parsed.hold));
-                }
-                let parsed: BusyAnswer = decode_object(answer, "/hold")?;
-                if parsed.idle || parsed.running.is_empty() || !valid_running(&parsed.running) {
-                    return Err("the runner's /hold answer is not valid".into());
-                }
-                if stopped() {
-                    return Err(stopped_text());
-                }
-                match ask_on_running(&parsed.running, server, stop)? {
-                    OnRunning::Continue => mode = "now",
-                    OnRunning::Wait => mode = "wait",
-                    OnRunning::Stop => return Ok(None),
-                }
-            }
-            _ => unreachable!("hold mode is closed"),
+            let Some(chosen) = ask_on_running(&parsed.running, server, stop)? else {
+                return Ok(None);
+            };
+            mode = chosen;
+            continue;
         }
+        let parsed: HeldAnswer = decode_object(answer, "/hold")?;
+        // An `if_idle` hold is only given when nothing runs.
+        if (mode == HoldMode::IfIdle && !parsed.idle) || !valid_running(&parsed.running) {
+            return Err("the runner's /hold answer is not valid".into());
+        }
+        held.hold = Some(parsed.hold);
+        if stopped() {
+            return Err(stopped_text());
+        }
+        if mode != HoldMode::Wait || parsed.idle {
+            return Ok(Some(parsed.hold));
+        }
+        println!("waiting for the running runs to end");
     }
 }
 
@@ -642,7 +592,7 @@ fn install(
     info: &Value,
     hosts: Vec<String>,
     upstream: Option<Upstream>,
-    pre_choice: Option<OnRunning>,
+    mode: HoldMode,
     held: &mut Held,
     stop: &Arc<AtomicBool>,
 ) -> Result<Option<String>, String> {
@@ -653,7 +603,7 @@ fn install(
         server,
         project,
         info["key"].as_str(),
-        pre_choice,
+        mode,
         held,
         stop,
     )?
@@ -687,11 +637,7 @@ fn install(
         if stopped() {
             break Err(stopped_text());
         }
-        if let Some(reason) = failed
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .take()
-        {
+        if let Some(reason) = locked(&failed).take() {
             break Err(format!(
                 "{reason}\nThe laptop could not reach a package host, so the sync on {server} is stopped. Check the laptop's network (and its proxy settings), then run packages again"
             ));
@@ -758,10 +704,7 @@ fn tunnel_one(
         Ok(stream) => stream,
         Err(e) => {
             eprintln!("reg-run: package proxy: {e}");
-            failed
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
-                .get_or_insert(format!("package proxy: {e}"));
+            locked(failed).get_or_insert(format!("package proxy: {e}"));
             client.write_all(b"HTTP/1.1 502 Bad Gateway\r\n\r\n")?;
             return client.shutdown(Shutdown::Both);
         }
