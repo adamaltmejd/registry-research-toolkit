@@ -254,8 +254,8 @@ evidence = "VP är en källkodsförkortning för värdepapper och id är därmed
 [[statement]]
 kind = "set"
 subject = "var:landskod"
-fields = { "description" = "Land eller landgrupp som aktieägaren tillhör. Från 2020 kan uppgiften också avse aktiebolagets land." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSCB-exporten (VarId 1892) dokumenterar Landskod 2020–2025 i två rader per år (aktieägaren och aktiebolaget); 2017–2019 bara aktieägaren. Katalogen visar från 2020 bara bolagsraden.\ncatalog:variable_text:8998:17167:18262\ncatalog:variable_text:8998:18262:20089"
+fields = { "description" = "Land eller landgrupp för aktieägaren eller aktiebolaget." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSCB-exporten (VarId 1892) dokumenterar Landskod 2020–2025 i två rader per år (aktieägaren och aktiebolaget); 2017–2019 bara aktieägaren. Katalogen visar från 2020 bara bolagsraden.\ncatalog:variable_text:8998:17167:18262\ncatalog:variable_text:8998:18262:20089\n\nMaintainer ruling 2026-12-22 (#2431), design section 8: checked against every SCB text of the column, not only the first row's. SCB lists the column both for the company and for the shareholder."
 
 [[statement]]
 kind = "set"
@@ -276,3 +276,21 @@ kind = "set"
 subject = "aktieagarstatistik: var:person-orgnr"
 fields.row_key = true
 evidence = "Row key: person-orgnr and isin identify a row: one row per holding: the owner person-orgnr and the security isin; issuer orgnr and namn are attributes (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:juridisk-form"
+fields = { "description" = "Juridisk form för aktiebolaget eller aktieägaren, enligt klassificeringen av juridiska enheter efter juridisk form som Skatteverket tilldelar." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. SCB lists the column both for the company and for the shareholder.\ncatalog:variable_text:9660:10957:17167\ncatalog:variable_text:9660:17167:20089\ncatalog:variable_text:9660:20089:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:referensperiod"
+fields = { "description" = "Datum som uppgifterna avser: det datum då aktieägaren innehade sina aktier, respektive det datum som informationen om aktiebolaget avser." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. SCB lists the column both for the company and for the shareholder.\ncatalog:variable_text:9671:10957:17167\ncatalog:variable_text:9671:17167:20089\ncatalog:variable_text:9671:20089:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:sektortillhorighet"
+fields = { "description" = "Institutionell sektor för aktiebolaget eller aktieägaren, enligt Standard för klassificering av institutionella enheter efter institutionell sektor." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. SCB lists the column both for the company and for the shareholder.\ncatalog:variable_text:9674:10957:17167\ncatalog:variable_text:9674:17167:20089\ncatalog:variable_text:9674:20089:20819"

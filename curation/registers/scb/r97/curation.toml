@@ -32586,3 +32586,9 @@ kind = "set"
 subject = "var:medborgarskapsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "individregister: TLONT @1998,2001"
+fields = { "operational_definition" = "Härledd variabel enligt följande;\nkontant bruttolön mm, tjänst minus sociala förmåner plus (kostnadsersättning, tjänst) minus avdrag för tjänsteresor minus övriga kostnadsavdrag som överstiger 1000 kr, tjänst." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in one pair of brackets.\ncatalog:variable_text:32387:1826:2191\ncatalog:variable_text:32387:9131:10227\ncatalog:variable_text:32387:10227:10592\ncatalog:variable_text:32387:10592:11323\ncatalog:variable_text:32387:11323:11688\ncatalog:variable_text:32387:11688:13879\ncatalog:variable_text:32387:13879:16071"

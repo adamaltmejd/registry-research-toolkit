@@ -1756,3 +1756,9 @@ kind = "set"
 subject = "var:namnkoncmod"
 fields.identifier = true
 evidence = "Identifier: Namn, juridiska enheten (koncernmoder) (Juridiska enheter) names a firm or other organisation (legal unit, employer, owner or respondent); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Den juridiska enhetens officiella namn.\""
+
+[[statement]]
+kind = "set"
+subject = "var:person-orgnr"
+fields = { "description" = "Organisationsnummer för den juridiska enheten. Juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, en länsstyrelse eller SCB beroende på bolagsform. För fysiska personer med näringsverksamhet används personnumret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The default took a sentence about one database table from the only year that states a text.\ncatalog:variable_text:19778:10592:18993\ncatalog:variable_text:19778:18993:19358"

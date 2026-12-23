@@ -132,3 +132,9 @@ kind = "set"
 subject = "miljosektorn: var:ar"
 fields.row_key = true
 evidence = "Row key: ar (ar) is the period of a row; one delivered file holds several years, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "miljosektorn: miljoomrade @2003..2019"
+fields = { "operational_definition" = "Visar inom vilket miljöområde produktionen av miljövänliga varor och tjänster görs. Miljöområdet definieras av näringsgren och/eller övrig information." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row only repeats the subject of its second sentence.\ncatalog:variable_text:46683:12053:18262"

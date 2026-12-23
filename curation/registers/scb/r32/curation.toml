@@ -6494,3 +6494,15 @@ kind = "set"
 subject = "var:kyrkbofastlopnr"
 fields.identifier = true
 evidence = "Identifier: Fastighetslöpnummer - folkb identifies a property or dwelling (maintainer ruling 2026-11-28, #2677: property and dwelling keys are identifiers; flag-more only). Provider definition: \"Fastighetslöpnummer för folkbokfört boende. SCB-internt löpnummer som ersättning för den officiella fastighetsbeteckningen.\""
+
+[[statement]]
+kind = "set"
+subject = "lagenhet-och-hushall: AntRumLgh @1975"
+fields = { "operational_definition" = "Anger hur många rum som finns i lägenheten.\n\nMed rum avses ett utrymme om minst 6 kvadratmeter golvyta och med direkt dagsljus från fönster. Som rum räknas inte kök, kokvrå eller matvrå mindre än 6 kvadratmeter. I sluttningshus räknas t.ex. gillestuga som rum om någon yttervägg har full höjd ovan mark." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row is the other without its first sentence.\ncatalog:variable_text:18769:-1826:-1461\ncatalog:variable_text:18769:0:365\ncatalog:variable_text:18769:1826:2191\ncatalog:variable_text:18769:3652:4018\ncatalog:variable_text:18769:5479:5844\ncatalog:variable_text:18769:7305:7670"
+
+[[statement]]
+kind = "set"
+subject = "lagenhet-och-hushall: AntRumEnhRoK @1975"
+fields = { "operational_definition" = "Anger hur många rumsenheter (samtliga rum + kök) som finns i lägenheten." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in the word 'samtliga'.\ncatalog:variable_text:18771:1826:2191"
