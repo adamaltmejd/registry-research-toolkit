@@ -63,10 +63,10 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
    a job with `export = false`).
 2. Commit, push to the runner: `git push runner HEAD:agent/<name>` (the remote is
    `$REG_RUN_URL/git/<project>.git`); `submit` and `wait` read `REG_RUN_URL` too. When
-   `printenv REG_RUN_URL` is empty, set it on this machine to `reg-run connect`'s agent
-   address, `http://127.0.0.1:7651`, never in a committed file (`research` skill,
-   `references/runner.md`, "Setting up the remote", for Claude Code and Codex). Never
-   port 7650.
+   `printenv REG_RUN_URL` is empty, it is set on this machine to `reg-run connect`'s agent
+   address, `http://127.0.0.1:7651`, never in a committed file. Ask before editing a
+   settings file (`research` skill, `references/runner.md`, "Setting up the remote", for
+   Claude Code and Codex). Never port 7650.
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id;
    `reg-run wait <id>` waits. A human approves the start and later the release. On
    `approved` the package is in `results/<id>/` and the run in `results/manifest.json`

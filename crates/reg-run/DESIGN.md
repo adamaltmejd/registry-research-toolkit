@@ -2158,9 +2158,9 @@ Settled with the agent socket and start approval:
   sends only while that `connect` listens at `$REG_RUN_URL`).
   Unset, they fail saying what to set: on the laptop `connect`'s agent address,
   `http://127.0.0.1:7651` by default (`--agent` changes it). The address belongs to a
-  machine, so each one sets it for its agent in the git-ignored
-  `.claude/settings.local.json`, never in the committed settings (maintainer,
-  2026-12-21). No file in the config folder is read: it
+  machine, so each one sets it for its agent in the user's own `~/.claude/settings.json`, or
+  for one project in its git-ignored `.claude/settings.local.json`, never in the committed
+  settings (maintainer, 2026-12-21; the user's own file first, 2026-12-23). No file in the config folder is read: it
   holds the session's tokens, which the agent's deny rule keeps it out of, and the agent
   address needs no token (maintainer, 2026-12-21; supersedes 2026-12-18, #2938). The
   session's tokens (`.token`)
