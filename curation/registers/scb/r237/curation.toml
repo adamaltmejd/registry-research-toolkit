@@ -75300,30 +75300,6 @@ evidence = "SY0421 är en opak källkod.\ncatalog:variable_text:52004:8766:10957
 
 [[statement]]
 kind = "set"
-subject = "var:sy0422"
-fields = { "sets" = ["onskad-omfattning-av-arbete"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Önskad omfattning av förvärvsarbete\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:59380:10227:10957"
-
-[[statement]]
-kind = "set"
-subject = "var:sy0422"
-fields = { "tags" = ["employment"] }
-evidence = "Identitetsfakten visar växlande ägare till samma källkolumn.\ncatalog:occurrence:469233\ncatalog:occurrence:469986\ncatalog:occurrence:470773"
-
-[[statement]]
-kind = "set"
-subject = "var:sy0423"
-fields = { "sets" = ["vill-arbeta-om-enbart-heltid-finns"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Vill arbeta om enbart heltid finns\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:59381:3652:5844"
-
-[[statement]]
-kind = "set"
-subject = "var:sy0423"
-fields = { "tags" = ["employment"] }
-evidence = "Identitetsfaktet visar växlande ägare till samma källkolumn.\ncatalog:occurrence:469234\ncatalog:occurrence:469987\ncatalog:occurrence:470774"
-
-[[statement]]
-kind = "set"
 subject = "var:sokt-arbete-1"
 fields = { "sets" = ["satt-att-soka-arbete"] }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Sätt att söka arbete\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:59192:3287:5113"
@@ -88830,18 +88806,6 @@ evidence = "Variablerna klassificerar föräldrarnas yrkeskategori.\ncatalog:var
 
 [[statement]]
 kind = "set"
-subject = "var:yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2"
-fields = { "sets" = ["yrke"] }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Yrke\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:60495:17532:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2"
-fields = { "tags" = ["employment"] }
-evidence = "Samma kolumn växlar ägare och operationaliseringen anger ett annat arbete än etiketten.\ncatalog:occurrence:504540\ncatalog:occurrence:504837\ncatalog:occurrence:505181\ncatalog:occurrence:505519\ncatalog:variable_text:53302:17532:18262"
-
-[[statement]]
-kind = "set"
 subject = "var:yrkeskod-fob80-nyk-arbetslosa-pof"
 fields = { "sets" = ["yrke"] }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Yrke\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:60505:10227:11323"
@@ -90515,12 +90479,6 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nThe 
 
 [[statement]]
 kind = "set"
-subject = "var:yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2"
-fields = { "description" = "Yrke enligt ISCO08 i ett ytterligare arbete vid sidan av det huvudsakliga arbetet. Koden är fyrsiffrig och okända positioner på finare nivå ersätts med x." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDefinitionen beskriver huvudsakligt arbete, men operationaliseringen anger ytterligare arbete vid sidan av huvudarbetet.\ncatalog:variable_text:53302:17532:18262\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:502917:opdef_text. One variable, one description."
-
-[[statement]]
-kind = "set"
 subject = "var:adresstest"
 fields = { "tags" = ["health"] }
 evidence = "For respondents aged 75+, the item scores whether they can correctly provide the full address (r62, r59), making it a functional ability measure.\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:valueset:5237\ncatalog:03f53feccdf0c38a2a106feac7371fbb6e3e83261caa9d4a9640e7f796cbc3cd:variable:45808"
@@ -91764,14 +91722,14 @@ evidence = "#2102 same-label cluster 'Föreställning, teater, konsert etc. - An
 [[statement]]
 kind = "set"
 subject = "var:forvarvsarbete-heltid-sy0423"
-fields = { "label" = "Förvärvsarbete heltid (SY0423)" }
-evidence = "#2102 same-label cluster 'Förvärvsarbete heltid' (2 variables): judged different meaning, low confidence; SY0373 (Ja/Nej) and SY0423 (no code list) are parallel items in the SY037x/SY042x chains; nothing says how they differ, so raw codes."
+fields = { "label" = "Förvärvsarbete heltid, utanför arbetskraften (SY0423)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). SY0373 asks the unemployed, SY0423 those outside the labour force. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144).\ncatalog:occurrence:499894"
 
 [[statement]]
 kind = "set"
 subject = "var:forvarvsarbete-onskad-omfattning-sy0422"
-fields = { "label" = "Förvärvsarbete önskad omfattning (SY0422)" }
-evidence = "#2102 same-label cluster 'Förvärvsarbete önskad omfattning' (2 variables): judged different meaning, low confidence; SY0372 and SY0422 are parallel items in the SY037x/SY042x chains with identical codes; nothing says how they differ, so raw codes."
+fields = { "label" = "Förvärvsarbete önskad omfattning, utanför arbetskraften (SY0422)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). SY0372 asks the unemployed, SY0422 those outside the labour force. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144).\ncatalog:occurrence:499893"
 
 [[statement]]
 kind = "set"
@@ -92401,12 +92359,6 @@ evidence = "#2102 same-label cluster 'Yrke, nuvarande arbete (ISCO, 4-siffrig)' 
 kind = "set"
 subject = "var:yrke-isco-4-siffrig"
 fields = { "label" = "Yrke, nuvarande arbete (ISCO, 4-siffrig, ISCOup)" }
-evidence = "#2102 same-label cluster 'Yrke, nuvarande arbete (ISCO, 4-siffrig)' (4 variables): judged different meaning, high confidence; ISCOup_2 is the code for an additional job (opdef); PLISCO08kod covers the selected person and household members 16+ (opdef); ISCOup_1 and ISCOup are the main-job code over time."
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2"
-fields = { "label" = "Yrke, nuvarande arbete (ISCO, 4-siffrig), ytterligare arbete" }
 evidence = "#2102 same-label cluster 'Yrke, nuvarande arbete (ISCO, 4-siffrig)' (4 variables): judged different meaning, high confidence; ISCOup_2 is the code for an additional job (opdef); PLISCO08kod covers the selected person and household members 16+ (opdef); ISCOup_1 and ISCOup are the main-job code over time."
 
 [[statement]]
@@ -93078,8 +93030,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:bmi-body-mass-index"
-fields = { "description" = "Body mass index (BMI), förhållandet mellan vikt och längd: vikten i kilo delad med längden i meter i kvadrat. Från 2006 beräknat från urvalspersonens egna uppgifter om längd och vikt, inte från mätning. 1980–1981, 1989 och 2012 ska värdet divideras med 10 för att få BMI med en decimal." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSex varianter; formeln och divisionen med 10 står i texterna för 1980–1981, 1989 och 2012 och anges med år, självrapporteringen i texterna 2006–2012.\ncatalog:variable_text:54347:3652:4383\ncatalog:variable_text:54347:6940:7305\ncatalog:variable_text:54347:9496:12784\ncatalog:variable_text:54347:13149:13514\ncatalog:variable_text:54347:13879:15340\ncatalog:variable_text:54347:15340:15706"
+fields = { "description" = "Body mass index (BMI), förhållandet mellan vikt och längd: vikten i kilo delad med längden i meter i kvadrat. Från 2006 beräknat från urvalspersonens egna uppgifter om längd och vikt, inte från mätning. Värdet ska divideras med 10 för att få BMI med en decimal." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition states the division by 10 without limiting years, for every delivery. Formula and self-reporting are unchanged from the earlier text. Checked against the raw SCB export of 2026-12-07.\ncatalog:variable_text:55083:3652:4383\ncatalog:variable_text:55083:9496:11688\ncatalog:variable_text:55083:11688:13879\ncatalog:variable_text:55083:13879:15340\ncatalog:variable_text:55083:15340:15706"
 
 [[statement]]
 kind = "set"
@@ -96673,8 +96625,8 @@ subject = "var:ft0081"
 relation = "continues"
 object = "scb/ulf/veckor-fritidsbostad"
 at = "2008-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP138: Both are yes/no on spending at least a week in a holiday home. The reference period changed from the last 3 years (1980-2004) to the last 12 months (2008-2019), and the 2008 variable also covers borrowed or rented holiday homes."
-caveat = "Från 2008 avser frågan de senaste 12 månaderna i stället för de senaste 3 åren."
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). #2709: the population changes at the boundary, so continues. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home. From 2008 the answer is derived from FT0010C and FT0010D and covers own, rented and borrowed homes.\ncatalog:occurrence:523012\ncatalog:occurrence:523533"
+caveat = "Till och med 2007 ställdes frågan bara till den som inte ägde, brukade hyra eller på annat sätt hade tillgång till en fritidsbostad. Från 2008 härleds svaret ur FT0010C och FT0010D och omfattar även den som har tillgång till en."
 
 [[statement]]
 kind = "link"
@@ -97984,8 +97936,8 @@ subject = "var:ha1089"
 relation = "continues"
 object = "scb/ulf/stiga-upp"
 at = "2008-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept: asked if help needed with all of HA1069/1009/1029/1049, but in 2002, 2003 and Q3-4 2004 with at least 1 of the 4; moved 2008+: all five incl. shower/bath on the widened HA1069 selection. Sweep caveat's 'oftast' made precise."
-caveat = "Från 2008 ställs frågan till den som får frågan om hjälp med städning och behöver hjälp med alla fem sysslorna städning, matinköp, matlagning, tvätt och dusch eller bad; tidigare krävdes hjälp med alla fyra av städning, matinköp, matlagning och tvätt, utom 2002, 2003 och andra halvåret 2004 då det räckte med en av dem."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept: asked if help needed with all of HA1069/1009/1029/1049, but in 2002, 2003 and Q3-4 2004 with at least 1 of the 4; moved 2008+: all five incl. shower/bath on the widened HA1069 selection. Sweep caveat's 'oftast' made precise.\nMaintainer delegation 2026-12-23 (night curation): the rule of at least one of the four holds through 2007, not only to 2004 (export operational text of 2005 and 2007, 'ändrad fr.o.m. 2005'; ulf-2005-1-2.pdf, ulf-2006-3-4.pdf)."
+caveat = "Från 2008 ställs frågan till den som får frågan om hjälp med städning och behöver hjälp med alla fem sysslorna städning, matinköp, matlagning, tvätt och dusch eller bad; tidigare krävdes hjälp med alla fyra av städning, matinköp, matlagning och tvätt, utom 2002, 2003 och från andra halvåret 2004 till 2007 då det räckte med en av dem."
 
 [[statement]]
 kind = "link"
@@ -101631,7 +101583,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:anvandning-av-fritidsbostad"
-fields = { "description" = "Om urvalspersonen har tillbringat minst en vecka i egen, hyrd eller lånad fritidsbostad under de senaste 12 månaderna, hur många veckor det blev och om bostaden brukar användas även under veckoslut. En äldre fråga, 1980–2001, gäller i stället semesterveckor i fritidsbostad under de senaste tre åren." }
+fields = { "description" = "Om urvalspersonen har tillbringat minst en vecka i egen, hyrd eller lånad fritidsbostad under de senaste 12 månaderna, hur många veckor det blev och om bostaden brukar användas även under veckoslut. En äldre fråga, 1980–1981, gäller i stället semesterveckor i fritidsbostad under de senaste tre åren." }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n6 members read; the cited texts carry the statement.\ncatalog:variable_text:54238:13879:16801\ncatalog:variable_text:54238:17532:18262\ncatalog:variable_text:56991:13879:16801\ncatalog:variable_text:56991:17532:18262\ncatalog:variable_text:60291:3652:4383\ncatalog:variable_text:60291:4383:5844\ncatalog:variable_text:60291:7305:8035\ncatalog:variable_text:60291:8401:9496\ncatalog:variable_text:60291:9496:11688\ncatalog:variable_text:56010:11688:13149\ncatalog:variable_text:56010:13514:16801\ncatalog:variable_text:56010:17532:18262\ncatalog:variable_text:54192:4383:5113\ncatalog:variable_text:54192:7305:8035\ncatalog:variable_text:54192:10592:10957\ncatalog:variable_text:55996:4383:5113\ncatalog:variable_text:55996:7305:8035\ncatalog:variable_text:55996:10592:10957"
 
 [[statement]]
@@ -129417,8 +129369,8 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:yrke"
-fields = { "description" = "Yrkeskod för urvalspersonen, för maka/make eller sambo och, från 2021, för hushållsmedlemmar från 16 år. Koden gäller oftast det nuvarande yrket, men kan också gälla ett arbete vid sidan av, det senaste arbetet, det huvudsakliga arbetet under yrkeslivet eller det yrke en arbetslös räknar som sitt. Klassifikation (NYK, SSYK 96, SSYK 2012 eller ISCO) och detaljnivå varierar." }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n40 members read; the cited texts carry the statement.\ncatalog:variable_text:60499:16071:18628\ncatalog:variable_text:60490:16071:18262\ncatalog:variable_text:60497:18628:20454\ncatalog:variable_text:60491:18628:20454\ncatalog:variable_text:60503:2557:2922\ncatalog:variable_text:60503:3287:5844\ncatalog:variable_text:60503:7305:8035\ncatalog:variable_text:60503:8401:9496\ncatalog:variable_text:60503:9496:11688\ncatalog:variable_text:60507:3652:4383\ncatalog:variable_text:60507:5113:5844\ncatalog:variable_text:60507:7305:8035\ncatalog:variable_text:60507:8401:9496\ncatalog:variable_text:60507:10227:11323\ncatalog:variable_text:60483:11323:11688\ncatalog:variable_text:60483:11688:13879\ncatalog:variable_text:59437:13879:16801"
+fields = { "description" = "Yrkeskod för urvalspersonen, för maka/make eller sambo och, från 2021, för hushållsmedlemmar från 16 år. Koden gäller oftast det nuvarande yrket, men kan också gälla det senaste arbetet, det huvudsakliga arbetet under yrkeslivet eller det yrke en arbetslös räknar som sitt. Klassifikation (NYK, SSYK 96, SSYK 2012 eller ISCO) och detaljnivå varierar." }
+evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\nMaintainer delegation 2026-12-23 (night curation): ISCOup_2 asks about the main work of the whole working life, so no member is a job on the side.\n\n40 members read; the cited texts carry the statement.\ncatalog:variable_text:60499:16071:18628\ncatalog:variable_text:60490:16071:18262\ncatalog:variable_text:60497:18628:20454\ncatalog:variable_text:60491:18628:20454\ncatalog:variable_text:60503:2557:2922\ncatalog:variable_text:60503:3287:5844\ncatalog:variable_text:60503:7305:8035\ncatalog:variable_text:60503:8401:9496\ncatalog:variable_text:60503:9496:11688\ncatalog:variable_text:60507:3652:4383\ncatalog:variable_text:60507:5113:5844\ncatalog:variable_text:60507:7305:8035\ncatalog:variable_text:60507:8401:9496\ncatalog:variable_text:60507:10227:11323\ncatalog:variable_text:60483:11323:11688\ncatalog:variable_text:60483:11688:13879\ncatalog:variable_text:59437:13879:16801"
 
 [[statement]]
 kind = "set"
@@ -129665,12 +129617,6 @@ kind = "set"
 subject = "var:iscoup"
 fields = { "facets" = { "klassifikation" = { "value" = "isco", "label" = "ISCO 08" }, "person" = { "value" = "urvalspersonen", "label" = "Urvalspersonen" } } }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Yrke\", from the variable's label and provider texts.\ncatalog:variable_text:57131:15340:18262"
-
-[[statement]]
-kind = "set"
-subject = "var:yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2"
-fields = { "facets" = { "klassifikation" = { "value" = "isco", "label" = "ISCO 08" }, "person" = { "value" = "urvalspersonen", "label" = "Urvalspersonen" } } }
-evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Yrke\", from the variable's label and provider texts.\ncatalog:variable_text:60495:17532:18262"
 
 [[statement]]
 kind = "set"
@@ -138001,8 +137947,8 @@ evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw S
 [[statement]]
 kind = "set"
 subject = "var:ej-sova-ostort-1998"
-fields = { "label" = "Ej sova ostört (1998–1999)" }
-evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw SCB export of 2026-12-07. Split from scb/ulf/ej-sova-ostort: BO0321 is yes or no in 1998-1999.\ncatalog:variable_text:55377:10227:10957"
+fields = { "label" = "Ej sova ostört (ja eller nej)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Split from scb/ulf/ej-sova-ostort: BO0321 is yes or no. le0101_do_2007.pdf and ulf-2006-3-4.pdf ask yes or no in 2006-2007, as ulf199834.pdf and ulf199934.pdf do in 1998-1999; the export's three-answer list of 2006-2007 is the one of BO0320.\ncatalog:occurrence:512253\ncatalog:occurrence:522470"
 
 [[statement]]
 kind = "set"
@@ -147367,8 +147313,8 @@ subject = "var:ej-sova-ostort-1998"
 relation = "continues"
 object = "scb/ulf/ej-sova-ostort"
 at = "1998-01-01.."
-evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw SCB export of 2026-12-07. BO0321 is yes or no in 1998-1999. (#2709)\ncatalog:variable_text:55377:1826:2191\ncatalog:variable_text:55377:2191:2557\ncatalog:variable_text:55377:2922:3287\ncatalog:variable_text:55377:4383:5113\ncatalog:variable_text:55377:7305:8035\ncatalog:variable_text:55377:10227:10957\ncatalog:variable_text:55377:13149:13879"
-caveat = "1998–1999 besvaras frågan med 1 ja eller 2 nej. Övriga år betyder 2 ja, ibland."
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). #2709: another answer scale. le0101_do_2007.pdf and ulf-2006-3-4.pdf ask yes or no in 2006-2007, as ulf199834.pdf and ulf199934.pdf do in 1998-1999; the export's three-answer list of 2006-2007 is the one of BO0320.\ncatalog:occurrence:505748\ncatalog:occurrence:512253"
+caveat = "Från 1998 besvaras frågan med 1 ja eller 2 nej. Till och med 1991 har den tre svar: 1 ja, ofta, 2 ja, ibland och 3 nej, aldrig."
 
 [[statement]]
 kind = "link"
@@ -149793,3 +149739,264 @@ kind = "set"
 subject = "var:restaurangbesok"
 fields = { "description" = "Hur ofta urvalspersonen har gått på restaurang, pub eller kafé under de senaste 12 månaderna, från ingen gång till varje vecka eller oftare. 1982–1983, 1990–1991 och 1996–1999 gäller frågan besök för nöjes skull, 2007 besök på fritiden." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nThe export's note of 2007 gives the two wordings.\ncatalog:variable_text:58905:4383:5113\ncatalog:variable_text:58905:7305:8035\ncatalog:variable_text:58905:9496:10957\ncatalog:variable_text:58905:13514:13879"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: SY0422 @1977 where key = 'v18391'"
+fields = { "variable" = "forvarvsarbete-onskad-omfattning-sy0422" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). One column, one question. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497198\ncatalog:occurrence:499893\ncatalog:occurrence:513950"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY0422 @1980..1985,1990..1991,1994..1995,1998..1999 where key = 'v18391'"
+fields = { "variable" = "forvarvsarbete-onskad-omfattning-sy0422" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). One column, one question. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497198\ncatalog:occurrence:499893\ncatalog:occurrence:513950"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: SY0423 @1977 where key = 'v18390'"
+fields = { "variable" = "forvarvsarbete-heltid-sy0423" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). One column, one question. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497199\ncatalog:occurrence:499894\ncatalog:occurrence:504355"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY0423 @1980..1985 where key = 'v18390'"
+fields = { "variable" = "forvarvsarbete-heltid-sy0423" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). One column, one question. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497199\ncatalog:occurrence:499894\ncatalog:occurrence:504355"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: SY0422 @1975..1976,1978..1979 where key = 'v10804'"
+fields = { "definition" = "Till personer utanför AK:I vilken omfattning skulle Ni   \nvilja förvärvsarbeta?                                    \n(kod 5  1994,1995)                         \nEndast direkt intervjuade" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own definition of its other years. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144).\ncatalog:occurrence:499893"
+caveat = "SCB:s export anger för 1975–1976, 1978–1979 och 1996–1997 frågetexten till arbetslösa. Den frågan har en egen kolumn (SY0372)."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY0422 @1996..1997 where key = 'v10804'"
+fields = { "definition" = "Till personer utanför AK:I vilken omfattning skulle Ni   \nvilja förvärvsarbeta?                                    \n(kod 5  1994,1995)                         \nEndast direkt intervjuade" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own definition of its other years. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144).\ncatalog:occurrence:499893"
+caveat = "SCB:s export anger för 1975–1976, 1978–1979 och 1996–1997 frågetexten till arbetslösa. Den frågan har en egen kolumn (SY0372)."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: SY0423 @1975..1976,1978..1979 where key = 'v10801'"
+fields = { "definition" = "Till personer utanför arbetskraften enligt tablån:                           \nOm enbart heltidsarbete finns tillgängligt, vill Ni då    \nbörja förvärvsarbeta?" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own definition of its other years. SCB's export gives these years of the column the text of the question to the unemployed, which SY0372 and SY0373 hold in the same years; SY0420-SY0423 are the block asked of persons outside the labour force (ulf19844.pdf fråga 79-82, ulf9734.pdf fråga 143-144).\ncatalog:occurrence:499894"
+caveat = "SCB:s export anger för 1975–1976 och 1978–1979 frågetexten till arbetslösa. Den frågan har en egen kolumn (SY0373)."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: HA1089 @2002..2005,2007 where key = 'v48106'"
+fields = { "variable" = "stiga-upp" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). #2709: the same question and answers in 1996-2001 and 2002-2005 (ulf9734.pdf, ulf_2001.pdf, ulf0234.pdf, ulf-2005-1-2.pdf); the review that placed the link put the boundary at 2008, where the ledger anchor of ha1089 is dated. SCB's new key in 2002 had left 2002-2007 under ha1089. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:516348\ncatalog:occurrence:517664\ncatalog:occurrence:523012\ncatalog:occurrence:523713"
+
+[[statement]]
+kind = "set"
+subject = "var:stiga-upp"
+fields = { "label" = "Hjälp att stiga upp och lägga sig (1996–2007)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Tells the two variables of HA1089 apart.\ncatalog:occurrence:517664"
+
+[[statement]]
+kind = "set"
+subject = "var:ha1089"
+fields = { "label" = "Hjälp att stiga upp och lägga sig (2008–2013)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Tells the two variables of HA1089 apart.\ncatalog:occurrence:523713"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: FT0080 @1980..1981 where key = 'v14108'"
+fields = { "variable" = "veckor-fritidsbostad-ft0080" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). A different reference period from FT0081. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:499385\ncatalog:occurrence:500235"
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: FT0081 @2002..2005,2007 where key = 'v47257'"
+fields = { "variable" = "veckor-fritidsbostad" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). #2709: the same question and answers as before 2002. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home. The export's definition and note for these years describe the variable derived from FT0010C and FT0010D, which start in 2008. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:515848\ncatalog:occurrence:517331\ncatalog:occurrence:522577\ncatalog:occurrence:523533"
+caveat = "SCB:s export anger för 2002–2007 att uppgiften härleds ur FT0010C och FT0010D, men frågan ställdes direkt, och bara till den som inte hade tillgång till en fritidsbostad."
+
+[[statement]]
+kind = "set"
+subject = "var:veckor-fritidsbostad-ft0080"
+fields = { "label" = "Veckor i fritidsbostad (1980–1981)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Split from scb/ulf/veckor-fritidsbostad. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home.\ncatalog:occurrence:499385\ncatalog:occurrence:500235"
+
+[[statement]]
+kind = "set"
+subject = "var:veckor-fritidsbostad-ft0080"
+fields = { "tags" = ["culture"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same subject as scb/ulf/veckor-fritidsbostad, from which it was split.\ncatalog:occurrence:499385"
+
+[[statement]]
+kind = "set"
+subject = "var:veckor-fritidsbostad-ft0080"
+fields = { "sets" = ["anvandning-av-fritidsbostad"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same group as scb/ulf/veckor-fritidsbostad, from which it was split.\ncatalog:occurrence:499385"
+
+[[statement]]
+kind = "set"
+subject = "var:veckor-fritidsbostad"
+fields = { "description" = "Om urvalspersonen har tillbringat någon eller några veckor i en fritidsstuga eller annan fritidsbostad; från 1983 gäller frågan de senaste 12 månaderna. Den ställs till den som inte äger, brukar hyra eller på annat sätt har tillgång till en fritidsbostad." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition says three years, which the questionnaires from 1983 contradict. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home.\ncatalog:variable_text:60785:3652:4383\ncatalog:variable_text:60785:9496:11688"
+
+[[statement]]
+kind = "link"
+subject = "var:veckor-fritidsbostad"
+relation = "continues"
+object = "scb/ulf/veckor-fritidsbostad-ft0080"
+at = "1982-01-01.."
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home.\ncatalog:occurrence:500235\ncatalog:occurrence:501130"
+caveat = "Till och med 1981 gällde frågan de senaste tre åren, från 1983 de senaste 12 månaderna. För 1982 finns inget frågeformulär."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BO0321 @2006..2007 where key = 'v10155'"
+fields = { "variable" = "ej-sova-ostort-1998" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). le0101_do_2007.pdf and ulf-2006-3-4.pdf ask yes or no in 2006-2007, as ulf199834.pdf and ulf199934.pdf do in 1998-1999; the export's three-answer list of 2006-2007 is the one of BO0320. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:512253\ncatalog:occurrence:521819\ncatalog:occurrence:522470"
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BO0321 @2006..2007 where key = 'v10155'"
+fields = { "value_set" = "d497779b52ebf8af21d5c0ecc12db80a28e8eb08dbe40f36422142cfb7fc3d77" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). le0101_do_2007.pdf and ulf-2006-3-4.pdf ask yes or no in 2006-2007, as ulf199834.pdf and ulf199934.pdf do in 1998-1999; the export's three-answer list of 2006-2007 is the one of BO0320. The list is the yes or no list of the register's other questions of these years. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:521819\ncatalog:occurrence:522470"
+caveat = "SCB:s kodlista för 2006–2007, med ja, ofta, ja, ibland och nej, aldrig, stämmer inte med frågan, som besvaras med 1 ja eller 2 nej."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: HA0470 @1975,1977 where key = 'v11499'"
+fields = { "variable" = "kiropraktor-homeopat" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two questions. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495513\ncatalog:occurrence:500388\ncatalog:occurrence:510124"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0470 @1980..1981 where key = 'v11499'"
+fields = { "variable" = "kiropraktor-homeopat" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two questions. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495513\ncatalog:occurrence:500388\ncatalog:occurrence:510124"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-homeopat"
+fields = { "label" = "Kiropraktor, homeopat eller liknande" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Split from scb/ulf/kiropraktor-mm. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:occurrence:495513\ncatalog:occurrence:500388"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-homeopat"
+fields = { "description" = "Om urvalspersonen under de senaste 3 månaderna har behandlats av kiropraktor, homeopat eller liknande. Endast direkt intervjuade." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition is the one of HA0471. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:variable_text:57362:1826:2191\ncatalog:variable_text:57362:3652:4383"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-homeopat"
+fields = { "tags" = ["healthcare"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same subject as scb/ulf/kiropraktor-mm, from which it was split.\ncatalog:occurrence:495513"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-homeopat"
+fields = { "sets" = ["alternativ-behandling"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same group as scb/ulf/kiropraktor-mm, from which it was split.\ncatalog:occurrence:495513"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-mm"
+fields = { "label" = "Akupunktör, zonterapeut, homeopat eller liknande" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The chiropractor is not part of this question. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:occurrence:510124\ncatalog:occurrence:520986"
+
+[[statement]]
+kind = "set"
+subject = "var:kiropraktor-mm"
+fields = { "description" = "Om urvalspersonen under de senaste 12 månaderna har behandlats för kroppsligt eller psykiskt besvär av akupunktör, naprapat, zonterapeut, homeopat, naturläkare eller liknande. Behandling av kiropraktor frågas för sig. Endast direkt intervjuade." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:variable_text:57362:9496:10227\ncatalog:variable_text:57362:12418:13149"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: HA0450 @1975,1977 where key = 'v11787'"
+fields = { "variable" = "legat-pa-sjukhus-eller-sjukhem-ha0450" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two quantities. ulf19804.pdf and ulf19814.pdf (fråga 62) ask HA0450 yes or no about hospital or nursing home; ulf9734.pdf (fråga 71 a) has separate boxes for hospital (HA0023, the only code 1) and nursing home (HA0021). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495499\ncatalog:occurrence:500374\ncatalog:occurrence:510048"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0450 @1980..1981 where key = 'v11787'"
+fields = { "variable" = "legat-pa-sjukhus-eller-sjukhem-ha0450" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two quantities. ulf19804.pdf and ulf19814.pdf (fråga 62) ask HA0450 yes or no about hospital or nursing home; ulf9734.pdf (fråga 71 a) has separate boxes for hospital (HA0023, the only code 1) and nursing home (HA0021). Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495499\ncatalog:occurrence:500374\ncatalog:occurrence:510048"
+
+[[statement]]
+kind = "set"
+subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0450"
+fields = { "label" = "Legat på sjukhus eller sjukhem (HA0450)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Split from scb/ulf/legat-pa-sjukhus. ulf19804.pdf and ulf19814.pdf (fråga 62) ask HA0450 yes or no about hospital or nursing home; ulf9734.pdf (fråga 71 a) has separate boxes for hospital (HA0023, the only code 1) and nursing home (HA0021).\ncatalog:occurrence:495499\ncatalog:occurrence:500374"
+
+[[statement]]
+kind = "set"
+subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0450"
+fields = { "tags" = ["healthcare"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same subject as scb/ulf/legat-pa-sjukhus, from which it was split.\ncatalog:occurrence:495499"
+
+[[statement]]
+kind = "set"
+subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0450"
+fields = { "sets" = ["legat-pa-sjukhus-eller-sjukhem"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same group as scb/ulf/legat-pa-sjukhus, from which it was split.\ncatalog:occurrence:495499"
+
+[[statement]]
+kind = "set"
+subject = "var:legat-pa-sjukhus-eller-sjukhem-ha0450"
+fields = { "facets" = { "person" = { "value" = "urvalspersonen", "label" = "Urvalspersonen" } } }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Same coordinate as scb/ulf/legat-pa-sjukhus, from which it was split.\ncatalog:occurrence:495499"
+
+[[statement]]
+kind = "set"
+subject = "var:legat-pa-sjukhus"
+fields = { "description" = "Om urvalspersonen under de senaste 3 månaderna har legat på sjukhus. Uppgiften har bara koden 1, ja på sjukhus. Vistelse på sjukhem och svaret att personen inte har legat på något av dem redovisas i egna variabler." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition is the whole question. ulf19804.pdf and ulf19814.pdf (fråga 62) ask HA0450 yes or no about hospital or nursing home; ulf9734.pdf (fråga 71 a) has separate boxes for hospital (HA0023, the only code 1) and nursing home (HA0021).\ncatalog:variable_text:57812:9496:10227"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0551 @1980..1981 where key = 'v14293'"
+fields = { "unit" = "Antal dagar" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own unit of 1977. ulf19804.pdf and ulf19814.pdf (fråga 66 c) record the wait in days, weeks or months; the minutes of fråga 66 d are HA0554. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497003\ncatalog:occurrence:499589"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0552 @1980..1981 where key = 'v14294'"
+fields = { "unit" = "Antal veckor" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own unit of 1977. ulf19804.pdf and ulf19814.pdf (fråga 66 c) record the wait in days, weeks or months; the minutes of fråga 66 d are HA0554. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497004\ncatalog:occurrence:499590"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0553 @1980..1981 where key = 'v14295'"
+fields = { "unit" = "Antal månader" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own unit of 1977. ulf19804.pdf and ulf19814.pdf (fråga 66 c) record the wait in days, weeks or months; the minutes of fråga 66 d are HA0554. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:497005\ncatalog:occurrence:499591"
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: ISCOup_2 @2012..2015,2018..2019 where key = 'v45243'"
+fields = { "variable" = "iscoup-2" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The questionnaires of 2012-2019 ask no occupation of an additional job; their only second occupation question is PL050A_2, the main occupation over the working life, which the export names for ISCOup_2 in 2016-2017 and for the SSYK columns ending in _2. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:527145\ncatalog:occurrence:529065\ncatalog:occurrence:530033"
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: ISCOup_2 @2012..2015,2018..2019 where key = 'v45243'"
+fields = { "label" = "Yrke, arbete under yrkeslivet (ISCO, 4-siffrig)", "definition" = "Det huvudsakliga yrket som gäller för hela urvalspersonens yrkesverksamma liv.", "operational_definition" = "Baserad på frågan \"Vilket har varit ditt huvudsakliga arbete (om du ser till hela ditt yrkesverksamma liv)?\" (PL050A_2)\n\n4-siffrig kod ISCO 08 (International Standard Classification of Occupations). I de fall kod endast är känd på mer aggregerad (1,2 eller 3-siffernivå) har saknade delen av koden ersatts med x." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The column's own texts of 2016-2017. The questionnaires of 2012-2019 ask no occupation of an additional job; their only second occupation question is PL050A_2, the main occupation over the working life, which the export names for ISCOup_2 in 2016-2017 and for the SSYK columns ending in _2.\ncatalog:occurrence:529065"
+caveat = "SCB:s export beskriver för 2012–2015 och 2018–2019 uppgiften som yrket i ett arbete vid sidan av det huvudsakliga. Någon sådan fråga ställs inte; uppgiften gäller det huvudsakliga yrket under yrkeslivet."
+
+[[statement]]
+kind = "set"
+subject = "individer-16plus-ulf: BA0030 where key = 'v49379'"
+fields = { "label" = "Individvikt" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's name says 1980-2009, but the column holds the weight from 1975. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495227\ncatalog:occurrence:517103\ncatalog:occurrence:524168"
+
+[[statement]]
+kind = "set"
+subject = "var:sammanlagd-semester"
+fields = { "description" = "Hur många veckor urvalspersonen sammanlagt har varit hemifrån för semester- eller nöjesresor under de senaste 12 månaderna, i klasserna 1 vecka, 2–3 veckor, 4–5 veckor och 6 veckor eller mer." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition says nights; its codes and ulf19834.pdf (fråga 121 c) say weeks.\ncatalog:variable_text:58977:3287:3652\ncatalog:variable_text:58977:4383:5113"
+
+[[statement]]
+kind = "set"
+subject = "var:lattvin-antal-cl-per-gang"
+fields = { "description" = "Hur många centiliter lättvin urvalspersonen brukar dricka varje gång; ett glas räknas som 20 cl. Frågan ställs till den som inte drack förra veckan eller vars förra vecka avvek från det vanliga. Endast direkt intervjuade." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's note of 2004-2005 says number of glasses; ulf9734.pdf and ulf_2004.pdf record centilitres.\ncatalog:variable_text:57788:9496:10227\ncatalog:variable_text:57788:12418:13149"
