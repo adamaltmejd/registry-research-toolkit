@@ -3319,7 +3319,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:home-language-by-school-year"
-fields = { "description" = "Whether home language is recorded for the pupil in each school year from 3 to 9." }
+fields = { "description" = "A home-language mark for the pupil in each school year from 3 to 9; in school year 3 it records mother-tongue tuition." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n7 members read; the cited texts carry the statement.\ncatalog:variable_text:5579:-719162:2932897\ncatalog:variable_text:5598:-719162:2932897\ncatalog:variable_text:5726:-719162:2932897"
 
 [[statement]]
