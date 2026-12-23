@@ -3451,7 +3451,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:self-rated-ability-to-read-write-and-speak"
-fields = { "description" = "Pupils' ratings in grades 6 and 12 of how well they manage tasks such as reading and understanding a text, writing a story and speaking in front of others." }
+fields = { "description" = "Pupils' ratings in grades 6 and 12 of how well they manage tasks such as reading and understanding a text, writing a story and speaking in front of others, on a five-step scale in grade 6 and a four-step scale in grade 12." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n10 members read; the cited texts carry the statement.\ncatalog:variable_text:2964:-719162:2932897\ncatalog:variable_text:2967:-719162:2932897\ncatalog:variable_text:2969:-719162:2932897\ncatalog:variable_text:3088:-719162:2932897\ncatalog:variable_text:3090:-719162:2932897"
 
 [[statement]]
@@ -3675,6 +3675,30 @@ kind = "set"
 subject = "var:qs65f"
 fields = { "sets" = ["self-rated-skills-in-mathematics"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated skills in mathematics\": placed on the variable's label, codes and table.\ncatalog:variable_text:3102:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "set:sex"
+fields = { "label" = "Sex" }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
+
+[[statement]]
+kind = "set"
+subject = "set:sex"
+fields = { "description" = "Sex of the pupil, from the background data, and the gender teachers give for themselves in the teacher questionnaire." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:3394:-719162:2932897\ncatalog:variable_text:3121:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:rssex"
+fields = { "sets" = ["sex"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:3394:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qt61"
+fields = { "sets" = ["sex"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:3121:-719162:2932897"
 
 [[statement]]
 kind = "set"

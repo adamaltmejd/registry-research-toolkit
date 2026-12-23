@@ -2665,8 +2665,8 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:sex"
-fields = { "description" = "Sex of the child, of the biological parents and of the caretakers." }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n5 members read; the cited texts carry the statement.\ncatalog:variable_text:8015:-719162:2932897\ncatalog:variable_text:8016:-719162:2932897\ncatalog:variable_text:8017:-719162:2932897\ncatalog:variable_text:8018:-719162:2932897"
+fields = { "description" = "Sex of the child, of the biological parents and of the caretakers, and the gender teachers give for themselves in the teacher questionnaire." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n6 members read; the cited texts carry the statement.\ncatalog:variable_text:8015:-719162:2932897\ncatalog:variable_text:8016:-719162:2932897\ncatalog:variable_text:8017:-719162:2932897\ncatalog:variable_text:8018:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -2697,6 +2697,12 @@ kind = "set"
 subject = "var:rssexc2"
 fields = { "sets" = ["sex"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:8019:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qt610"
+fields = { "sets" = ["sex"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:7742:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -4321,8 +4327,8 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:year-and-month-of-birth"
-fields = { "description" = "Year and month of birth of the child, the mother, the father and caretakers 1 and 2." }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n10 members read; the cited texts carry the statement.\ncatalog:variable_text:7921:-719162:2932897\ncatalog:variable_text:7966:-719162:2932897\ncatalog:variable_text:7981:-719162:2932897\ncatalog:variable_text:7994:-719162:2932897\ncatalog:variable_text:8020:-719162:2932897"
+fields = { "description" = "Year and month of birth of the child, the mother, the father and caretakers 1 and 2, and the year of birth teachers give for themselves in the teacher questionnaire." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n11 members read; the cited texts carry the statement.\ncatalog:variable_text:7921:-719162:2932897\ncatalog:variable_text:7966:-719162:2932897\ncatalog:variable_text:7981:-719162:2932897\ncatalog:variable_text:7994:-719162:2932897\ncatalog:variable_text:8020:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -4383,3 +4389,9 @@ kind = "set"
 subject = "var:rsyear"
 fields = { "sets" = ["year-and-month-of-birth"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year and month of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:8020:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qt611"
+fields = { "sets" = ["year-and-month-of-birth"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year and month of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:7743:-719162:2932897"

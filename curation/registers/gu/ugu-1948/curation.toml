@@ -2905,7 +2905,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:type-of-grades-by-school-year"
-fields = { "description" = "The type of grades recorded for the pupil in each school year from 6 to 14, by kind of school, class or programme." }
+fields = { "description" = "The type of grades recorded for the pupil in each school year from 6 to 14; for years 6 to 8 and 11 to 14 it is given by kind of school, class or programme." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n9 members read; the cited texts carry the statement.\ncatalog:variable_text:967:-719162:2932897\ncatalog:variable_text:871:-719162:2932897\ncatalog:variable_text:943:-719162:2932897"
 
 [[statement]]

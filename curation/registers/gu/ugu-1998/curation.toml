@@ -1117,7 +1117,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:class-at-upper-secondary-national-tests"
-fields = { "description" = "The class or group the pupil was in at upper secondary school when taking the national test, recorded separately for each course in English, mathematics and Swedish." }
+fields = { "description" = "The class or group the pupil was in at upper secondary school when taking the national test, recorded separately for each course in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:5857:-719162:2932897\ncatalog:variable_text:5859:-719162:2932897\ncatalog:variable_text:5868:-719162:2932897\ncatalog:variable_text:5870:-719162:2932897"
 
 [[statement]]
@@ -1459,7 +1459,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:course-hours-of-upper-secondary-test-courses"
-fields = { "description" = "For each measured upper secondary course in English, mathematics and Swedish: the total number of hours the course is to have and the number of hours the pupil has had in it." }
+fields = { "description" = "For each upper secondary national test course in English, mathematics, Swedish and Swedish as a second language: the total number of hours the course is to have and the number of hours the pupil has had in it." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n30 members read; the cited texts carry the statement.\ncatalog:variable_text:5842:-719162:2932897\ncatalog:variable_text:5853:-719162:2932897\ncatalog:variable_text:6085:-719162:2932897\ncatalog:variable_text:6096:-719162:2932897"
 
 [[statement]]
@@ -3798,6 +3798,78 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 
 [[statement]]
 kind = "set"
+subject = "set:leisure-activities"
+fields = { "label" = "Leisure activities" }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
+
+[[statement]]
+kind = "set"
+subject = "set:leisure-activities"
+fields = { "description" = "How often pupils in grade 6 watch television, play computer games, read books, comics, magazines and newspapers, do sport, see friends and take part in theatre, dance, music or singing." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n10 members read; the cited texts carry the statement.\ncatalog:variable_text:5156:-719162:2932897\ncatalog:variable_text:5158:-719162:2932897\ncatalog:variable_text:5162:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs620a"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5156:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs620b"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5157:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs621a"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5158:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs621b"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5159:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs621c"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5160:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs621d"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5161:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs622a"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5162:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs622b"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5163:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs622c"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5164:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs622d"
+fields = { "sets" = ["leisure-activities"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Leisure activities\": placed on the variable's label, codes and table.\ncatalog:variable_text:5165:-719162:2932897"
+
+[[statement]]
+kind = "set"
 subject = "set:metal-folding"
 fields = { "label" = "Metal folding" }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
@@ -3943,7 +4015,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:municipality-at-upper-secondary-national-tests"
-fields = { "description" = "The municipality of the school unit where the pupil took the upper secondary national test, recorded separately for each course in English, mathematics and Swedish." }
+fields = { "description" = "The municipality of the school unit where the pupil took the upper secondary national test, recorded separately for each course in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:6025:-719162:2932897\ncatalog:variable_text:6027:-719162:2932897\ncatalog:variable_text:6036:-719162:2932897\ncatalog:variable_text:6038:-719162:2932897"
 
 [[statement]]
@@ -4843,7 +4915,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:national-tests-in-swedish-in-upper-secondary-school"
-fields = { "description" = "Grades on the oral, reading and writing parts and the total grade of the upper secondary national tests for the courses SVESVE01, SVESVE03, SVASVA01 and SVASVA03." }
+fields = { "description" = "Grades on the oral, reading and writing parts and the total grade of the upper secondary national tests in Swedish and Swedish as a second language (courses SVESVE01, SVESVE03, SVASVA01 and SVASVA03)." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n16 members read; the cited texts carry the statement.\ncatalog:variable_text:5904:-719162:2932897\ncatalog:variable_text:5906:-719162:2932897\ncatalog:variable_text:5910:-719162:2932897\ncatalog:variable_text:5925:-719162:2932897\ncatalog:variable_text:5931:-719162:2932897"
 
 [[statement]]
@@ -4987,7 +5059,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:number-of-semesters-of-upper-secondary-test-courses"
-fields = { "description" = "For each measured upper secondary course in English, mathematics and Swedish, the total number of semesters the course is to run." }
+fields = { "description" = "For each upper secondary national test course in English, mathematics, Swedish and Swedish as a second language, the total number of semesters the course is to run." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:5950:-719162:2932897\ncatalog:variable_text:5952:-719162:2932897\ncatalog:variable_text:5961:-719162:2932897\ncatalog:variable_text:5963:-719162:2932897"
 
 [[statement]]
@@ -6019,7 +6091,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:programme-at-upper-secondary-national-tests"
-fields = { "description" = "The pupil's upper secondary programme at the time of the national test, recorded separately for each course in English, mathematics and Swedish." }
+fields = { "description" = "The pupil's upper secondary programme at the time of the national test, recorded separately for each course in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:5965:-719162:2932897\ncatalog:variable_text:5967:-719162:2932897\ncatalog:variable_text:5976:-719162:2932897\ncatalog:variable_text:5978:-719162:2932897"
 
 [[statement]]
@@ -7633,7 +7705,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:school-unit-at-upper-secondary-national-tests"
-fields = { "description" = "The school unit where the national test was taken, for each of a number of upper secondary courses in English, mathematics and Swedish." }
+fields = { "description" = "The school unit where the national test was taken, for each of a number of upper secondary courses in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:5995:-719162:2932897\ncatalog:variable_text:5997:-719162:2932897\ncatalog:variable_text:6006:-719162:2932897\ncatalog:variable_text:6008:-719162:2932897"
 
 [[statement]]
@@ -7831,7 +7903,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:school-year-at-upper-secondary-national-tests"
-fields = { "description" = "The year of upper secondary school in which the pupil took the national test, recorded separately for each course in English, mathematics and Swedish." }
+fields = { "description" = "The year of upper secondary school in which the pupil took the national test, recorded separately for each course in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:6040:-719162:2932897\ncatalog:variable_text:6042:-719162:2932897\ncatalog:variable_text:6051:-719162:2932897\ncatalog:variable_text:6053:-719162:2932897"
 
 [[statement]]
@@ -8413,7 +8485,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:semester-of-upper-secondary-national-tests"
-fields = { "description" = "Whether the national test in each of a number of upper secondary courses in English, mathematics and Swedish was taken in the spring or the autumn semester." }
+fields = { "description" = "Whether the national test in each of a number of upper secondary courses in English, mathematics, Swedish and Swedish as a second language was taken in the spring or the autumn semester." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:6010:-719162:2932897\ncatalog:variable_text:6012:-719162:2932897\ncatalog:variable_text:6021:-719162:2932897\ncatalog:variable_text:6023:-719162:2932897"
 
 [[statement]]
@@ -8592,6 +8664,30 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 
 [[statement]]
 kind = "set"
+subject = "set:sex"
+fields = { "label" = "Sex" }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
+
+[[statement]]
+kind = "set"
+subject = "set:sex"
+fields = { "description" = "Sex of the pupil, from the background data, and the gender teachers give for themselves in the teacher questionnaire." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:5826:-719162:2932897\ncatalog:variable_text:5442:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:rssex"
+fields = { "sets" = ["sex"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:5826:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qt62"
+fields = { "sets" = ["sex"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Sex\": placed on the variable's label, codes and table.\ncatalog:variable_text:5442:-719162:2932897"
+
+[[statement]]
+kind = "set"
 subject = "set:siblings-and-birth-order"
 fields = { "label" = "Siblings and birth order" }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
@@ -8677,7 +8773,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:study-track-at-upper-secondary-national-tests"
-fields = { "description" = "Pupils' course of study within their programme, recorded at the national test for each upper secondary course in English, mathematics and Swedish." }
+fields = { "description" = "Pupils' course of study within their programme, recorded at the national test for each upper secondary course in English, mathematics, Swedish and Swedish as a second language." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:5872:-719162:2932897\ncatalog:variable_text:5874:-719162:2932897\ncatalog:variable_text:5883:-719162:2932897\ncatalog:variable_text:5885:-719162:2932897"
 
 [[statement]]
@@ -10657,7 +10753,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:test-occasion-of-upper-secondary-national-tests"
-fields = { "description" = "For each upper secondary national test course in English, mathematics and Swedish, whether the pupil took the test on the planned occasion, another occasion or did not take part." }
+fields = { "description" = "For each upper secondary national test course in English, mathematics, Swedish and Swedish as a second language, whether the pupil took the test on the planned occasion, another occasion or did not take part." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:6070:-719162:2932897\ncatalog:variable_text:6072:-719162:2932897\ncatalog:variable_text:6081:-719162:2932897\ncatalog:variable_text:6083:-719162:2932897"
 
 [[statement]]
@@ -10885,8 +10981,8 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:time-use-outside-school"
-fields = { "description" = "Pupils' time outside school on activities such as friends, sport, reading, screens and music: how often in grade 6, and average hours a week in grades 9 and 12, where paid work and, in grade 12, school work are also asked." }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n30 members read; the cited texts carry the statement.\ncatalog:variable_text:5041:-719162:2932897\ncatalog:variable_text:5044:-719162:2932897\ncatalog:variable_text:5156:-719162:2932897\ncatalog:variable_text:5161:-719162:2932897\ncatalog:variable_text:5333:-719162:2932897\ncatalog:variable_text:5341:-719162:2932897"
+fields = { "description" = "Average hours a week that pupils in grades 9 and 12 spend on friends, sport, reading, screens, music, theatre or dance and paid work; grade 12 pupils are also asked about school work outside the timetable and other organised activities, and grade 9 pupils about another activity they name." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n20 members read; the cited texts carry the statement.\ncatalog:variable_text:5041:-719162:2932897\ncatalog:variable_text:5044:-719162:2932897\ncatalog:variable_text:5333:-719162:2932897\ncatalog:variable_text:5341:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -11013,126 +11109,6 @@ kind = "set"
 subject = "var:qs1226j"
 fields = { "facets" = { "asked" = { "value" = "grade-12", "label" = "Pupils, grade 12" } } }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5050:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs620a"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5156:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs620a"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5156:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs620b"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5157:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs620b"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5157:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621a"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5158:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621a"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5158:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621b"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5159:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621b"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5159:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621c"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5160:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621c"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5160:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621d"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5161:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs621d"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5161:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622a"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5162:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622a"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5162:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622b"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5163:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622b"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5163:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622c"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5164:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622c"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5164:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622d"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:5165:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs622d"
-fields = { "facets" = { "asked" = { "value" = "grade-06", "label" = "Pupils, grade 6" } } }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nCoordinate in \"Time use outside school\", from the variable's label and table.\ncatalog:variable_text:5165:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -11467,7 +11443,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:type-of-upper-secondary-national-test"
-fields = { "description" = "For each upper secondary national test course in English, mathematics and Swedish, whether the test was the planned one, a replacement test or one from an earlier semester." }
+fields = { "description" = "For each upper secondary national test course in English, mathematics, Swedish and Swedish as a second language, whether the test was the planned one, a replacement test or one from an earlier semester." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n15 members read; the cited texts carry the statement.\ncatalog:variable_text:6055:-719162:2932897\ncatalog:variable_text:6057:-719162:2932897\ncatalog:variable_text:6066:-719162:2932897\ncatalog:variable_text:6068:-719162:2932897"
 
 [[statement]]
@@ -12271,8 +12247,8 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:year-of-birth"
-fields = { "description" = "Year of birth, recorded in two separate versions." }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n2 members read; the cited texts carry the statement.\ncatalog:variable_text:5812:-719162:2932897\ncatalog:variable_text:5813:-719162:2932897"
+fields = { "description" = "Year of birth of the pupil, recorded in two separate versions, and the year of birth teachers give for themselves in the teacher questionnaire." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n3 members read; the cited texts carry the statement.\ncatalog:variable_text:5812:-719162:2932897\ncatalog:variable_text:5813:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -12285,6 +12261,12 @@ kind = "set"
 subject = "var:rsmyear-13"
 fields = { "sets" = ["year-of-birth"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:5813:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qt63"
+fields = { "sets" = ["year-of-birth"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:5482:-719162:2932897"
 
 [[statement]]
 kind = "set"

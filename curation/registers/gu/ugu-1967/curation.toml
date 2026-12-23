@@ -5287,8 +5287,8 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:time-use-outside-school"
-fields = { "description" = "How often pupils in grade 6 and in the first year of upper secondary school read, do sport, follow hobbies, play music, take part in clubs and do other things outside school, and how much television grade 6 pupils watch." }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n17 members read; the cited texts carry the statement.\ncatalog:variable_text:1546:-719162:2932897\ncatalog:variable_text:1551:-719162:2932897\ncatalog:variable_text:1552:-719162:2932897\ncatalog:variable_text:1425:-719162:2932897\ncatalog:variable_text:1427:-719162:2932897\ncatalog:variable_text:1432:-719162:2932897"
+fields = { "description" = "How often pupils in grade 6 and in the first year of upper secondary school read, do sport, follow hobbies, play music and take part in clubs. Grade 6 is also asked about homework, upper secondary school about paid work and other activities." }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n16 members read; the cited texts carry the statement.\ncatalog:variable_text:1546:-719162:2932897\ncatalog:variable_text:1551:-719162:2932897\ncatalog:variable_text:1552:-719162:2932897\ncatalog:variable_text:1427:-719162:2932897\ncatalog:variable_text:1432:-719162:2932897"
 
 [[statement]]
 kind = "set"
@@ -5343,12 +5343,6 @@ kind = "set"
 subject = "var:qsa58ix43i"
 fields = { "sets" = ["time-use-outside-school"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:1554:-719162:2932897"
-
-[[statement]]
-kind = "set"
-subject = "var:qs647"
-fields = { "sets" = ["time-use-outside-school"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Time use outside school\": placed on the variable's label, codes and table.\ncatalog:variable_text:1425:-719162:2932897"
 
 [[statement]]
 kind = "set"

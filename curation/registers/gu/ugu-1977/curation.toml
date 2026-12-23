@@ -4158,63 +4158,63 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 
 [[statement]]
 kind = "set"
-subject = "set:self-rated-ability-to-read-write-and-speak"
-fields = { "label" = "Self-rated ability to read, write and speak" }
+subject = "set:self-rated-ability-to-read-write-speak-and-understand-speech"
+fields = { "label" = "Self-rated ability to read, write, speak and understand speech" }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nThe label names what the members are about, in the language of the provider's labels."
 
 [[statement]]
 kind = "set"
-subject = "set:self-rated-ability-to-read-write-and-speak"
-fields = { "description" = "How well pupils in the third year of upper secondary school rate their ability in language tasks such as reading and understanding texts, writing, discussing, giving talks and understanding speech." }
+subject = "set:self-rated-ability-to-read-write-speak-and-understand-speech"
+fields = { "description" = "Pupils' ratings, given in the third year of upper secondary school, of their ability in language tasks. One block of questions covers reading a text, writing a story, discussing and giving a talk; a second covers talking to anybody, reading a text, understanding speech and writing a letter or story." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n8 members read; the cited texts carry the statement.\ncatalog:variable_text:2495:-719162:2932897\ncatalog:variable_text:2496:-719162:2932897\ncatalog:variable_text:2497:-719162:2932897\ncatalog:variable_text:2498:-719162:2932897\ncatalog:variable_text:2501:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a16a"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2495:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2495:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a16b"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2496:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2496:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a16c"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2497:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2497:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a16d"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2498:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2498:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a17a"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2499:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2499:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a17b"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2500:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2500:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a17c"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2501:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2501:-719162:2932897"
 
 [[statement]]
 kind = "set"
 subject = "var:qs12a17d"
-fields = { "sets" = ["self-rated-ability-to-read-write-and-speak"] }
-evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write and speak\": placed on the variable's label, codes and table.\ncatalog:variable_text:2502:-719162:2932897"
+fields = { "sets" = ["self-rated-ability-to-read-write-speak-and-understand-speech"] }
+evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Self-rated ability to read, write, speak and understand speech\": placed on the variable's label, codes and table.\ncatalog:variable_text:2502:-719162:2932897"
 
 [[statement]]
 kind = "set"
