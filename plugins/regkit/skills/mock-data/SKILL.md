@@ -116,8 +116,10 @@ Four choices need judgment:
 - **`population`**: `age_min`, `age_max`, and `include_departed` for registers that keep
   the dead and emigrated (cause of death).
 - **`rows_per_unit`**: `mean` and `reason`. `mean` counts rows per eligible person (or
-  firm) and year, those without a row included: below 1, the share with a row; above 1,
-  the mean count. Eligible is everyone the source's `population` admits that year.
+  firm) and year in each of the source's files, those without a row included: below 1, the
+  share with a row; above 1, the mean count. Eligible is everyone the source's `population`
+  admits that year. `population` does not apply to a firm source: every mock firm is
+  eligible, every year.
 - **Key columns**: mark the row's own person or firm id `person_key` or `firm_key` in
   every file it should join across, unless the source's `unit_key` in `project_data.json`
   already names it; a parent's id is `mother_key` or `father_key`. Any other identifier is
@@ -205,16 +207,19 @@ approved and brought back to the laptop:
      `n_units / n_persons`, which is rows per person who has a row: a `mean` of 1 or more
      gives every eligible person a row.
      - Rows: `n_units` of `describe_files` in `counts.parquet`, summed over the source's
-       files of that year, all of them published. For one file holding several years, use
-       the period column's `describe_coverage` `n_units` per year, or else the file's
-       total divided by its number of years (say so in `reason`).
-     - Eligible: those the source's `population` admits that year among the people the
-       delivery covers. The source's own figures do not count them. Use the `n_persons`
-       that year of a delivered source holding exactly those persons (a yearly population
-       register with the same age bounds); else, for a delivery covering every resident,
-       SCB's population of those ages that year (name the table in `reason`); for a sample
-       or cohort, ask the user how many persons it holds. Never guess: without this
-       number, leave `mean` as it is and tell the user.
+       files of that year, all of them published. `mean` applies to each file: with several
+       files of the source in a year, divide their summed `n_units` by the number of files.
+       For one file holding several years, use the period column's `describe_coverage`
+       `n_units` per year, or else the file's total divided by its number of years (say so in
+       `reason`).
+     - Eligible: for a firm source, the number of firms the delivery covers. For persons,
+       those the source's `population` admits that year among the people the delivery
+       covers. The source's own figures do not count them. Use the `n_persons` that year of
+       a delivered source holding exactly those persons (a yearly population register with
+       the same age bounds); else, for a delivery covering every resident, SCB's population
+       of those ages that year (name the table in `reason`); for a sample or cohort, ask the
+       user how many persons it holds. Never guess: without this number, leave `mean` as it
+       is and tell the user.
 
      Average over the years and note variation in `reason`. Where `n_units` and
      `n_persons` are about equal (one row per person), keep `mean` at 1 or below. One
