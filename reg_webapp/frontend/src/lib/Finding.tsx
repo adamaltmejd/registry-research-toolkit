@@ -119,6 +119,7 @@ export function IssueLink(props: {
         href={`#${encodeURIComponent(issueId(props.issue))}`}
         onClick={() => document.getElementById(issueId(props.issue))?.focus()}
       >
+        {props.issue.level === "warning" ? "Warning: " : ""}
         {/* The table's catalog name, as on its card; nothing while it loads,
           rather than the join key flashing first. */}
         {[
@@ -128,6 +129,9 @@ export function IssueLink(props: {
           .filter(Boolean)
           .map((part) => `${part}: `)
           .join("") + plain(issueTitle(props.issue))}
+        <Show when={props.issue.period && catalogPeriodLabel(props.issue.period)}>
+          {(years) => <>{` (${years()})`}</>}
+        </Show>
       </a>
     </li>
   );

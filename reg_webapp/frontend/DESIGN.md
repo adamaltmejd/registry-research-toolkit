@@ -1498,7 +1498,11 @@ grow new visual language meanwhile.
   verdict is one `StatusRow`: "Has warnings" with the count, or "Has problems" with
   the count of problems the catalog check found, or for a file that fails the structure
   check, whose problems are listed in full under it (maintainer, 2026-12-09: one word
-  for both; "Download project_data.json" stays available with problems). A ready project shows no verdict, as in
+  for both; "Download project_data.json" stays available with problems). Compact links
+  to findings on cards include the finding's years and prefix warnings with "Warning:"
+  so repeated titles can be told apart and warnings are distinct from problems
+  (maintainer ruling, design details, 2026-12-23; showing years on every dated link is
+  proposed by the implementer). A ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed
