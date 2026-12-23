@@ -40,7 +40,7 @@ import {
 
 /** The curated description, else the provider's wording: once when every
  * stated period agrees, otherwise each wording with the years it is used, and
- * the parallel files that use it. */
+ * the tables and parallel files that use it. */
 function Description(props: {
   description: string | null | undefined;
   /** The rows whose wording stands in for a missing description. */
@@ -69,7 +69,7 @@ function Description(props: {
                   <p>
                     <FactYears
                       segments={group.segments}
-                      fileOf={props.fileOf}
+                      within={{ rows: props.segments, fileOf: props.fileOf }}
                     />
                   </p>
                   <Paragraphs text={text} />

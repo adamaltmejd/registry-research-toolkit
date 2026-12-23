@@ -76,40 +76,52 @@ export function groupFact<T>(
   return { groups: [...groups], unstated };
 }
 
-/** The years of rows in parallel files, each file's behind its name, first
- * delivered first; rows of no named file keep their years alone. */
-function fileYears(segments: readonly CatalogSegment[], fileOf: FileOf) {
-  const files = new Map<string, CatalogSegment[]>();
+/** The years of rows by where they are stated, first delivered first: each
+ * table's by name where `all`, the variable's rows, lie in several, and each
+ * parallel file's by name. Years stand alone only for a variable in one table
+ * without parallel files. */
+function placedYears(
+  segments: readonly CatalogSegment[],
+  all: readonly CatalogSegment[],
+  fileOf: FileOf,
+) {
+  const several = new Set(all.map((row) => row.table)).size > 1;
+  const filed = new Set(all.flatMap((row) => (fileOf(row) ? [row.table] : [])));
+  const places = new Map<string, CatalogSegment[]>();
   for (const segment of segments) {
     const file = fileOf(segment);
-    files.set(file, [...(files.get(file) ?? []), segment]);
+    const table = segment.table_name;
+    const place = several
+      ? [table, file].filter(Boolean).join(", ")
+      : file || (filed.has(segment.table) ? table : "");
+    places.set(place, [...(places.get(place) ?? []), segment]);
   }
   const first = (rows: readonly CatalogSegment[]) =>
     rows.map((row) => row.period.start ?? "").sort()[0] ?? "";
   return (
-    [...files]
+    [...places]
       .sort(
         ([a, x], [b, y]) =>
           first(x).localeCompare(first(y)) || svCollator.compare(a, b),
       )
-      // Years can hold commas, so the files are set apart by semicolons.
-      .map(([file, rows]) =>
-        [file, segmentYears(rows)].filter(Boolean).join(" "),
+      // A place or its years can hold commas, so semicolons set them apart.
+      .map(([place, rows]) =>
+        [place, segmentYears(rows)].filter(Boolean).join(" "),
       )
       .join("; ")
   );
 }
 
 /** A fact's years, muted, as a fact that differs by period lists them; named by
- * parallel file where `fileOf` is given. */
+ * table and parallel file where `within` is given. */
 export function FactYears(props: {
   segments: readonly CatalogSegment[];
-  fileOf?: FileOf;
+  within?: { rows: readonly CatalogSegment[]; fileOf: FileOf };
 }) {
   return (
-    <span class={[styles.years, props.fileOf && styles.files]}>
-      {props.fileOf
-        ? fileYears(props.segments, props.fileOf)
+    <span class={[styles.years, props.within && styles.named]}>
+      {props.within
+        ? placedYears(props.segments, props.within.rows, props.within.fileOf)
         : segmentYears(props.segments)}
     </span>
   );

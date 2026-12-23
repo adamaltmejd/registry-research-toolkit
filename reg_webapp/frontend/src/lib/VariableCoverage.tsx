@@ -20,6 +20,7 @@ import {
   type Read,
   registerRead,
   registerSubjectNames,
+  retrySharedDaysRead,
   segmentsRead,
   sharedDaysReads,
 } from "./catalog_names";
@@ -162,6 +163,10 @@ export function VariableCoverage(props: {
       ),
     ),
   );
+  const unreadable = () =>
+    Object.entries(sharedDays()).flatMap(([table, read]) =>
+      !read.loading && read.value === null ? [table] : [],
+    );
   const model = createMemo(() =>
     coverageModel({
       subjects: props.subjects,
@@ -177,6 +182,7 @@ export function VariableCoverage(props: {
           read.value ? [[table, read.value] as const] : [],
         ),
       ),
+      unreadable: new Set(unreadable()),
       draft: project().draft,
       allowAdd: props.context !== null,
       selected: selected(),
@@ -204,7 +210,10 @@ export function VariableCoverage(props: {
     try {
       if (outcome === "added") {
         const { project: next, picks } = model().added(current);
-        projectStore.updateField("sources", next.sources);
+        projectStore.updateField({
+          sources: next.sources,
+          panels: next.panels,
+        });
         reportPicks(picks);
       } else {
         // A source that goes takes its panel memberships with it.
@@ -323,14 +332,35 @@ export function VariableCoverage(props: {
                 )}
               </Show>
             }
-            disabled={
-              !props.tables ||
-              Object.values(sharedDays()).some((read) => read.loading)
-            }
+            disabled={!props.tables}
             focus={props.focus}
             breaks={props.breaks}
             onToggle={props.context === null ? undefined : toggle}
           />
+          <Show when={unreadable().length > 0}>
+            <StatusRow
+              tone="error"
+              live="alert"
+              action={
+                <Button
+                  variant="ghost"
+                  onPress={() => {
+                    for (const table of unreadable())
+                      retrySharedDaysRead(table);
+                    timeline?.focus();
+                  }}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {`The deliveries of ${unreadable()
+                .map((table) => props.names.get(table) ?? "a table")
+                .join(
+                  " and ",
+                )} did not load, so nothing can be added or removed there. Retry, or reload the page.`}
+            </StatusRow>
+          </Show>
           <Show when={props.succession.error}>
             {(reason) => (
               <StatusRow tone="error" live="alert">
@@ -412,6 +442,7 @@ export function VariableCoverage(props: {
           addsFile={model().addsFile}
           addNote={model().fileNote}
           removes={model().removeKeys.length > 0}
+          held={model().held}
           note={model().removalNote}
           onAdd={() => commit("added")}
           onRemove={() => commit("removed")}
@@ -433,6 +464,8 @@ function AddBar(props: {
   /** What else an add takes, said before the press. */
   addNote: string | null;
   removes: boolean;
+  /** Deliveries of the staged change are still unread: no press yet. */
+  held: boolean;
   /** What else a removal takes, said before the press. */
   note: string | null;
   onAdd: () => void;
@@ -455,6 +488,7 @@ function AddBar(props: {
       <Show when={props.removes}>
         <Button
           variant="danger"
+          inert={props.held}
           aria-describedby={props.note ? noteId : undefined}
           onPress={() => props.onRemove()}
         >
@@ -464,6 +498,7 @@ function AddBar(props: {
       <Show when={props.adds > 0 || props.addsFile}>
         <Button
           variant="primary"
+          inert={props.held}
           aria-describedby={props.addNote ? addNoteId : undefined}
           onPress={() => props.onAdd()}
         >

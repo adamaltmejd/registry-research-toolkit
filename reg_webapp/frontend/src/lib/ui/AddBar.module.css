@@ -4,6 +4,7 @@
   bottom: 0;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -11,11 +12,11 @@
   background: var(--surface);
 }
 
-/* What a removal takes with it, beside the buttons. */
+/* What a press takes with it, beside the buttons, or on a line of its own
+   where it would be squeezed. */
 .note {
-  flex: 1;
+  flex: 1 1 16rem;
   min-width: 0;
-  align-self: center;
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);

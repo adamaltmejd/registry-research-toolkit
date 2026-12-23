@@ -724,9 +724,13 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   of columns under it; values have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page
   without one it is the provider's wording: once when every period agrees, otherwise
-  each wording under its years, with each parallel file that states it named before
-  that file's years ("Gifta 1968–1997; Änkor/ änklingar 1968–1997; From 1998"), so
-  one text in several files is one entry (#3061). On a group page it is the group's curated description,
+  each wording under its years. Where the variable is in several tables each table's years
+  follow its name, and a parallel file's follow the file's too ("Döda 1968–1997",
+  "Civilståndsändringar, Skilda 1968–1997"); in one table with parallel files each
+  file's years follow the file's name, and years of no named file the table's
+  ("Civilståndsändringar From 1998"). Years stand alone only for one table without
+  parallel files. One text in several places is one entry (#3061, COS 2026-12-23). On a
+  group page it is the group's curated description,
   else the one description every member states alike; with neither there is no
   Description panel. A member shows its own curated description under its lane name
   only where it differs from the group's; members' provider wordings are not on the
@@ -1091,15 +1095,27 @@ are proposals approved through that instruction, rather than individual rulings.
   never reads as the continuation of a named one; a file row never shares spans with
   another file's
   (maintainer question, 2026-12-22; layout proposed by the implementer). A press on a
-  file's row adds the variable with that file's releases named in the source (#3061;
-  the rest of this rule is new, proposed by the implementer). A file the project leaves
-  out stays "check to add" for a variable already in the table, and adds to the named
-  releases; a row the project takes removes the variable from the table, all its files,
-  and dropping one file is the source card's "Deliveries". The table's row names no
-  release: it shows a file's staged add as its own, and unticking it takes back the
-  whole add. A steward site's catalog lists no releases,
+  file's row adds the variable with that file's releases named in the source (#3061).
+  A file the project leaves out stays "check to add" for a variable already in the table,
+  is drawn as any other column that can be added, and adds to the named releases.
+  Pressing a chosen file removes that file alone while another chosen file remains,
+  and the last one removes the variable from the table (COS 2026-12-23); the table's
+  own row always removes the variable. Where the variable is in the project, a file's
+  row that neither adds nor removes anything is pale and takes no press, unless no
+  other row could remove the variable (new rule, proposed by the implementer). The
+  table's row names no release: it shows a file's staged add as its own, and unticking
+  it takes back the whole add. A steward site's catalog lists no releases,
   so there a file is named by its qualifier alone, and files with none share rows as their
   years pack them.
+  A press orders only what it was pressed for (#3061): the years added are the pressed
+  files' and, for a variable new to the table, those of rows with no named file; a file
+  is named for the years to add, and where the name would decide other years too the
+  source is split there and the other part keeps its choices; only years no source of
+  the table has widen one, and never one that names another file for those years, which
+  take a source of their own (new rules, proposed by the implementer). While a table's
+  deliveries are read, the add bar's buttons are inert, and the rows that cannot yet say
+  what a press does take none; a failed read shows an `err` row with Retry, and that
+  table's rows take no press.
   One row per variable and table ("Maybe they should always share a row?", maintainer,
   #2408, 2026-11-11): a variable's columns in one table are successive spellings that
   never overlap in time (`kommun` to 1989, `kommunkod` from 1990), drawn as successive
@@ -1430,14 +1446,18 @@ grow new visual language meanwhile.
   page. Its `primary` button reads "Add N variables to project", counting variables, not
   columns (Operator proposal, #2408, not yet confirmed), and "Add to project" where it
   only adds files of a variable the project has. A source names its releases for all
-  its columns, so where the table has another variable a line says so before the press
-  ("Gifta is ordered for every column of Civilståndsändringar in the project.") (new
-  rule, proposed by the implementer, #3061); a staged removal adds the
+  its columns, so where the table has another variable a line says so before the press,
+  naming every file the added columns are ordered from
+  ("Your choice of Gifta applies to all Civilståndsändringar columns in the project.",
+  COS 2026-12-23; for a file taken out, "Removes Skilda from all
+  Civilståndsändringar columns in the project.", proposed by the implementer, #3061); a
+  staged removal adds the
   `danger` "Remove from project", and the press is the confirmation, with no dialog
   (Operator, #2408, 2026-11-11). Where a removal takes a table's last variable, a line
   beside the buttons says so before the press ("Also removes Slutbetyg from the
   project.", with "and from its panels" where the table is in one), and describes the
-  button. The caller omits the bar when nothing is staged.
+  button. A line that does not fit beside the buttons takes its own, above
+  them. The caller omits the bar when nothing is staged.
 - **ProjectBanner:** the project's presence in the top bar — name, save state, source
   and column counts, the verdict, study years — on one line as tall as a small button,
   on `accent-soft` with a 1 px `border` hairline and `rounded.sm`, the search field's
@@ -1576,8 +1596,9 @@ grow new visual language meanwhile.
   can be cleared on the card, and a name the project spells otherwise shows as the
   catalog spells it (an order matches it under the identity fold). The card's finding
   for years delivered more than once says "Choose deliveries below" where the server's
-  message names the project file's field. If the table's
-  deliveries do not load, the card says so in an `err` row with Retry in place of the
+  message names the project file's field (other lists keep the server's words), and every
+  finding ends as a sentence. If the
+  table's deliveries do not load, the card says so in an `err` row with Retry in place of the
   choice (new rule, proposed by the implementer).
 - **ColumnList:** a `label` header that names whose items they are ("Variables in
   Aktivitetsstöd", on a group page too, where the group's folded row is selected; one

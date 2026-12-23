@@ -142,6 +142,7 @@ export default defineConfig(({ mode }) => ({
       "src/lib/period.test.ts",
       "src/lib/inline_markdown.test.ts",
       "src/lib/reg_core.test.ts",
+      "src/lib/order_choice.test.ts",
     ],
     setupFiles: ["./src/test-setup.unit.ts"],
   },

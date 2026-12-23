@@ -5,7 +5,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Years run into file names here; tabular figures would widen the semicolons. */
-.files {
+/* Years run into names here; tabular figures would widen the semicolons. */
+.named {
   font-variant-numeric: normal;
 }

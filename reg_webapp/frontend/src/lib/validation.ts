@@ -123,14 +123,18 @@ export function issueTitle(issue: ValidationIssue): string {
   return TITLES[issue.code] ?? issue.message;
 }
 
-/** A finding's message as a table's card shows it. The server's
- * `release_ambiguous` tells an agent which field of the file to write
- * (reg-catalog `ops/order/releases.rs`); the card has a control for it. */
-export function pageMessage(issue: ValidationIssue): string {
-  return issue.message.replace(
-    'Name the releases to use in the source\'s "releases"',
-    "Choose deliveries below",
-  );
+/** A finding's message as the page shows it, closed as a sentence. The
+ * server's `release_ambiguous` tells an agent which field of the file to write
+ * (reg-catalog `ops/order/releases.rs`); a table's card has a control for it
+ * below. */
+export function pageMessage(issue: ValidationIssue, onCard: boolean): string {
+  const message = onCard
+    ? issue.message.replace(
+        'Name the releases to use in the source\'s "releases"',
+        "Choose deliveries below",
+      )
+    : issue.message;
+  return /[.!?]$/.test(message) ? message : `${message}.`;
 }
 
 function parseJsonPointer(path: string): string[] {

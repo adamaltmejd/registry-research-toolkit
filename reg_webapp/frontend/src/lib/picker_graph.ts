@@ -8,6 +8,7 @@ import {
   releaseFiles,
   releasesToName,
   type SharedDays,
+  sourceReleaseNames,
   type VariableColumn,
 } from "./add_columns";
 import type { CatalogPeriod, CatalogSegment, Graph, VariableShow } from "./api";
@@ -23,6 +24,7 @@ import {
 } from "./lane_model";
 import { periodCoverageUnion, periodWindowRelation } from "./period";
 import type { ProjectData, ProjectStudyWindow } from "./project_data";
+import { studyWindowInterval } from "./reg_core";
 import { columnDateRuns, columnYearRuns, studyWindow } from "./study_window";
 import type { ColumnState } from "./ui/types";
 
@@ -32,7 +34,8 @@ export interface PickerSpan extends LaneSpanModel {
   binding: string;
   file: string;
   /** The key a press stages: an add of the table or of this file, or (`removes`)
-   * the variable's removal from the table. */
+   * a removal, of the variable from the table where the key is `binding`, else
+   * of this file. */
   pick: { key: string; removes: boolean };
 }
 
@@ -46,8 +49,9 @@ export const fileLane = (table: string, file: string) => `${table}|${file}`;
  * the years to add, or, once it is in the project, its removal. A parallel
  * file's span stages that add with the file's releases named; while the project
  * leaves the file out, it stages them also for a variable already in the
- * project (#3061). Successive spellings share a row; columns delivered side by
- * side take a row each (`columnRows`).
+ * project, and while the project names that file beside another, it stages
+ * the removal of the file alone (#3061). Successive spellings share a row;
+ * columns delivered side by side take a row each (`columnRows`).
  */
 export function variableSpans({
   columns,
@@ -63,6 +67,7 @@ export function variableSpans({
   database = null,
   notInDatabase = new Set(),
   sharedDays = new Map(),
+  unreadable = new Set(),
   tableName = (table) => names.get(table) ?? "Table name unavailable",
   displayed = (segment) => segment.period,
   fileOf = () => "",
@@ -88,6 +93,9 @@ export function variableSpans({
   /** Per table, the days two of its releases share (`show`): there a source
    * takes only the releases it names. */
   sharedDays?: ReadonlyMap<string, SharedDays>;
+  /** The tables whose read of those days failed: nothing there can be told or
+   * staged. */
+  unreadable?: ReadonlySet<string>;
   /** How the accessible name names a table. */
   tableName?: (table: string) => string;
   /** The period a lane draws a segment over (`displayedPeriods`); the
@@ -181,27 +189,87 @@ export function variableSpans({
     const stagedFile = [...files.keys()].some(
       (file) => !!file && selected.has(fileLane(binding, file)),
     );
-    /** What a press on a file's rows stages, and how they stand to it. A row
-     * of no named file is the table's: it adds or removes the variable. */
-    const pickOf = (file: string, drawn: readonly VariableColumn[]) => {
-      const own = drawn.flatMap((column) => parts.get(column.id) ?? []);
-      const inside = (file ? own : every).some((part) => part.inside);
-      // A file the project takes, with none of its releases left to name.
-      const chosen =
-        own.some((part) => part.taken) &&
-        sources.every(
-          (each) => releasesToName(each, shared, file, fileOfName).length === 0,
+    const partsOf = (file: string) =>
+      (files.get(file) ?? []).flatMap((column) => parts.get(column.id) ?? []);
+    const insideOf = (file: string) =>
+      partsOf(file).some((part) => part.inside);
+    const takes = (file: string) => partsOf(file).some((part) => part.taken);
+    // The project's deliveries here cannot be read off the days: their read
+    // failed, or is in flight where a press's meaning turns on it.
+    const unknown =
+      !sharedDays.has(table) &&
+      (unreadable.has(table) || (!!source && [...files.keys()].some(Boolean)));
+    const window = studyWindowInterval(selection);
+    /** Whether a press on the file's rows adds: the variable, or a file the
+     * project leaves out or has releases of left to name in the years to add. A
+     * row of no named file is the table's, which adds only the variable. */
+    const addsOn = (file: string) =>
+      !source ||
+      (!!file &&
+        insideOf(file) &&
+        !(
+          takes(file) &&
+          sources.every(
+            (each) =>
+              releasesToName(each, shared, file, fileOfName, window).length ===
+              0,
+          )
+        ));
+    const named = (file: string) =>
+      !!file &&
+      sources.some((each) =>
+        sourceReleaseNames(each, shared).some(
+          (name) => fileOfName(name) === file,
+        ),
+      );
+    const leaving = (file: string) =>
+      !addsOn(file) && selected.has(fileLane(binding, file));
+    /** Whether a press on a row of `file` takes out something of the project's. */
+    const removable = (file: string) =>
+      !addsOn(file) && (!file || named(file) || takes(file));
+    /** What a press on a file's rows stages, and how they stand to it. */
+    const pickOf = (file: string) => {
+      if (unknown)
+        return {
+          pick: { key: binding, removes: false },
+          adds: false,
+          note: source ? "in project" : null,
+          selectable: false,
+          isSelected: false,
+          staged: null,
+          blocked: false,
+        };
+      const inside = insideOf(file);
+      const adds = addsOn(file);
+      // Not in the project and nothing to add: the press does nothing, unless
+      // no other row could remove the variable.
+      const idle =
+        !!source &&
+        !adds &&
+        !removable(file) &&
+        [...files.keys()].some(removable);
+      const removes = !!source && !adds && !idle;
+      // The file alone goes while the project names another that stays; the
+      // last one takes the variable with it.
+      const alone =
+        removes &&
+        !selected.has(binding) &&
+        named(file) &&
+        [...files.keys()].some(
+          (other) => other !== file && named(other) && !leaving(other),
         );
-      const removes = !!source && !(file && inside && !chosen);
-      const key = !removes && file ? fileLane(binding, file) : binding;
+      const key =
+        file && (adds || idle || alone) ? fileLane(binding, file) : binding;
       // How a committed binding stands to the study window and the project's
       // database, in its accessible name.
       const note = readOnly
         ? source
           ? "in project"
           : "read only"
-        : source && !removes
-          ? "check to add"
+        : source && (adds || idle)
+          ? adds
+            ? "check to add"
+            : "outside the years to add"
           : unusable && database
             ? `In project, not in ${database.name} for its years.`
             : absent && database
@@ -221,11 +289,12 @@ export function variableSpans({
                       : inside
                         ? "check to add"
                         : "outside the years to add";
-      const selectable = !readOnly && !!project && (removes || inside);
+      const selectable =
+        !readOnly && !!project && (removes || (adds && inside));
       // The table's add takes the days no file has to itself, so a file's
       // staged add stages the table's rows too.
       const isSelected =
-        selectable && (selected.has(key) || (!removes && !file && stagedFile));
+        selectable && (selected.has(key) || (!source && !file && stagedFile));
       const staged = isSelected
         ? removes
           ? ("remove" as const)
@@ -233,18 +302,19 @@ export function variableSpans({
         : null;
       return {
         pick: { key, removes },
+        adds,
         note,
         selectable,
         isSelected,
         staged,
         blocked:
           !readOnly &&
-          !(source && !removes) &&
+          !(source && (adds || idle)) &&
           (relation === "disjoint" || unusable),
       };
     };
     const rows = [...files].flatMap(([file, drawn]) => {
-      const picked = pickOf(file, drawn);
+      const picked = pickOf(file);
       return columnRows(drawn, displayed).map((row, index) => ({
         row,
         file,
@@ -260,6 +330,7 @@ export function variableSpans({
         lane,
         index,
         pick,
+        adds,
         note,
         selectable,
         isSelected,
@@ -271,15 +342,15 @@ export function variableSpans({
         .flatMap((column): LaneSpanSegment[] => {
           const part = parts.get(column.id);
           if (!part) return [];
-          const state: ColumnState = source
-            ? part.taken
+          // Pale is what a press does nothing with: a column the project
+          // leaves out and can still add is drawn as any other.
+          const state: ColumnState = unknown
+            ? "default"
+            : source && part.taken
               ? "in"
-              : readOnly
+              : readOnly || (part.inside && (!source || (adds && selectable)))
                 ? "default"
-                : "out"
-            : readOnly || part.inside
-              ? "default"
-              : "out";
+                : "out";
           return columnDateRuns(
             column.segments.map((segment) => ({ period: displayed(segment) })),
             catalogBounds,
@@ -331,9 +402,9 @@ export function variableSpans({
           ),
           selectable,
           isSelected: readOnly ? undefined : isSelected,
-          // A removal takes the whole binding, so every row of it. An add is
-          // marked on the rows it takes columns of: a file's row can lie wholly
-          // outside the years to add.
+          // A removal marks every row that stages it. An add is marked on the
+          // rows it takes columns of: a file's row can lie wholly outside the
+          // years to add.
           staged:
             staged === "remove" || segments.some((segment) => segment.staged)
               ? staged

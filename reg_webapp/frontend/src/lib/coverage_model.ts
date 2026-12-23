@@ -2,11 +2,14 @@ import {
   addColumns,
   bindingSources,
   columnWindowPeriod,
+  type Deliveries,
   type FileOf,
   releaseFiles,
   releasesToName,
   removeBindings,
+  removeFiles,
   type SharedDays,
+  sourceReleaseNames,
   type TablePeriodMetadata,
   type VariableColumn,
   variableColumns,
@@ -37,6 +40,7 @@ import {
   type ProjectData,
   type ProjectStudyWindow,
 } from "./project_data";
+import { studyWindowInterval } from "./reg_core";
 import {
   columnYearRuns,
   datedYearRuns,
@@ -68,6 +72,8 @@ export interface CoverageInput {
   /** The shared days of the bound tables and of those with parallel files, by
    * table; a table is missing until its days are read. */
   sharedDays: ReadonlyMap<string, SharedDays>;
+  /** The tables whose read of those days failed. */
+  unreadable?: ReadonlySet<string>;
   draft: ProjectData | null;
   allowAdd: boolean;
   /** The staged keys (`PickerSpan.pick`). */
@@ -91,6 +97,7 @@ export function coverageModel({
   neighbourColumns,
   neighbourTables,
   sharedDays,
+  unreadable,
   draft,
   allowAdd,
   selected,
@@ -233,6 +240,7 @@ export function coverageModel({
         readOnly: !allowAdd,
         database,
         sharedDays,
+        unreadable,
         notInDatabase: new Set(
           (validation?.issues ?? []).flatMap((issue) =>
             issue.code === "not_in_database" &&
@@ -249,6 +257,25 @@ export function coverageModel({
     ]),
   );
   const spans = [...spansOf.values()].flat();
+  /** The columns an add of `files` takes of `binding` inside `window`: the
+   * pressed files' rows and, for a variable new to the table, the rows of no
+   * named file. Never a file that was not pressed. */
+  const taking = (
+    binding: (typeof bindings)[number],
+    files: readonly string[],
+    window: ProjectStudyWindow,
+  ) =>
+    binding.columns.flatMap((column) => {
+      const own = offered(column);
+      const taken = {
+        ...own,
+        segments: own.segments.filter((segment) => {
+          const file = fileOf(segment);
+          return file ? files.includes(file) : binding.sources.length === 0;
+        }),
+      };
+      return columnWindowPeriod(taken, window) ? [taken] : [];
+    });
   // A variable is added to a table it is not yet bound in, or a parallel file's
   // releases to one it is.
   const adds = bindings.flatMap((binding) => {
@@ -256,6 +283,7 @@ export function coverageModel({
       spans.flatMap((span) =>
         span.binding === binding.key &&
         span.file &&
+        span.selectable &&
         !span.pick.removes &&
         selected.has(span.pick.key)
           ? [span.file]
@@ -263,11 +291,24 @@ export function coverageModel({
       ),
     );
     const bound = binding.sources.length > 0;
-    const table =
-      !bound &&
-      selected.has(binding.key) &&
-      inWindow(binding, active).length > 0;
-    return table || files.length ? [{ binding, bound, files }] : [];
+    const pressed = files.length > 0 || (!bound && selected.has(binding.key));
+    return pressed && taking(binding, files, active).length > 0
+      ? [{ binding, bound, files }]
+      : [];
+  });
+  // The files staged to leave a variable that stays.
+  const drops = bindings.flatMap((binding) => {
+    const files = unique(
+      spans.flatMap((span) =>
+        span.binding === binding.key &&
+        span.pick.removes &&
+        span.pick.key !== binding.key &&
+        selected.has(span.pick.key)
+          ? [span.file]
+          : [],
+      ),
+    );
+    return files.length ? [{ binding, files }] : [];
   });
   const fileOfName = (table: string) =>
     releaseFiles(
@@ -333,8 +374,34 @@ export function coverageModel({
         `Removes ${subject.name} from ${sources.length} sources of ${tableName(table)}.`,
     );
   const emptiedTables = [...new Set(emptied.map((source) => source.table))];
+  // A source names its releases for all its columns, so a file chosen or
+  // dropped for one variable is so for every variable of the table.
+  const variablesOf = (table: string, staged: readonly string[] = []) =>
+    new Set([
+      ...(draft?.sources ?? []).flatMap((source) =>
+        isCatalogSource(source) && source.table === table
+          ? catalogBindings(source).map((binding) => binding.variable)
+          : [],
+      ),
+      ...staged,
+    ]).size;
+  const dropNotes = unique(drops.map(({ binding }) => binding.table)).flatMap(
+    (table) =>
+      variablesOf(table) > 1
+        ? [
+            `Removes ${listNames(
+              unique(
+                drops.flatMap((drop) =>
+                  drop.binding.table === table ? drop.files : [],
+                ),
+              ),
+            )} from all ${tableName(table)} columns in the project.`,
+          ]
+        : [],
+  );
   const removalNote =
     [
+      ...dropNotes,
       ...spread,
       ...(emptied.length
         ? [
@@ -368,8 +435,15 @@ export function coverageModel({
         : []),
     ].join(" ") || null;
 
-  // A source names its releases for all its columns, so a file one variable
-  // picks is ordered for every variable of the table.
+  /** The parallel files the table's sources name already. */
+  const namedFiles = (table: string) =>
+    (draft?.sources ?? []).flatMap((source) =>
+      isCatalogSource(source) && source.table === table
+        ? sourceReleaseNames(source, sharedDays.get(table) ?? []).flatMap(
+            (name) => fileOfName(table)(name) || [],
+          )
+        : [],
+    );
   const fileNote =
     unique(adds.map(({ binding }) => binding.table))
       .flatMap((table) => {
@@ -377,13 +451,7 @@ export function coverageModel({
         const sources = (draft?.sources ?? []).filter(
           (source) => isCatalogSource(source) && source.table === table,
         );
-        const variables = new Set([
-          ...sources.flatMap((source) =>
-            catalogBindings(source).map((binding) => binding.variable),
-          ),
-          ...staged.map(({ binding }) => binding.subject.fqid),
-        ]);
-        const files = unique(staged.flatMap((add) => add.files)).filter(
+        const chosen = unique(staged.flatMap((add) => add.files)).filter(
           (file) =>
             sources.length === 0 ||
             sources.some(
@@ -393,12 +461,24 @@ export function coverageModel({
                   sharedDays.get(table) ?? [],
                   file,
                   fileOfName(table),
+                  studyWindowInterval(active),
                 ).length > 0,
             ),
         );
-        return variables.size > 1 && files.length
+        // A variable joining the table's sources is ordered from the files
+        // they name too.
+        const joins = staged.some(({ bound }) => !bound);
+        const files =
+          chosen.length || joins
+            ? unique([...namedFiles(table), ...chosen])
+            : [];
+        const variables = variablesOf(
+          table,
+          staged.map(({ binding }) => binding.subject.fqid),
+        );
+        return variables > 1 && files.length
           ? [
-              `${listNames(files)} ${files.length === 1 ? "is" : "are"} ordered for every column of ${tableName(table)} in the project.`,
+              `Your choice of ${listNames(files)} applies to all ${tableName(table)} columns in the project.`,
             ]
           : [];
       })
@@ -409,17 +489,17 @@ export function coverageModel({
     const window = next ?? seed;
     const kept = bindings.flatMap((binding) => [
       ...(selected.has(binding.key) &&
-      (binding.sources.length > 0 || inWindow(binding, window).length > 0)
+      (binding.sources.length > 0 || taking(binding, [], window).length > 0)
         ? [binding.key]
         : []),
       ...spans.flatMap((span) =>
         span.binding === binding.key &&
-        span.file &&
-        !span.pick.removes &&
+        span.pick.key !== binding.key &&
         selected.has(span.pick.key) &&
-        inWindow(binding, window).some((column) =>
-          column.segments.some((segment) => fileOf(segment) === span.file),
-        )
+        (span.pick.removes ||
+          inWindow(binding, window).some((column) =>
+            column.segments.some((segment) => fileOf(segment) === span.file),
+          ))
           ? [span.pick.key]
           : [],
       ),
@@ -445,9 +525,10 @@ export function coverageModel({
       return next;
     }
     next.add(span.pick.key);
-    if (span.pick.removes) for (const key of files) next.delete(key);
-    else if (
-      span.file &&
+    if (span.pick.key === span.binding) {
+      if (span.pick.removes) for (const key of files) next.delete(key);
+    } else if (
+      !span.pick.removes &&
       bindings.some(
         (binding) => binding.key === span.binding && binding.sources.length,
       )
@@ -467,39 +548,58 @@ export function coverageModel({
     const picks: string[] = [];
     for (const subject of subjects) {
       const own = adds.filter(({ binding }) => binding.subject === subject);
-      const adding = own.flatMap(({ binding }) =>
-        inWindow(binding, active).map(offered),
+      const adding = own.flatMap(({ binding, files }) =>
+        taking(binding, files, active),
       );
       if (adding.length === 0) continue;
+      const deliveries = own.flatMap(
+        ({ binding, files }): [string, Deliveries][] => {
+          const shared = sharedDays.get(binding.table);
+          if (!shared && files.length)
+            throw new Error(
+              "The table's deliveries are not loaded. Reload the page and try again.",
+            );
+          return shared
+            ? [
+                [
+                  binding.table,
+                  { shared, files, fileOfName: fileOfName(binding.table) },
+                ],
+              ]
+            : [];
+        },
+      );
       project = addColumns(
         project,
         subject.fqid,
         adding,
         active,
         tables,
-        (source) => {
-          const files =
-            own.find(({ binding }) => binding.table === source.table)?.files ??
-            [];
-          if (files.length === 0) return [];
-          const shared = sharedDays.get(source.table);
-          if (!shared)
-            throw new Error(
-              "The table's deliveries are not loaded. Reload the page and try again.",
-            );
-          return files.flatMap((file) =>
-            releasesToName(source, shared, file, fileOfName(source.table)),
-          );
-        },
+        new Map(deliveries),
       );
       if (own.some(({ bound }) => !bound)) picks.push(subject.fqid);
     }
     return { project, picks };
   };
+  /** The project with every staged variable and file removed. */
   const removed = (current: ProjectData) =>
-    removeBindings(
-      current,
-      removes.map(({ subject, table }) => ({ variable: subject.fqid, table })),
+    drops.reduce(
+      (project, { binding, files }) =>
+        removeFiles(
+          project,
+          binding.subject.fqid,
+          binding.table,
+          files,
+          sharedDays.get(binding.table) ?? [],
+          fileOfName(binding.table),
+        ),
+      removeBindings(
+        current,
+        removes.map(({ subject, table }) => ({
+          variable: subject.fqid,
+          table,
+        })),
+      ),
     );
   /** A table's parallel files in `columns`, first delivered first. */
   const filesOf = (columns: readonly VariableColumn[]) => {
@@ -611,7 +711,19 @@ export function coverageModel({
       ...files.map((file) => fileLane(binding.key, file)),
     ]),
     fileNote,
-    removeKeys: removes.map(({ key }) => key),
+    /** A table of the staged change has deliveries still unread: no press. */
+    held: [...adds, ...drops, ...removes.map((binding) => ({ binding }))].some(
+      ({ binding }) =>
+        !sharedDays.has(binding.table) &&
+        (binding.sources.length > 0 ||
+          binding.columns.some((column) => column.segments.some(fileOf))),
+    ),
+    removeKeys: [
+      ...removes.map(({ key }) => key),
+      ...drops.flatMap(({ binding, files }) =>
+        files.map((file) => fileLane(binding.key, file)),
+      ),
+    ],
     removalNote,
     keepStaged,
     added,
