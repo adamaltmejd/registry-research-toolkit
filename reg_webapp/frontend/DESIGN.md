@@ -1112,12 +1112,18 @@ are proposals approved through that instruction, rather than individual rulings.
   A press orders only what it was pressed for (#3061): the years added are the pressed
   files' and, for a variable new to the table, those of rows with no named file; a file
   is named for the years to add, and where the name would decide other years too the
-  source is split there and the other part keeps its choices; only years no source of
-  the table has widen one, and never one that names another file for those years, which
-  take a source of their own (new rules, proposed by the implementer). While a table's
+  source is split there and the other part keeps its choices; a variable new to the table
+  joins sources that share no year; only years no source of the table has widen one, and
+  never one that names another file for those years, and the rest take a source of their
+  own; a removed file takes with it the years only it supplies, and a source left with no
+  year goes (new rules, proposed by the implementer). While a table's
   deliveries are read, the add bar's buttons are inert, and the rows that cannot yet say
   what a press does take none; a failed read shows an `err` row with Retry, and that
-  table's rows take no press.
+  table's rows take no press. Those rows are drawn from what the project holds: the files
+  its source names and the table's own row in pine, the rest pale. In a table with
+  parallel files the hint reads "Click a column to add or remove it."; unpressing one file
+  of a staged removal keeps that file and leaves the others staged (proposed by the
+  implementer).
   One row per variable and table ("Maybe they should always share a row?", maintainer,
   #2408, 2026-11-11): a variable's columns in one table are successive spellings that
   never overlap in time (`kommun` to 1989, `kommunkod` from 1990), drawn as successive
@@ -1459,8 +1465,8 @@ grow new visual language meanwhile.
   (Operator, #2408, 2026-11-11). Where a removal takes a table's last variable, a line
   beside the buttons says so before the press ("Also removes Slutbetyg from the
   project.", with "and from its panels" where the table is in one), and describes the
-  button. A line that does not fit beside the buttons takes its own, above
-  them. The caller omits the bar when nothing is staged.
+  button. Its lines stack beside the buttons, or above them where they do not
+  fit, and the buttons move to the next line together. The caller omits the bar when nothing is staged.
 - **ProjectBanner:** the project's presence in the top bar — name, save state, source
   and column counts, the verdict, study years — on one line as tall as a small button,
   on `accent-soft` with a 1 px `border` hairline and `rounded.sm`, the search field's

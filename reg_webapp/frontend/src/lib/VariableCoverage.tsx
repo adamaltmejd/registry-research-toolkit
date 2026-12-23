@@ -333,6 +333,13 @@ export function VariableCoverage(props: {
               </Show>
             }
             disabled={!props.tables}
+            hint={
+              props.subjects.some((subject) =>
+                subject.segments.some((segment) => props.fileOf(segment)),
+              )
+                ? "Click a column to add or remove it."
+                : undefined
+            }
             focus={props.focus}
             breaks={props.breaks}
             onToggle={props.context === null ? undefined : toggle}
@@ -483,40 +490,46 @@ function AddBar(props: {
   const addNoteId = createUniqueId();
   return (
     <div class={addBarStyles.addBar}>
-      <Show when={props.addNote}>
-        <p id={addNoteId} class={addBarStyles.note}>
-          {props.addNote}
-        </p>
+      <Show when={props.addNote || props.note}>
+        <div class={addBarStyles.notes}>
+          <Show when={props.addNote}>
+            <p id={addNoteId} class={addBarStyles.note}>
+              {props.addNote}
+            </p>
+          </Show>
+          <Show when={props.note}>
+            <p id={noteId} class={addBarStyles.note}>
+              {props.note}
+            </p>
+          </Show>
+        </div>
       </Show>
-      <Show when={props.note}>
-        <p id={noteId} class={addBarStyles.note}>
-          {props.note}
-        </p>
-      </Show>
-      <Show when={props.removes}>
-        <Button
-          variant="danger"
-          inert={props.held}
-          aria-describedby={props.note ? noteId : undefined}
-          onPress={() => props.onRemove()}
-        >
-          {props.removesDeliveries === 0
-            ? "Remove from project"
-            : `Remove ${deliveries(props.removesDeliveries)} from project`}
-        </Button>
-      </Show>
-      <Show when={props.adds > 0 || props.addsDeliveries > 0}>
-        <Button
-          variant="primary"
-          inert={props.held}
-          aria-describedby={props.addNote ? addNoteId : undefined}
-          onPress={() => props.onAdd()}
-        >
-          {props.adds > 0
-            ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
-            : `Add ${deliveries(props.addsDeliveries)} to project`}
-        </Button>
-      </Show>
+      <div class={addBarStyles.actions}>
+        <Show when={props.removes}>
+          <Button
+            variant="danger"
+            inert={props.held}
+            aria-describedby={props.note ? noteId : undefined}
+            onPress={() => props.onRemove()}
+          >
+            {props.removesDeliveries === 0
+              ? "Remove from project"
+              : `Remove ${deliveries(props.removesDeliveries)} from project`}
+          </Button>
+        </Show>
+        <Show when={props.adds > 0 || props.addsDeliveries > 0}>
+          <Button
+            variant="primary"
+            inert={props.held}
+            aria-describedby={props.addNote ? addNoteId : undefined}
+            onPress={() => props.onAdd()}
+          >
+            {props.adds > 0
+              ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
+              : `Add ${deliveries(props.addsDeliveries)} to project`}
+          </Button>
+        </Show>
+      </div>
     </div>
   );
 }

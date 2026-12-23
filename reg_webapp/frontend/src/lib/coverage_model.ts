@@ -520,8 +520,20 @@ export function coverageModel({
     );
     if (span.isSelected) {
       next.delete(span.pick.key);
-      if (span.pick.key === span.binding)
+      if (span.pick.key === span.binding) {
         for (const key of files) next.delete(key);
+        // Unpressing one file of a staged removal keeps that file alone.
+        if (span.pick.removes && span.file)
+          for (const each of spans)
+            if (
+              each.binding === span.binding &&
+              each.file &&
+              each.file !== span.file &&
+              each.isSelected &&
+              each.pick.removes
+            )
+              next.add(fileLane(each.binding, each.file));
+      }
       return next;
     }
     next.add(span.pick.key);
@@ -587,11 +599,14 @@ export function coverageModel({
       (project, { binding, files }) =>
         removeFiles(
           project,
-          binding.subject.fqid,
           binding.table,
-          files,
-          sharedDays.get(binding.table) ?? [],
-          fileOfName(binding.table),
+          {
+            shared: sharedDays.get(binding.table) ?? [],
+            files,
+            fileOfName: fileOfName(binding.table),
+          },
+          subjects.flatMap((subject) => subject.segments),
+          fileOf,
         ),
       removeBindings(
         current,

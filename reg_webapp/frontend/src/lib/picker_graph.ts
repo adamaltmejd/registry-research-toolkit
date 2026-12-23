@@ -229,16 +229,21 @@ export function variableSpans({
       !addsOn(file) && (!file || named(file) || takes(file));
     /** What a press on a file's rows stages, and how they stand to it. */
     const pickOf = (file: string) => {
-      if (unknown)
+      if (unknown) {
+        // What the project holds, as far as its own names tell it: a file it
+        // names, or the table's row where it takes days of it.
+        const held = !!source && (file ? named(file) : takes(file));
         return {
           pick: { key: binding, removes: false },
           adds: false,
-          note: source ? "in project" : null,
+          held,
+          note: held ? "in project" : null,
           selectable: false,
           isSelected: false,
           staged: null,
           blocked: false,
         };
+      }
       const inside = insideOf(file);
       const adds = addsOn(file);
       // Not in the project and nothing to add: the press does nothing, unless
@@ -303,6 +308,7 @@ export function variableSpans({
       return {
         pick: { key, removes },
         adds,
+        held: true,
         note,
         selectable,
         isSelected,
@@ -331,6 +337,7 @@ export function variableSpans({
         index,
         pick,
         adds,
+        held,
         note,
         selectable,
         isSelected,
@@ -344,11 +351,12 @@ export function variableSpans({
           if (!part) return [];
           // Pale is what a press does nothing with: a column the project
           // leaves out and can still add is drawn as any other.
-          const state: ColumnState = unknown
-            ? "default"
-            : source && part.taken
+          const state: ColumnState =
+            source && held && part.taken
               ? "in"
-              : readOnly || (part.inside && (!source || (adds && selectable)))
+              : !unknown &&
+                  (readOnly ||
+                    (part.inside && (!source || (adds && selectable))))
                 ? "default"
                 : "out";
           return columnDateRuns(

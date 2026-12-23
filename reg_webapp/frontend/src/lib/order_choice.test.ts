@@ -13,7 +13,7 @@ const TABLE = "scb/r/t";
 const VARIABLE = "scb/r/kon";
 
 type Release = [file: "A" | "B", from: number, to: number];
-type Source = [from: number, to: number, releases: string[]];
+type Source = [from: number, to: number, releases: string[], variable?: string];
 
 const name = ([file, from, to]: Release) => `${file} ${from}-${to}`;
 
@@ -38,7 +38,8 @@ function shared(releases: readonly Release[]) {
     );
 }
 
-/** The project's sources after pressing `file`'s row and adding. */
+/** The project's sources after pressing `file`'s row and adding, or removing
+ * where the press stages a removal. */
 function press(
   file: "A" | "B",
   releases: readonly Release[],
@@ -47,12 +48,12 @@ function press(
 ) {
   const draft = {
     window: { from: window[0], to: window[1] },
-    sources: sources.map(([from, to, named], index) => ({
+    sources: sources.map(([from, to, named, variable = VARIABLE], index) => ({
       name: `s${index}`,
       table: TABLE,
       period: { from, to },
       releases: named,
-      bindings: [{ variable: VARIABLE, follow_successor: false }],
+      bindings: [{ variable, follow_successor: false }],
     })),
   };
   const input = {
@@ -102,14 +103,20 @@ function press(
   const model = coverageModel(input);
   const row = model.spans.find((span) => "file" in span && span.file === file);
   const selected = model.toggle(input.selected, row?.id ?? "");
-  const { project } = coverageModel({ ...input, selected }).added(input.draft);
+  const staged = coverageModel({ ...input, selected });
+  const project = staged.removeKeys.length
+    ? staged.removed(input.draft)
+    : staged.added(input.draft).project;
   return project.sources.map((source) => ({
     years: sourcePeriodYears(source.period),
     releases: "releases" in source ? source.releases : undefined,
+    variables: source.bindings.map((binding) =>
+      "variable" in binding ? binding.variable : undefined,
+    ),
   }));
 }
 
-describe("an add from a parallel file's row", () => {
+describe("a press on a parallel file's row", () => {
   // Fails if the years are read off every file of the table: the order would
   // then serve B's own years, 2006–2008, which nobody pressed.
   it("takes no year from a file that was not pressed", () => {
@@ -122,7 +129,13 @@ describe("an add from a parallel file's row", () => {
         ],
         [2000, 2008],
       ),
-    ).toEqual([{ years: [[2000, 2005]], releases: ["A 2000-2005"] }]);
+    ).toEqual([
+      {
+        years: [[2000, 2005]],
+        releases: ["A 2000-2005"],
+        variables: [VARIABLE],
+      },
+    ]);
   });
 
   // Fails if a source in the project takes the new file over its whole period:
@@ -139,8 +152,16 @@ describe("an add from a parallel file's row", () => {
         [[2000, 2009, ["B 2000-2009"]]],
       ),
     ).toEqual([
-      { years: [[2000, 2004]], releases: ["B 2000-2009", "A 2000-2009"] },
-      { years: [[2005, 2009]], releases: ["B 2000-2009"] },
+      {
+        years: [[2000, 2004]],
+        releases: ["B 2000-2009", "A 2000-2009"],
+        variables: [VARIABLE],
+      },
+      {
+        years: [[2005, 2009]],
+        releases: ["B 2000-2009"],
+        variables: [VARIABLE],
+      },
     ]);
   });
 
@@ -168,8 +189,61 @@ describe("an add from a parallel file's row", () => {
           [2010, 2012],
         ],
         releases: ["A 2000-2009", "B 2003-2012"],
+        variables: [VARIABLE],
       },
-      { years: [[2005, 2009]], releases: ["A 2000-2009", "B 2003-2012"] },
+      {
+        years: [[2005, 2009]],
+        releases: ["A 2000-2009", "B 2003-2012"],
+        variables: [VARIABLE],
+      },
+    ]);
+  });
+
+  // Fails if a new variable is taken in every source over its years: 2005–2009
+  // would be ordered from A twice.
+  it("takes a new variable in sources that share no year", () => {
+    const named = ["A 2000-2009"];
+    expect(
+      press(
+        "A",
+        [
+          ["A", 2000, 2009],
+          ["B", 2000, 2009],
+        ],
+        [2000, 2009],
+        [
+          [2000, 2009, named, "scb/r/w"],
+          [2005, 2009, named, "scb/r/z"],
+        ],
+      ).map(({ years, variables }) => ({ years, variables })),
+    ).toEqual([
+      { years: [[2000, 2009]], variables: ["scb/r/w", VARIABLE] },
+      { years: [[2005, 2009]], variables: ["scb/r/z"] },
+    ]);
+  });
+
+  // Fails if only the names go: the order would keep A's own 2000–2002, and
+  // the second source would be left with no file for years two files share.
+  it("removes the years only the removed file supplies", () => {
+    expect(
+      press(
+        "A",
+        [
+          ["A", 2000, 2009],
+          ["B", 2003, 2004],
+        ],
+        [2000, 2009],
+        [
+          [2000, 2004, ["A 2000-2009", "B 2003-2004"]],
+          [2005, 2009, ["A 2000-2009"]],
+        ],
+      ),
+    ).toEqual([
+      {
+        years: [[2003, 2004]],
+        releases: ["B 2003-2004"],
+        variables: [VARIABLE],
+      },
     ]);
   });
 });

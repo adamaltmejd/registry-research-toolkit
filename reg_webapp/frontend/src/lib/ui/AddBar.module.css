@@ -12,12 +12,26 @@
   background: var(--surface);
 }
 
-/* What a press takes with it, beside the buttons, or on a line of its own
-   where it would be squeezed. */
-.note {
+/* What a press takes with it, stacked beside the buttons, or above them where
+   it would be squeezed. */
+.notes {
+  display: flex;
   flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
+}
+
+.note {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+/* The buttons move to the next line together. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
