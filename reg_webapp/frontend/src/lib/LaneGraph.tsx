@@ -53,6 +53,8 @@ interface Props {
   coverage?: LaneCoverage;
   /** Laid over the coverage row's track (the period slider), on `axis`. */
   overlay?: JSX.Element;
+  /** A floating action above the drawing, aligned to the track. */
+  above?: JSX.Element;
   disabled?: boolean;
   onToggle?: (spanId: string) => void;
   /** The lane whose name takes focus once it is first drawn, when nothing else
@@ -269,6 +271,23 @@ export function LaneGraph(props: Props) {
 
   return (
     <div class={styles.frame}>
+      <Show when={geometry()}>
+        {(g) => (
+          <Show when={props.above}>
+            {(above) => (
+              <div
+                class={styles.above}
+                style={{
+                  left: `${g().trackX}px`,
+                  width: `${g().trackWidth}px`,
+                }}
+              >
+                {above()}
+              </div>
+            )}
+          </Show>
+        )}
+      </Show>
       <Show when={geometry()?.stacked && props.coverage?.caption}>
         <p class={styles.stackedCaption} aria-hidden="true">
           {props.coverage?.caption}

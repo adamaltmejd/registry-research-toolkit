@@ -36,7 +36,7 @@ import type { ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import { createCatalogRead, createProject, distinct } from "./reactive";
 import addBarStyles from "./ui/AddBar.module.css";
-import { Button } from "./ui/Button";
+import { Button, buttonClass } from "./ui/Button";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import styles from "./VariableCoverage.module.css";
@@ -256,24 +256,6 @@ export function VariableCoverage(props: {
           tabindex={-1}
           class={styles.timeline}
         >
-          {/* Its row is kept while it is hidden, so nothing moves when it
-              shows; hidden, it is neither a tab stop nor read. */}
-          <Show when={model().live}>
-            <div
-              class={styles.header}
-              style={{ visibility: model().differs ? undefined : "hidden" }}
-            >
-              <Button
-                variant="ghost"
-                onPress={() => {
-                  setAddWindow(null);
-                  timeline?.focus();
-                }}
-              >
-                Clear period
-              </Button>
-            </div>
-          </Show>
           <span class="visually-hidden">
             {model().delivered ? `Years ${model().delivered}.` : ""}
             {model().live
@@ -306,6 +288,26 @@ export function VariableCoverage(props: {
                   ? props.subjects[0].name
                   : undefined,
             }}
+            above={
+              <Show when={model().live && model().differs}>
+                <button
+                  type="button"
+                  class={[buttonClass("ghost"), styles.clearPeriod]}
+                  style={{
+                    "--period-center":
+                      (model().active.from + model().active.to + 1 -
+                        2 * model().axis[0]) /
+                      (2 * (model().axis[1] + 1 - model().axis[0])),
+                  }}
+                  onClick={() => {
+                    setAddWindow(null);
+                    timeline?.focus();
+                  }}
+                >
+                  Clear period
+                </button>
+              </Show>
+            }
             overlay={
               <Show when={model().live ? model().available : null}>
                 {(available) => (

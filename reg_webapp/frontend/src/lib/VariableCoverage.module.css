@@ -8,9 +8,22 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-.header {
-  display: flex;
-  justify-content: flex-end;
+.clearPeriod {
+  position: relative;
+  left: calc(var(--period-center) * 100%);
+  padding: var(--space-1) var(--space-2);
+  border-color: var(--border);
+  background: var(--surface);
+  box-shadow: var(--elevation-float);
+  white-space: nowrap;
+  /* Percentages follow the button; cqi follows the track it must stay inside. */
+  transform: translateX(
+    clamp(
+      calc(-1 * var(--period-center) * 100cqi),
+      -50%,
+      calc((1 - var(--period-center)) * 100cqi - 100%)
+    )
+  );
 }
 .hint {
   margin: 0;

@@ -891,9 +891,17 @@ Time is the axis every relation is drawn on.
   lane; the study window's shade stays drawn, so a narrower add window shows the study
   window is larger, and an add window that reaches past the study window extends the
   stronger band beyond it (maintainer answer on #2399, 2026-11-11). There is no legend. A "Clear period"
-  ghost action above the drawing drops the period, and shows only while it differs; its
-  row is kept while it is hidden, so the drawing never moves when it shows (maintainer,
-  #2408, 2026-11-11); thumbs that come to rest on the study window (inside the availability) drop the period
+  floating ghost button drops the period, and stays visible while it differs. It sits
+  in the existing gap above the drawing, centred on the selected years and clamped
+  inside the track's edges, clear of the axis labels, thumbs and spans. It reserves no
+  row, so the drawing and its gap stay the same with or without a project. It uses
+  `surface`, a `border` hairline, `sm` radius and `--elevation-float`, is a tab stop
+  immediately before the thumbs, and returns focus to the timeline when pressed
+  (maintainer ruling, design details, 2026-12-23; preserves #2408's no-movement aim).
+  The timeline keeps a 32 px gap from the preceding panel in every project state,
+  giving the compact button room without covering that panel (new rule, proposed by
+  the implementer).
+  Thumbs that come to rest on the study window (inside the availability) drop the period
   rather than write one equal to it. Only the drawn windows' years without availability
   are `info-bg` (below); the add window's fill never means a narrowing. While an add
   window is drawn the axis years are its bounds in `accent-ink`; the study window's
