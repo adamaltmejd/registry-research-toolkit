@@ -818,6 +818,12 @@ variables") are left out.
 
 Time is the axis every relation is drawn on.
 
+The design-detail proposals for the floating period action, document titles, project
+headings, two-line variable names, finding years and warnings, and one-year column
+labels were approved through the maintainer's sentence of 2026-12-23: "fix your
+suggestions - can't we make clear period a popup of some sort?" The details below
+are proposals approved through that instruction, rather than individual rulings.
+
 - A **period as text** reads with an en dash for a range (`1990–2023`), its segments
   comma-spaced, and an open bound as "From 2019" or "Through 2023"; the `..` wire
   spelling (`1990..2023`) appears only where the page shows the project file's own value
@@ -897,7 +903,7 @@ Time is the axis every relation is drawn on.
   row, so the drawing and its gap stay the same with or without a project. It uses
   `surface`, a `border` hairline, `sm` radius and `--elevation-float`, is a tab stop
   immediately before the thumbs, and returns focus to the timeline when pressed
-  (maintainer ruling, design details, 2026-12-23; preserves #2408's no-movement aim).
+  (design-detail proposal approved 2026-12-23; preserves #2408's no-movement aim).
   The timeline keeps a 32 px gap from the preceding panel in every project state,
   giving the compact button room without covering that panel (new rule, proposed by
   the implementer).
@@ -927,15 +933,15 @@ Time is the axis every relation is drawn on.
   drawn whole as the **source timeline**: a `LaneGraph` headed by the coverage row of
   the source's table, its period as the window band with the same thumbs, bounded by
   that table's coverage, and one lane per binding. A binding's variable name wraps to
-  two lines before it is cut, at every width (maintainer ruling, design details,
+  two lines before it is cut, at every width (design-detail proposal approved
   2026-12-23). Its columns are drawn as on the
   variable page, one row per run of the variable's columns, each column over the
   days that table delivers it within the source's period (the dragged window's while
   a thumb moves), not the column's whole coverage (Operator proposal, #2409; rows,
   #2408). A column the period does not reach is not drawn. A column available for
   part of the period is a shorter span, not a finding. The card is headed by the table's
-  register, by name, stronger than the findings below it (maintainer ruling, design
-  details, 2026-12-23), using the existing `h3` style (15 px, weight 600; proposed by
+  register, by name, stronger than the findings below it (design-detail proposal
+  approved 2026-12-23), using the existing `h3` style (15 px, weight 600; proposed by
   the implementer), with
   the table's pill as a link and "Years:" with the period's years under it. Where two
   tables of one register would share that heading, the heading names its table with
@@ -1141,8 +1147,8 @@ Time is the axis every relation is drawn on.
   implementer. A named one-year part with no inside label shows its full
   column name in `column` mono 4 px to its right only if it fits before the next box
   on that visual row or the track's edge. The box and its click target keep their true
-  years; otherwise the tooltip still names it (new rule, proposed by the implementer
-  for the maintainer's one-year-column request, 2026-12-23). No list of the
+  years. A fully visible name has no tooltip; otherwise the tooltip still names it
+  (design-detail proposal approved 2026-12-23). No list of the
   files a column is delivered in: the lane already names the table (maintainer, dogfood
   2026-11-05, #2321). A span is the column pill stretched over its years: the pill's height,
   padding, font and column glyph, the column name only; the axis gives the years, which
@@ -1504,9 +1510,10 @@ grow new visual language meanwhile.
   the count of problems the catalog check found, or for a file that fails the structure
   check, whose problems are listed in full under it (maintainer, 2026-12-09: one word
   for both; "Download project_data.json" stays available with problems). Compact links
-  to findings on cards include the finding's years and prefix warnings with "Warning:"
+  to findings on cards include the finding's years, falling back to the source's own
+  period when the finding has none, and prefix warnings with "Warning:"
   so repeated titles can be told apart and warnings are distinct from problems
-  (maintainer ruling, design details, 2026-12-23; showing years on every dated link is
+  (design-detail proposal approved 2026-12-23; showing years on every dated link is
   proposed by the implementer). A ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
@@ -1670,7 +1677,7 @@ grow new visual language meanwhile.
 - **Source documents:** omit the panel until rows arrive, or when documentation is
   unavailable. Group only parsed sections by source URL; a shared group starts
   collapsed, with the catalog's document title as the disclosure trigger, falling back
-  to the URL only where no title is recorded (maintainer ruling, design details,
+  to the URL only where no title is recorded (design-detail proposal approved
   2026-12-23). The heading is ellipsized with its full text on hover, and stays the same
   while sections are filtered. Filtering holds matching groups open. Show kind and licence once per
   group, without section sizes or counters. PDFs stay individual links to the inline

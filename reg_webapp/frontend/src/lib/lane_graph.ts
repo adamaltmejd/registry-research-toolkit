@@ -364,6 +364,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     );
     if (box.x + box.segment.width + PACK_GAP + labelWidth(name) > end)
       box.segment.beside = undefined;
+    else box.segment.cut = false;
   }
 
   const inWindow = (year: number) =>
