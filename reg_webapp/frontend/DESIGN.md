@@ -926,7 +926,9 @@ Time is the axis every relation is drawn on.
 - A **source period** is set on `/project`, on the source's card, where the source is
   drawn whole as the **source timeline**: a `LaneGraph` headed by the coverage row of
   the source's table, its period as the window band with the same thumbs, bounded by
-  that table's coverage, and one lane per binding. Its columns are drawn as on the
+  that table's coverage, and one lane per binding. A binding's variable name wraps to
+  two lines before it is cut, at every width (maintainer ruling, design details,
+  2026-12-23). Its columns are drawn as on the
   variable page, one row per run of the variable's columns, each column over the
   days that table delivers it within the source's period (the dragged window's while
   a thumb moves), not the column's whole coverage (Operator proposal, #2409; rows,

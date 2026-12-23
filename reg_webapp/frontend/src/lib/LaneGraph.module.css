@@ -229,6 +229,14 @@ a.nameText {
   text-decoration: none;
 }
 
+/* A project column keeps two lines beside Remove before its name is cut. */
+.nameRow .nameText {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .sub {
   overflow: hidden;
   color: var(--text-muted);
