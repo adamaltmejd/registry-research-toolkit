@@ -1,0 +1,24 @@
+{
+  "note": "Fails if a column-year whose source rows disagree (descriptions.jsonl lines 27-29, crates/DESIGN.md \"Row texts\") loses a text or a unit, if a curated operational definition does not stand for the list in `segments` or removes it from the evidence, if such a variable takes a default description, or if a listed text is not searchable. Forms: 'Refund amount.' in 2013 is contained in 2014's wording, so without the 2015-2017 lists it would take the 2014 one as its description. 2015 and 2016 list farms (kr) and ships (percent), 2016 under a curated text; 2017 agrees on its text and lists two units. Expected values come from the fixture and the statement on `main: Forms @2016`.",
+  "fixture": "descriptions",
+  "requests": [
+    {
+      "operation": "segments",
+      "path": "/api/segments/demo/descriptions/forms"
+    },
+    {
+      "operation": "show",
+      "path": "/api/catalog/demo/descriptions/forms",
+      "query": {
+        "evidence": true
+      }
+    },
+    {
+      "operation": "search",
+      "path": "/api/search",
+      "query": {
+        "q": "ships"
+      }
+    }
+  ]
+}

@@ -329,6 +329,18 @@ CREATE TABLE occurrence_population_valueset (
   PRIMARY KEY (occurrence_id, population_ord, valueset_id)
 ) STRICT, WITHOUT ROWID;
 
+-- The operational definitions and units of an occurrence whose source rows disagree on
+-- them (crates/DESIGN.md, "Row texts"): a listed field is empty on the occurrence, unless
+-- curation set it. Where curation did, the list is evidence.
+CREATE TABLE occurrence_row_text (
+  occurrence_id INTEGER NOT NULL REFERENCES occurrence(id),
+  ord           INTEGER NOT NULL,
+  opdef_text    INTEGER REFERENCES text(id),
+  unit_text     INTEGER REFERENCES text(id),
+  PRIMARY KEY (occurrence_id, ord),
+  CHECK (opdef_text IS NOT NULL OR unit_text IS NOT NULL)
+) STRICT, WITHOUT ROWID;
+
 -- Non-source winners. subject_kind names the table subject_id points into.
 CREATE TABLE override (
   subject_kind TEXT NOT NULL CHECK (subject_kind IN ('occurrence','table','release','variable','register','valueset','class_version','set')),

@@ -72,7 +72,8 @@ const SOURCE_ROWS: &str = "SELECT o.id, t.pid AS table_pid, o.start, o.end, o.st
     CASE WHEN lx.subject_id IS NULL THEN l.body ELSE lx.source_value END AS label,
     CASE WHEN dx.subject_id IS NULL THEN d.body ELSE dx.source_value END AS definition,
     CASE WHEN ox.subject_id IS NULL THEN op.body ELSE ox.source_value END AS operational_definition,
-    CASE WHEN ux.subject_id IS NULL THEN u.body ELSE ux.source_value END AS unit
+    CASE WHEN ux.subject_id IS NULL THEN u.body ELSE ux.source_value END AS unit,
+    CASE WHEN ox.subject_id IS NOT NULL THEN op.body END AS curated_operational_definition
  FROM occurrence o
    JOIN tbl t ON t.id = o.table_id
    LEFT JOIN spelling sp ON sp.id = o.spelling_id
@@ -93,6 +94,7 @@ const SOURCE_ROWS: &str = "SELECT o.id, t.pid AS table_pid, o.start, o.end, o.st
  WHERE o.variable_id = ?1";
 
 struct SourceRow {
+    id: i64,
     start: i64,
     end: i64,
     definition: Option<String>,
@@ -102,6 +104,7 @@ struct SourceRow {
 
 fn source_row(server: &Server, row: &Row<'_>) -> rusqlite::Result<SourceRow> {
     Ok(SourceRow {
+        id: row.get(0)?,
         start: row.get(2)?,
         end: row.get(3)?,
         definition: row.get(8)?,
@@ -119,9 +122,43 @@ fn source_row(server: &Server, row: &Row<'_>) -> rusqlite::Result<SourceRow> {
     })
 }
 
+/// What one source row states of the operational definition and unit, where the rows of
+/// an occurrence disagree on either (`occurrence_row_text`).
+type RowText = (Option<String>, Option<String>);
+
+/// The variable's row texts by occurrence.
+fn row_texts(conn: &Connection, variable: i64) -> Result<BTreeMap<i64, Vec<RowText>>, Error> {
+    let mut out = BTreeMap::<i64, Vec<RowText>>::new();
+    for (occurrence, text) in rows(
+        conn,
+        "SELECT t.occurrence_id, d.body, u.body FROM occurrence o
+           JOIN occurrence_row_text t ON t.occurrence_id = o.id
+           LEFT JOIN text d ON d.id = t.opdef_text
+           LEFT JOIN text u ON u.id = t.unit_text
+         WHERE o.variable_id = ? ORDER BY t.occurrence_id, t.ord",
+        [variable],
+        |row| Ok((row.get(0)?, (row.get(1)?, row.get(2)?))),
+    )? {
+        out.entry(occurrence).or_default().push(text);
+    }
+    Ok(out)
+}
+
+/// `items` without repeats, in order of first appearance.
+fn distinct<T: PartialEq>(items: impl Iterator<Item = T>) -> Vec<T> {
+    let mut out = Vec::new();
+    for item in items {
+        if !out.contains(&item) {
+            out.push(item);
+        }
+    }
+    out
+}
+
 /// A used occurrence's provider wording: its table, `[start, end)` and its distinct
-/// source texts (definition, operational definition), one per line; `None` when the
-/// source is silent. Source values, never a curated correction (design §2.4).
+/// source texts (definition, then each operational definition its rows state), one per
+/// line; `None` when the source is silent. Source values, never a curated correction,
+/// except that a curated operational definition stands for the several texts it replaces.
 pub(super) struct Wording {
     pub table: String,
     pub start: i64,
@@ -131,6 +168,7 @@ pub(super) struct Wording {
 
 /// The variable's used occurrences' wordings, latest first, then in source order.
 pub(super) fn wordings(conn: &Connection, variable: i64) -> Result<Vec<Wording>, Error> {
+    let listed = row_texts(conn, variable)?;
     Ok(rows(
         conn,
         &format!(
@@ -140,15 +178,90 @@ pub(super) fn wordings(conn: &Connection, variable: i64) -> Result<Vec<Wording>,
         [variable],
         |row| {
             let definition: Option<String> = row.get(8)?;
-            let operational: Option<String> = row.get(9)?;
+            let stated: Option<String> = row.get(9)?;
+            let curated: Option<String> = row.get(11)?;
+            let several = listed
+                .get(&row.get(0)?)
+                .map_or_default(|texts| distinct(texts.iter().filter_map(|t| t.0.as_deref())));
+            let operational = if several.is_empty() {
+                Vec::from_iter(stated.as_deref())
+            } else {
+                curated.as_deref().map_or(several, |text| vec![text])
+            };
             Ok(Wording {
                 table: row.get(1)?,
                 start: row.get(2)?,
                 end: row.get(3)?,
-                text: reg_core::provider_wording(definition.as_deref(), operational.as_deref()),
+                text: reg_core::provider_wording(definition.as_deref(), &operational),
             })
         },
     )?)
+}
+
+/// A provider text with one occurrence's sources of it.
+type Stated<'a> = (&'a str, Vec<ProviderTextSource>);
+
+/// One occurrence's provider texts and their sources, and the sources that state no text.
+/// Where the occurrence's source rows disagree (`listed`), each operational definition
+/// is a text and each source carries its row's unit.
+fn stated<'a>(
+    row: &'a SourceRow,
+    listed: Option<&'a [RowText]>,
+) -> (Vec<Stated<'a>>, Vec<ProviderTextSource>) {
+    // The operational definition and unit of each source row behind the occurrence.
+    let (own, unit) = (
+        row.operational_definition.as_deref(),
+        row.source.unit.as_deref(),
+    );
+    let facts = listed.map_or_else(
+        || vec![(own, unit)],
+        |texts| {
+            texts
+                .iter()
+                .map(|(d, u)| (d.as_deref().or(own), u.as_deref().or(unit)))
+                .collect()
+        },
+    );
+    let operational = distinct(facts.iter().filter_map(|f| f.0));
+    let texts = reg_core::provider_texts(row.definition.as_deref(), &operational);
+    let shown = |text: Option<&str>| {
+        texts
+            .iter()
+            .any(|&(field, t)| field == "operational_definition" && Some(t) == text)
+    };
+    // The units of the rows whose text is not listed below: the definition's to carry.
+    let unshown = distinct(facts.iter().filter(|f| !shown(f.0)).map(|f| f.1));
+    let source = |field, unit: Option<&str>| {
+        let mut source = row.source.clone();
+        source.field = field;
+        source.unit = unit.map(str::to_owned);
+        source
+    };
+    let mut silent = Vec::new();
+    if !texts.iter().any(|&(field, _)| field == "definition") {
+        silent.extend(
+            unshown
+                .iter()
+                .filter(|unit| texts.is_empty() || unit.is_some())
+                .map(|&unit| source(None, unit)),
+        );
+    }
+    let stated = texts
+        .iter()
+        .map(|&(field, text)| {
+            let mut units = if field == "definition" {
+                unshown.clone()
+            } else {
+                distinct(facts.iter().filter(|f| f.0 == Some(text)).map(|f| f.1))
+            };
+            if units.is_empty() {
+                units.push(unit);
+            }
+            let sources = units.into_iter().map(|unit| source(Some(field), unit));
+            (text, sources.collect())
+        })
+        .collect();
+    (stated, silent)
 }
 
 /// All source occurrences, including shadowed evidence, in table/period/key order.
@@ -157,6 +270,7 @@ pub(super) fn load(
     conn: &Connection,
     entity: &Entity,
 ) -> Result<VariableEvidence, Error> {
+    let listed = row_texts(conn, entity.id)?;
     let rows = rows(
         conn,
         &format!("{SOURCE_ROWS} ORDER BY t.pid, o.start, o.end, o.source_key, spelling, o.id"),
@@ -166,16 +280,10 @@ pub(super) fn load(
     let mut text_indices = BTreeMap::new();
     let mut grouped: Vec<(ProviderText, Vec<reg_core::days::Span>)> = Vec::new();
     let mut source_only = Vec::new();
-    for row in rows {
-        let texts = reg_core::provider_texts(
-            row.definition.as_deref(),
-            row.operational_definition.as_deref(),
-        );
-        if texts.is_empty() {
-            source_only.push(row.source);
-            continue;
-        }
-        for (field, text) in texts {
+    for row in &rows {
+        let (texts, silent) = stated(row, listed.get(&row.id).map(Vec::as_slice));
+        source_only.extend(silent);
+        for (text, sources) in texts {
             let index = *text_indices
                 .entry(reg_core::wording_key(text))
                 .or_insert_with(|| {
@@ -190,9 +298,7 @@ pub(super) fn load(
                     grouped.len() - 1
                 });
             let (group, spans) = &mut grouped[index];
-            let mut source = row.source.clone();
-            source.field = Some(field);
-            group.sources.push(source);
+            group.sources.extend(sources);
             spans.push((row.start, row.end));
         }
     }

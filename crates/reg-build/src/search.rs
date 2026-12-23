@@ -46,6 +46,7 @@ const DOC_BODY_CHARS: usize = 2000;
 ///
 /// # Errors
 /// Two items with the same `sort_key`.
+#[allow(clippy::too_many_lines)]
 pub fn items(catalog: &Catalog, ids: &Ids) -> Result<Vec<Item>, String> {
     let mut items = Vec::new();
     for (ri, r) in catalog.registers.iter().enumerate() {
@@ -85,6 +86,7 @@ pub fn items(catalog: &Catalog, ids: &Ids) -> Result<Vec<Item>, String> {
                 description: String::new(),
             });
         }
+        let row_texts = listed_texts(&r.occurrences);
         for (v, variable) in r.variables.iter().enumerate() {
             let pid = emit::pid_of_variable(r, v);
             let mut name = pid.clone();
@@ -92,7 +94,8 @@ pub fn items(catalog: &Catalog, ids: &Ids) -> Result<Vec<Item>, String> {
                 name.push(' ');
                 name.push_str(spelling);
             }
-            let (label, definitions) = variable_texts(variable);
+            let listed = row_texts.get(&v).map_or(&[][..], Vec::as_slice);
+            let (label, definitions) = variable_texts(variable, listed);
             // A group reads as one variable: a member without its own description is
             // found by its groups' descriptions.
             let mut description = variable.description.clone().unwrap_or_else(|| {
@@ -152,7 +155,27 @@ pub fn items(catalog: &Catalog, ids: &Ids) -> Result<Vec<Item>, String> {
     Ok(items)
 }
 
-fn variable_texts(variable: &reg_resolve::Variable) -> (String, Vec<&str>) {
+/// A used column's listed operational definitions, by variable.
+fn listed_texts(occurrences: &[reg_resolve::ResolvedOccurrence]) -> BTreeMap<usize, Vec<&str>> {
+    let mut out = BTreeMap::<usize, Vec<&str>>::new();
+    for o in occurrences {
+        let x = &o.occurrence;
+        if let (Some(v), "used", None) = (o.variable, o.status, &x.operational_definition) {
+            let texts = x.row_texts.iter();
+            out.entry(v)
+                .or_default()
+                .extend(texts.filter_map(|r| r.operational_definition.as_deref()));
+        }
+    }
+    out
+}
+
+/// The variable's labels and definitions; `listed` are the operational definitions its
+/// used columns list per row, every one searchable.
+fn variable_texts<'a>(
+    variable: &'a reg_resolve::Variable,
+    listed: &[&'a str],
+) -> (String, Vec<&'a str>) {
     let mut labels = vec![variable.label.as_str()];
     let mut definitions = Vec::new();
     for run in &variable.texts {
@@ -166,6 +189,11 @@ fn variable_texts(variable: &reg_resolve::Variable) -> (String, Vec<&str>) {
             {
                 definitions.push(d);
             }
+        }
+    }
+    for d in listed {
+        if !definitions.contains(d) {
+            definitions.push(d);
         }
     }
     (labels.join("\n"), definitions)

@@ -486,6 +486,7 @@ impl Context<'_> {
                 definition: cell(row, definition),
                 operational_definition: None,
                 unit: None,
+                row_texts: Vec::new(),
                 dtype,
                 length: None,
                 date_encoding,

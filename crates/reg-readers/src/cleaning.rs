@@ -7,7 +7,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use reg_frame::{Frame, Record, ValueSet};
+use reg_frame::{Frame, Record, RowText, ValueSet};
 use serde::Deserialize;
 
 use crate::curation::Lines;
@@ -99,6 +99,25 @@ impl Cleaning {
                     }
                     swap(&mut o.definition);
                     swap(&mut o.operational_definition);
+                    let mut listed = false;
+                    for row in &mut o.row_texts {
+                        listed |= swap(&mut row.operational_definition);
+                    }
+                    // Listed texts can have become one, or changed places.
+                    if listed {
+                        let rows: Vec<RowText> = o
+                            .row_texts
+                            .iter()
+                            .map(|row| RowText {
+                                operational_definition: row
+                                    .operational_definition
+                                    .clone()
+                                    .or_else(|| o.operational_definition.clone()),
+                                unit: row.unit.clone().or_else(|| o.unit.clone()),
+                            })
+                            .collect();
+                        o.state_row_texts(&rows);
+                    }
                 }
                 Record::ValueSet(v) => {
                     let mut relabelled = false;

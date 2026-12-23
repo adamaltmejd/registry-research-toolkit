@@ -88,6 +88,17 @@ HAVING CASE WHEN count(DISTINCT o.date_encoding) = 1
 SELECT s.id FROM segment s WHERE s.date_encoding IS NOT NULL AND NOT EXISTS (
   SELECT 1 FROM occurrence o WHERE o.segment_id = s.id AND o.date_encoding IS NOT NULL);
 
+-- A column-year states each text on the occurrence or in its row list, never both,
+-- unless curation set the occurrence's.
+SELECT t.occurrence_id FROM occurrence_row_text t JOIN occurrence o ON o.id = t.occurrence_id
+WHERE t.opdef_text IS NOT NULL AND o.opdef_text IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM override x WHERE x.subject_kind = 'occurrence' AND x.subject_id = o.id
+    AND x.field = 'operational_definition');
+SELECT t.occurrence_id FROM occurrence_row_text t JOIN occurrence o ON o.id = t.occurrence_id
+WHERE t.unit_text IS NOT NULL AND o.unit_text IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM override x WHERE x.subject_kind = 'occurrence' AND x.subject_id = o.id
+    AND x.field = 'unit');
+
 -- Special values only on a variable with a date column.
 SELECT v.variable_id FROM variable_special_value v WHERE NOT EXISTS (
   SELECT 1 FROM occurrence o WHERE o.variable_id = v.variable_id AND o.status = 'used'

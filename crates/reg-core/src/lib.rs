@@ -17,7 +17,7 @@
 
 /// The catalog file's schema version: `PRAGMA user_version` and
 /// `meta.schema_version` (as decimal text). Readers admit exactly this version.
-pub const CATALOG_SCHEMA_VERSION: u32 = 19;
+pub const CATALOG_SCHEMA_VERSION: u32 = 20;
 
 /// A holdings file's physical schema. Its semantic tables retain the catalog schema.
 pub const HOLDINGS_SCHEMA_VERSION: u32 = 16;
@@ -134,41 +134,47 @@ pub fn wording_key(text: &str) -> String {
         .to_owned()
 }
 
-/// An occurrence's distinct provider texts, each tagged with its field: the definition
-/// and the operational definition, or only the one that contains the other (by
-/// [`wording_key`]). Blank texts are silent. The originals are kept for display.
+/// An occurrence's distinct provider texts, each tagged with its field: the definition,
+/// then the operational definitions in the order given (several where the source's rows
+/// disagree). A text the definition contains (by [`wording_key`]) is left out; the
+/// definition is left out only where every text contains it and one says more. Blank
+/// texts are silent. The originals are kept for display.
 #[must_use]
 pub fn provider_texts<'a>(
     definition: Option<&'a str>,
-    operational: Option<&'a str>,
+    operational: &[&'a str],
 ) -> Vec<(&'static str, &'a str)> {
-    let definition = definition.filter(|text| !text.trim().is_empty());
-    let operational = operational.filter(|text| !text.trim().is_empty());
-    match (definition, operational) {
-        (Some(definition), Some(operational)) => {
-            let d = wording_key(definition);
-            let o = wording_key(operational);
-            if d.contains(&o) {
-                vec![("definition", definition)]
-            } else if o.contains(&d) {
-                vec![("operational_definition", operational)]
-            } else {
-                vec![
-                    ("definition", definition),
-                    ("operational_definition", operational),
-                ]
-            }
-        }
-        (Some(text), None) => vec![("definition", text)],
-        (None, Some(text)) => vec![("operational_definition", text)],
-        (None, None) => Vec::new(),
-    }
+    let stated = |text: &&str| !text.trim().is_empty();
+    let definition = definition.filter(stated);
+    let key = definition.map(wording_key);
+    let operational: Vec<(&str, String)> = operational
+        .iter()
+        .copied()
+        .filter(stated)
+        .map(|text| (text, wording_key(text)))
+        .collect();
+    let within = |other: &str| key.as_ref().is_some_and(|d| d.contains(other));
+    let replaced = key.as_ref().is_some_and(|d| {
+        operational.iter().all(|(_, o)| o.contains(d))
+            && operational.iter().any(|(_, o)| !within(o))
+    });
+    definition
+        .filter(|_| !replaced)
+        .map(|text| ("definition", text))
+        .into_iter()
+        .chain(
+            operational
+                .iter()
+                .filter(|(_, o)| replaced || !within(o))
+                .map(|&(text, _)| ("operational_definition", text)),
+        )
+        .collect()
 }
 
 /// An occurrence's provider wording: its [`provider_texts`], one per line; `None` when
 /// the source is silent.
 #[must_use]
-pub fn provider_wording(definition: Option<&str>, operational: Option<&str>) -> Option<String> {
+pub fn provider_wording(definition: Option<&str>, operational: &[&str]) -> Option<String> {
     let texts = provider_texts(definition, operational);
     (!texts.is_empty()).then(|| {
         texts

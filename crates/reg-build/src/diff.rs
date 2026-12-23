@@ -732,6 +732,59 @@ fn hash_changes(pid: &str, old: &[&Seg], new: &[&Seg]) -> Vec<HashChange> {
         .collect()
 }
 
+/// A listed row text as `(start, end, operational definition, unit)`.
+type ListedText = (i64, i64, Option<String>, Option<String>);
+
+/// Each variable's row texts; `None`
+/// before schema 20, whose absence says nothing about the texts.
+type RowTexts = BTreeMap<String, BTreeSet<ListedText>>;
+
+fn row_texts(conn: &Connection) -> Result<Option<RowTexts>> {
+    let stated: bool = conn.query_row(
+        "SELECT count(*) = 1 FROM sqlite_master WHERE name = 'occurrence_row_text'",
+        [],
+        |r| r.get(0),
+    )?;
+    if !stated {
+        return Ok(None);
+    }
+    let mut out = RowTexts::new();
+    for (pid, row) in query(
+        conn,
+        "SELECT v.pid, o.start, o.end, d.body, u.body FROM occurrence_row_text t
+         JOIN occurrence o ON o.id = t.occurrence_id
+         JOIN variable v ON v.id = o.variable_id
+         LEFT JOIN text d ON d.id = t.opdef_text
+         LEFT JOIN text u ON u.id = t.unit_text",
+        |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?),
+            ))
+        },
+    )? {
+        out.entry(pid).or_default().insert(row);
+    }
+    Ok(Some(out))
+}
+
+/// The `row_texts` facet and line of a variable whose listed texts differ.
+fn row_text_change(
+    old: Option<&BTreeSet<ListedText>>,
+    new: Option<&BTreeSet<ListedText>>,
+) -> Option<(Value, String)> {
+    let none = BTreeSet::new();
+    let (old, new) = (old.unwrap_or(&none), new.unwrap_or(&none));
+    if old == new {
+        return None;
+    }
+    let json = |(start, end, opdef, unit): &ListedText| json!({"start": iso_day(*start), "end": iso_day(*end), "opdef": opdef, "unit": unit});
+    let gone: Vec<Value> = old.difference(new).map(json).collect();
+    let added: Vec<Value> = new.difference(old).map(json).collect();
+    let line = format!("  row texts: {} removed, {} added", gone.len(), added.len());
+    Some((json!({"old_only": gone, "new_only": added}), line))
+}
+
 /// Each variable's special values as `(code, label)`; none before schema 19.
 type Specials = BTreeMap<String, Vec<(String, Option<String>)>>;
 
@@ -788,6 +841,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     )?;
     let (old_descriptions, new_descriptions) = (descriptions(&p.old)?, descriptions(&p.new)?);
     let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
+    let rows = row_texts(&p.old)?.zip(row_texts(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
     let (mut items, mut changes) = (Vec::new(), Vec::new());
     for pid in old_pids.intersection(&new_pids) {
@@ -858,6 +912,12 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
                        "new": rn.iter().map(Run::json).collect::<Vec<_>>()}),
             );
             lines.push(format!("  texts: {n} changed runs"));
+        }
+        if let Some((old, new)) = &rows
+            && let Some((facet, line)) = row_text_change(old.get(pid), new.get(pid))
+        {
+            facets.insert("row_texts".into(), facet);
+            lines.push(line);
         }
         if !facets.is_empty() {
             facets.insert("pid".into(), json!(pid));

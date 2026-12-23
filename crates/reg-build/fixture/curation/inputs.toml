@@ -36,7 +36,7 @@ name = "scb"
 reader = "scb"
 release = "fixture"
 path = "scb.zip"
-sha256 = "d8cce0dfad60f6a0762bf79e9fc4a36ef4cf2af9b1174834e93525b460635803"
+sha256 = "7fc3781c5df16b45380691bd60f1ce1c477a4edbaf4270e4ba454b8becf2e337"
 provider = "demo"
 
 [[input]]

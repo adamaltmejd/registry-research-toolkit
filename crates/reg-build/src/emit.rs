@@ -1060,6 +1060,17 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     ],
                 );
             }
+            for (ord, row) in x.row_texts.iter().enumerate() {
+                rows.push(
+                    "occurrence_row_text",
+                    vec![
+                        Cell::Int(oid),
+                        Cell::Int(count(ord)),
+                        opt_text(row.operational_definition.as_ref()),
+                        opt_text(row.unit.as_ref()),
+                    ],
+                );
+            }
         }
 
         for gap in &r.gaps {

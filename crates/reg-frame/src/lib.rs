@@ -14,7 +14,8 @@
 pub mod address;
 pub mod statement;
 
-use std::collections::BTreeSet;
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, BTreeSet};
 
 use serde::{Deserialize, Serialize};
 
@@ -193,6 +194,10 @@ pub struct Occurrence {
     pub definition: Option<String>,
     pub operational_definition: Option<String>,
     pub unit: Option<String>,
+    /// The operational definitions and units of a column-year whose source rows
+    /// disagree on them ([`Occurrence::state_row_texts`]), in the fields' place.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub row_texts: Vec<RowText>,
     /// Normalized by the reader's type table: `int`, `decimal`, `char`, `date`,
     /// `datetime`; the literal when the table has no entry.
     pub dtype: Option<String>,
@@ -225,7 +230,8 @@ pub struct Occurrence {
     #[serde(default)]
     pub also: Vec<Locator>,
     /// Fields on which those rows disagree, sorted; the first row's value stands as
-    /// provisional, and resolve reports a source conflict (F6).
+    /// provisional (`operational_definition` and `unit` follow `row_texts` instead),
+    /// and resolve reports a source conflict (F6).
     #[serde(default)]
     pub conflicts: Vec<String>,
     /// Curated role; source readers leave this unset.
@@ -239,6 +245,82 @@ pub struct Occurrence {
     /// unset; `identifier` never implies it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_key: Option<bool>,
+}
+
+/// One entry of [`Occurrence::row_texts`]: what a source row states of the fields its
+/// column-year's rows disagree on. A field they agree on is the occurrence's, not repeated.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RowText {
+    pub operational_definition: Option<String>,
+    pub unit: Option<String>,
+}
+
+impl Occurrence {
+    /// States the operational definition and unit of a column-year from the values of its
+    /// source `rows`, blanks already left out (`crates/DESIGN.md`, "Row texts"). Texts
+    /// equal by [`reg_core::wording_key`] are one, spelled as the first of them by bytes.
+    /// A field with one text left is the occurrence's; a field with several is empty there
+    /// and listed per row in `row_texts`. The order of `rows` does not matter.
+    pub fn state_row_texts(&mut self, rows: &[RowText]) {
+        let definitions = distinct(rows.iter().map(|r| r.operational_definition.as_deref()));
+        let units = distinct(rows.iter().map(|r| r.unit.as_deref()));
+        let only = |texts: &BTreeMap<String, &str>| {
+            (texts.len() == 1)
+                .then(|| texts.values().next().map(|&t| t.to_owned()))
+                .flatten()
+        };
+        let listed = |texts: &BTreeMap<String, &str>, own: Option<&str>| {
+            (texts.len() > 1)
+                .then(|| own.map(|t| texts[&text_key(t)].to_owned()))
+                .flatten()
+        };
+        self.operational_definition = only(&definitions);
+        self.unit = only(&units);
+        self.row_texts = rows
+            .iter()
+            .map(|r| RowText {
+                operational_definition: listed(&definitions, r.operational_definition.as_deref()),
+                unit: listed(&units, r.unit.as_deref()),
+            })
+            .filter(|r| r.operational_definition.is_some() || r.unit.is_some())
+            .collect();
+        self.row_texts.sort_by(|a, b| {
+            let (a_text, b_text) = (&a.operational_definition, &b.operational_definition);
+            order(
+                a_text.as_deref().map(text_key).as_deref(),
+                b_text.as_deref().map(text_key).as_deref(),
+            )
+            .then_with(|| order(a_text.as_deref(), b_text.as_deref()))
+            .then_with(|| order(a.unit.as_deref(), b.unit.as_deref()))
+        });
+        self.row_texts.dedup();
+    }
+}
+
+/// The comparison key of a row's text: its wording key, or the text itself where that
+/// leaves nothing (`%` and `‰` are punctuation only).
+fn text_key(text: &str) -> String {
+    let key = reg_core::wording_key(text);
+    if key.is_empty() { text.to_owned() } else { key }
+}
+
+/// Each distinct text by [`text_key`], spelled as its first original by bytes.
+fn distinct<'a>(texts: impl Iterator<Item = Option<&'a str>>) -> BTreeMap<String, &'a str> {
+    let mut out = BTreeMap::new();
+    for text in texts.flatten() {
+        let kept = out.entry(text_key(text)).or_insert(text);
+        *kept = text.min(*kept);
+    }
+    out
+}
+
+/// Number-aware order, a missing value first.
+fn order(a: Option<&str>, b: Option<&str>) -> Ordering {
+    match (a, b) {
+        (Some(a), Some(b)) => reg_core::natural_cmp(a, b),
+        _ => a.is_some().cmp(&b.is_some()),
+    }
 }
 
 /// A classification version bound to the inclusive days `period` of an occurrence.
