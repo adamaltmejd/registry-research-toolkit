@@ -4,9 +4,6 @@ use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-const RELEASE_SELECTOR: &str =
-    "unsupported :edition or /qualifier address syntax; use where release = '<handle>'";
-
 /// A normalized union of reg-core periods, optionally open at either end: each
 /// canonical period with its inclusive ISO interval, sorted and deduplicated by the
 /// canonical text (the text feeds statement digests).
@@ -38,9 +35,6 @@ impl FromStr for PeriodSet {
         };
         let mut periods = Vec::new();
         for part in text.split(',').map(str::trim) {
-            if part.contains([':', '/']) {
-                return Err(RELEASE_SELECTOR.to_owned());
-            }
             periods.push(if let Some(end) = part.strip_prefix("..") {
                 let period = endpoint(end)?;
                 let to = period.iso_bounds().1;
@@ -183,9 +177,6 @@ impl FromStr for Address {
                     .parse()?,
             ),
         };
-        if spelling.contains([':', '/']) {
-            return Err(RELEASE_SELECTOR.to_owned());
-        }
         if matches!(table, "var" | "table" | "set") {
             if !reg_core::is_slug(spelling) || periods.is_some() || !guards.is_empty() {
                 return Err(
@@ -295,19 +286,11 @@ fn expand(text: &str) -> Result<Vec<String>, String> {
     if body.contains("..") {
         return Err("brace ranges are not supported; list the spellings".to_owned());
     }
-    let choices = if body.contains(',') {
-        if body.split(',').any(str::is_empty) {
-            return Err("brace list items must not be empty".to_owned());
-        }
-        body.split(',').map(str::to_owned).collect()
-    } else {
-        if body.is_empty() {
-            return Err("brace list items must not be empty".to_owned());
-        }
-        vec![body.to_owned()]
-    };
+    if body.split(',').any(str::is_empty) {
+        return Err("brace list items must not be empty".to_owned());
+    }
     let mut result = Vec::new();
-    for choice in choices {
+    for choice in body.split(',') {
         for expanded in expand(&format!("{prefix}{choice}{suffix}"))? {
             result.push(expanded);
             if result.len() > 10_000 {

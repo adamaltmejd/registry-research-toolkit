@@ -339,16 +339,17 @@ impl Statement {
 
 impl SetFields {
     fn validate_subject(&self, subject: &Address) -> Result<(), String> {
-        if matches!(subject, Address::Set(_)) {
-            let stated = serde_json::to_value(self).map_err(|e| e.to_string())?;
-            if stated
+        // An unset field is not serialized, so the keys are the stated fields.
+        let stated = serde_json::to_value(self).map_err(|e| e.to_string())?;
+        let only = |fields: &[&str]| {
+            stated
                 .as_object()
                 .into_iter()
                 .flatten()
-                .any(|(key, value)| {
-                    !value.is_null() && !matches!(key.as_str(), "label" | "description" | "axes")
-                })
-            {
+                .all(|(key, _)| fields.contains(&key.as_str()))
+        };
+        if matches!(subject, Address::Set(_)) {
+            if !only(&["label", "description", "axes"]) {
                 return Err(
                     "set-fields: a set: subject accepts only label, description and axes".into(),
                 );
@@ -362,16 +363,7 @@ impl SetFields {
             return Err("set-axes-subject: axes require a set: subject".into());
         }
         if let Some(series_break) = &self.series_break {
-            if matches!(subject, Address::Set(_)) {
-                return Err("series-break-subject: a series break needs a var:, table:, release: or occurrence subject".into());
-            }
-            let alone = serde_json::to_value(self)
-                .map_err(|e| e.to_string())?
-                .as_object()
-                .into_iter()
-                .flatten()
-                .all(|(key, value)| value.is_null() || key == "series_break");
-            if !alone {
+            if !only(&["series_break"]) {
                 return Err(
                     "series-break-alone: a series break is stated in a statement of its own".into(),
                 );
@@ -411,13 +403,7 @@ impl SetFields {
         // A row key belongs to a variable in a table, so it holds under every spelling and
         // source key that variable has there, including ones a later pin adds.
         if matches!(subject, Address::TableVariable { .. }) {
-            let stated = serde_json::to_value(self).map_err(|e| e.to_string())?;
-            if stated
-                .as_object()
-                .into_iter()
-                .flatten()
-                .any(|(key, value)| !value.is_null() && key != "row_key")
-            {
+            if !only(&["row_key"]) {
                 return Err("set-fields: a <table>: var: subject accepts only row_key".into());
             }
         } else if self.row_key.is_some() {
@@ -561,7 +547,7 @@ fn validate_fields(fields: &impl Serialize) -> Result<(), String> {
 /// reads its `char` like a source record's.
 fn published_type(dtype: Option<&str>) -> Result<(), String> {
     match dtype {
-        Some(t) if crate::dtype_info(t).and_then(|d| d.published) != Some(t) => Err(format!(
+        Some(t) if reg_core::project::ColumnType::parse(t).is_none() => Err(format!(
             "type-name: type {t:?} is not a published type name (integer, decimal, text, date, datetime, boolean, geometry, uuid, binary, identifier)"
         )),
         _ => Ok(()),
