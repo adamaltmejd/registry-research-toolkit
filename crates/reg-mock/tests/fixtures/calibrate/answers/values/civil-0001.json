@@ -1,0 +1,13 @@
+{
+  "data": {
+    "items": [
+      { "code": "01", "label": "gift", "sentinel": false },
+      { "code": "02", "label": "ogift", "sentinel": false },
+      { "code": "03", "label": "skild", "sentinel": false },
+      { "code": "99", "label": "uppgift saknas", "sentinel": true }
+    ],
+    "value_set": { "hash": "civil", "n_items": 4 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

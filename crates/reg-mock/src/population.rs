@@ -90,7 +90,7 @@ impl Demography {
             .unwrap_or_default()
     }
 
-    fn total(&self, year: i32) -> f64 {
+    pub(crate) fn total(&self, year: i32) -> f64 {
         let year = self.year(year);
         self.cells
             .range((year, 0, 0)..=(year, u8::MAX, u8::MAX))

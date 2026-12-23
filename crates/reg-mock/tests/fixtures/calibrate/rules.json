@@ -1,0 +1,16 @@
+{
+  "version": 3,
+  "sources": {
+    "vard": {
+      "rows_per_unit": { "mean": 3, "reason": "a guess" },
+      "columns": {
+        "belopp": { "zero_rate": 0.9 },
+        "civil": { "weights": { "01": 0.9, "02": 0.1 } }
+      }
+    },
+    "pers": {
+      "rows_per_unit": { "mean": 3, "reason": "a guess" },
+      "columns": { "kod": { "null_rate": 0.07 } }
+    }
+  }
+}
