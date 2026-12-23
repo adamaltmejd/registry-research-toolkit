@@ -104,7 +104,8 @@ counts <- cells(c("year", "group"))
 counts <- data.frame(
   table = "persons_by_year_group", year = as.integer(counts$year),
   group_1 = as.character(counts$group), group_2 = NA_character_,
-  group_3 = NA_character_, unit = NA_character_, n_true = counts$n_true,
+  group_3 = NA_character_, group_4 = NA_character_, group_5 = NA_character_,
+  unit = NA_character_, n_true = counts$n_true,
   n_key = counts$n_key, units_true = NA_integer_, units_key = NA_integer_,
   review_flag = NA_character_
 )
@@ -114,7 +115,8 @@ means <- aggregate(list(value = d$value), d["year"], mean, na.rm = TRUE)
 by_year <- merge(by_year, means)
 statistics <- data.frame(
   table = "mean_by_year", year = as.integer(by_year$year), group_1 = NA_character_,
-  group_2 = NA_character_, group_3 = NA_character_, unit = NA_character_,
+  group_2 = NA_character_, group_3 = NA_character_, group_4 = NA_character_,
+  group_5 = NA_character_, unit = NA_character_,
   statistic = "mean_value", n_true = by_year$n_true, n_key = by_year$n_key,
   units_true = NA_integer_, units_key = NA_integer_, top_1_share = NA_real_,
   top_2_share = NA_real_, review_flag = NA_character_, value = by_year$value
@@ -156,7 +158,7 @@ Column types matter: R `integer` is the schema's `integer`, `numeric` its `doubl
 The console shows
 
 ```text
-export gate 0.10.0: pass, 7 files
+export gate <version>: pass, 7 files
   written with receipt.json to \\micro.intra\...\export_gate_trial\export
 ```
 
@@ -179,7 +181,7 @@ exported.
 The call stops with an error, for example
 
 ```text
-export gate 0.10.0: refused (structure)
+export gate <version>: refused (structure)
   cell_key_invalid file=counts.parquet column=n_key
 Error: export gate refused (structure); report in ...\.diagnostics\export_gate_report.json
 ```
