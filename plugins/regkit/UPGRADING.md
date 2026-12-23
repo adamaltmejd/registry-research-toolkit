@@ -26,6 +26,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0 |
 | a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
 | bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
+| bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -242,6 +243,87 @@ these columns, rather than automatically adding both:
 | `vindvx` | `VINDVX`, amount in the sole-trader tables | `storlek-pa-differensvariabel-vindvx` |
 | `bminmin` | `BMINMIN`, amount from 2015 | `minskning-med-indragning-av-aktier-bminmin` |
 | `civilstand-inkomstar` | `BCIV`, legal form in the company tables | `juridisk-form-bciv` |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.120.0: check ULF bindings against their columns
+
+ULF variable identities changed. For every source using `scb/ulf`, compare its
+bindings with the catalog's columns, tables and years before fetching mock answers
+again. A retained id can now cover fewer columns; a successful validation alone does
+not show whether the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/ulf/` have been removed. Choose
+the replacement for the intended column and years:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `ut3021` | `UT3020` | `utbildning-huvudgrupp-ut3020` | 1976–1981, 1984–1985, 1990–1991, 1993–2001 |
+| `ut3021` | `UT3021` | `utbildning-huvudgrupp` | 2006, 2008–2012 |
+| `stora-n` | `stora_n` | `bakgrund-berakning-antal-individer` | 1990–1991, 1993–1995 |
+
+These retained ids also lost columns. Select the destination id where the project
+intended these columns and years, rather than automatically adding both ids. In
+pattern rows, substitute each listed `n` into every `{n}` in that row. Years apply
+only to the listed columns; keep the source's intended tables and years.
+
+| Retained id | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `skakningar-vibrationer` | `AM0250` | `kraftiga-skakningar-arbetet` | 1975–1979, 1990–1991, 1993–2001 |
+| `fodelseland-alfabetisk-kod` | `BA0310` | `fodelseland-alfabetiskt` | 2002–2003 |
+| `antal-med-kod-0{n}-i-tablan` (`n` = 4–9) | `BA300{n}` | `antal-med-kod-0{n}-i-tablan-1975` | 1975 |
+| `antal-med-kod-{n}-i-hushallet` (`n` = 4, 6–9) | `BA300{n}` | `antal-med-kod-0{n}-i-tablan` | 2002–2007 |
+| `antal-med-kod-{n}-i-hushallet` (`n` = 10–11) | `BA30{n}` | `antal-med-kod-{n}-i-tablan` | 2002–2007 |
+| `antal-med-kod-12-i-hushallet` | `BA3012` | `antal-med-kod-12-i-tablan-fran-1994` | 2002–2007 |
+| `antal-med-kod-12-i-tablan` | `BA3012` | `antal-med-kod-12-i-tablan-1993` | 1993 |
+| `antal-med-kod-12-i-tablan` | `BA3012` | `antal-med-kod-12-i-tablan-fran-1994` | 1994–2001 |
+| `antal-med-kod-13-i-hushallet` | `BA3013` | `antal-med-kod-13-i-tablan-fran-1994` | 2002–2007 |
+| `antal-med-kod-13-i-tablan` | `BA3013` | `antal-med-kod-13-i-tablan-1993` | 1993 |
+| `antal-med-kod-13-i-tablan` | `BA3013` | `antal-med-kod-13-i-tablan-fran-1994` | 1994–2001 |
+| `antal-med-kod-14-i-tablan` | `BA3014` | `antal-med-kod-14-i-tablan-1993` | 1993 |
+| `fodelseland-alfabetisk-kod` | `BM0310` | `fodelseland-make-maka-alfa` | 1994–1995 |
+| `institution` | `BO0064` | `boendeform-harledd` | 1999–2001 |
+| `finns-hiss-vid-flerfamhus` | `BO0090` | `hiss-finns-finns-inte-i-huset` | 1977, 1980–1983 |
+| `hinder-trappor` | `BO1331` | `hinder-minst-1-finns` | 2004–2005 |
+| `hinder-lutning` | `BO1332` | `hinder-minst-2-finns` | 2004–2005 |
+| `hinder-vag` | `BO1333` | `hinder-minst-3-finns` | 2004–2005 |
+| `teater-konsert-museum` | `FT3243M` | `teater-konsert-museum-ft3243m` | 2018–2019 |
+| `fu04{n}4` (`n` = 1–6) | `FU04{n}4` | `barn-{n}-tillsammans-fran-aldersar` | 1993, 2000–2001 |
+| `fu0474` | `FU0474` | `barn-7-tillsammans-fran-aldersar` | 2000–2001 |
+| `fodelsear-barn-6` | `FU1899` | `fodelsear-barn-6-barntillsyn` | 1993 |
+| `hjalp-av-annan-hushallsmedlem` | `HA0307` | `hjalp-av-annan-hushallsmedlem-ha0307` | 1990–1991 |
+| `hjalp-av-nagon-utanfor-hushallet` | `HA0309` | `hjalp-av-nagon-utanfor-hushallet-ha0309` | 1990–1991 |
+| `lakarbesok-senaste-3-man` | `HA0459` | `lakarbesok` | 2002–2003 |
+| `astma` | `HA0528` | `astma-antal-diagnoser` | 1980–1981 |
+| `blaskatarr-urininkontinens` | `HA0748` | `inkontinens-besvar` | 2004–2005 |
+| `hjalp-av-nagon-utanfor-hushallet` | `HA0992` | `ha0992` | 2002–2005, 2007 |
+| `hjalp-av-slakting` | `HA1323` | `hjalp-av-slakting-ha1323` | 1980–1981 |
+| `hjalp-av-hemvardare` | `HA1324` | `hjalp-av-hemvardare-ha1324` | 1980–1981 |
+| `hjalp-av-personal` | `HA1325` | `hjalp-av-personal-ha1325` | 1980–1981 |
+| `rullstol-i-bostad` | `HA1702` | `rullstol-svart-i-bostad` | 2002–2005, 2007 |
+| `hjalpmedel-inomhus` | `HA1707` | `ha1707` | 2003 |
+| `hjalpmedel-inomhus` | `HA1708` | `ha1708` | 2004–2005 |
+| `aktiv-politiskt-parti` | `MA0043` | `aktiv-politiskt-parti-ma0043` | 1984–1985 |
+| `lyssnat-pa-ljudbocker` | `PSFT3294_21` | `lyssnat-pa-ljudbocker-hur-ofta` | 2021–2025 |
+| `arbetsloshetstillfallen` | `SY2330` | `arbetsloshetstillfallen-ej-i-ak-senaste-5-ar` | 2004–2007 |
+| `nagot-vald-i-annans-bostad` | `TR0025` | `nagot-vald-hot-annans-bostad` | 2002–2007 |
+| `nagot-vald-pa-egen-arbetsplats` | `TR0026` | `nagot-vald-hot-egen-arbetsplats` | 2002–2007 |
+| `nagot-vald-pa-tag-buss` | `TR0027` | `nagot-vald-hot-tag-buss` | 2002–2007 |
+| `nagot-vald-pa-restaurant` | `TR0028` | `nagot-vald-hot-restaurang` | 2002–2007 |
+| `nagot-vald-pa-gator-torg` | `TR0029` | `nagot-vald-hot-gator-torg` | 2002–2007 |
+| `nagot-vald-pa-annan-plats` | `TR0030` | `nagot-vald-hot-annan-plats` | 2002–2007 |
+| `nagot-lagenhetsvald` | `TR0031` | `nagot-lagenhetsvald-hot` | 2002–2007 |
+| `nagot-gatuvald` | `TR0032` | `nagot-gatuvald-hot` | 2002–2007 |
+| `tr1212` | `TR0304` | `tr0304` | 1990–1991 |
+| `handelse-{n}-var` (`n` = 3–6) | `TR111{n}` | `tr111{n}` | 2000–2001 |
+| `poliskontakt-handelse-{n}` (`n` = 1–6) | `TR112{n}` | `poliskontakt-{n}-tr0011` | 2000–2001, 2008–2009 |
+| `skal-ej-poliskontakt-{n}` (`n` = 1–5) | `TR114{n}` | `skal-ej-poliskontakt-{n}-tr0011` | 2000–2001, 2008–2009 |
+| `skal-ej-poliskontakt-6` | `TR1146` | `skal-ej-poliskontakt-6-tr0011` | 2000, 2008–2009 |
+| `handelse-{n}-sjukskriven` (`n` = 2–3) | `TR127{n}` | `sjukskriven-{n}-tr0012` | 2000–2001 |
+| `handelse-{n}-sjukskriven-dagar-1978` (`n` = 1–6) | `TR128{n}` | `tr128{n}` | 2000–2001 |
+| `gymnasium` | `UT0330` | `gymnasium-ut0330` | 1980–1981, 1990–1991, 1993 |
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
