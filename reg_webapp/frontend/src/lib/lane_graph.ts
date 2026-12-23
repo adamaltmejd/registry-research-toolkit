@@ -5,7 +5,8 @@
  * input at the same width always lays out the same way.
  *
  * A span keeps its true years. Its name sits inside it, cut with an ellipsis
- * where the span is too narrow, so nothing is drawn outside a span's box.
+ * where the span is too narrow. A one-year box may name itself in free space
+ * immediately to its right.
  * Spans of one lane that would collide move to a further row of that lane.
  */
 
@@ -97,6 +98,8 @@ export interface PlacedSpan {
   y: number;
   width: number;
   segments: PlacedSegment[];
+  /** A one-year box's name, only when it fits in free track to its right. */
+  beside?: string;
 }
 
 interface PlacedLane {
@@ -335,6 +338,23 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       (laneTop.get(span.lane) ?? 0) +
       (spanTop.get(span.lane) ?? 0) +
       (rowOf.get(span.id) ?? 0) * ROW_STEP;
+  }
+
+  for (const span of input.spans) {
+    const at = placed.get(span.id);
+    if (!at || span.to - span.from !== 1 || at.segments.length !== 1) continue;
+    const segment = at.segments[0];
+    const name = segment.name ?? span.name;
+    if (!name || segment.label) continue;
+    // simplify: O(n^2) neighbour scan; index rows above a few thousand spans.
+    const end = Math.min(
+      input.width,
+      ...[...placed.values()]
+        .filter((other) => other.y === at.y && other.x > at.x)
+        .map((other) => other.x - PACK_GAP),
+    );
+    if (at.x + at.width + PACK_GAP + labelWidth(name) <= end)
+      at.beside = name;
   }
 
   const inWindow = (year: number) =>

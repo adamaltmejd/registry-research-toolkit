@@ -1137,7 +1137,11 @@ Time is the axis every relation is drawn on.
   "never cut" rule of 2026-11-04. That a part too narrow for three letters and the ellipsis is a bare bar, since a stub such
   as "a…" names nothing; and that a bare bar wide enough for the glyph (26 px) keeps
   it, so it still reads as a column, while a narrower one is empty, are proposed by the
-  implementer. No list of the
+  implementer. A named one-year box with one part and no inside label shows its full
+  column name in `column` mono 4 px to its right only if it fits before the next box
+  on that visual row or the track's edge. The box and its click target keep their true
+  years; otherwise the tooltip still names it (new rule, proposed by the implementer
+  for the maintainer's one-year-column request, 2026-12-23). No list of the
   files a column is delivered in: the lane already names the table (maintainer, dogfood
   2026-11-05, #2321). A span is the column pill stretched over its years: the pill's height,
   padding, font and column glyph, the column name only; the axis gives the years, which

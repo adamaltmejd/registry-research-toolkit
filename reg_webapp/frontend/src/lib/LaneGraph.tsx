@@ -247,6 +247,13 @@ export function LaneGraph(props: Props) {
                               focus={span().id === props.focusSpan}
                               single={!!props.single}
                             />
+                            <Show when={place().beside}>
+                              {(name) => (
+                                <span class={styles.beside} aria-hidden="true">
+                                  {name()}
+                                </span>
+                              )}
+                            </Show>
                           </li>
                         )}
                       </Show>

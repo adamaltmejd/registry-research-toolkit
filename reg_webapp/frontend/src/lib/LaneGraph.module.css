@@ -268,6 +268,18 @@ a.nameText {
   position: absolute;
 }
 
+.beside {
+  position: absolute;
+  left: calc(100% + var(--space-1));
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-column);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 .span {
   position: relative;
   display: block;
