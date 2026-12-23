@@ -40,8 +40,8 @@ use crate::fsx;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
 use crate::repo::ROLE_VAR;
 use crate::sessions::{REFUSED, Sessions, control_socket};
-use crate::status::{STATUS_VERSION, Status};
-use crate::store::{Role, Run, Submitter};
+use crate::status::{self, CacheUse, STATUS_VERSION, Status};
+use crate::store::{Role, Run, Store, Submitter};
 
 /// The longest socket path every platform takes (`sun_path` less its end).
 const MAX_SOCKET_PATH: usize = 103;
@@ -636,13 +636,14 @@ async fn submit(
     };
     let engine = app.engine.clone();
     let outcome = tokio::task::spawn_blocking(move || {
-        engine.submit(&s.project, &s.branch, &s.job, submitter)
+        engine.submit(&s.project, &s.branch, &s.job, s.cache.as_deref(), submitter)
     })
     .await;
     match outcome {
         Ok(Ok((id, commit))) => axum::Json(Submitted { id, commit }).into_response(),
         Ok(Err(Refused::UnknownProject)) => refuse(StatusCode::NOT_FOUND, "unknown_project"),
         Ok(Err(Refused::OverBudget)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, "over_budget"),
+        Ok(Err(Refused::BadCache)) => refuse(StatusCode::UNPROCESSABLE_ENTITY, "bad_cache"),
         Ok(Err(Refused::NotRecorded)) | Err(_) => {
             refuse(StatusCode::INTERNAL_SERVER_ERROR, "runner_error")
         }
@@ -683,8 +684,14 @@ async fn run_status(
     let Some((run, wait_reason)) = app.engine.run_with_wait(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
+    // Only what the agent cannot know: a name it set, or who had the store.
+    let cache = run
+        .cache_use()
+        .filter(|c| c.set_at_submit || c.earlier.is_some());
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
+        cache,
+        job_started: run.job_started,
         status: run.status,
         message: run.message,
         files: run.findings.as_ref().and_then(|r| r.files.clone()),
@@ -891,11 +898,12 @@ fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) 
         .as_ref()
         .map_or_else(String::new, |w| format!(" ({})", escape(&w.describe())));
     let ended = job_ended(&run);
+    let store = store_line(&app.engine.store, &run);
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}</title></head>\n\
          <body><p>{links}</p>\n<h1>Run {id}: {job} of {project}</h1>\n\
          <p>Status: <strong>{status}</strong>{wait_note}. Commit <code>{commit}</code> of branch <code>{branch}</code>, \
-         submitted by {user} ({role}).</p>\n{ended}\
+         submitted by {user} ({role}).</p>\n{ended}{store}\
          <table>\n<tr><th>Status</th><th>Since</th></tr>\n{history}</table>\n\
          {findings}{note}\
          <h2>Log</h2>\n<p>A log can hold values, so it is for a human only, never the agent. \
@@ -911,6 +919,26 @@ fn page_run(State(app): State<App>, id: Result<UrlPath<String>, PathRejection>) 
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
 
+/// A page's line on the run's store: its name, and who had it before.
+fn cache_line(cache: Option<&CacheUse>) -> String {
+    cache.map_or_else(String::new, |c| {
+        format!("<p>The job's store: {}.</p>\n", escape(&c.describe()))
+    })
+}
+
+/// The run page's lines on the store, its path included, which only a human sees.
+fn store_line(store: &Store, run: &Run) -> String {
+    let Some(cache) = run.cache_use() else {
+        return String::new();
+    };
+    let path = store.cache(&run.project, &cache.name);
+    format!(
+        "{}<p>On the server: <code>{}</code>.</p>\n",
+        cache_line(Some(&cache)),
+        escape(&path.display().to_string())
+    )
+}
+
 /// The run page's line on how the job ended: its message, which the agent gets too,
 /// and an exit code other than 0, which only this page shows.
 fn job_ended(run: &Run) -> String {
@@ -924,7 +952,9 @@ fn job_ended(run: &Run) -> String {
         .exit_code
         .filter(|&c| c != 0)
         .map(|c| format!("The job exited with code {c}."));
-    let line: Vec<String> = [message, code].into_iter().flatten().collect();
+    let interrupted = (run.status == Status::Interrupted)
+        .then(|| format!("Interrupted: {}.", status::interrupted(run.job_started)));
+    let line: Vec<String> = [message, code, interrupted].into_iter().flatten().collect();
     if line.is_empty() {
         return String::new();
     }
@@ -1230,7 +1260,7 @@ async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Run {id}: start</title></head>\n\
          <body><p><a href=\"/\">Runs</a></p>\n<h1>Run {id}: start {job} of {project}</h1>\n\
          <p>Submitted by {user} ({role}) at commit <code>{commit}</code> of branch <code>{branch_name}</code>, which {branch}.</p>\n\
-         {decision}\n<h2>Left out of the run (<code>export-ignore</code>)</h2>\n<ul>{ignored}</ul>\n\
+         {store}{decision}\n<h2>Left out of the run (<code>export-ignore</code>)</h2>\n<ul>{ignored}</ul>\n\
          {let_in}<h2>Diff</h2>\n<p>From {base}.</p>\n<pre>{diff}</pre>\n{truncated}</body></html>\n",
         job = escape(&run.job),
         project = escape(&run.project),
@@ -1239,6 +1269,7 @@ async fn page_start(State(app): State<App>, UrlPath(id): UrlPath<u64>) -> Respon
         commit = escape(commit),
         branch_name = escape(&run.branch),
         diff = escape(&review.diff.text),
+        store = cache_line(review.cache.as_ref()),
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
 }
@@ -1650,7 +1681,8 @@ async fn page_review(
          td,th{{padding:.1em .5em;text-align:left}}.scroll{{overflow-x:auto}}</style></head>\n\
          <body><p><a href=\"/\">Runs</a> · <a href=\"/runs/{id}/start\">Commit and diff</a> · \
          <a href=\"/runs/{id}/log\">Logs</a></p>\n<h1>Run {id}: review {job} of {project}</h1>\n\
-         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{body}{reject}</body></html>\n",
+         <p>Status: {status}. Commit <code>{commit}</code> of branch <code>{branch}</code>.</p>\n{store}{body}{reject}</body></html>\n",
+        store = cache_line(run.cache_use().as_ref()),
         job = escape(&run.job),
         project = escape(&run.project),
         status = run.status,

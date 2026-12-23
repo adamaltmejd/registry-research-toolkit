@@ -184,8 +184,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    among its own exports, so the next batch would review every row. On a runner server
    `reg-run wait` installs the package in `results/<run>/`.
 
-   `reg-mock` never reads the package directly. Read the approved `counts.parquet`,
-   `quantiles.parquet` and `statistics.parquet`:
+   Read the approved `counts.parquet`, `quantiles.parquet` and `statistics.parquet`:
    - `describe_files`, `describe_columns`, `describe_layout`, `describe_headers`: match
      delivered files and columns to the catalog (`resolve`, `search`, `schema`,
      `segments`). A file whose text layout could not be parsed cleanly reports
@@ -228,8 +227,11 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      value. Ask the user about any file or column the catalog does not explain; never guess.
    - `describe_dates`, `describe_coverage`, `describe_keys`: check period columns and
      their encodings (`date`, `year`, `yyyymm`, `yyyymmdd`), year coverage, and key
-     shapes (`int64`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
-     `not_digits`, `repeated`). A date column's `describe_dates` rows also count, by name,
+     shapes (`int64`, `not_bigint`, `not_whole`, `beyond_exact`, `leading_zeros`, `spaces`,
+     `not_digits`, `repeated`). `not_bigint` counts values that do not read as a 64-bit
+     integer: in a text column where `not_digits` is 0, digit strings too large for one. Such
+     ids are in no `int64` count, so a column of them can show 0 in every other shape but
+     `repeated`. A date column's `describe_dates` rows also count, by name,
      each special value the catalog or `stored.special_values` states and each date with
      an unknown month or day, stated or not (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`,
      `YYYY-00-00`); its quantiles, mean and SD leave all of them out. A stated value that
@@ -257,9 +259,9 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    save the updated `project_data.json`, run `reg-mock describe` again (`reg-mock fetch`
    first if anything else than `delivery`, `stored`, `unit`, `unit_key` and
    `statistics` changed, such as a source's `period`, its bindings or a manual item), and run a second roundtrip to obtain statistics for the matched files.
-5. **Update mock data and inputs** (`mock-data` skill): propose
-   `mock_rules.json` updates from the package, compile and generate. Check `SOURCES` in
-   `src/inputs.R` against `describe_files` and `describe_columns`.
+5. **Update mock data and inputs** (`mock-data` skill, step 4): draft `mock_rules.json`
+   from the package with `reg-mock calibrate`, then compile and generate. Check
+   `SOURCES` in `src/inputs.R` against `describe_files` and `describe_columns`.
 
 `describe_data.R` reads files only: Parquet, `.dta` and delimited text get full
 descriptions once matched. `.sas7bdat` files get a file and column inventory only, with no

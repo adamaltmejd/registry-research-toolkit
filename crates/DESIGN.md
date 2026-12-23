@@ -3596,8 +3596,10 @@ and stay text whatever their codes.
 Mock generation is not a server capability. `reg-mock` runs on the researcher's
 machine, offline, on catalog answers its `fetch` saves from the metadata operations (the
 order, `segments`, `values`) over MCP, and a reviewed rules file; the hosted MCP exposes
-metadata only. A mock uses adopted types, lengths, value sets and classification pins,
-reads no MONA rows, and refuses a type that would need a guess. Synthetic keys are
+metadata only. `reg-mock calibrate` also reads an export package that passed the export
+gate and that the user has approved for model access: published aggregates, never rows. A
+mock uses adopted types, lengths, value sets and classification pins, reads no MONA rows,
+and refuses a type that would need a guess. Synthetic keys are
 conspicuous and reused only across compatible identifier kinds, never real person
 numbers. The design is in [`reg-mock/DESIGN.md`](reg-mock/DESIGN.md) (#707).
 

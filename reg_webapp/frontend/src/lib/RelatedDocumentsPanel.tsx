@@ -161,9 +161,10 @@ function DocumentRow(props: {
   );
 }
 
-/** The parsed sections of one address, under it. */
+/** The parsed sections of one document, under its title. */
 function DocumentGroup(props: {
   url: string;
+  title: string;
   documents: RelatedDocument[];
   names: Names;
   pageFqids: readonly string[];
@@ -177,8 +178,8 @@ function DocumentGroup(props: {
       buttonClass={pageStyles.disclosureButton}
       held={props.filtering}
       label={
-        <span class={styles.groupLabel} title={props.url}>
-          {props.url}
+        <span class={styles.groupLabel} title={props.title}>
+          {props.title}
         </span>
       }
       beside={
@@ -314,6 +315,11 @@ export function RelatedDocumentsPanel(props: {
                   {(url) => (
                     <DocumentGroup
                       url={url()}
+                      title={
+                        row().documents.find((document) =>
+                          document.document_title?.trim(),
+                        )?.document_title ?? url()
+                      }
                       documents={row().documents.filter((document) =>
                         filtered().has(document),
                       )}

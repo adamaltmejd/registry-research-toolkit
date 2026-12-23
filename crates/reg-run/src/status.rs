@@ -4,7 +4,7 @@ use std::fmt;
 use std::path::Path;
 
 /// The status-code contract's version, in every agent API response.
-pub const STATUS_VERSION: u32 = 6;
+pub const STATUS_VERSION: u32 = 7;
 
 /// The longest job message.
 pub const MAX_MESSAGE: usize = 40;
@@ -169,7 +169,13 @@ impl Status {
     /// it).
     #[must_use]
     pub fn may_carry_message(self) -> bool {
-        !matches!(
+        !(self.before_the_job() || matches!(self, Status::Timeout | Status::OutOfMemory))
+    }
+
+    /// Whether a run with this status never got as far as its job.
+    #[must_use]
+    pub fn before_the_job(self) -> bool {
+        matches!(
             self,
             Status::Queued
                 | Status::AwaitingStartApproval
@@ -179,8 +185,6 @@ impl Status {
                 | Status::GateConfigMismatch
                 | Status::PipelineInvalid
                 | Status::StartRejected
-                | Status::Timeout
-                | Status::OutOfMemory
         )
     }
 
@@ -196,6 +200,74 @@ impl Status {
     #[must_use]
     pub fn all() -> &'static [Status] {
         &ALL
+    }
+}
+
+/// Which run last had a run's store before it, as the runner's records have it.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(tag = "from", rename_all = "snake_case", deny_unknown_fields)]
+pub enum Earlier {
+    /// No run had it. A human may still have copied a store into it.
+    NoRun {},
+    Run {
+        branch: String,
+        run: u64,
+    },
+}
+
+/// The store a run's job gets as `$REG_CACHE` (DESIGN.md, "Caches"): its name, never
+/// its path, and who had it before.
+#[derive(Clone, Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize, utoipa::ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CacheUse {
+    pub name: String,
+    /// Named by `submit --cache`, not by `runner.toml`.
+    pub set_at_submit: bool,
+    /// Absent until the run's job has the store.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub earlier: Option<Earlier>,
+}
+
+impl CacheUse {
+    /// Whether this has a valid closed contract shape.
+    #[must_use]
+    pub fn well_formed(&self) -> bool {
+        let earlier = match &self.earlier {
+            Some(Earlier::Run { branch, run }) => {
+                *run > 0
+                    && !branch.is_empty()
+                    && !branch.chars().any(|c| c.is_control() || c.is_whitespace())
+            }
+            Some(Earlier::NoRun {}) | None => true,
+        };
+        reg_core::is_slug(&self.name) && earlier
+    }
+
+    /// Plain text for the pages and `reg-run wait`.
+    #[must_use]
+    pub fn describe(&self) -> String {
+        let set = if self.set_at_submit {
+            " (set at submit)"
+        } else {
+            ""
+        };
+        let earlier = match &self.earlier {
+            None => String::new(),
+            Some(Earlier::NoRun {}) => ", no earlier run".to_owned(),
+            Some(Earlier::Run { branch, run }) => format!(", last used by {branch} (run {run})"),
+        };
+        format!("cache `{}`{set}{earlier}", self.name)
+    }
+}
+
+/// What an `interrupted` run's human and agent are told; `job_started` is unknown
+/// only for a record that does not say.
+#[must_use]
+pub fn interrupted(job_started: Option<bool>) -> &'static str {
+    match job_started {
+        Some(true) => "the job had started; submit the run again",
+        Some(false) => "the job had not started; submit the run again",
+        None => "submit the run again",
     }
 }
 

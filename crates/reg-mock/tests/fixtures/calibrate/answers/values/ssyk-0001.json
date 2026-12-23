@@ -1,0 +1,12 @@
+{
+  "data": {
+    "items": [
+      { "code": "111", "label": "ett", "sentinel": false },
+      { "code": "222", "label": "tva", "sentinel": false },
+      { "code": "333", "label": "tre", "sentinel": false }
+    ],
+    "value_set": { "hash": "ssyk", "n_items": 3 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

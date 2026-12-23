@@ -1,7 +1,14 @@
 .frame {
+  position: relative;
   display: grid;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.above {
+  position: absolute;
+  bottom: 100%;
+  container-type: inline-size;
 }
 
 .graph {
@@ -222,6 +229,14 @@ a.nameText {
   text-decoration: none;
 }
 
+/* A project column keeps two lines beside Remove before its name is cut. */
+.nameRow .nameText {
+  display: -webkit-box;
+  white-space: normal;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
 .sub {
   overflow: hidden;
   color: var(--text-muted);
@@ -251,6 +266,19 @@ a.nameText {
 
 .slot {
   position: absolute;
+}
+
+.beside {
+  position: absolute;
+  left: calc(100% + var(--space-1));
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--text-column);
+  font-weight: var(--column-weight);
+  white-space: nowrap;
+  pointer-events: none;
 }
 
 .span {

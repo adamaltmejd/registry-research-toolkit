@@ -9,11 +9,13 @@
 //! supervisor), `cancel` (the runner's request) and `exit.json` (the [`End`],
 //! written last, through a rename).
 
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::io;
 use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, killpg};
@@ -357,6 +359,12 @@ pub fn state(dir: &Path) -> State {
     read_json(&dir.join(EXIT)).map_or(State::Lost, State::Ended)
 }
 
+/// Whether the step in `dir` got as far as starting its command.
+#[must_use]
+pub fn launched(dir: &Path) -> bool {
+    dir.join(JOB).exists()
+}
+
 /// Asks the supervisor in `dir` to stop its step (`TERM`, then `KILL`).
 ///
 /// # Errors
@@ -393,14 +401,26 @@ pub const JOB_VARS: [&str; 8] = [
     "REG_CPUS",
 ];
 
-/// Kills what is left of a step that is lost, or was cancelled or timed out, and
-/// says whether nothing of it is left.
+/// The processes [`kill_marked`] has killed, by step folder, until [`take_stopped`].
+static STOPPED: Mutex<BTreeSet<(PathBuf, u32)>> = Mutex::new(BTreeSet::new());
+
+/// How many processes of the step in `dir` have been killed since the last call.
+#[must_use]
+pub fn take_stopped(dir: &Path) -> usize {
+    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = stopped.len();
+    stopped.retain(|(of, _)| of != dir);
+    before - stopped.len()
+}
+
+/// Kills what is left of a step that is lost, was cancelled or timed out, or is a
+/// job's and has ended, and says whether nothing of it is left.
 ///
 /// On Linux: see [`kill_marked`], by the step's [`MARKER`] entry as `spec.json` records
-/// it. After a reboot nothing carries the marker.
+/// it, and for `unread_holds`. After a reboot nothing carries the marker.
 #[cfg(target_os = "linux")]
 #[must_use]
-pub fn kill_left(dir: &Path) -> bool {
+pub fn kill_left(dir: &Path, unread_holds: bool) -> bool {
     // `spec.json` is written before the supervisor starts, so before anything
     // carries the marker: with neither confirmed absent, nothing was launched.
     let spec = match std::fs::read(dir.join(SPEC)) {
@@ -434,23 +454,25 @@ pub fn kill_left(dir: &Path) -> bool {
         say(dir, "its spec.json names no marker");
         return false;
     };
-    kill_marked(dir, mark, read_json::<Proc>(&dir.join(SUPERVISOR)).as_ref())
+    let first = read_json::<Proc>(&dir.join(SUPERVISOR));
+    kill_marked(dir, mark, first.as_ref(), unread_holds)
 }
 
 /// Kills every process of the runner's own account whose environment holds the
 /// [`MARKER`] entry `mark`, whatever its process group (a job's background worker
 /// outlives its shell), and says whether none is left. A process that started before
-/// `first` cannot hold it. Whatever cannot be told apart counts as left and is named in
-/// the log under `dir`. A job that clears its environment for a child escapes this;
-/// the container backend is the stronger plan (DESIGN.md).
+/// `first` cannot hold it. A process that cannot be told apart is named in the runner's
+/// log, and counts as left if `unread_holds`. A job that clears its environment for a
+/// child escapes this; the container backend is the stronger plan (DESIGN.md).
 #[cfg(target_os = "linux")]
 #[must_use]
-pub fn kill_marked(dir: &Path, mark: &str, first: Option<&Proc>) -> bool {
+pub fn kill_marked(dir: &Path, mark: &str, first: Option<&Proc>, unread_holds: bool) -> bool {
     let scan = Scan {
         dir,
         entry: format!("{MARKER}={mark}").into_bytes(),
         me: nix::unistd::getuid().as_raw(),
         start: first.and_then(|p| p.start.parse().ok()),
+        unread_holds,
     };
     for _ in 0..PASSES {
         match scan.pass() {
@@ -487,6 +509,7 @@ struct Scan<'a> {
     entry: Vec<u8>,
     me: u32,
     start: Option<u64>,
+    unread_holds: bool,
 }
 
 #[cfg(target_os = "linux")]
@@ -524,8 +547,7 @@ impl Scan<'_> {
                     continue;
                 }
                 Err(e) => {
-                    unknown(pid, self.dir, &e);
-                    left = true;
+                    left |= self.unread(pid, &e);
                     continue;
                 }
             };
@@ -543,13 +565,12 @@ impl Scan<'_> {
                     if let Ok(pid) = i32::try_from(pid) {
                         let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
                     }
+                    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+                    stopped.insert((self.dir.to_owned(), pid));
                     left = true;
                 }
                 Class::Moved => moved = true,
-                Class::Unknown(e) => {
-                    unknown(pid, self.dir, &e);
-                    left = true;
-                }
+                Class::Unknown(e) => left |= self.unread(pid, &e),
             }
         }
         if left {
@@ -559,6 +580,21 @@ impl Scan<'_> {
         } else {
             Pass::Clean
         }
+    }
+
+    /// Names a process it cannot classify, once per process and step (the runner
+    /// looks again every tick), and says whether it counts as left.
+    fn unread(&self, pid: u32, e: &io::Error) -> bool {
+        let then = if self.unread_holds {
+            "the project waits for it"
+        } else {
+            "the job ended by itself, so the run goes on"
+        };
+        say(
+            self.dir,
+            &format!("process {pid} may be left of it ({e}); {then}"),
+        );
+        self.unread_holds
     }
 
     /// What one of the account's own processes is to the step.
@@ -654,16 +690,6 @@ fn gone(e: &io::Error) -> bool {
     e.kind() == io::ErrorKind::NotFound || e.raw_os_error() == Some(nix::libc::ESRCH)
 }
 
-/// Names a process `kill_left` cannot classify, once per process and step: the
-/// runner looks again every tick.
-#[cfg(target_os = "linux")]
-fn unknown(pid: u32, dir: &Path, e: &io::Error) {
-    say(
-        dir,
-        &format!("process {pid} may be left of it ({e}); the project waits for it"),
-    );
-}
-
 /// Says what is wrong with a step, once per step and message: the runner looks
 /// again every tick.
 fn say(dir: &Path, why: &str) {
@@ -682,7 +708,7 @@ fn say(dir: &Path, why: &str) {
 /// runs.
 #[cfg(not(target_os = "linux"))]
 #[must_use]
-pub fn kill_left(dir: &Path) -> bool {
+pub fn kill_left(dir: &Path, _unread_holds: bool) -> bool {
     if let Some(job) = read_json::<Proc>(&dir.join(JOB)).filter(Proc::alive)
         && let Ok(pid) = i32::try_from(job.pid)
     {
@@ -694,6 +720,6 @@ pub fn kill_left(dir: &Path) -> bool {
 /// Nothing is scanned elsewhere: the step's group is all that is stopped.
 #[cfg(not(target_os = "linux"))]
 #[must_use]
-pub fn kill_marked(_dir: &Path, _mark: &str, _first: Option<&Proc>) -> bool {
+pub fn kill_marked(_dir: &Path, _mark: &str, _first: Option<&Proc>, _unread_holds: bool) -> bool {
     true
 }

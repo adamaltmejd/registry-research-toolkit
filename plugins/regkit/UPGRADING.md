@@ -14,19 +14,25 @@ the tools accept in a project's own files. No tool converts them: edit them as b
   `project_data.json` names the release an order was written against, not which files the
   project has moved.
 
-| The project has                                                         | Apply                         |
-| ----------------------------------------------------------------------- | ----------------------------- |
-| pins in `run.R` or `[gate]` unlike [export-gate.md][gate]'s table       | "Re-pin the gate files"       |
-| `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                    | After 0.119.0: cell key 0.8.0 |
-| `runner.toml` (check on each machine)                                   | After 0.119.0                 |
-| `"weights"` in `mock_rules.json`                                        | After 0.119.0                 |
-| no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers  |
-| a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again |
-| `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                 |
-| `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0 |
-| a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
-| bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
-| bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
+| The project has                                                         | Apply                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------- |
+| pins, `cell_key.R`'s aside, unlike [export-gate.md][gate]'s table       | "Re-pin the gate files"                  |
+| `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                    | After 0.119.0: cell key 0.8.0 (can wait) |
+| `runner.toml` (check on each machine)                                   | After 0.119.0                            |
+| `"weights"` in `mock_rules.json`                                        | After 0.119.0                            |
+| no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers             |
+| a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again            |
+| `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                            |
+| `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0            |
+| a `describe_data.R` to replace for a MONA batch job                     | After 0.120.0: describe batch memory     |
+| bindings under `scb/frida/` in `project_data.json`                      | After 0.120.0: FRIDA bindings            |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.120.0: ULF bindings              |
+| `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit             |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF answer scales         |
+| a runner `make.R` that prints no `==== STEPS ====`                      | After 0.121.0: job log (optional)        |
+| `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store                 |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF bindings              |
+| bindings under `scb/frida/` in `project_data.json`                      | After 0.121.0: FRIDA bindings            |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -69,7 +75,8 @@ latest release:
 pinned file from the plugin instead:
 
 1. Copy `export_gate.R`, `aggregates.schema.json`, `aggregates-min10.policy.json` and
-   `cell_key.R` from the `project-setup` skill's `pinned/` into `src/`.
+   `cell_key.R` from the `project-setup` skill's `pinned/` into `src/`. A replaced
+   `cell_key.R` computes steps again ("After 0.119.0: cell key 0.8.0").
 2. Note `DATA_DIR`, `PACKAGES` and any `MEMORY_GIB` or `TEMP_DIR` in the project's
    `run.R`, copy the skill's `template/run.R` over it and put them back. Its `PINS` match
    the copied files. A project with its own schema or policy also keeps its `SCHEMA` or
@@ -98,20 +105,32 @@ each collaborator does steps 3 to 5 and 7 on their own.
    user restart the agent. It overrides an address set by a sandbox's route, so step 3
    answers only after this.
 3. Run `printenv REG_RUN_URL`. If it prints an address, keep it and skip steps 4 and 5.
-4. Claude Code: merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
-   `.claude/settings.local.json`, and add that file to `.gitignore` if it is not there.
-   Use the `--agent` address if `reg-run connect` runs with one.
+4. Claude Code: ask the user, then merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}`
+   into their own `~/.claude/settings.json`. For this project alone, merge it into
+   `.claude/settings.local.json` instead (ask the same way), and add that file to
+   `.gitignore` if it is not there. Use the `--agent` address if `reg-run connect` runs
+   with one.
 5. Codex: the user adds `[shell_environment_policy]` with
-   `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` to `~/.codex/config.toml`.
+   `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` to `~/.codex/config.toml` and
+   restarts Codex.
 6. In `AGENTS.md`, delete any claim that `submit` and `wait` find the address themselves,
    or that `.claude/settings.json` sets it.
-7. The user restarts the agent.
+7. Claude Code takes up an added variable in the running session: run
+   `printenv REG_RUN_URL` again, and have the user restart the agent only if it is still
+   empty.
 
 ## After 0.119.0: cell key 0.8.0
 
 "What changed", "Plugin 0.39.0". `src/cell_key.R` sums keys exactly in cells of more than
 2^27 rows, and a `describe_data.R` generated from now on stops on an older copy. The gate,
 schema and policy stay, and so do the project's keys: never start a new key epoch for this.
+
+**Can wait** in a project that has no cell of more than 2^27 rows and needs no new
+`describe_data.R`. Once `cell_key.R` is replaced, the next mock run and the next real run
+compute again every step that counts with cell keys (`cell_counts()`,
+`term_counts()`), on top of the steps that always run. Reading and analysis steps are
+reused, and so is a later step whose input comes out the same: no count changes below
+that size.
 
 1. Copy `cell_key.R` from the `project-setup` skill's `pinned/` over `src/cell_key.R`.
    `[gate]` in `runner.toml` does not name it.
@@ -324,6 +343,178 @@ only to the listed columns; keep the source's intended tables and years.
 | `handelse-{n}-sjukskriven` (`n` = 2–3) | `TR127{n}` | `sjukskriven-{n}-tr0012` | 2000–2001 |
 | `handelse-{n}-sjukskriven-dagar-1978` (`n` = 1–6) | `TR128{n}` | `tr128{n}` | 2000–2001 |
 | `gymnasium` | `UT0330` | `gymnasium-ut0330` | 1980–1981, 1990–1991, 1993 |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check calibrated rows per unit
+
+The `mock-data` skill used to take `rows_per_unit.mean` from a describe package as
+`n_units / n_persons`, which is rows per person who has a row. `generate` reads `mean` per
+eligible person (or firm) and year, so such a mean of 1 or more gives every one of them a
+row: a deaths register, say, then holds a death for every mock resident every year.
+
+1. For each source in `mock_rules.json`, check whether `rows_per_unit.mean` came from a
+   describe package (its `reason`, or the history of the file). Leave the others.
+2. Recompute it with `reg-mock calibrate`, as in the [mock-data](skills/mock-data/SKILL.md)
+   skill, section 4, stating what the delivery covers with `--persons`, and apply it once
+   the user accepts.
+3. Run `reg-mock compile` and `reg-mock generate`, and commit the rules and
+   `mock_spec.json`.
+
+## After 0.121.0: check ULF bindings of the 1980s work questions
+
+The columns that answer on three steps (constantly, sometimes, no) left the ids whose
+other columns answer yes or no. For every source using one of the ids below, compare its
+years and columns: a project that wants the listed years selects the destination id, keeping
+the source's tables and years. A project that wants other years too also keeps the retained
+id for them.
+
+| Retained id under `scb/ulf/` | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `jaktigt` | `AM0191` | `jaktigt-am0191` | 1980–1985 |
+| `enformigt` | `AM0201` | `enformigt-am0201` | 1980–1985 |
+| `psykisk-anstrangning` | `AM0211` | `psykisk-anstrangning-am0211` | 1980–1985 |
+| `upprepade-rorelser` | `AM0221` | `upprepade-rorelser-am0221` | 1980–1983 |
+| `olampliga-arbetsstallningar` | `AM0231` | `olampliga-arbetsstallningar-am0231` | 1980–1983 |
+| `svettigt` | `AM0241` | `svettigt-am0241` | 1980–1983 |
+| `brandfarliga-amnen` | `AM0261` | `brandfarliga-amnen-am0261` | 1980–1983 |
+| `kundkontakter` | `AM0271` | `kundkontakter-am0271` | 1980–1981 |
+| `syror-fratande-amnen` | `AM0601` | `syror-fratande-amnen-am0601` | 1980–1983 |
+
+Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: job log (optional)
+
+Runner projects only, and safe to skip: the run and what it releases are the same. The
+template's `make.R` now puts a time on each line of the job's log (unless `_targets.yaml`
+names a reporter) and ends the build with one line per step: how many of its branches, or
+the step itself, were computed and reused. Replacing it computes no step again.
+
+1. Replace the job's `make.R` (`src/make.R`, or where the project keeps it) with the
+   template's [src/make.R](skills/project-setup/template/src/make.R). Carry over
+   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`, which sees
+   base R only: call anything else there as `package::name`.
+2. `reg-run local pipeline`.
+
+## After 0.121.0: one store per cache name
+
+Runner projects only, once the server runs a release after 0.121.0. A job's `$REG_CACHE`
+is one folder per project and cache name, shared by every branch, and no longer one per
+branch. No project file changes. Tell the user:
+
+1. A human moves the store to keep, once, with no run queued, awaiting start approval or
+   running, and deletes the old folders it no longer names:
+   [runner-human.md](skills/research/references/runner-human.md), "Moving to one store per
+   cache name". Without the move the next run computes everything again.
+2. A branch's run now replaces what the others reuse. Before trying a change to an
+   expensive step that may be thrown away, submit with `--cache <name>`
+   (`reg-run submit <project> <ref> <job> --cache <name>`), which starts empty.
+3. A job can't leave a process running: what it leaves is stopped when the job ends. A
+   process the runner cannot read (an `ssh-agent`, say) is not stopped; the server's log
+   names it, and after a job that ended by itself the run goes on.
+
+## After 0.121.0: check ULF bindings against their columns
+
+More ULF variables held two different things and are split. For every source using
+`scb/ulf`, compare its bindings with the catalog's columns and years. A retained id
+now covers fewer columns, and a successful validation does not show that the project
+still requests the intended data. Select the new id where the project intended these
+columns, rather than automatically adding both. In pattern rows, substitute each listed
+`n` into every `{n}`.
+
+| Retained id (under `scb/ulf/`)                  | Columns moved to the new id | New id                               | Years     |
+| ----------------------------------------------- | --------------------------- | ------------------------------------ | --------- |
+| `har-somnbesvar`                                | `PHHASLEEP_22`              | `har-somnbesvar-graderat`            | 2022, 2025 |
+| `ryggvark-eller-hoftsmartor`                    | `PHHAPAIN2_22`              | `ryggvark-eller-hoftsmartor-graderad` | 2022, 2025 |
+| `vark-skuldror-nacke-axlar`                     | `PHHAPAIN1_22`              | `vark-skuldror-nacke-axlar-graderad`  | 2022, 2025 |
+| `vark-armar-hander-fotter`                      | `PHHAPAIN3_22`              | `vark-armar-hander-fotter-graderad`   | 2022, 2025 |
+| `svar-angslan-oro-angest`                       | `PHHA21OROB`                | `svar-angslan-oro-angest-vissa-svara` | 2021      |
+| `motion`                                        | `PSFT3278_21`               | `motion-senaste-12-manaderna`         | 2021–2025 |
+| `handelse-{n}-polisanmalan` (`n` = 1–6)         | `TR113{n}`                  | `polisanmalan-{n}-tr0011`             | 2000–2001 |
+| `handelse-{n}-garningsman` (`n` = 1–6)          | `TR115{n}`                  | `garningsman-{n}-tr0011`              | 2000–2001 |
+| `handelse-{n}-vapenhot` (`n` = 1–6)             | `TR116{n}`                  | `vapenhot-{n}-tr0011`                 | 2000–2001 |
+| `stold-i-bostad`                                | `TR0081`                    | `stold-i-bostad-ja-nej`               | 1978, 1982–1983 |
+| `stold-pa-vind`                                 | `TR0082`                    | `stold-pa-vind-ja-nej`                | 1978, 1982–1983 |
+| `stold-i-fritidsbostad`                         | `TR0083`                    | `stold-i-fritidsbostad-ja-nej`        | 1978, 1982–1983 |
+| `stold-av-bil`                                  | `TR0084`                    | `stold-av-bil-ja-nej`                 | 1978, 1982–1983 |
+| `stold-fran-bil`                                | `TR0085`                    | `stold-fran-bil-ja-nej`               | 1978, 1982–1983 |
+| `stold-av-cykel`                                | `TR0086`                    | `stold-av-cykel-ja-nej`               | 1978, 1982–1983 |
+| `annan-stold`                                   | `TR0087`                    | `annan-stold-ja-nej`                  | 1978, 1982–1983 |
+| `realskola` | `UT0073` | `realskola-fran-1996` | 1996–2001 |
+| `flickskola` | `UT0074` | `flickskola-fran-1996` | 1996–2001 |
+| `fackskola` | `UT0075` | `fackskola-fran-1996` | 1996–2001 |
+| `gymnasium` | `UT0077` | `gymnasium-fran-1996` | 1996–1999 |
+| `folkhogskola` | `UT0291` | `folkhogskola-fran-1996` | 1996–1999 |
+| `ut0511` | `UT0512` | `ut0512` | 1994–1995 |
+| `ut0590` | `UT0591` | `ut0591` | 1980–1981 |
+| `ut0600` | `UT0601` | `ut0601` | 1980–1981 |
+| `ut0610` | `UT0611` | `ut0611` | 1980–1981 |
+| `ytterligare-utbildning` | `UT0830` | `ytterligare-utbildning-ut0830` | 1980–1981 |
+| `anvant-internet-pa-fritiden` | `PSBO0264_22` | `anvant-internet-pa-fritiden-hur-ofta` | 2022 |
+| `varit-ute-i-skog-och-mark` | `PSFT3225_21` | `varit-ute-i-skog-och-mark-fran-2021` | 2021–2025 |
+| `svarigheter-funktionsnedsattning` | `PHHAFUNK21B` | `svarigheter-funktionsnedsattning-2021` | 2021 |
+| `studiestod-kurs-1` | `UT1760` | `studiestod-kurs-1-fran-1994` | 1994–1995 |
+| `studiestod-kurs-2` | `UT1770` | `studiestod-kurs-2-fran-1994` | 1994–1995 |
+| `studiestod-kurs-3` | `UT1780` | `studiestod-kurs-3-fran-1994` | 1994–1995 |
+| `studiestod-kurs-4` | `UT1790` | `studiestod-kurs-4-fran-1994` | 1994–1995 |
+
+The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
+yes or no list for those years does not fit them. A project that selects rows by those
+codes must drop the filter.
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check FRIDA bindings against their columns
+
+SCB's documentation gave some FRIDA columns each other's description in some years,
+and the catalog now follows the column. For every source using `scb/frida`, compare
+its bindings with the catalog's columns, tables and years. A successful validation does
+not show that the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/frida/` have been removed:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv-2` | `SSFVI` | `statlig-inkomstskatt-forvarv` | all |
+| `rakenskapsarets-slut-v7015` | `V7015`, the start of the year | `rakenskapsarets-borjan` | 2015 |
+| `rakenskapsarets-borjan-alt` | `V7016`, the end of the year | `rakenskapsarets-slut-v7016` | 2015 |
+| `forutbetalda-kostnader-och-upplupna-intakter-vg25` | `VG25` | `forutbetalda-upplupna-rantor` | 2022–2024 |
+| `avsattningar-for-pensioner-va23` | `VA23`, all provisions | `va23` | 2022–2024 |
+| `avsattningar-finansforetag` | `VG29`, the pensions part | `avsattningar-for-pensioner-mm` | 2022–2024 |
+
+Each replacement follows the column, so where two columns had exchanged their
+descriptions it holds another amount or date than the removed id named. A project that
+wanted what the old id named takes the other one: `va14` for all prepaid costs and
+accrued income, `va23` for all provisions, `avsattningar-for-pensioner-mm` for the
+pensions part, `rakenskapsarets-slut-v7016` for the end of the 2015 financial year and
+`rakenskapsarets-borjan` for its start.
+
+These retained ids lost the columns below, most of them in exchange for the other column
+of a pair. A project that wanted the amount an id names must request the column the id
+holds now.
+
+| Retained id (under `scb/frida/`) | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv` | `SKAP` | `statlig-inkomstskatt-kapitalinkomster` | 2000–2006 |
+| `statlig-inkomstskatt-kapitalinkomster` | `SSFVI` | `statlig-inkomstskatt-forvarv` | 2000–2006 |
+| `bostadsforman-smahusfastighet` | `BBOSTOF` | `bostadsforman-ej-smahusfastighet` | 2000–2006 |
+| `bostadsforman-ej-smahusfastighet` | `BBOSTSF` | `bostadsforman-smahusfastighet` | 2000–2006 |
+| `tjanstepension-stp` | `PSPT` | `sarskilt-pensionstillagg` | 2000–2006 |
+| `sarskilt-pensionstillagg` | `PSTP` | `tjanstepension-stp` | 2000–2006 |
+| `allman-pensionsavgift-forvarvsarbete` | `SPENAVA` | `allman-pensionsavgift-anstallning` | 2000–2006 |
+| `allman-pensionsavgift-anstallning` | `SPENAVF` | `allman-pensionsavgift-forvarvsarbete` | 2000–2006 |
+| `preliminar-a-skatt-pension-forsakring` | `SKUARB` | `avdragen-preliminar-a-skatt-arbetsgivare` | 2004–2006 |
+| `skusoc` | `SKUSOC` | `preliminar-a-skatt-pension-forsakring` | 2004–2006 |
+| `begart-substansminskningsavdrag` | `V8481` | `v8481` | 2016–2024 |
+| `v8481` | `V8461` | `begart-substansminskningsavdrag` | 2016–2024 |
+| `sparat-utd-avyttring-fore-utdelning` | `V4720` | `gransbelopp-avyttring-fore-utdelning` | 2012–2014 |
+| `gransbelopp-avyttring-fore-utdelning` | `V4730` | `sparat-utd-avyttring-fore-utdelning` | 2012–2014 |
+| `forutbetalda-upplupna-rantor` | `VA14` | `va14` | 2022–2024 |
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the

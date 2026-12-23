@@ -20,10 +20,11 @@
 //! - `gate [--config FILE]`: the pinned gate (DESIGN.md, "The gate pin"); `gate
 //!   [--config FILE] pin <binary>` pins `binary`, which the runner takes at its next
 //!   start or reload.
-//! - `submit <project> <ref> <job>`: submits a run at the runner `$REG_RUN_URL` names (the
-//!   box's agent route, or on the laptop `connect`'s agent address, `http://127.0.0.1:7651`
-//!   by default) and prints its id, and its page's address on stderr. A run already
-//!   final prints why on stderr and exits 10.
+//! - `submit <project> <ref> <job> [--cache <name>]`: submits a run at the runner
+//!   `$REG_RUN_URL` names (the box's agent route, or on the laptop `connect`'s agent
+//!   address, `http://127.0.0.1:7651` by default) and prints its id, and its page's
+//!   address on stderr. A run already final prints why on stderr and exits 10.
+//!   `--cache` names the store this run alone uses.
 //! - `wait <run>`: waits for a run (at `$REG_RUN_URL`) and installs an approved package
 //!   into `results/<run>/`, recorded in `results/manifest.json`. Exit status: 0
 //!   installed or `finished`, 10 any other final status, 11 the run awaits review, 12 no
@@ -119,7 +120,11 @@ const COMMANDS: &[(&str, &str)] = &[
          then its real path when a symlink leads there",
     ),
     ("log", "reg-run log [--config FILE] [-f] <run>"),
-    ("submit", "reg-run submit <project> <ref> <job>"),
+    (
+        "submit",
+        "reg-run submit <project> <ref> <job> [--cache <name>]\n    --cache: the store this \
+         run alone uses as $REG_CACHE, in place of the job's; a new name is empty",
+    ),
     ("wait", "reg-run wait <run>"),
     ("cancel", "reg-run cancel <run>"),
 ];
@@ -238,7 +243,10 @@ fn main() -> ExitCode {
         ("supervise", [dir]) if args.len() == 2 => {
             done(reg_run::backend::run_supervisor(Path::new(dir)).map_err(|e| e.to_string()))
         }
-        ("submit", [project, branch, job]) if !has_config => submit(project, branch, job),
+        ("submit", [project, branch, job]) if !has_config => submit(project, branch, job, None),
+        ("submit", [project, branch, job, "--cache", cache]) if !has_config => {
+            submit(project, branch, job, Some(cache))
+        }
         ("wait", [run]) if !has_config => match run.parse() {
             Ok(id) => wait(id),
             Err(_) => usage(),
@@ -409,8 +417,8 @@ fn follow(config_path: &Path, id: u64) -> Result<(), String> {
     }
 }
 
-fn submit(project: &str, branch: &str, job: &str) -> ExitCode {
-    match reg_run::client::submit(project, branch, job) {
+fn submit(project: &str, branch: &str, job: &str, cache: Option<&str>) -> ExitCode {
+    match reg_run::client::submit(project, branch, job, cache) {
         Ok(placed) => {
             println!("{}", placed.id);
             eprintln!("run page: {}", placed.page);
@@ -452,6 +460,9 @@ fn wait(id: u64) -> ExitCode {
         }
         Waited::Final(status, details, note) => {
             println!("{status}");
+            if *status == reg_run::status::Status::Interrupted {
+                println!("{}", reg_run::status::interrupted(details.job_started));
+            }
             for f in &details.findings {
                 println!("finding: {}", reg_run::gate::describe(f));
             }

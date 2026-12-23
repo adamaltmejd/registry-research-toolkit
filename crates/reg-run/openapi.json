@@ -135,7 +135,7 @@
             }
           },
           "422": {
-            "description": "`over_budget`",
+            "description": "`over_budget` or `bad_cache`",
             "content": {
               "application/json": {
                 "schema": {
@@ -463,6 +463,79 @@
   },
   "components": {
     "schemas": {
+      "CacheUse": {
+        "type": "object",
+        "description": "The store a run's job gets as `$REG_CACHE` (DESIGN.md, \"Caches\"): its name, never\nits path, and who had it before.",
+        "required": [
+          "name",
+          "set_at_submit"
+        ],
+        "properties": {
+          "earlier": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Earlier",
+                "description": "Absent until the run's job has the store."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "set_at_submit": {
+            "type": "boolean",
+            "description": "Named by `submit --cache`, not by `runner.toml`."
+          }
+        },
+        "additionalProperties": false
+      },
+      "Earlier": {
+        "oneOf": [
+          {
+            "type": "object",
+            "description": "No run had it. A human may still have copied a store into it.",
+            "required": [
+              "from"
+            ],
+            "properties": {
+              "from": {
+                "type": "string",
+                "enum": [
+                  "no_run"
+                ]
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "branch",
+              "run",
+              "from"
+            ],
+            "properties": {
+              "branch": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string",
+                "enum": [
+                  "run"
+                ]
+              },
+              "run": {
+                "type": "integer",
+                "format": "int64",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "Which run last had a run's store before it, as the runner's records have it."
+      },
       "FileSize": {
         "type": "object",
         "description": "One file's sizes from the gate's report, relayed beside a `too_large` finding so\nthe agent sees how far over the policy's caps it is: the staged file's bytes, its\nrows, and the rewrite's bytes, each absent where the gate did not reach it.\nNever a value.",
@@ -623,7 +696,7 @@
         "properties": {
           "error": {
             "type": "string",
-            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `not_your_run`, `not_cancellable`, `not_approved`,\n`package_mismatch`, `runner_error` or `version_mismatch`."
+            "description": "`bad_request`, `bad_host`, `bad_origin`, `unknown_project`, `unknown_run`,\n`over_budget`, `bad_cache`, `not_your_run`, `not_cancellable`, `not_approved`,\n`package_mismatch`, `runner_error` or `version_mismatch`."
           }
         }
       },
@@ -670,12 +743,22 @@
       },
       "RunStatus": {
         "type": "object",
-        "description": "A run's status; `message`, once the job has ended with an exit code the server\nconfig names, that code's message (the admin's words, whatever the run's status\nbecomes); and on a `gate_refused:*` the gate's findings: each a rule,\nand the file and column where the schema declares them (an undeclared one by\nits `position`), never a value. Absent when the run was not refused or its\nreport could not be relayed; at most 100. Beside a `too_large` finding, `files`:\nthe report's sizes of the declared files. On `gate_config_mismatch`,\n`mismatch`: which gate file is not the pinned one, and both SHA-256s. On\n`queued`, `wait_reason`: why the scheduler has not started the run yet (config\npaths and budget numbers, never a value).",
+        "description": "A run's status; `message`, once the job has ended with an exit code the server\nconfig names, that code's message (the admin's words, whatever the run's status\nbecomes); and on a `gate_refused:*` the gate's findings: each a rule,\nand the file and column where the schema declares them (an undeclared one by\nits `position`), never a value. Absent when the run was not refused or its\nreport could not be relayed; at most 100. Beside a `too_large` finding, `files`:\nthe report's sizes of the declared files. On `gate_config_mismatch`,\n`mismatch`: which gate file is not the pinned one, and both SHA-256s. On\n`queued`, `wait_reason`: why the scheduler has not started the run yet (config\npaths and budget numbers, never a value). `cache`: the job's store, its name and\nnever its path, once the job has it (who had it before) or when `submit` set the\nname. On `interrupted`, `job_started`: whether the job had started.",
         "required": [
           "status_version",
           "status"
         ],
         "properties": {
+          "cache": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/CacheUse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "files": {
             "type": [
               "array",
@@ -693,6 +776,12 @@
             "items": {
               "$ref": "#/components/schemas/Finding"
             }
+          },
+          "job_started": {
+            "type": [
+              "boolean",
+              "null"
+            ]
           },
           "message": {
             "type": [
@@ -770,6 +859,13 @@
           "job"
         ],
         "properties": {
+          "cache": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The store this run alone uses, in place of the job's: a name as\n`runner.toml`'s `cache` takes."
+          },
           "job": {
             "type": "string"
           },
