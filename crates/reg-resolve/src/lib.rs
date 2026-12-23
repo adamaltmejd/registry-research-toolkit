@@ -543,6 +543,8 @@ pub fn resolve(
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
+    sentinels: &BTreeMap<String, BTreeSet<String>>,
 ) -> Result<Resolved, String> {
     resolve_located(
         records,
@@ -550,17 +552,21 @@ pub fn resolve(
         valuesets,
         assignments,
         classifications,
+        claims,
+        sentinels,
         &mut BTreeSet::new(),
     )
 }
 
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 pub(crate) fn resolve_located(
     records: &[Record],
     ledger: &Ledger,
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
+    sentinels: &BTreeMap<String, BTreeSet<String>>,
     affected: &mut BTreeSet<OccurrenceKey>,
 ) -> Result<Resolved, String> {
     resolve_pass(
@@ -569,9 +575,18 @@ pub(crate) fn resolve_located(
         valuesets,
         assignments,
         classifications,
+        claims,
+        sentinels,
         affected,
         true,
     )
+}
+
+/// Whether two segments of one table hold rows of the same days: their periods meet, and
+/// they are not in two different releases.
+fn share_rows(a: &Segment, b: &Segment) -> bool {
+    (a.release.is_none() || b.release.is_none() || a.release == b.release)
+        && intersect(&a.period, &b.period).is_some()
 }
 
 /// One pass; `owners` applies the neighbouring-owner rule ([`owners`]). The frozen
@@ -583,6 +598,8 @@ fn resolve_pass(
     valuesets: &BTreeMap<&str, &ValueSet>,
     assignments: &BTreeMap<OccurrenceKey, String>,
     classifications: &[curation::apply::Classification],
+    claims: &[provenance::Claim],
+    sentinels: &BTreeMap<String, BTreeSet<String>>,
     affected: &mut BTreeSet<OccurrenceKey>,
     owners: bool,
 ) -> Result<Resolved, String> {
@@ -613,6 +630,8 @@ fn resolve_pass(
             valuesets,
             &BTreeMap::new(),
             classifications,
+            claims,
+            sentinels,
             &mut BTreeSet::new(),
             false,
         )?)
@@ -1651,7 +1670,7 @@ fn resolve_pass(
     }
     // Before any finding names a segment by index (it rejoins segments) and before F1,
     // so type changes compare the published segment types.
-    integer_codes::apply(&mut variables, &mut resolved, valuesets);
+    integer_codes::apply(&mut variables, &mut resolved, valuesets, claims, sentinels);
 
     // Evaluate the exemption on final segments, after adjacent components have joined.
     // Assignments can merge keys; this exemption applies only within one source key.
@@ -1710,10 +1729,7 @@ fn resolve_pass(
         for (a, &(va, sa)) in members.iter().enumerate() {
             for &(vb, sb) in &members[a + 1..] {
                 let (a, b) = (&variables[va].segments[sa], &variables[vb].segments[sb]);
-                if va != vb
-                    && (a.release.is_none() || b.release.is_none() || a.release == b.release)
-                    && intersect(&a.period, &b.period).is_some()
-                {
+                if va != vb && share_rows(a, b) {
                     contested.insert((va, sa));
                     contested.insert((vb, sb));
                 }

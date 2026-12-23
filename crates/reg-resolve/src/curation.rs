@@ -1153,6 +1153,8 @@ pub fn validate_assignments(
         &BTreeMap::new(),
         assignments,
         &[],
+        &[],
+        &BTreeMap::new(),
         &mut affected,
     )
     .map(|_| ())
@@ -1168,7 +1170,15 @@ pub fn variable_members(
     ledger: &Ledger,
     assignments: &BTreeMap<crate::OccurrenceKey, String>,
 ) -> Result<BTreeMap<String, BTreeSet<crate::OccurrenceKey>>, String> {
-    let resolved = crate::resolve(records, ledger, &BTreeMap::new(), assignments, &[])?;
+    let resolved = crate::resolve(
+        records,
+        ledger,
+        &BTreeMap::new(),
+        assignments,
+        &[],
+        &[],
+        &BTreeMap::new(),
+    )?;
     let mut variables: BTreeMap<String, BTreeSet<crate::OccurrenceKey>> = BTreeMap::new();
     let context = crate::OccurrenceContext::new(records);
     // A listing the neighbouring-owner rule shadowed is a duplicate, not a member:
@@ -1903,7 +1913,10 @@ pub fn resolve(
                         return Err(format!("variable {variable:?} is not a ledger slug"));
                     }
                     let values = stated_fields(values);
+                    // `type = "decimal"` over a source decimal pins it against the
+                    // integer-code rule, so it states something.
                     redundant = !values.is_empty()
+                        && values.get("type").and_then(Value::as_str) != Some("decimal")
                         && matches.iter().all(|m| {
                             values
                                 .iter()

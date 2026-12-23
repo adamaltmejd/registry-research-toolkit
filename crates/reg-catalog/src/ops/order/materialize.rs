@@ -2217,26 +2217,20 @@ fn stored_refusal(
             ),
         ));
     }
-    let fits = match column
+    let fits = column
         .storage
         .dtype
         .as_deref()
-        .and_then(CodeFilter::storage)
-    {
-        Some(StorageFamily::Text) => true,
-        Some(StorageFamily::Integer) => {
-            filter.prefixes.is_empty() && filter.codes.iter().all(|c| CodeFilter::integer_code(c))
-        }
-        _ => false,
-    };
+        .is_some_and(|sql| CodeFilter::selects(sql, &filter.codes, &filter.prefixes));
     if !fits {
         return Some((
             "filter_storage",
             format!(
                 "The held column {} is stored as {}, which a code filter can select by \
                  exact codes of at most 18 digits only if it is tinyint, smallint, int or \
-                 bigint, by any code only if it is char, varchar, nchar or nvarchar, and \
-                 not at all otherwise. Remove the filter or the entries it cannot hold.",
+                 bigint, by exact codes below 2^53 only if it is float, by any code only \
+                 if it is char, varchar, nchar or nvarchar, and not at all otherwise. \
+                 Remove the filter or the entries it cannot hold.",
                 column.name,
                 column.storage.dtype.as_deref().unwrap_or("an unknown type")
             ),

@@ -503,8 +503,9 @@ column's rate (the spec's 2% by default), as a sentinel code where the value set
 one; keys and the year never are. Under a code filter (#2604; [../DESIGN.md](../DESIGN.md),
 "Row filters by code"), every row of a filtered file passes the filter: the spec carries the
 file's `code_filter` and the generator drops a row it does not admit. It compares as the
-runner's SQL does, on the held storage: as numbers on integer storage (`01` keeps 1), as
-text otherwise, and on the code as drawn, before a project's type override converts it. Without a value set the
+runner's SQL does, on the held storage: as numbers on integer and float storage (`01` and
+`1.00` keep 1, a fraction nothing), as text otherwise, a storage the runner cannot select
+refused (`filter_storage`), and on the code as drawn, before a project's type override converts it. Without a value set the
 filtered column draws the filter's entries its storage holds; with none left, its rows are all dropped. The filtered column
 draws only the codes the filter admits and is never missing, so few rows are dropped. A
 packed column (the order file's `packed`) draws one to three codes joined by its

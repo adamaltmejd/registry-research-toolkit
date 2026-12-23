@@ -781,6 +781,7 @@ fn admitted(
     match (code, value) {
         (Some(code), _) => filter.admits(code, integer),
         (None, Cell::Int(n)) => filter.admits(&n.to_string(), true),
+        (None, Cell::Real(x)) => filter.admits(&x.to_string(), integer),
         (None, Cell::Text(text)) => filter.admits(text, integer),
         _ => false,
     }

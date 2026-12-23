@@ -27,6 +27,9 @@ pub struct Change {
     pub field: String,
     pub value: Option<String>,
     pub source_value: Option<String>,
+    /// An adopted `set type = "decimal"`, which the integer-code rule leaves alone. An
+    /// `assert` states a delivery, so its type is read like a source record's.
+    pub pins_type: bool,
 }
 
 /// A classification family's served facts, read from its versions' entries.
@@ -399,6 +402,7 @@ fn change(
         field: reg_frame::statement::curation_field(field).into(),
         value: rendered(winning),
         source_value: rendered(losing),
+        pins_type: false,
     })
 }
 
@@ -559,6 +563,7 @@ pub fn apply(
                     field,
                     value: rendered(&value),
                     source_value: None,
+                    pins_type: false,
                 });
             }
         }
@@ -816,6 +821,7 @@ pub fn apply(
                                 field: field.into(),
                                 value: rendered(&winning),
                                 source_value: None,
+                                pins_type: false,
                             });
                         }
                     } else {
@@ -1557,15 +1563,13 @@ fn apply_fields(
                         })
                     })
                 });
-            if winning != losing || resolves_conflict {
-                out.changes.push(change(
-                    context,
-                    &after,
-                    field,
-                    &winning,
-                    &losing,
-                    period.clone(),
-                )?);
+            // `decimal` pins a source decimal against the integer-code rule: its claim
+            // is the only trace.
+            let pins = field == "type" && winning == "decimal";
+            if winning != losing || resolves_conflict || pins {
+                let mut claim = change(context, &after, field, &winning, &losing, period.clone())?;
+                claim.pins_type = pins;
+                out.changes.push(claim);
             }
         }
         if before["release"] != after["release"] {

@@ -679,7 +679,8 @@ make a variable sensitive. Where a source states the flag otherwise, a
   evidence in the existing `statement`/`override` tables; every curated winner carries
   statement file, line, evidence and caveat. Segment evidence names its statement.
   Overlapping curated values for the same field conflict at both locations, even when
-  equal. A value equal to the source produces a redundant-set finding.
+  equal. A value equal to the source produces a redundant-set finding, except `type = "decimal"`
+  ("Integer codes").
 - Premises capture the overridden source field and its dependencies. Coding changes
   depend on type, existing value sets and population alternatives; period changes depend
   on release placement and parent coverage. Source changes reopen review. With no
@@ -780,7 +781,7 @@ make a variable sensitive. Where a source states the flag otherwise, a
   builds skip refused statements and report them. An error raised after statements were
   skipped (a ledger anchor a skipped move made stale) lists those refusals first, as
   the likely cause. A `set` equal to the source is a
-  redundant-set finding.
+  redundant-set finding, except `type = "decimal"` ("Integer codes").
 - A premise pins what its statement depends on and nothing that grows with unrelated
   inputs (#2471). A value set is content-addressed: the lock keeps one object per hash
   (`value_set` locator `at = <hash>`, fields `kind`, `hash`, `items`), not the records
@@ -1436,6 +1437,10 @@ Rules:
 - **Errors** are `{error, meta}` with
   `error = {code, class, message, remediation, fields}`; MCP returns the same document
   as a tool error.
+- **A tool answer carries its document twice**, as `structuredContent` and as a text
+  block, because Claude Code gives the model the former on success but only the text
+  block on an error, and Codex's model writes a script over the whole result that may read
+  either (Claude Code 2.1.357, Codex 0.180.0; #3054).
 - **Few, coarse MCP tools**, about ten, because every tool's schema occupies agent
   context. Fine-grained HTTP routes map onto the same operations.
 - **Catalog selection is configuration**: one catalog per process, chosen at start.
@@ -3391,9 +3396,11 @@ source, as `row_filter_union`:
   (a `simplify:` in `code_filter`).
 - The held storage decides how the runner compares: `char`, `varchar`, `nchar` and
   `nvarchar` take codes and prefixes; `tinyint`, `smallint`, `int` and `bigint` exact
-  integer codes only (`CodeFilter::storage` and `integer_code`, whose twin is the runner's
-  `check_codes`). A prefix or a non-integer code against integer storage, or any filter
-  against other storage (`text`, `ntext`, `bit`, real or date), blocks (`filter_storage`).
+  integer codes only, and so does `float`, in which SCB stores whole-number codes, below
+  2^53 in magnitude: above it SQL Server rounds the bound `bigint` to the column's `float`
+  (`CodeFilter::selects`, whose twin is the runner's `check_codes`). A prefix, a non-integer
+  code or a larger one against such storage, or any filter against other storage (`text`,
+  `ntext`, `bit`, `real`, decimal, money or date), blocks (`filter_storage`).
   A column the order marks `lopnr` blocks as `filter_variable_not_coded`, whatever the
   catalog's identifier flag says. The catalog type was checked at the order check; this catches a
   holdings storage that differs from it.
@@ -3406,7 +3413,7 @@ source, as `row_filter_union`:
 **Runner** ([runner design](../reg_mona_runner/DESIGN.md), "SQL", ruling 4). The terms
 are bound parameters, never SQL text: an exact code is `col = @pN` (bound as text, in a
 parameter of the column's own kind: `varchar` or `nvarchar`, or `bigint`, which SQL
-Server converts exactly), a prefix `col LIKE @pN` with the bound
+Server converts exactly within that bound), a prefix `col LIKE @pN` with the bound
 value the prefix with `[`, `%` and `_` escaped as `[[]`, `[%]`, `[_]`, plus `%`. The
 comparison runs under the column's own collation, so the filter can use an index on the
 column; codes are matched as SQL Server compares them there (MONA's default collation
@@ -3558,30 +3565,53 @@ asked for its last two years, whose earlier identifier column the file must stil
 carry) and one holdings refusal (`spell-end-is-start`). The SQL is checked by hand on
 MONA.
 
-### Integer-coded text
+### Integer codes
 
-Reader text (`char`) whose documented code list is all plain integers publishes as
-`integer` (`reg-resolve/src/integer_codes.rs`). A plain integer is `0` or an optional
-`-` and digits without a leading zero; a zero-padded, alphanumeric, decimal or comma
-code keeps the column text, and so does a code list that includes a non-integer
-sentinel. The rule judges a whole published segment: every delivery in it must be reader
-`char` with such a code list, not `coded = false`, not classification-bound and not an
-identifier; a curated row key that is not an identifier (a period column) qualifies like
-any other column. Otherwise the segment stays text, so
-the rule never splits a segment into text and integer years. It runs in resolution after
-the segments are built and before F1, so a type change between an integer segment and a
-text neighbour is an ordinary `F1:type-change` notice.
+Reader text (`char`) or `decimal` whose documented code list is all plain integers
+publishes as `integer` (`reg-resolve/src/integer_codes.rs`). A plain integer is `0` or an
+optional `-` and digits without a leading zero; a zero-padded, alphanumeric, decimal or
+comma code keeps the column's type, and so does a code list that includes a non-integer
+sentinel. The rule judges a whole published segment: every delivery in it must be of the
+one reader type with such a code list, not `coded = false`, not classification-bound and
+not an identifier; a curated row key that is not an identifier (a period column)
+qualifies like any other column. Otherwise the segment keeps its type, so the rule never
+splits a segment into two types. It runs in resolution after the segments are built and
+before F1, so a type change between an integer segment and a text or decimal neighbour is
+an ordinary `F1:type-change` notice.
+
+A decimal column may hold amounts beside its codes (SCB types whole columns as float,
+codes and amounts alike), so a decimal segment has more conditions (they replace the
+2026-10-28 ruling, which left integer/decimal switches to curation, for this pattern):
+
+- Each delivery's code list holds at least two codes that are not special. A special code
+  is, by convention, one kept for a missing or special answer: negative, all 7s or all 8s,
+  or 9s that may end in 5-8 (`9`, `95`, `99`, `998`, `9999`). A list of missing answers,
+  or of one bound or zero (`0` "Ingen", `99` "Uppgift saknas"), annotates amounts. A
+  single tick code therefore stays decimal too. A code that `set sentinels` declares for
+  the value set is special whatever its digits.
+- Every decimal segment of the column (one variable's spelling in one table) qualifies. A
+  delivery without such a list may hold real amounts, and the rule never splits a column
+  into integer and decimal years.
+- No decimal segment that stays decimal, of any variable, has the same spelling in the
+  same table on days the segment holds (in one release, as for rival claimants): several
+  variables can share one physical column, amounts among them.
+
+A segment the last two keep decimal keeps others by them in turn, to a fixed point, so no
+column is decimal and integer over days it shares.
 
 Curated > rule > source: a `set` may name a type only by its published name (`type-name`
 refusal otherwise), so an override to text is `text`, which the rule never reads, and
-`set type = "text"` pins a column as text. An `assert` transcribes a delivery in reader
-vocabulary, so the rule reads its `char` like a source record's. Each change the rule
-makes is provenance: an occurrence override on `type`, rule `integer-codes`, with the
-stated `char` as its source value. A converted segment that now matches an adjacent
-integer segment of one form joins it, as segment building joins adjacent runs. The rule
-reads documented code literals only, never MONA rows, names or sampling. It proposes no
-decimal: D's 2026-10-28 ruling keeps integer/decimal switches to evidenced curation, and
-a code list proves its codes, not that an uncoded amount is integral.
+`set type = "text"` pins a column as text. `decimal` is also the reader's name, so the
+rule reads which statement made the claim: an adopted `set type = "decimal"` pins a column
+as decimal, and is never a redundant set, even over a source decimal. An `assert`
+transcribes a delivery in reader vocabulary, so it does not pin: the rule reads its `char`
+or `decimal` like a source record's. Each
+change the rule makes is provenance: an occurrence override on `type`, rule
+`integer-codes`, with the stated type as its source value. A converted segment that now
+matches an adjacent integer segment of one form joins it, as segment building joins
+adjacent runs. The rule reads documented code literals only, never labels, MONA rows,
+names or sampling, so a list of two or more ordinary integers on an amount column, in
+every year, converts it; the pin is the remedy.
 
 The adopted type is catalog metadata. Extract files take their types from SQL storage
 (`reg_mona_runner/DESIGN.md`, "Types per format"), an SCB löpnummer as int64, so the
