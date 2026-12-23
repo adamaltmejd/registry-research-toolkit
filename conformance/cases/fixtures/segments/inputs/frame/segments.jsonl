@@ -41,3 +41,16 @@
 {"kind":"value_set","items":[{"code":"0","label":"0 poäng"},{"code":"1","label":"1 poäng"},{"code":"2","label":"2 Poäng"},{"code":"3","label":"3 poäng"},{"code":"4","label":"4 poäng"},{"code":"5","label":"5 poäng"},{"code":"6","label":"6 poäng"},{"code":"00","label":"0 poäng"},{"code":"01","label":"1 poäng"},{"code":"02","label":"2 Poäng"},{"code":"03","label":"3 poäng"},{"code":"04","label":"4 poäng"},{"code":"05","label":"5 poäng"},{"code":"7","label":"7 poäng"},{"code":"007","label":"007 poäng"},{"code":"99","label":"99 poäng"},{"code":"77","label":"Ersättningsprov"}],"names":["poang20"]}
 {"kind":"occurrence","provider":"demo","register":"sg","table":"t","column":"Poang","source_key":"k9","label":"Poäng","from":"2018-01-01","to":"2019-12-31","valueset":"poang18"}
 {"kind":"occurrence","provider":"demo","register":"sg","table":"t","column":"Poang","source_key":"k9","label":"Poäng","from":"2020-01-01","to":"2021-12-31","valueset":"poang20"}
+{"kind":"value_set","items":[{"code":"0","label":"Ingen"},{"code":"99","label":"Uppgift saknas"}],"names":["icsp"]}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Antal","source_key":"a","label":"Antal","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"ic12"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Belopp","source_key":"be","label":"Belopp","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"icsp"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Kvantitet","source_key":"k","label":"Kvantitet","dtype":"decimal","from":"2018-01-01","to":"2019-12-31","valueset":"ic12"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Kvantitet","source_key":"k","label":"Kvantitet","dtype":"decimal","from":"2020-01-01","to":"2021-12-31"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Fast","source_key":"f","label":"Fast","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"ic12"}
+{"kind":"value_set","items":[{"code":"1","label":"Borttappad"},{"code":"2","label":"Ej mätt"}],"names":["icbort"]}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Koder","source_key":"ko","label":"Koder","dtype":"decimal","from":"2018-01-01","to":"2021-12-31","valueset":"icbort"}
+{"kind":"value_set","items":[{"code":"1","label":"Första halvåret"},{"code":"2","label":"Andra halvåret"}],"names":["ichalv"]}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d1","label":"Delad andel","dtype":"decimal","from":"2018-01-01","to":"2019-12-31","valueset":"ic12"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d1","label":"Delad andel","dtype":"decimal","from":"2020-01-01","to":"2021-12-31","valueset":"ichalv"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d2","label":"Delat belopp","dtype":"decimal","from":"2020-01-01","to":"2021-12-31"}
+{"kind":"occurrence","provider":"demo","register":"ic","table":"","column":"Delad","source_key":"d2","label":"Delat belopp","dtype":"decimal","from":"2022-01-01","to":"2022-12-31"}

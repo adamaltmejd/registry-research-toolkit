@@ -135,6 +135,8 @@ pub struct RowFilter {
 pub const CODE_FILTER_MAX: usize = 1_000;
 pub const CODE_ENTRY_MAX: usize = 64;
 pub const PARAMS_MAX: usize = 2_100;
+/// The magnitude from which a `float` no longer holds every whole number.
+const FLOAT_EXACT: u64 = 1 << 53;
 
 /// Keep a row whose `column` equals one of `codes` or starts with one of `prefixes`
 /// (crates/DESIGN.md, "Row filters by code"). Built by [`CodeFilter::new`]: both lists
@@ -202,13 +204,35 @@ impl CodeFilter {
 
     /// The family a code filter selects a column stored as `sql_type` in: text for
     /// `char`, `varchar`, `nchar` and `nvarchar`, integer for `tinyint`, `smallint`,
-    /// `int` and `bigint`; none for any other type. Twin: `check_codes` in `extract.R`.
+    /// `int`, `bigint` and `float` (a column of whole numbers); none for any other type.
+    /// [`Self::selects`] says which entries it takes.
     #[must_use]
     pub fn storage(sql_type: &str) -> Option<StorageFamily> {
         match sql_type.to_ascii_lowercase().as_str() {
             "char" | "varchar" | "nchar" | "nvarchar" => Some(StorageFamily::Text),
-            "tinyint" | "smallint" | "int" | "bigint" => Some(StorageFamily::Integer),
+            "tinyint" | "smallint" | "int" | "bigint" | "float" => Some(StorageFamily::Integer),
             _ => None,
+        }
+    }
+
+    /// Whether a column stored as `sql_type` is selected exactly by `codes` and
+    /// `prefixes`: text by any, an integer type by integer codes, and `float` by those below
+    /// 2^53 in magnitude, above which the comparison rounds. Twin: `check_codes` in
+    /// `extract.R`.
+    #[must_use]
+    pub fn selects(sql_type: &str, codes: &[String], prefixes: &[String]) -> bool {
+        match Self::storage(sql_type) {
+            Some(StorageFamily::Text) => true,
+            Some(StorageFamily::Integer) => {
+                let float = sql_type.eq_ignore_ascii_case("float");
+                prefixes.is_empty()
+                    && codes.iter().all(|c| {
+                        Self::integer_code(c)
+                            && (!float
+                                || c.parse().is_ok_and(|n: i64| n.unsigned_abs() < FLOAT_EXACT))
+                    })
+            }
+            _ => false,
         }
     }
 
@@ -231,12 +255,13 @@ impl CodeFilter {
     }
 
     /// Whether the filter keeps a row holding `value`, compared as the runner's SQL
-    /// compares it: as numbers in an `integer` column (`01` keeps 1, and a value that is
-    /// not a number is kept by nothing), else as text, exactly or by prefix.
+    /// compares it: as numbers in an `integer` column (`01` and a float's `1.0` keep 1, and
+    /// a fraction or a value that is not a number is kept by nothing), else as text,
+    /// exactly or by prefix.
     #[must_use]
     pub fn admits(&self, value: &str, integer: bool) -> bool {
         if integer {
-            let Ok(n) = value.trim().parse::<i64>() else {
+            let Some(n) = whole_number(value) else {
                 return false;
             };
             return self.codes.iter().any(|c| c.parse::<i64>() == Ok(n));
@@ -244,6 +269,17 @@ impl CodeFilter {
         self.codes.iter().any(|c| c == value)
             || self.prefixes.iter().any(|p| value.starts_with(p.as_str()))
     }
+}
+
+/// The whole number `value` writes, plainly or as a float does (`7.0`); `None` for a
+/// fraction, or a float so large that it rounds.
+#[allow(clippy::cast_precision_loss, clippy::cast_possible_truncation)]
+fn whole_number(value: &str) -> Option<i64> {
+    let value = value.trim();
+    value.parse().ok().or_else(|| {
+        let x: f64 = value.parse().ok()?;
+        (x.fract() == 0.0 && x.abs() < FLOAT_EXACT as f64).then_some(x as i64)
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
@@ -682,7 +718,25 @@ fn is_stata_name(name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::safe_file_name;
+    use super::{CodeFilter, safe_file_name};
+
+    // Fails if a float column takes a code it would round to another (2^53 and beyond),
+    // if `decimal` or `numeric` storage becomes selectable, or if the mock's comparison
+    // keeps a fraction or drops the `1.0` a float holds for 1. The runner's twin is
+    // `test-code-filter.R`.
+    #[test]
+    fn a_float_column_is_selected_only_where_the_comparison_is_exact() {
+        let selects = |sql, code: &str| CodeFilter::selects(sql, &[code.to_owned()], &[]);
+        assert!(selects("float", "9007199254740991"));
+        assert!(!selects("float", "9007199254740992"));
+        assert!(!selects("float", "-9007199254740992"));
+        assert!(selects("bigint", "9007199254740992"));
+        assert!(!selects("decimal", "1"));
+        assert!(!selects("numeric", "1"));
+        let one = CodeFilter::new("c", ["1"], []);
+        assert!(one.admits("1.0", true));
+        assert!(!one.admits("1.5", true));
+    }
 
     // Fails if a stem the runner refuses (a device name in any case, its own log
     // name, a name past SQL Server's 128 units) passes, or a plain stem is refused.

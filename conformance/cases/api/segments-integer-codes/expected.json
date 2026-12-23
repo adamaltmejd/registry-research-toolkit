@@ -45,5 +45,85 @@
         "text"
       ]
     }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "integer"
+      ],
+      "/data/items/*/evidence/*/overrides": [
+        [
+          [
+            {
+              "field": "type",
+              "value": "integer",
+              "prov": "rule",
+              "statement": null,
+              "rule": "integer-codes",
+              "source_value": "decimal"
+            }
+          ]
+        ]
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal",
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal",
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "decimal"
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/type": [
+        "integer"
+      ]
+    }
   }
 ]

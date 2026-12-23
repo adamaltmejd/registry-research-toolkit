@@ -310,15 +310,15 @@ pre-count share:
 
 `code_filter = {column, codes[], prefixes[]}` is ANDed with the period filter. Each
 entry is a bound parameter: `col = @pN` for a code (`varchar` or `nvarchar` like the
-column, `bigint` on integer storage, each bound as text), `col LIKE @pN` for a prefix, the bound value being the
+column, `bigint` on integer and float storage, each bound as text), `col LIKE @pN` for a prefix, the bound value being the
 prefix with `[`, `%`, `_` escaped as `[[]`, `[%]`, `[_]`, then `%`. Terms are ORed. It
 compares under the column's own collation, so an index on the column serves it.
 Entries outside printable ASCII or longer than 64 characters, more than 1,000 entries, and
 more than 2,100 parameters with the period bounds are refused at the manifest check (the
 order never writes them). The column's storage is checked like the period column's:
 `char`, `varchar`, `nchar` or `nvarchar`, or `tinyint`, `smallint`, `int` or `bigint`,
-which takes exact codes of at most 18 digits only; anything else is refused before any
-query. A column marked `lopnr` is refused: a key is not a code. `rows_without_period` counts rows that pass the code filter and lack a period
+which takes exact codes of at most 18 digits only, or `float`, which takes those below
+2^53 in magnitude; anything else is refused before any query. A column marked `lopnr` is refused: a key is not a code. `rows_without_period` counts rows that pass the code filter and lack a period
 value. `filter` in `run_log.csv` names the code filter after the period filter
 (`ATC: 1 code, 2 prefixes`); `rows` is the rows kept. On a column the order marks `packed`
 (its separator; manifest version 7), an entry matches any code of the value:
