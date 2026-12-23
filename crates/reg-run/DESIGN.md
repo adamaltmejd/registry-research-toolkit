@@ -359,6 +359,9 @@ never leave the server.
   branch's result is built again. It does not notice a changed package, or a file a step
   reads without tracking it: the cache then keeps the other branch's result. A trial of
   an expensive step takes `--cache`, or it replaces the shared result.
+- **A store is a folder of its own.** A run whose `stores/<project>/<cache>` is a
+  symlink ends `runner_error` before the job gets it, and the job's log says why: two
+  names never share one store by a link.
 - **Who had it last** is shown to the humans who decide and to the agent ("cache
   `pipeline`, last used by agent/x (run 41)", or "no earlier run"): on the run page, the
   start-approval page, the review page and in `reg-run wait`. It is the last run of the
@@ -379,32 +382,40 @@ never leave the server.
 **The stores page and cleanup** (maintainer, 2026-12-23). `/projects/<project>/stores`,
 on the human socket, lists each store: a folder under `stores/<project>/` with a cache
 name, reached through no link. Anything else there is neither listed nor removed. It
-gives each store's size, the last run that had a cache of that name with its branch and
-date, how it is removed, a Delete, and the free disk space.
+gives each store's size, the last run that had its folder with its branch and date, how
+it is removed, a Delete, and the free disk space.
 
+- **A folder, not a name, is what the page and removal go by.** A run that gets a store
+  records the folder's identity (inode and birth time) and whether the runner made it
+  just then. Last use, size, automatic removal and in-use come from every run record
+  that names that identity, under whatever project and cache name, so a human's rename
+  or move takes the history along.
 - **Sizes** are the disk blocks under the folder, links not followed, walked once a run
   that had the store has ended, on a thread of its own and never under the run list's
   lock (a store can be 44 GB); the page gives the date. A store no run has ended with
-  has no size.
+  has no size. A size that cannot be recorded is measured again a minute later.
 - **Delete** takes a browser session and a confirmation page. It is refused while a
-  queued, awaiting-start or running run names the store (`store_in_use`), and when a run
-  has had it since the confirmation was shown (`store_changed`).
-- **Automatic removal** is for trial stores only: a store the runner made, that only
-  `submit --cache` runs have had, once none has had it for `retention_days`, checked
-  with the environments ("Retention"); the page shows the date. A store any run had
-  through `runner.toml` or the job's name stays until a human deletes it, so naming a
-  merged trial's store in `runner.toml` (`cache = "trial"`) keeps it once a run has had
-  it. No store that a queued, awaiting-start or running run names is removed.
-- **Origin.** A run that gets a store records the folder's identity (inode and birth
-  time) and whether the runner made it just then. A store is known to be a trial's only
-  when a run made that very folder and every run that had it was submitted with
-  `--cache`. A folder that was there before its first run, or that a human moved or
-  copied into the runner's place, has no run that made it. Nor has one a job deleted and
-  made again, and on a filesystem that keeps no birth time (NFS, say) no store counts.
-  These are removed by hand only.
-- **Removal** is one rename to `stores/<project>/.gone-<hex>` under the run list's lock,
-  so the name is free at once; the files are then deleted off the lock, after a restart
-  too. The server's log says which store and why.
+  queued, awaiting-start or running run names the store or has its folder
+  (`store_in_use`), and when a run has had it since the confirmation was shown
+  (`store_changed`).
+- **Automatic removal** is for trial stores only, once no run has had one for
+  `retention_days`, checked with the environments ("Retention"); the page shows the
+  date. No store a queued, awaiting-start or running run names is removed.
+- **A trial store** is one a run made and that only `submit --cache` runs of its present
+  project and cache name have had. Every other store is removed by hand only:
+  - one a run had through `runner.toml` or the job's name, so naming a merged trial's
+    store in `runner.toml` (`cache = "trial"`) keeps it once a run has had it;
+  - one with a run that names another project or cache: a folder a human renamed or
+    moved, or one that had another name when a run used it, even if it is back;
+  - one no run made: there before its first run, copied or moved into the runner's
+    place, or deleted and made again by a job;
+  - any store on a filesystem that keeps no birth time (NFS, say).
+- **Removal** is one rename to `stores/<project>/.gone-<inode>-<birth time>` under the
+  run list's lock, so the name is free at once. A folder a human put at the name since
+  the check is put back, not deleted, and the log says so. The files are then deleted
+  off the lock, after a restart too. Only a folder whose name carries its own identity
+  is deleted, so a human's `.gone-backup` stays. The server's log says which store and
+  why.
 - **No automatic `tar_prune()`:** it would delete other branches' steps.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the

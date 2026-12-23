@@ -15,9 +15,6 @@ use crate::fsx;
 use crate::status::Status;
 use crate::store::{FolderId, Run, Size, now};
 
-/// The prefix of a store set aside for removal; a cache name has no leading dot.
-const GONE: &str = ".gone-";
-
 /// A project's stores, as the stores page shows them.
 pub struct Stores {
     /// `<state>/stores/<project>`.
@@ -32,11 +29,15 @@ pub struct Stores {
 /// One store.
 pub struct StoreRow {
     pub name: String,
-    /// The last measure of the folder that is there now.
+    /// The folder there now.
+    folder: FolderId,
+    /// The last measure of that folder.
     pub size: Option<Size>,
-    /// The last run that had a store of this name: its id, branch, and when it ended.
+    /// The last run that had the folder, under whatever name: its id, branch, and
+    /// when it ended.
     pub last: Option<(u64, String, u64)>,
-    /// A queued, awaiting-start or running run that names it: it is not removed.
+    /// A queued, awaiting-start or running run that names the store or has its
+    /// folder: it is not removed.
     pub in_use: Option<u64>,
     /// When it is removed unless a run uses it before; `None`: only a human does.
     pub removes_at: Option<u64>,
@@ -88,31 +89,34 @@ impl Engine {
             let Some(id) = folder_id(&entry.path())? else {
                 continue;
             };
-            let named = || {
-                let named = runs.values().filter(|r| r.project == project);
-                named.filter(|r| r.cache.as_deref() == Some(name.as_str()))
-            };
-            let in_use = named().find(|r| {
+            let named = |r: &Run| r.project == project && r.cache.as_deref() == Some(name.as_str());
+            // Every record of this folder, under whatever cache and project: a human
+            // can have moved or renamed it.
+            let had: Vec<&Run> = runs.values().filter(|r| has_folder(r, id)).collect();
+            let in_use = runs.values().find(|r| {
                 matches!(
                     r.status,
                     Status::Queued | Status::AwaitingStartApproval | Status::Running
-                )
+                ) && (named(r) || has_folder(r, id))
             });
-            let last = named()
+            let last = had
+                .iter()
                 .filter(|r| r.earlier.is_some())
                 .max_by_key(|r| (r.started_at(), r.id))
                 .map(|r| (r.id, r.branch.clone(), ended(r)));
-            let size = named()
+            let size = had
+                .iter()
                 .filter_map(|r| r.cache_folder?.size)
                 .filter(|s| s.folder == id)
                 .max_by_key(|s| s.at);
-            let removes_at = expiry(named(), id, config.retention_days);
+            let removes_at = expiry(&had, id, named, config.retention_days);
             rows.push(StoreRow {
                 in_use: in_use.map(|r| r.id),
-                name,
+                folder: id,
                 size,
                 last,
                 removes_at,
+                name,
             });
         }
         rows.sort_by(|a, b| a.name.cmp(&b.name));
@@ -155,7 +159,7 @@ impl Engine {
         if row.last.as_ref().map_or(0, |l| l.0) != seen {
             return Err("store_changed");
         }
-        self.set_aside(project, cache, &format!("deleted by {by}"))
+        self.set_aside(project, cache, row.folder, &format!("deleted by {by}"))
     }
 
     /// Removes each store that only `submit --cache` runs have used and none for
@@ -173,21 +177,45 @@ impl Engine {
                 |r: &&StoreRow| r.in_use.is_none() && r.removes_at.is_some_and(|t| t <= now());
             for row in stores.rows.iter().filter(due) {
                 // A failure is logged and tried again at the next pass.
-                let _ = self.set_aside(project, &row.name, "unused, and only --cache runs used it");
+                let why = "unused, and only --cache runs used it";
+                let _ = self.set_aside(project, &row.name, row.folder, why);
             }
         }
     }
 
     /// Takes a listed store out of its name in one rename, so a run can make a new
     /// one at once; [`Engine::remove_set_aside`] deletes it off the run list's lock.
-    fn set_aside(&self, project: &str, cache: &str, why: &str) -> Result<(), &'static str> {
+    /// `checked` is the folder that passed the checks: a human can have put another
+    /// at the name since, which is put back and not removed.
+    fn set_aside(
+        &self,
+        project: &str,
+        cache: &str,
+        checked: FolderId,
+        why: &str,
+    ) -> Result<(), &'static str> {
         let path = self.store.cache(project, cache);
-        fsx::random_hex(8)
-            .and_then(|hex| fs::rename(&path, path.with_file_name(format!("{GONE}{hex}"))))
-            .map_err(|e| {
-                eprintln!("reg-run: store {project}/{cache}: {e}");
-                "runner_error"
-            })?;
+        let aside = path.with_file_name(set_aside_name(checked));
+        fs::rename(&path, &aside).map_err(|e| {
+            eprintln!("reg-run: store {project}/{cache}: {e}");
+            "runner_error"
+        })?;
+        match folder_id(&aside) {
+            Ok(Some(id)) if id == checked => {}
+            // Already deleted, which only the checked folder is.
+            Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+            _ => {
+                let free =
+                    fs::symlink_metadata(&path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
+                let back = free && fs::rename(&aside, &path).is_ok();
+                eprintln!(
+                    "reg-run: store {project}/{cache}: kept, it was replaced while being \
+                     checked; it is at {}",
+                    if back { &path } else { &aside }.display()
+                );
+                return Err("store_changed");
+            }
+        }
         fsx::sync_dir(path.parent().expect("the project's stores"));
         println!("reg-run: removing store {project}/{cache}: {why}");
         Ok(())
@@ -196,12 +224,15 @@ impl Engine {
     /// The slow disk work on stores, on a thread of its own, never under the run
     /// list's lock: deleting what was set aside and measuring what a run left.
     pub fn tend_stores_forever(&self) -> ! {
-        let mut retry = Instant::now();
+        // What failed waits [`CLEAN_EVERY`]: a full disk is not walked without pause.
+        let (mut remove_at, mut measure_at) = (Instant::now(), Instant::now());
         loop {
-            if Instant::now() >= retry && !self.remove_set_aside() {
-                retry = Instant::now() + CLEAN_EVERY;
+            if Instant::now() >= remove_at && !self.remove_set_aside() {
+                remove_at = Instant::now() + CLEAN_EVERY;
             }
-            self.measure_stores();
+            if Instant::now() >= measure_at && !self.measure_stores() {
+                measure_at = Instant::now() + CLEAN_EVERY;
+            }
             std::thread::sleep(TICK);
         }
     }
@@ -217,12 +248,13 @@ impl Engine {
         }
         for project in entries(&stores).filter(|p| is_dir(&p.path())) {
             for entry in entries(&project.path()) {
-                let set_aside = entry
-                    .file_name()
-                    .to_str()
-                    .is_some_and(|n| n.starts_with(GONE));
-                if set_aside && let Err(e) = fsx::remove(&entry.path()) {
-                    eprintln!("reg-run: removing {}: {e}", entry.path().display());
+                let path = entry.path();
+                // Only what `set_aside` named, by the folder's own identity: a
+                // human's `.gone-backup` stays.
+                let ours = matches!(folder_id(&path), Ok(Some(id))
+                    if entry.file_name() == *set_aside_name(id));
+                if ours && let Err(e) = fsx::remove(&path) {
+                    eprintln!("reg-run: removing {}: {e}", path.display());
                     all_gone = false;
                 }
             }
@@ -231,8 +263,8 @@ impl Engine {
     }
 
     /// Measures each store an ended run had and that run has no size for, walking it
-    /// once for all of them.
-    fn measure_stores(&self) {
+    /// once for all of them. Whether every size was recorded.
+    fn measure_stores(&self) -> bool {
         let mut waiting: BTreeMap<(String, String), Vec<(u64, FolderId)>> = BTreeMap::new();
         for run in locked(&self.runs).values() {
             if run.status != Status::Running
@@ -243,6 +275,7 @@ impl Engine {
                 waiting.entry(key).or_default().push((run.id, folder.id));
             }
         }
+        let mut recorded = true;
         for ((project, cache), runs) in waiting {
             let path = self.store.cache(&project, &cache);
             let folder = folder_id(&path).ok().flatten();
@@ -259,16 +292,30 @@ impl Engine {
                     bytes,
                     at,
                 };
-                // A failure to record is logged by `change`; the next pass measures again.
-                let _ = self.change(id, |run| {
+                // `change` logs a failure to record, and the size is measured again.
+                let saved = self.change(id, |run| {
                     if let Some(f) = &mut run.cache_folder {
                         f.size = Some(size);
                     }
                     Ok(())
                 });
+                recorded &= saved.is_ok();
             }
         }
+        recorded
     }
+}
+
+/// The name a removed store waits under until it is deleted: its folder's identity.
+/// A cache name has no leading dot.
+fn set_aside_name(id: FolderId) -> String {
+    format!(".gone-{}-{}", id.inode, id.born.unwrap_or(0))
+}
+
+/// Whether `run`'s job had the folder `id`, or left it at its store's name.
+fn has_folder(run: &Run, id: FolderId) -> bool {
+    run.cache_folder
+        .is_some_and(|f| f.id == id || f.size.is_some_and(|s| s.folder == id))
 }
 
 /// The identity of the folder at `path`; `None` when it is a file or a link.
@@ -292,22 +339,23 @@ fn ended(run: &Run) -> u64 {
     after.or(run.history.last()).map_or(0, |c| c.at)
 }
 
-/// When the folder `id`, the store that `named` runs' name is, is removed if unused:
-/// `retention_days` after the last of them. `None` unless the runner made the folder
-/// and only `submit --cache` runs have had it: one from before, or copied or moved
-/// in by hand, has no run that made it, and only a human removes it.
-fn expiry<'a>(
-    named: impl Iterator<Item = &'a Run>,
+/// When the folder `id`, which the runs `had` had, is removed if unused:
+/// `retention_days` after the last of them. `None` unless the runner made it and
+/// every one of them is a `submit --cache` run of the store it is now (`named`): a
+/// folder copied or moved in by hand, or had under another name or by another run,
+/// only a human removes.
+fn expiry(
+    had: &[&Run],
     id: FolderId,
+    named: impl Fn(&Run) -> bool,
     retention_days: u32,
 ) -> Option<u64> {
     // Without a birth time a folder's successor can take its inode.
     id.born?;
-    let had: Vec<&Run> = named
-        .filter(|r| r.cache_folder.is_some_and(|f| f.id == id))
-        .collect();
-    let made = had.iter().any(|r| r.cache_folder.is_some_and(|f| f.made));
-    if !made || !had.iter().all(|r| r.cache_at_submit) {
+    let made = had
+        .iter()
+        .any(|r| r.cache_folder.is_some_and(|f| f.made && f.id == id));
+    if !made || !had.iter().all(|r| r.cache_at_submit && named(r)) {
         return None;
     }
     let last = had.iter().map(|r| ended(r)).max()?;

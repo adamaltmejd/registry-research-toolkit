@@ -2022,8 +2022,8 @@ async fn page_stores(State(app): State<App>, UrlPath(project): UrlPath<String>) 
          <p>Free disk space: {free}. On the server: <code>{folder}</code>.</p>\n\
          <p>A store is removed automatically when only runs submitted with <code>--cache</code> \
          have used it and none has for {days} days. A store a job used through \
-         <code>runner.toml</code> or its own name, or one copied or moved in by hand, is removed only \
-         when you delete it.</p>\n{table}</body></html>\n",
+         <code>runner.toml</code> or its own name, or one copied, moved or renamed by hand, is removed \
+         only when you delete it.</p>\n{table}</body></html>\n",
         name = escape(&project),
         folder = escape(&stores.folder.display().to_string()),
         days = app.engine.config().retention_days,

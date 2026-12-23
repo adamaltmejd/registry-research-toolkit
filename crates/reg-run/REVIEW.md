@@ -23,10 +23,12 @@ also check, and mark a failure "release blocker":
   packages, the key store). An awaiting-review run expires only after the retention
   window, as DESIGN.md "Retention" says.
 - **A store holds hours of work** (`stores/<project>/<cache>`): it is removed on its own
-  only when the runner made that folder and only `--cache` runs have had it, otherwise
-  only on a human's confirmation in a browser session; never while a queued,
-  awaiting-start or running run names it, never through a link, and nothing outside it
-  (DESIGN.md "Caches").
+  only when the runner made that folder and every run record naming its identity, under
+  whatever name, is a `--cache` run of its present name, otherwise only on a human's
+  confirmation in a browser session; never while a queued, awaiting-start or running run
+  names it or its folder. No job gets a store through a link, nothing outside a store is
+  removed, and only a set-aside folder named by its own identity is deleted (DESIGN.md
+  "Caches").
 - **The job's copy stays read-only and self-contained**: nothing linked or placed into it
   lets a job write into a shared environment, another run's folders or the key store, or
   read outside its own inputs.

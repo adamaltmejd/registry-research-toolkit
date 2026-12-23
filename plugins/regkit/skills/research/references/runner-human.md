@@ -102,9 +102,13 @@ names the store, and cannot be undone.
 
 A store that only runs submitted with `--cache` have used is removed on its own once none
 has used it for the server's `retention_days`; the page shows the date. Every other store
-stays until you delete it: one a job used through `runner.toml` or its own name, and one
-you copied or moved in. To keep a trial's results, name its store in the job
-(`cache = "<name>"` in `runner.toml`) and run the job before that date.
+stays until you delete it: one a job used through `runner.toml` or its own name, one you
+copied or moved in, and one you renamed or moved (also one you renamed for a run and then
+renamed back). To keep a trial's results, name its store in the job (`cache = "<name>"`
+in `runner.toml`) and run the job before that date.
+
+A store is a folder, never a link: a run whose `stores/<project>/<cache>` is a symlink
+ends `runner_error`, and the job's log says so.
 
 ## Moving to one store per cache name
 

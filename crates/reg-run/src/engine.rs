@@ -2084,27 +2084,36 @@ impl Engine {
         Ok(())
     }
 
-    /// The run's store, made if missing, and its folder as the record keeps it
-    /// (`None` for a link). One run at a time has it: real runs of a project are
-    /// serialized.
-    fn make_cache(&self, run: &Run) -> io::Result<(PathBuf, Option<CacheFolder>)> {
+    /// The run's store, made if missing, and its folder as the record keeps it.
+    /// One run at a time has it: real runs of a project are serialized. A link at
+    /// its name is refused: which runs had a store is known by its folder.
+    fn make_cache(&self, run: &Run) -> io::Result<(PathBuf, CacheFolder)> {
         let name = run
             .cache
             .as_deref()
             .ok_or_else(|| io::Error::other("the run has no cache name"))?;
         let cache = self.store.cache(&run.project, name);
         fs::create_dir_all(cache.parent().expect("the project's stores"))?;
+        if fs::symlink_metadata(&cache).is_ok_and(|m| m.is_symlink()) {
+            return Err(io::Error::other(format!(
+                "{} is a link, and a store is a folder of its own: remove the link, or move \
+                 the folder there",
+                cache.display()
+            )));
+        }
         // Whether the runner made it is the store's origin (DESIGN.md, "Caches").
         let made = match fs::create_dir(&cache) {
             Ok(()) => true,
             Err(e) if e.kind() == io::ErrorKind::AlreadyExists && cache.is_dir() => false,
             Err(e) => return Err(e),
         };
-        let folder = stores::folder_id(&cache)?.map(|id| CacheFolder {
+        let id = stores::folder_id(&cache)?
+            .ok_or_else(|| io::Error::other("the store is not a folder"))?;
+        let folder = CacheFolder {
             id,
             made,
             size: None,
-        });
+        };
         Ok((cache, folder))
     }
 
@@ -2121,10 +2130,10 @@ impl Engine {
         run.earlier = Some(earlier);
         let cache = self.make_cache(run).map(|(path, folder)| {
             // A folder made now is empty, whoever had the name before.
-            if folder.is_some_and(|f| f.made) {
+            if folder.made {
                 run.earlier = Some(Earlier::NoRun {});
             }
-            run.cache_folder = folder;
+            run.cache_folder = Some(folder);
             path
         });
         // A run that exports nothing uses no cell keys: an armed epoch waits for one that does.
@@ -2138,6 +2147,10 @@ impl Engine {
                 .get(&run.job)
                 .ok_or_else(|| io::Error::other("the job is gone"))?;
             fs::create_dir(dir.join("job"))?;
+            // Why the job gets no store is said where the human looks, its log.
+            let cache = cache.inspect_err(|e| {
+                let _ = fs::write(dir.join("job/log"), format!("reg-run: {e}\n"));
+            })?;
             let data = run
                 .data
                 .clone()
@@ -2145,7 +2158,7 @@ impl Engine {
             let mut env = base_env(config, &dir, run)?;
             env.extend([
                 ("REG_DATA".to_owned(), data),
-                ("REG_CACHE".to_owned(), utf8(&cache?)?),
+                ("REG_CACHE".to_owned(), utf8(&cache)?),
             ]);
             if let Some(output) = &run.output {
                 env.push(("REG_OUTPUT".to_owned(), output.clone()));

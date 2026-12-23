@@ -12,7 +12,7 @@
 //! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
 //! <state>/stores/<project>/<cache>/  a job's `$REG_CACHE`, shared by every branch
-//! <state>/stores/<project>/.gone-<hex>/  a removed store, until it is deleted
+//! <state>/stores/<project>/.gone-<inode>-<born>/  a removed store, until it is deleted
 //! <state>/keys/<project>/keys/cell_keys.csv
 //! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
@@ -225,7 +225,7 @@ pub struct Run {
     /// Whether `submit --cache` named it.
     #[serde(default)]
     pub cache_at_submit: bool,
-    /// The store's folder, set as the job gets it; `None` for a link.
+    /// The store's folder, set as the job gets it.
     pub cache_folder: Option<CacheFolder>,
     /// Who had the store before, set as the job gets it: `Some` marks a run that
     /// used it.

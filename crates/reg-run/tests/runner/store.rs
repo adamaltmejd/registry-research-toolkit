@@ -207,9 +207,39 @@ fn until(what: &str, done: impl Fn() -> bool) {
     }
 }
 
+/// Fails if a job gets a store through a link, so that two names share one folder and
+/// neither's runs speak for the other.
+#[test]
+fn a_linked_store_is_refused() {
+    let server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            run: BUILD,
+            ..Job::default()
+        },
+    );
+    run_with(&server, Some("trial"));
+    let stores = server.root.join("state/stores/p");
+    std::os::unix::fs::symlink(stores.join("trial"), stores.join("main")).unwrap();
+    let id = submit_with(&server, None);
+    server.decide(&format!("/runs/{id}/start"), "");
+    server.settle(id);
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let log = server
+        .request("GET", &format!("/runs/{id}/log"), &[&auth], "")
+        .1;
+    assert!(log.contains("is a link"), "{log}");
+    assert_eq!(
+        fs::read_to_string(stores.join("trial/built")).unwrap(),
+        "x\n"
+    );
+}
+
 /// Fails if retention removes a store a run has used by the job's own name or through
 /// `runner.toml`, one a human put in place (before its first run, or instead of the
-/// runner's), or one a run in flight names, or keeps a store only `--cache` runs used.
+/// runner's), one a run in flight names, or one that had another name when a run used it,
+/// whatever it is called now, or keeps a store only `--cache` runs used.
 #[test]
 fn only_a_trial_store_is_removed_unused() {
     // Kept 0 days: a store is due as soon as its run ends.
@@ -226,6 +256,14 @@ fn only_a_trial_store_is_removed_unused() {
     for cache in ["trial", "moved", "swapped", "named", "held"] {
         run_with(&server, Some(cache));
     }
+    // The main line's store, under a trial name for one run.
+    run_with(&server, Some("back"));
+    fs::rename(stores.join("back"), stores.join("main")).unwrap();
+    run_with(&server, None);
+    fs::rename(stores.join("main"), stores.join("back")).unwrap();
+    // A trial's store, moved to another name.
+    run_with(&server, Some("shifted"));
+    fs::rename(stores.join("shifted"), stores.join("elsewhere")).unwrap();
     run_with(&server, None);
     fs::remove_dir_all(stores.join("swapped")).unwrap();
     fs::create_dir(stores.join("swapped")).unwrap();
@@ -250,7 +288,18 @@ fn only_a_trial_store_is_removed_unused() {
     server.kill();
     server.run();
     until("the trial store stayed", || !stores.join("trial").exists());
-    assert_eq!(left(), ["held", "main", "moved", "named", "swapped"]);
+    assert_eq!(
+        left(),
+        [
+            "back",
+            "elsewhere",
+            "held",
+            "main",
+            "moved",
+            "named",
+            "swapped"
+        ]
+    );
 
     server.decide(&format!("/runs/{waiting}/start/reject"), "");
     server.kill();
@@ -258,13 +307,16 @@ fn only_a_trial_store_is_removed_unused() {
     until("the store no run names stayed", || {
         !stores.join("held").exists()
     });
-    assert_eq!(left(), ["main", "moved", "named", "swapped"]);
+    assert_eq!(
+        left(),
+        ["back", "elsewhere", "main", "moved", "named", "swapped"]
+    );
 }
 
 /// Fails if Delete acts without a browser's confirmation, on the agent socket, while a
 /// run in flight names the store, or after a run the confirmation did not show, if it
-/// follows a link out of the stores, or if a deleted store's successor is said to come
-/// from the runs before it.
+/// follows a link out of the stores, if it takes a human's own folder for one it set
+/// aside, or if a deleted store's successor is said to come from the runs before it.
 #[test]
 fn a_store_is_deleted_only_as_a_human_confirmed_it() {
     let server = Server::start_full(30, "", true);
@@ -282,6 +334,8 @@ fn a_store_is_deleted_only_as_a_human_confirmed_it() {
     fs::write(outside.join("kept"), "").unwrap();
     std::os::unix::fs::symlink(&outside, stores.join("linked")).unwrap();
     std::os::unix::fs::symlink(&outside, stores.join("main/out")).unwrap();
+    fs::create_dir(stores.join(".gone-backup")).unwrap();
+    fs::write(stores.join(".gone-backup/kept"), "").unwrap();
     let auth = format!("Authorization: Bearer {}", server.token);
     let page = |path: &str| {
         server
@@ -311,9 +365,10 @@ fn a_store_is_deleted_only_as_a_human_confirmed_it() {
 
     assert_eq!(server.decide(delete, "last=2").0, 303);
     until("the store was not deleted", || {
-        fs::read_dir(&stores).unwrap().count() == 1
+        fs::read_dir(&stores).unwrap().count() == 2
     });
     assert!(outside.join("kept").is_file(), "a link was followed");
+    assert!(stores.join(".gone-backup/kept").is_file());
     let next = submit_with(&server, None);
     let start = page(&format!("/runs/{next}/start"));
     assert!(start.contains("cache `main`, no earlier run"), "{start}");
