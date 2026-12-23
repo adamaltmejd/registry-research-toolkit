@@ -77,9 +77,9 @@ watchdog `sh` that kills it when the test process exits, however it exits.
 
 The `mcp` module (MCP equivalence) sends raw JSON-RPC to `/mcp` on the case servers:
 each step of the `api` cases it names, as a tool call, returns the HTTP body as
-`structuredContent` (an error with `isError`) that validates against the tool's
-`outputSchema`, and those steps cover every error the operation lists in
-`operations.toml`. `tools/list` equals the golden
+`structuredContent` (an error with `isError`, and the same document in its text block)
+that validates against the tool's `outputSchema`, and those steps cover every error the
+operation lists in `operations.toml`. `tools/list` equals the golden
 `cases/mcp/tools-list.json`, and its names are the `tool` of each served operation,
 plus `feedback` when the server runs with `--feedback`: that case runs on a server of its
 own and pins the note's scrub in the `x-reg-feedback` header; the `feedback` module

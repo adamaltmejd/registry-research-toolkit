@@ -174,7 +174,9 @@ fn rpc(port: u16, method: &str, params: &Value) -> Result<(u16, Value), String> 
     client::json(port, "POST", "/mcp", &mcp_headers(), Some(&body))
 }
 
-/// `tools/call` as `(isError, structuredContent)`.
+/// `tools/call` as `(isError, structuredContent)`. An error's text block is the same
+/// document: it is all Claude Code shows the model of an error, so this fails when the
+/// message reaches only `structuredContent`.
 fn call(port: u16, tool: &str, arguments: &Value) -> Result<(bool, Value), String> {
     let (_, reply) = rpc(
         port,
@@ -185,7 +187,14 @@ fn call(port: u16, tool: &str, arguments: &Value) -> Result<(bool, Value), Strin
     let is_error = result["isError"]
         .as_bool()
         .ok_or_else(|| format!("tools/call {tool}: {reply}"))?;
-    Ok((is_error, result["structuredContent"].clone()))
+    let document = result["structuredContent"].clone();
+    let text = result["content"][0]["text"].as_str().unwrap_or_default();
+    if is_error && serde_json::from_str::<Value>(text).ok().as_ref() != Some(&document) {
+        return Err(format!(
+            "tools/call {tool}: error text block is not the document: {reply}"
+        ));
+    }
+    Ok((is_error, document))
 }
 
 /// A tool's advertised `outputSchema`, compiled as draft 2020-12.
