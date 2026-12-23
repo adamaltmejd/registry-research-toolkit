@@ -28,7 +28,7 @@ import {
   sourcePeriodIntervals,
   studyWindowInterval,
 } from "./reg_core";
-import { removeBinding } from "./source_edits";
+import { removeBinding, removeSource } from "./source_edits";
 
 export type TablePeriodMetadata = Pick<
   RegisterShow["tables"][number],
@@ -185,6 +185,150 @@ export function sourceReleaseNames(
 
 const EVERY_DAY: Interval = ["0001-01-01", "9999-12-31"];
 
+const sharedInterval = (days: SharedDays[number]): Interval => [
+  days.period.start ?? EVERY_DAY[0],
+  catalogLastDate(days.period) ?? EVERY_DAY[1],
+];
+
+/** The parallel file of each of `table`'s releases, by name: as the release's
+ * rows in `segments` have it, else as the catalog lists it (`fileOf`). */
+export function releaseFiles(
+  table: string,
+  segments: readonly CatalogSegment[],
+  fileOf: FileOf,
+): (release: string) => string {
+  const rows = new Map(
+    segments.flatMap((segment) =>
+      segment.table === table && segment.release
+        ? [[segment.release, fileOf(segment)] as const]
+        : [],
+    ),
+  );
+  return (release) => rows.get(release) ?? fileOf({ table, release });
+}
+
+/** The releases of the parallel file `file` that `source` has yet to name:
+ * those delivering days it asks for, inside `window`, that another release
+ * delivers too. A source for every year has no window to cut it to. */
+export function releasesToName(
+  source: ProjectSource,
+  shared: SharedDays,
+  file: string,
+  fileOfName: (release: string) => string,
+  window: Interval | null,
+): string[] {
+  const period = sourcePeriodIntervals(source.period);
+  if ("error" in period) return [];
+  const named = new Set(sourceReleaseNames(source, shared));
+  const asked =
+    period.intervals === null
+      ? [EVERY_DAY]
+      : window
+        ? overlapIntervals(period.intervals, [window])
+        : period.intervals;
+  return [
+    ...new Set(
+      shared.flatMap((days) =>
+        overlapIntervals([sharedInterval(days)], asked).length
+          ? days.releases
+          : [],
+      ),
+    ),
+  ].filter((name) => !named.has(name) && fileOfName(name) === file);
+}
+
+/** Whether naming one of `releases` decides anything on `days`: whether it
+ * shares some of them with another release. */
+const sharesDays = (
+  releases: readonly string[],
+  shared: SharedDays,
+  days: readonly Interval[],
+): boolean =>
+  shared.some(
+    (each) =>
+      each.releases.some((name) => releases.includes(name)) &&
+      overlapIntervals([sharedInterval(each)], [...days]).length > 0,
+  );
+
+/** `day` moved by `by` days. */
+function shiftDay(day: string, by: number): string {
+  const moved = new Date(`${day}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + by);
+  return moved.toISOString().slice(0, 10);
+}
+
+/** The days of `days` outside `taken`, both ascending and disjoint. */
+function daysOutside(
+  days: readonly Interval[],
+  taken: readonly Interval[],
+): Interval[] {
+  const gaps: Interval[] = [];
+  let from = EVERY_DAY[0];
+  for (const [start, end] of taken) {
+    if (from < start) gaps.push([from, shiftDay(start, -1)]);
+    if (end >= EVERY_DAY[1]) return overlapIntervals([...days], gaps);
+    from = shiftDay(end, 1);
+  }
+  gaps.push([from, EVERY_DAY[1]]);
+  return overlapIntervals([...days], gaps);
+}
+
+/** A source's days, null for every day. */
+function sourceDays(source: ProjectCatalogSource): Interval[] | null {
+  const period = sourcePeriodIntervals(source.period);
+  if ("error" in period) throw new Error(period.message);
+  return period.intervals;
+}
+
+const daysPeriod = (days: readonly Interval[]): ProjectSourcePeriod =>
+  sourcePeriodFromWire(renderIntervals(days));
+
+/** What one of an add's tables delivers in parallel files, and what was
+ * pressed there. */
+export interface Deliveries {
+  shared: SharedDays;
+  /** The parallel files to name. */
+  files: readonly string[];
+  fileOfName: (release: string) => string;
+}
+
+/** `source` with the chosen files named for its days inside `window`. Where a
+ * name would decide days outside it too, the source is split there: the first
+ * part takes the files, and the second keeps the choices it had. */
+function chooseFiles(
+  source: ProjectCatalogSource,
+  { shared, files, fileOfName }: Deliveries,
+  window: Interval | null,
+): ProjectCatalogSource[] {
+  const added = files.flatMap((file) =>
+    releasesToName(source, shared, file, fileOfName, window),
+  );
+  if (added.length === 0) return [source];
+  const days = sourceDays(source);
+  // simplify: a source for every year cannot be split; only a hand-written one
+  // of a dated table is, and its names hold for all of it.
+  const outside = days && window ? daysOutside(days, [window]) : [];
+  if (!sharesDays(added, shared, outside))
+    return [{ ...source, releases: [...(source.releases ?? []), ...added] }];
+  const named = sourceReleaseNames(source, shared);
+  const { releases: _, ...rest } = source;
+  const part = (period: Interval[], names: readonly string[]) => {
+    const releases = names.filter((name) => sharesDays([name], shared, period));
+    return {
+      ...rest,
+      period: daysPeriod(period),
+      ...(releases.length ? { releases } : {}),
+    };
+  };
+  return [
+    part(overlapIntervals(days ?? [], window ? [window] : []), [
+      ...named,
+      ...added,
+    ]),
+    part(outside, named),
+  ];
+}
+
 /** A part of a catalog row a source takes. */
 export interface ServedPiece {
   segment: CatalogSegment;
@@ -220,13 +364,7 @@ export function columnsInSource(
   const served = serveIntervals(
     rows.map(({ segment }) => [segmentDays(segment), segment.release ?? null]),
     requested ?? [EVERY_DAY],
-    shared.map((days) => [
-      [
-        days.period.start ?? EVERY_DAY[0],
-        catalogLastDate(days.period) ?? EVERY_DAY[1],
-      ],
-      days.releases,
-    ]),
+    shared.map((days) => [sharedInterval(days), days.releases]),
     sourceReleaseNames(source, shared),
   );
   rows.forEach(({ id, segment }, i) => {
@@ -415,16 +553,119 @@ export function removeBindings(
   return candidate;
 }
 
-/** Build and check a candidate before the caller sends it through the store. */
+/** `days` as whole years, as an add writes them. */
+const wholeYears = (days: readonly Interval[]): Interval[] =>
+  mergeIntervals(
+    days.map(
+      ([start, end]): Interval => [
+        `${start.slice(0, 4)}-01-01`,
+        `${end.slice(0, 4)}-12-31`,
+      ],
+    ),
+  );
+
+/** Take the parallel files `files` out of `table`'s sources: their names, and
+ * the years only they supply, by the variables' `rows` and the table's shared
+ * days. A year a file the source keeps, or a row of no named file, also
+ * supplies stays; a source left with no year goes, with its panel memberships.
+ * Checked as `addColumns` is. */
+export function removeFiles(
+  project: ProjectData,
+  table: string,
+  { shared, files, fileOfName }: Deliveries,
+  rows: readonly CatalogSegment[],
+  fileOf: FileOf,
+): ProjectData {
+  let candidate = project;
+  // Backwards, so a source that goes moves none still to visit.
+  for (let index = project.sources.length - 1; index >= 0; index--) {
+    const source = project.sources[index];
+    if (!isCatalogSource(source) || source.table !== table) continue;
+    const named = sourceReleaseNames(source, shared);
+    const kept = named.filter((name) => !files.includes(fileOfName(name)));
+    const keptFiles = new Set(["", ...kept.map(fileOfName)]);
+    const supplied = (by: (file: string) => boolean) =>
+      wholeYears([
+        ...rows
+          .filter((row) => row.table === table && by(fileOf(row)))
+          .map(segmentDays),
+        ...shared
+          .filter((days) => days.releases.some((name) => by(fileOfName(name))))
+          .map(sharedInterval),
+      ]);
+    // simplify: a source for every year keeps it; only a hand-written one of a
+    // dated table is, and its names alone go.
+    const days = sourceDays(source);
+    const left =
+      days &&
+      daysOutside(
+        days,
+        daysOutside(
+          supplied((file) => files.includes(file)),
+          supplied((file) => keptFiles.has(file)),
+        ),
+      );
+    const narrowed =
+      !!days && !!left && renderIntervals(left) !== renderIntervals(days);
+    if (left?.length === 0) candidate = removeSource(candidate, index);
+    else if (narrowed || kept.length < named.length) {
+      const { releases: _, ...rest } = source;
+      const releases = left
+        ? kept.filter((name) => sharesDays([name], shared, left))
+        : kept;
+      const next: ProjectCatalogSource = {
+        ...rest,
+        ...(narrowed && left ? { period: daysPeriod(left) } : {}),
+        ...(releases.length ? { releases } : {}),
+      };
+      candidate = {
+        ...candidate,
+        sources: candidate.sources.map((each, at) =>
+          at === index ? next : each,
+        ),
+      };
+    }
+  }
+  const checked = checkProject(JSON.stringify(candidate));
+  if (!checked.ok)
+    throw new Error(
+      checked.issues.map((issue) => issue.message).join(" ") ||
+        "The delivery could not be removed. Check the project and try again.",
+    );
+  return candidate;
+}
+
+/** The days `sources` ask for together. */
+const askedDays = (sources: readonly ProjectCatalogSource[]): Interval[] =>
+  mergeIntervals(
+    sources.flatMap((source) => sourceDays(source) ?? [EVERY_DAY]),
+  );
+
+/** Build and check a candidate before the caller sends it through the store.
+ * A source is one table's, so the add goes to sources of the table that
+ * already order its years, no two over one year; the years left widen one
+ * where no source has them, else take a source of their own. No file reaches
+ * years it was not pressed for. */
 export function addColumns(
   project: ProjectData,
   variable: string,
   columns: readonly VariableColumn[],
   window: ProjectStudyWindow,
   tables: readonly TablePeriodMetadata[],
+  /** The tables of `columns` whose releases share days, as far as read. */
+  deliveries: ReadonlyMap<string, Deliveries> = new Map(),
 ): ProjectData {
   // A copy, so the loop below edits the candidate and never the open project.
   const sources: ProjectSource[] = structuredClone(project.sources);
+  let panels = project.panels;
+  // A source split off another is in its panels too.
+  const joinPanels = (from: string, name: string) => {
+    panels = panels?.map((panel) =>
+      panel.members.includes(from)
+        ? { ...panel, members: [...panel.members, name] }
+        : panel,
+    );
+  };
   const byTable = new Map<
     string,
     { segments: CatalogSegment[]; intervals: Interval[]; timeless: boolean }
@@ -452,40 +693,104 @@ export function addColumns(
     byTable.set(column.table, requested);
   }
   for (const [table, requested] of byTable) {
-    const period: ProjectSourcePeriod = requested.timeless
-      ? "_default"
-      : sourcePeriodFromWire(
-          renderIntervals(mergeIntervals(requested.intervals)),
-        );
+    const asked = mergeIntervals(requested.intervals);
+    const chosen = deliveries.get(table);
+    const binds = (source: ProjectCatalogSource) =>
+      source.bindings.some(
+        (binding) => isCatalogBinding(binding) && binding.variable === variable,
+      );
     // An add goes to a catalog source only, never into one entered by hand.
-    let source = sources.find(
-      (entry): entry is ProjectCatalogSource =>
-        isCatalogSource(entry) && entry.table === table,
+    const ofTable = sources.filter(
+      (source): source is ProjectCatalogSource =>
+        isCatalogSource(source) && source.table === table,
     );
-    if (!source) {
-      source = {
+    const held = ofTable.filter(binds);
+    // The years asked for that the variable has no source for: it is taken in
+    // the table's sources that order them already, none over another's years.
+    const wanted = requested.timeless
+      ? []
+      : daysOutside(asked, askedDays(held));
+    const meets = (source: ProjectCatalogSource, days: readonly Interval[]) =>
+      overlapIntervals(sourceDays(source) ?? [EVERY_DAY], [...days]).length > 0;
+    let takers = [...held];
+    for (const source of ofTable)
+      if (
+        !binds(source) &&
+        (requested.timeless
+          ? takers.length === 0
+          : meets(source, wanted) && !meets(source, askedDays(takers)))
+      )
+        takers.push(source);
+    if (takers.length === 0) takers = ofTable.slice(0, 1);
+    if (takers.length === 0) {
+      const source: ProjectCatalogSource = {
         name: sourceName(sources, table),
         table,
-        period,
+        period: requested.timeless ? "_default" : daysPeriod(asked),
         bindings: [],
       };
       sources.push(source);
-    } else {
-      const existing = sourcePeriodIntervals(source.period);
-      if ("error" in existing) throw new Error(existing.message);
-      // An unbounded source already covers every year. An add never narrows it.
-      if (requested.timeless) source.period = "_default";
-      else if (existing.intervals !== null)
-        source.period = periodCoverageUnion(source.period, period);
+      takers = [source];
     }
-    if (
-      !source.bindings.some(
-        (binding) => isCatalogBinding(binding) && binding.variable === variable,
-      )
-    )
-      source.bindings.push(defaultBinding(variable, requested.segments));
+    for (const source of takers)
+      if (!binds(source))
+        source.bindings.push(defaultBinding(variable, requested.segments));
+    const [first] = takers;
+    if (requested.timeless) first.period = "_default";
+    else {
+      // The years left go on one source, where no source of the table has them;
+      // else on one of their own, so that none is ordered twice.
+      const fresh = daysOutside(asked, askedDays(takers));
+      const ordered = overlapIntervals(
+        fresh,
+        askedDays([...ofTable, ...takers]),
+      );
+      const others =
+        chosen &&
+        sourceReleaseNames(first, chosen.shared).filter(
+          (name) => !chosen.files.includes(chosen.fileOfName(name)),
+        );
+      if (fresh.length === 0) {
+        // Every year asked for is in the variable's sources already.
+      } else if (
+        ordered.length > 0 ||
+        // Widening would order a file named for other years on these too.
+        (others && sharesDays(others, chosen.shared, fresh))
+      ) {
+        const { releases: _, ...rest } = first;
+        const source: ProjectCatalogSource = {
+          ...rest,
+          name: sourceName(sources, table),
+          period: daysPeriod(fresh),
+          bindings: structuredClone(
+            first.bindings.filter(
+              (binding) =>
+                isCatalogBinding(binding) && binding.variable === variable,
+            ),
+          ),
+        };
+        sources.push(source);
+        joinPanels(first.name, source.name);
+        takers.push(source);
+      } else
+        first.period = periodCoverageUnion(first.period, daysPeriod(fresh));
+    }
+    if (!chosen) continue;
+    for (const source of takers) {
+      const [kept, split] = chooseFiles(
+        source,
+        chosen,
+        requested.timeless ? null : studyWindowInterval(window),
+      );
+      sources[sources.indexOf(source)] = kept;
+      if (split) {
+        const name = sourceName(sources, table);
+        sources.splice(sources.indexOf(kept) + 1, 0, { ...split, name });
+        joinPanels(kept.name, name);
+      }
+    }
   }
-  const candidate = { ...project, sources };
+  const candidate = { ...project, sources, ...(panels && { panels }) };
   const checked = checkProject(JSON.stringify(candidate));
   if (!checked.ok)
     throw new Error(

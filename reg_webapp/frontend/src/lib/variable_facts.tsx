@@ -1,9 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
+import type { FileOf } from "./add_columns";
 import type { CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
-import { catalogHref } from "./catalog";
-import { segmentYears } from "./catalog_period";
+import { catalogHref, svCollator } from "./catalog";
+import { catalogLastDate, segmentYears } from "./catalog_period";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -75,9 +76,84 @@ export function groupFact<T>(
   return { groups: [...groups], unstated };
 }
 
-/** A fact's years, muted, as a fact that differs by period lists them. */
-export function FactYears(props: { segments: readonly CatalogSegment[] }) {
-  return <span class={styles.years}>{segmentYears(props.segments)}</span>;
+/** The years a table's name ends on: a span ("1968-1997"), or an open start
+ * ("från 1998-", "fr.o.m. januari 2015", "2017 och senare"). */
+const NAMED_YEARS =
+  /(\d{4})\s*[-–]\s*(\d{4})?$|(?:fr\.?\s?o\.?\s?m\.?|från och med)\s+(?:januari\s+)?(\d{4})$|(\d{4}) och senare$/i;
+
+/** Whether `name` already says `years`, as `segmentYears` words them. An open
+ * start says the years from it that still go on: `latest` is the last year any
+ * of the variable's rows reaches, and a year short of it is a later delivery
+ * not yet in. */
+function nameSays(name: string, years: string, latest: number): boolean {
+  const [, from, to, since, after] = NAMED_YEARS.exec(name) ?? [];
+  if (to) return years === `${from}–${to}`;
+  const start = from ?? since ?? after;
+  if (!start) return false;
+  if (years === `From ${start}`) return true;
+  const [first, last = first] = years.split("–");
+  return first === start && Number(last) >= latest - 1;
+}
+
+/** The years of rows by where they are stated, first delivered first: each
+ * table's by name where `all`, the variable's rows, lie in several, and each
+ * parallel file's by name. Years stand alone only for a variable in one table
+ * without parallel files, and are left out where the table's name says them. */
+function placedYears(
+  segments: readonly CatalogSegment[],
+  all: readonly CatalogSegment[],
+  fileOf: FileOf,
+) {
+  const several = new Set(all.map((row) => row.table)).size > 1;
+  const filed = new Set(all.flatMap((row) => (fileOf(row) ? [row.table] : [])));
+  const places = new Map<string, CatalogSegment[]>();
+  /** The table name each place opens with, where it names one. */
+  const tables = new Map<string, string>();
+  const latest = Math.max(
+    ...all.map((row) => Number(catalogLastDate(row.period)?.slice(0, 4) ?? 0)),
+  );
+  for (const segment of segments) {
+    const file = fileOf(segment);
+    const table = segment.table_name;
+    const place = several
+      ? [table, file].filter(Boolean).join(", ")
+      : file || (filed.has(segment.table) ? table : "");
+    if (place && place !== file) tables.set(place, table);
+    places.set(place, [...(places.get(place) ?? []), segment]);
+  }
+  const first = (rows: readonly CatalogSegment[]) =>
+    rows.map((row) => row.period.start ?? "").sort()[0] ?? "";
+  return (
+    [...places]
+      .sort(
+        ([a, x], [b, y]) =>
+          first(x).localeCompare(first(y)) || svCollator.compare(a, b),
+      )
+      // A place or its years can hold commas, so semicolons set them apart.
+      .map(([place, rows]) => {
+        const years = segmentYears(rows) ?? "";
+        const said = nameSays(tables.get(place) ?? "", years, latest);
+        if (!place || said) return place || years;
+        // Mid-sentence after a name: "Födda from 1961".
+        return `${place} ${years.replace(/From|Through/g, (word) => word.toLowerCase())}`;
+      })
+      .join("; ")
+  );
+}
+
+/** A fact's years, muted, as a fact that differs by period lists them; named by
+ * table and parallel file where `within` is given. */
+export function FactYears(props: {
+  segments: readonly CatalogSegment[];
+  within?: { rows: readonly CatalogSegment[]; fileOf: FileOf };
+}) {
+  return (
+    <span class={[styles.years, props.within && styles.named]}>
+      {props.within
+        ? placedYears(props.segments, props.within.rows, props.within.fileOf)
+        : segmentYears(props.segments)}
+    </span>
+  );
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no

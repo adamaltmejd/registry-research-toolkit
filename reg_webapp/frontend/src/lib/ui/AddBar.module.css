@@ -4,6 +4,7 @@
   bottom: 0;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
   padding: var(--space-3);
@@ -11,12 +12,26 @@
   background: var(--surface);
 }
 
-/* What a removal takes with it, beside the buttons. */
-.note {
-  flex: 1;
+/* What a press takes with it, stacked beside the buttons, or above them where
+   it would be squeezed. */
+.notes {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--space-1);
   min-width: 0;
-  align-self: center;
+}
+
+.note {
   margin: 0;
   color: var(--text-muted);
   font-size: var(--text-sm);
+}
+
+/* The buttons move to the next line together. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }

@@ -12,6 +12,7 @@ import {
   issuePlace,
   issueRefs,
   issueTitle,
+  pageMessage,
   plainIssueText,
   type ValidationIssue,
 } from "./validation";
@@ -147,6 +148,8 @@ export function LocatedIssue(props: {
   issue: ValidationIssue;
   raw: string | null;
   omitPlace?: readonly ("variable" | "table" | "period")[];
+  /** On a table's card, which holds the controls a message asks for. */
+  onCard?: boolean;
 }) {
   const { place, variable, variableName, table, plain, period } =
     createFindingText(
@@ -203,7 +206,9 @@ export function LocatedIssue(props: {
               <code>{period(says("period"))}</code>
             </span>
           </Show>
-          <span class={styles.message}>{plain(props.issue.message)}</span>
+          <span class={styles.message}>
+            {plain(pageMessage(props.issue, !!props.onCard))}
+          </span>
           <Show when={props.issue.successor_fqid}>
             {(fqid) => (
               <Show
@@ -242,6 +247,7 @@ export function CardFindings(props: {
               issue={issue()}
               raw={props.raw}
               omitPlace={props.omitPlace}
+              onCard
             />
           )}
         </For>

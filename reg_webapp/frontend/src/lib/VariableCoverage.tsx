@@ -20,6 +20,7 @@ import {
   type Read,
   registerRead,
   registerSubjectNames,
+  retrySharedDaysRead,
   segmentsRead,
   sharedDaysReads,
 } from "./catalog_names";
@@ -145,12 +146,14 @@ export function VariableCoverage(props: {
   const [error, setError] = createSignal<string | null>(null);
   const [done, setDone] = createSignal<"added" | "removed" | null>(null);
   // A bound table is read whole for the days its releases share: there a source
-  // takes only the releases it names, releaseless rows included.
+  // takes only the releases it names, releaseless rows included. A table with
+  // parallel files is read before a press, which names a file's releases.
   const sharedDays = createCatalogRead(() =>
     sharedDaysReads(
       distinct(
         props.subjects.flatMap((subject) =>
           subject.segments.flatMap((segment) =>
+            props.fileOf(segment) ||
             bindingSources(project().draft, subject.fqid, segment.table)
               .length > 0
               ? [segment.table]
@@ -160,6 +163,10 @@ export function VariableCoverage(props: {
       ),
     ),
   );
+  const unreadable = () =>
+    Object.entries(sharedDays()).flatMap(([table, read]) =>
+      !read.loading && read.value === null ? [table] : [],
+    );
   const model = createMemo(() =>
     coverageModel({
       subjects: props.subjects,
@@ -171,11 +178,11 @@ export function VariableCoverage(props: {
       neighbourColumns: props.succession.columns,
       neighbourTables: props.succession.tables,
       sharedDays: new Map(
-        Object.entries(sharedDays()).map(([table, read]) => [
-          table,
-          read.value ?? [],
-        ]),
+        Object.entries(sharedDays()).flatMap(([table, read]) =>
+          read.value ? [[table, read.value] as const] : [],
+        ),
       ),
+      unreadable: new Set(unreadable()),
       draft: project().draft,
       allowAdd: props.context !== null,
       selected: selected(),
@@ -189,13 +196,7 @@ export function VariableCoverage(props: {
     setPeriod(next);
   };
   const toggle = (id: string) => {
-    const binding = model().bindingOf(id);
-    if (!binding) return;
-    setSelected((previous) => {
-      const next = new Set(previous);
-      if (!next.delete(binding)) next.add(binding);
-      return next;
-    });
+    setSelected((previous) => model().toggle(previous, id));
     setDone(null);
     setError(null);
   };
@@ -209,7 +210,10 @@ export function VariableCoverage(props: {
     try {
       if (outcome === "added") {
         const { project: next, picks } = model().added(current);
-        projectStore.updateField("sources", next.sources);
+        projectStore.updateField({
+          sources: next.sources,
+          panels: next.panels,
+        });
         reportPicks(picks);
       } else {
         // A source that goes takes its panel memberships with it.
@@ -329,10 +333,41 @@ export function VariableCoverage(props: {
               </Show>
             }
             disabled={!props.tables}
+            hint={
+              props.subjects.some((subject) =>
+                subject.segments.some((segment) => props.fileOf(segment)),
+              )
+                ? "Click a column to add or remove it."
+                : undefined
+            }
             focus={props.focus}
             breaks={props.breaks}
             onToggle={props.context === null ? undefined : toggle}
           />
+          <Show when={unreadable().length > 0}>
+            <StatusRow
+              tone="error"
+              live="alert"
+              action={
+                <Button
+                  variant="ghost"
+                  onPress={() => {
+                    for (const table of unreadable())
+                      retrySharedDaysRead(table);
+                    timeline?.focus();
+                  }}
+                >
+                  Retry
+                </Button>
+              }
+            >
+              {`The deliveries of ${unreadable()
+                .map((table) => props.names.get(table) ?? "a table")
+                .join(
+                  " and ",
+                )} did not load, so nothing can be added or removed there. Retry, or reload the page.`}
+            </StatusRow>
+          </Show>
           <Show when={props.succession.error}>
             {(reason) => (
               <StatusRow tone="error" live="alert">
@@ -408,10 +443,14 @@ export function VariableCoverage(props: {
           </Show>
         </StatusRow>
       </Show>
-      <Show when={model().adds > 0 || model().removeKeys.length > 0}>
+      <Show when={model().addKeys.length > 0 || model().removeKeys.length > 0}>
         <AddBar
           adds={model().adds}
+          addsDeliveries={model().addsDeliveries}
+          addNote={model().fileNote}
           removes={model().removeKeys.length > 0}
+          removesDeliveries={model().removesDeliveries}
+          held={model().held}
           note={model().removalNote}
           onAdd={() => commit("added")}
           onRemove={() => commit("removed")}
@@ -424,38 +463,73 @@ export function VariableCoverage(props: {
 const years = (window: ProjectStudyWindow | null): [number, number] | null =>
   window ? [window.from, window.to] : null;
 
+/** The deliveries a button counts: "delivery", "2 deliveries". */
+const deliveries = (count: number) =>
+  count === 1 ? "delivery" : `${count} deliveries`;
+
 /** The pane's actions while a change is staged. */
 function AddBar(props: {
   /** The variables staged to add. */
   adds: number;
+  /** The deliveries staged for variables the project has. */
+  addsDeliveries: number;
+  /** What else an add takes, said before the press. */
+  addNote: string | null;
   removes: boolean;
+  /** The deliveries a removal takes where every variable stays; 0 where one
+   * goes. */
+  removesDeliveries: number;
+  /** Deliveries of the staged change are still unread: no press yet. */
+  held: boolean;
   /** What else a removal takes, said before the press. */
   note: string | null;
   onAdd: () => void;
   onRemove: () => void;
 }) {
   const noteId = createUniqueId();
+  const addNoteId = createUniqueId();
   return (
     <div class={addBarStyles.addBar}>
-      <Show when={props.note}>
-        <p id={noteId} class={addBarStyles.note}>
-          {props.note}
-        </p>
+      <Show when={props.addNote || props.note}>
+        <div class={addBarStyles.notes}>
+          <Show when={props.addNote}>
+            <p id={addNoteId} class={addBarStyles.note}>
+              {props.addNote}
+            </p>
+          </Show>
+          <Show when={props.note}>
+            <p id={noteId} class={addBarStyles.note}>
+              {props.note}
+            </p>
+          </Show>
+        </div>
       </Show>
-      <Show when={props.removes}>
-        <Button
-          variant="danger"
-          aria-describedby={props.note ? noteId : undefined}
-          onPress={() => props.onRemove()}
-        >
-          Remove from project
-        </Button>
-      </Show>
-      <Show when={props.adds > 0}>
-        <Button variant="primary" onPress={() => props.onAdd()}>
-          {`Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`}
-        </Button>
-      </Show>
+      <div class={addBarStyles.actions}>
+        <Show when={props.removes}>
+          <Button
+            variant="danger"
+            inert={props.held}
+            aria-describedby={props.note ? noteId : undefined}
+            onPress={() => props.onRemove()}
+          >
+            {props.removesDeliveries === 0
+              ? "Remove from project"
+              : `Remove ${deliveries(props.removesDeliveries)} from project`}
+          </Button>
+        </Show>
+        <Show when={props.adds > 0 || props.addsDeliveries > 0}>
+          <Button
+            variant="primary"
+            inert={props.held}
+            aria-describedby={props.addNote ? addNoteId : undefined}
+            onPress={() => props.onAdd()}
+          >
+            {props.adds > 0
+              ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
+              : `Add ${deliveries(props.addsDeliveries)} to project`}
+          </Button>
+        </Show>
+      </div>
     </div>
   );
 }
