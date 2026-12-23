@@ -481,6 +481,36 @@ fn variable_premise_tracks_matches_not_occurrence_fields() {
     }
     fs::write(&lock_path, &original_lock).unwrap();
 
+    // Regression: the reader takes whichever parts it finds, so a split lock short of an
+    // empty part passes as reviewed. The allowed twin is the same records in all 16.
+    let whole: Value = serde_json::from_slice(&original_lock).unwrap();
+    fs::remove_file(&lock_path).unwrap();
+    let mut empty = None;
+    for digit in "0123456789abcdef".chars() {
+        let records = |map: &str| {
+            whole[map]
+                .as_object()
+                .unwrap()
+                .iter()
+                .filter(|(key, _)| key.starts_with(digit))
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect::<serde_json::Map<_, _>>()
+        };
+        let (objects, statements) = (records("objects"), records("statements"));
+        let name = format!("curation.{digit}.lock");
+        if objects.is_empty() && statements.is_empty() {
+            empty = Some(name.clone());
+        }
+        let part = serde_json::json!({"objects": objects, "statements": statements, "version": 4});
+        write(&lock_path.with_file_name(name), &part.to_string()).unwrap();
+    }
+    build().ok();
+    let empty = empty.expect("a part without records");
+    fs::remove_file(lock_path.with_file_name(&empty)).unwrap();
+    build().refused(&[&empty, "run reg-build lock"]);
+    lock().ok();
+    build().ok();
+
     set_source(&overlay.join("containers-changed.jsonl"));
     build().refused(&[]);
     let details = report_details(&report);

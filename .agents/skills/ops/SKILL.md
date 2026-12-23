@@ -101,6 +101,10 @@ step 5 right before it. No `delete_branch=true`: a worktree still holds the bran
 After each merge, open PRs touching the same files rebase (`gate.sh regen` where
 relevant) and redo CI and review on the new head. Tell the COS (`done`).
 
+A PR rebased over another lock change to the same register locks that register again on the
+build VM before it merges: git merges lock records without a conflict, and PR CI cannot
+check a premise.
+
 The agent token has no `workflow` scope: the maintainer pushes commits touching
 `.github/workflows/` themselves. Don't strip those edits; escalate them.
 

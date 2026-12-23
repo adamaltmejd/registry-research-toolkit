@@ -49,8 +49,9 @@ The out-dir holds `summary.txt` (read it first), `job.log`, one log per step
 in `.local`, never in a PR.
 
 Locks: when the worktree is still clean at the run's commit, the script writes the changed
-`curation.lock` files into it (`changed-locks.txt` lists them). It never commits: review
-the lock diff and commit it on your branch. If HEAD moved or the worktree
+`curation.lock` files and `curation.<x>.lock` parts into it (`changed-locks.txt`) and removes
+those the lock dropped (`deleted-locks.txt`). It never commits: review the lock diff and
+commit it, deletions included, on your branch. If HEAD moved or the worktree
 changed, the locks stay in `locks.tar` and the run exits 2.
 
 If the box script is killed after the job started, the VM keeps running (a 3-hour limit
