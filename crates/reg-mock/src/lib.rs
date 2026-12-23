@@ -1,7 +1,8 @@
 //! Local mock data from a `project_data.json` (#707, crates/reg-mock/DESIGN.md): the
 //! mock rules and spec contracts, `fetch`, which saves the catalog's answers, and
-//! `compile` and `generate`, which the `reg-mock` binary runs offline on the
-//! researcher's machine. Reads no data rows: only catalog metadata and the rules.
+//! `compile`, `generate` and `calibrate`, which the `reg-mock` binary runs offline on the
+//! researcher's machine. Reads no data rows: catalog metadata and the rules, and in
+//! `calibrate` the published aggregates of an approved, gated export.
 
 pub mod calibrate;
 pub mod compile;

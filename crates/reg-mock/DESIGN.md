@@ -7,14 +7,15 @@ drives it lives in `plugins/regkit`.
 
 ## Boundaries
 
-- **Metadata only.** Mocks read no data rows: catalog metadata, the project and the
-  researcher's reviewed rules (crates/DESIGN.md, "Local mock skill, later"). Keys are
-  synthetic, never real person numbers.
+- **No data rows.** Mocks read catalog metadata, the project and the researcher's reviewed
+  rules (crates/DESIGN.md, "Local mock skill, later"). `calibrate` also reads a gated
+  export package that the user has approved for model access: published aggregates, never
+  rows (maintainer, 2026-12-23). Keys are synthetic, never real person numbers.
 - **Not a server capability.** The hosted MCP exposes metadata only. Mock generation
   runs in the `reg-mock` binary on the researcher's machine, offline.
 - **Network in `fetch` only.** `reg-mock fetch` saves the catalog's answers verbatim
-  from its MCP tools into the project, where they are committed; `compile` and
-  `generate` read only files. Output then depends only on files in the project.
+  from its MCP tools into the project, where they are committed; `compile`, `generate`
+  and `calibrate` read only files. Output then depends only on files in the project.
 
 ## Two contracts, one crate
 
@@ -670,8 +671,8 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   after staging; on MONA it invalidates stale exports before fallible setup, verifies
   unique `PINS` for `export_gate.R`, `cell_key.R`, schema and policy before sourcing
   unpinned helpers, calls `export_gate()` into `output/describe/export`, and passes the
-  receipt-verified gate review to `src/review.R`. `reg-mock` never reads the exported
-  package.
+  receipt-verified gate review to `src/review.R`. `describe` itself reads no package;
+  `calibrate` does.
 - **Counting (#2984).** Every count is taken in DuckDB and one row per cell reaches R: a
   register can hold more than a billion rows, and one R row each took 60 to 290 MB per
   million. The SQL lives in the pinned `cell_key.R` beside `ck_key_sum()`, so the key
@@ -765,3 +766,55 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   `source_incomplete`, its persons get no record key for it, and the closing warning names
   it with the reason. A structure-only run chooses no source, so its closing warning names the
   listed files that could not be read.
+
+## Calibrate (`reg-mock calibrate`)
+
+`reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE`
+(#3018) lays the figures of a gated `describe` package over the current rules and writes a
+draft `mock_rules.json`; `calibrate.rs` is the one place. It changes neither `compile`, the
+rules format nor `generate`: it compiles the current rules, so population, keys and
+attributes stand and the catalog's codes and sentinel flags are known, and it compiles the
+draft before writing it. It is a command and not a skill recipe because a column can
+publish a thousand codes, which an agent cannot retype, and only the compiled spec knows
+the sentinels. `--rules` is never written over.
+
+The package is a folder whose `receipt.json` names the `aggregates` schema, version 5; the
+import step checked its hashes, so `calibrate` does not. The draft holds published counts,
+so they reach `mock_rules.json` and `mock_spec.json`, in the project's git beside the
+package.
+
+A field is replaced only where the package publishes the figure; a suppressed cell keeps
+the current value and nothing is reconstructed.
+
+| Rule field | From | How |
+| --- | --- | --- |
+| `null_rate` | `describe_present`, sentinel rows of `describe_codes`, special-value rows of `describe_dates` | missing share `m`; with zero share `z`, `m/(1-z)`. Written when 0 too, else the default applies |
+| `zero_rate` | `describe_present` | amounts only |
+| `weights` | `describe_codes` | published row counts, sentinels left out |
+| `codes` | compiled code lists and published codes | only when a file of the column lacks a published code |
+| `quantiles` | `quantiles.parquet` | all five or none |
+| `rows_per_unit` | `describe_files`, `describe_coverage` | below |
+
+- **Codes** are matched by the value the column writes (an integer column's `1` is the
+  catalog's `01`). A code the storage cannot hold is left out. Columns entered by hand and
+  columns with `codes_from` take no `codes`: the project or the lookup file is their home,
+  so the note names the codes to add there.
+- **`(other)`** is kept only where the column has an unlisted code to spread it over, the
+  existing rule. Otherwise it is dropped and its share noted: the package says nothing
+  about the tail, so no prefix rule invents one.
+- **Years.** Rules have no year and the package pools codes and quantiles, so those are
+  drawn in every year. Date quantiles are carried only for a column whose sources compile
+  to one file; in year-split files they would put the described years' dates into every
+  year, and a day in the row's own year is better.
+- **Columns sharing rules.** Sources that share a column's rules entry must have the same
+  figures, else nothing is carried for it.
+- **Rows per unit.** `mean` = delivered rows / eligible person-years: rows from
+  `describe_files` (for one file holding several years, from the period column's coverage,
+  else its total), eligible persons from a population of 100 000 simulated with seed 1,
+  admitted by `generate::eligible` and scaled to SCB's yearly totals. A source with one
+  row per person in every file is capped at 1. `per_key` and firm sources, and a source
+  with a failed or suppressed file, are left. Two limits are printed and not solved: the
+  rules cannot state the share with a row apart from their rows, and the denominator is
+  the national population, so a sample's means are too low.
+- **Never drawn by rules**, so listed: attribute, key, pool, identifier and packed
+  columns. `mean` and `sd` are not used, and there are no joint distributions.

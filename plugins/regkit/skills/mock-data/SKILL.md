@@ -10,8 +10,9 @@ description: Generate local mock register data from a project_data.json with
 
 `reg-mock` writes files shaped like the project's delivery: the same file and
 column names, the runner's types and format (`.dta`, Parquet or CSV), drawn from a
-simulated population built from SCB's public demography. It reads catalog metadata only,
-never a data row; every key is synthetic. A project's pipeline reads them in a mock run
+simulated population built from SCB's public demography. It reads catalog metadata and, in
+`calibrate` only (step 4), the published aggregates of a gated export that the user has
+approved for model access; never a data row. Every key is synthetic. A project's pipeline reads them in a mock run
 (`run.R` locally, or `reg-run local`), in place of the delivered files.
 
 The paths below are a project's as `project-setup` lays it out: answers, rules and spec
@@ -181,7 +182,7 @@ files from an earlier spec in place. Each file states it is mock data where the 
 supports metadata (the `.dta` label, Parquet metadata) and `mock_manifest.json` lists
 every written file (with its extension) and row count.
 
-## 4. Calibrating from delivered data (`reg-mock describe`)
+## 4. Calibrating from delivered data (`describe`, `calibrate`)
 
 On **each delivery** (when data first arrives, and again on every new delivery), prompt
 the user to run `describe_data.R` on the server (`project-data` skill, `references/delivered-data.md`). For
@@ -192,89 +193,56 @@ reg-mock describe --project project_data.json \
   --answers .regkit/mock/answers --out describe_data.R --figures lisa=2015,2020
 ```
 
-`reg-mock` never reads the exported package directly. Once the gated describe package is
-approved and brought back to the laptop:
+`calibrate` reads that package's published aggregates, never a row. Run it only once the
+user has approved the package for model access and it is imported to
+`results/<date>-describe/` (`delivered-data.md`, step 3; on a runner server
+`results/<run>/`).
 
 1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
    `unit`, `unit_key`, manual items; `project-data` skill). Re-run `reg-mock fetch` if
    anything else than `delivery`, `stored`, `unit`, `unit_key` and `statistics` changed,
    such as a source's `period`, its bindings or a manual item.
-2. **Propose updates to `.regkit/mock/mock_rules.json`** from the approved package
-   (`counts.parquet` and `quantiles.parquet`) and apply them only once the user accepts.
-   Skip any rate or rule whose required published counts or quantiles are suppressed
-   (null), and **never** reconstruct, interpolate or guess withheld values:
-   - `rows_per_unit`: `mean` $=$ rows $/$ eligible persons (or firms) for a year, **not**
-     `n_units / n_persons`, which is rows per person who has a row: a `mean` of 1 or more
-     gives every eligible person a row.
-     - Rows: `n_units` of `describe_files` in `counts.parquet`, summed over the source's
-       files of that year, all of them published. `mean` applies to each file: with several
-       files of the source in a year, divide their summed `n_units` by the number of files.
-       For one file holding several years, use the period column's `describe_coverage`
-       `n_units` per year, or else the file's total divided by its number of years (say so in
-       `reason`).
-     - Eligible: for a firm source, the number of firms the delivery covers. For persons,
-       those the source's `population` admits that year among the people the delivery
-       covers. The source's own figures do not count them. Use the `n_persons` that year of
-       a delivered source holding exactly those persons (a yearly population register with
-       the same age bounds); else, for a delivery covering every resident, SCB's population
-       of those ages that year (name the table in `reason`); for a sample or cohort, ask the
-       user how many persons it holds. Never guess: without this number, leave `mean` as it
-       is and tell the user.
+2. **Draft the rules from the package:**
 
-     Average over the years and note variation in `reason`. Where `n_units` and
-     `n_persons` are about equal (one row per person), keep `mean` at 1 or below. One
-     number cannot state both the share with a row and their rows: below 1 nobody gets two
-     rows in a year, from 1 up everybody gets one. With `include_departed`, `generate`
-     also admits those who died or emigrated in earlier mock years, so a mean over
-     residents gives somewhat more rows than the delivery holds. Leave a `per_key`
-     source's `mean`: it is per pool instance, which the package does not count;
-   - `null_rate` and `zero_rate`: from `describe_present` in `counts.parquet`
-     (`group_3` = `missing`, `zero`, `value`, pooled across years or from a
-     representative year; skip if any required cell is suppressed). Because `reg-mock`
-     draws `zero_rate` before `null_rate`, on a numeric column with zero share $z$ and
-     missing share $m$ propose `zero_rate` $= z$ and `null_rate` $= m / (1 - z)$ (or `0`
-     if $z = 1$). A column with a date encoding takes no `zero_rate`, `year` and `yyyymm`
-     columns included, though `describe_present` gives those a `zero` share: put its zeros
-     in as special value `0` (the catalog's, or in `stored.special_values`) and propose
-     `null_rate` $= m + z$. On date columns propose `null_rate` $= m + d$, where $d$ is
-     the share that the column's `stored.special_values`, else the catalog's
-     `special_values`, have in `describe_dates` on the same total (`reg-mock` writes every
-     missing draw of such a column as one of them, never NULL). Record
-     `stored.date_encoding` or `stored.special_values` where the delivery differs from the
-     catalog. On coded columns,
-     `describe_present` counts only SQL NULLs as `missing` while published missing-value
-     sentinel codes appear in `describe_codes`: combine published sentinel counts and
-     SQL NULL counts on the same pooled total-row denominator $N = n_{\text{null}} +
-     n_{\text{nonnull}}$ to compute `null_rate` $= (n_{\text{null}} + n_{\text{sent}}) /
-     N$, and when **both** SQL NULLs and sentinel codes occur, flag to the user that
-     `reg-mock` writes every missing draw as a sentinel code when sentinels exist and
-     cannot distinguish the two;
-   - `weights`: from `describe_codes` in `counts.parquet` (`group_3` = code or
-     `"(other)"`). Convert published `n_units` (or `n_persons` for one-row-per-person
-     tables) into `{code: share}`, omitting missing-value sentinel codes (rolled into
-     `null_rate` above) and renormalizing over the remaining non-sentinel codes. Keep
-     `"(other)"` when published **only** if at least one non-sentinel code of the column
-     remains unlisted to receive it; if every known non-sentinel code already has a
-     weight (so `"(other)"` has no recipient and would fail `weights_invalid`), flag the
-     unrepresented share to the user and propose omitting `"(other)"` for their approval
-     — never guess rare labels. If the delivery contains a published code the column's
-     catalog or project list lacks, propose adding it to `codes` (catalog column) or
-     `manual.codes` in `project_data.json` (manual column) first — `weights` adds no
-     codes and refuses unknown ones;
-   - `quantiles`: from `quantiles.parquet` (`table == "describe"`, `group_1` = source,
-     `variable` = column), **only when all five** (`p10`, `p25`, `p50`, `p75`, `p90`)
-     are published (non-null; the gate suppresses each quantile independently). When all
-     five are present, copy them directly (already over non-missing, non-zero values for
-     numbers, and day numbers since `1970-01-01` for dates, rounded to four significant
-     digits: to the nearest 10 days for dates from 1997 on); if any is suppressed, skip
-     `quantiles` for that column;
-   - Do **not** draw from `statistics.parquet` (`mean` and `sd`), and inspect
-     `describe_dates`, `describe_coverage` and `describe_keys` for period and key
-     realism.
-3. **Verify mock realism:** compile and regenerate `.regkit/mock-data/`, then run
-   `reg-run local describe` (or `Rscript describe_data.R` locally in MONA mode) and
-   compare the mock package's `quantiles.parquet`, `statistics.parquet` (mean and SD) and
-   `counts.parquet` against the real approved package.
+   ```bash
+   reg-mock calibrate --project project_data.json --rules .regkit/mock/mock_rules.json \
+     --answers .regkit/mock/answers --package results/<date>-describe \
+     --out .regkit/mock/mock_rules.draft.json
+   ```
+
+   The current rules must compile; the draft keeps them and replaces a field only where
+   the package publishes the figure: `null_rate`, `zero_rate`, `weights` (published row
+   counts), `codes` (where a file's column lacks a delivered code), the five `quantiles`
+   and `rows_per_unit`. A suppressed figure keeps the current value: **never**
+   reconstruct, interpolate or guess withheld values, in the draft either. The draft
+   compiles, and `--rules` is never written over.
+3. **Work through what it prints** (stdout, `warnings`, each with a `code`, `at` and
+   message) and tell the user what it means for their mock:
+   - `not_carried`: the field kept its value. Where the message names codes to add to
+     `manual.codes` or a lookup file, or a `project_data.json` edit, propose it and run
+     again.
+   - `date_values`: dates the mock would write otherwise than the delivery: propose the
+     named `stored.special_values` or `stored.date_encoding` and run again.
+   - `dropped_share`: rows hold codes the package does not name and the column has no
+     other code to take them, so the named codes are drawn too often.
+   - `missing_shape`: the mock writes every missing draw as a missing-value code, in equal
+     shares.
+   - `pooled_years`: codes and number quantiles are the described years pooled.
+   - `rows_per_unit`: each mean is delivered rows per **eligible** person and year, in the
+     national population. **For a sample or cohort these are far too low:** ask the user
+     how many persons the delivery covers and set `mean` = rows / (persons × years).
+     Below 1, `mean` is the share with a row and nobody gets two in a year; from 1 up,
+     everybody has a row. A firm source is left as it is: `mean` = rows / (firms the
+     delivery covers × years), from a number the user states. A `per_key` source is left
+     too: its `mean` is per pool instance, which the package does not count. Never guess a
+     number of persons or firms.
+4. **Show the user how the draft differs** from the rules. Once they accept, move the
+   draft over `.regkit/mock/mock_rules.json`, compile and regenerate
+   `.regkit/mock-data/`.
+5. **Verify mock realism:** run `reg-run local describe` (or `Rscript describe_data.R`
+   locally in MONA mode) and compare the mock package's `quantiles.parquet`,
+   `statistics.parquet` (mean and SD) and `counts.parquet` against the real approved
+   package.
 
 ## Done
 
