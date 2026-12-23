@@ -26012,3 +26012,9 @@ kind = "set"
 subject = "foretag: PersonNr_OpV @2022,2024 where key = 'v49430'"
 fields.identifier = true
 evidence = "Identifier: a person's id in the firm table. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\""
+
+[[statement]]
+kind = "set"
+subject = "table:individer-in-utvandring"
+fields = { "name" = "Individer in- och utvandring" }
+evidence = "SCB's table name lacks the second i of 'Individer'; every sibling table of the register begins 'Individer'.\nbcp-filer_ny.zip/MonaMetaPlusReg: register variant of release r15550"

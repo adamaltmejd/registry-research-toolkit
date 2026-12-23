@@ -99,6 +99,12 @@ function createFindingText(
       variable().value ?? names().get(place().variable ?? "") ?? null,
     table: createCatalogName(() => place().table),
     plain: (text: string) => plainIssueText(text, refs(), names(), raw()),
+    period: (includeSource = true) => {
+      const period = issue().period;
+      if (period) return catalogPeriodLabel(period);
+      const at = place().period;
+      return at === undefined || !includeSource ? null : sourcePeriodLabel(at);
+    },
   };
 }
 
@@ -108,7 +114,7 @@ export function IssueLink(props: {
   issue: ValidationIssue;
   raw: string | null;
 }) {
-  const { place, table, variableName, plain } = createFindingText(
+  const { place, table, variableName, plain, period } = createFindingText(
     () => props.issue,
     () => props.raw,
   );
@@ -119,6 +125,7 @@ export function IssueLink(props: {
         href={`#${encodeURIComponent(issueId(props.issue))}`}
         onClick={() => document.getElementById(issueId(props.issue))?.focus()}
       >
+        {props.issue.level === "warning" ? "Warning: " : ""}
         {/* The table's catalog name, as on its card; nothing while it loads,
           rather than the join key flashing first. */}
         {[
@@ -128,6 +135,7 @@ export function IssueLink(props: {
           .filter(Boolean)
           .map((part) => `${part}: `)
           .join("") + plain(issueTitle(props.issue))}
+        <Show when={period()}>{(years) => <>{` (${years()})`}</>}</Show>
       </a>
     </li>
   );
@@ -140,18 +148,14 @@ export function LocatedIssue(props: {
   raw: string | null;
   omitPlace?: readonly ("variable" | "table" | "period")[];
 }) {
-  const { place, variable, variableName, table, plain } = createFindingText(
-    () => props.issue,
-    () => props.raw,
-  );
+  const { place, variable, variableName, table, plain, period } =
+    createFindingText(
+      () => props.issue,
+      () => props.raw,
+    );
   const successor = createCatalogName(() => props.issue.successor_fqid ?? null);
   const says = (part: "variable" | "table" | "period") =>
     !props.omitPlace?.includes(part);
-  const period = () => {
-    if (props.issue.period) return catalogPeriodLabel(props.issue.period);
-    const at = place().period;
-    return at === undefined || !says("period") ? null : sourcePeriodLabel(at);
-  };
   return (
     // A jump link lands here: a focus target, not a tab stop.
     <li id={issueId(props.issue)} class={styles.item} tabindex={-1}>
@@ -193,10 +197,10 @@ export function LocatedIssue(props: {
               <Skeleton />
             </div>
           </Show>
-          <Show when={period()}>
+          <Show when={period(says("period"))}>
             <span>
               {"Years: "}
-              <code>{period()}</code>
+              <code>{period(says("period"))}</code>
             </span>
           </Show>
           <span class={styles.message}>{plain(props.issue.message)}</span>

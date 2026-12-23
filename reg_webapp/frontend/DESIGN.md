@@ -818,6 +818,12 @@ variables") are left out.
 
 Time is the axis every relation is drawn on.
 
+The design-detail proposals for the floating period action, document titles, project
+headings, two-line variable names, finding years and warnings, and one-year column
+labels were approved through the maintainer's sentence of 2026-12-23: "fix your
+suggestions - can't we make clear period a popup of some sort?" The details below
+are proposals approved through that instruction, rather than individual rulings.
+
 - A **period as text** reads with an en dash for a range (`1990–2023`), its segments
   comma-spaced, and an open bound as "From 2019" or "Through 2023"; the `..` wire
   spelling (`1990..2023`) appears only where the page shows the project file's own value
@@ -891,9 +897,17 @@ Time is the axis every relation is drawn on.
   lane; the study window's shade stays drawn, so a narrower add window shows the study
   window is larger, and an add window that reaches past the study window extends the
   stronger band beyond it (maintainer answer on #2399, 2026-11-11). There is no legend. A "Clear period"
-  ghost action above the drawing drops the period, and shows only while it differs; its
-  row is kept while it is hidden, so the drawing never moves when it shows (maintainer,
-  #2408, 2026-11-11); thumbs that come to rest on the study window (inside the availability) drop the period
+  floating ghost button drops the period, and stays visible while it differs. It sits
+  in the existing gap above the drawing, centred on the selected years and clamped
+  inside the track's edges, clear of the axis labels, thumbs and spans. It reserves no
+  row, so the drawing and its gap stay the same with or without a project. It uses
+  `surface`, a `border` hairline, `sm` radius and `--elevation-float`, is a tab stop
+  immediately before the thumbs, and returns focus to the timeline when pressed
+  (design-detail proposal approved 2026-12-23; preserves #2408's no-movement aim).
+  The timeline keeps a 32 px gap from the preceding panel in every project state,
+  giving the compact button room without covering that panel (new rule, proposed by
+  the implementer).
+  Thumbs that come to rest on the study window (inside the availability) drop the period
   rather than write one equal to it. Only the drawn windows' years without availability
   are `info-bg` (below); the add window's fill never means a narrowing. While an add
   window is drawn the axis years are its bounds in `accent-ink`; the study window's
@@ -918,12 +932,17 @@ Time is the axis every relation is drawn on.
 - A **source period** is set on `/project`, on the source's card, where the source is
   drawn whole as the **source timeline**: a `LaneGraph` headed by the coverage row of
   the source's table, its period as the window band with the same thumbs, bounded by
-  that table's coverage, and one lane per binding. Its columns are drawn as on the
+  that table's coverage, and one lane per binding. A binding's variable name wraps to
+  two lines before it is cut, at every width (design-detail proposal approved
+  2026-12-23). Its columns are drawn as on the
   variable page, one row per run of the variable's columns, each column over the
   days that table delivers it within the source's period (the dragged window's while
   a thumb moves), not the column's whole coverage (Operator proposal, #2409; rows,
   #2408). A column the period does not reach is not drawn. A column available for
-  part of the period is a shorter span, not a finding. The card is headed by the table's register, by name, with
+  part of the period is a shorter span, not a finding. The card is headed by the table's
+  register, by name, stronger than the findings below it (design-detail proposal
+  approved 2026-12-23), using the existing `h3` style (15 px, weight 600; proposed by
+  the implementer), with
   the table's pill as a link and "Years:" with the period's years under it. Where two
   tables of one register would share that heading, the heading names its table with
   the table's pill under the register: the table's own name, never an invented label
@@ -1125,13 +1144,17 @@ Time is the axis every relation is drawn on.
   "never cut" rule of 2026-11-04. That a part too narrow for three letters and the ellipsis is a bare bar, since a stub such
   as "a…" names nothing; and that a bare bar wide enough for the glyph (26 px) keeps
   it, so it still reads as a column, while a narrower one is empty, are proposed by the
-  implementer. No list of the
+  implementer. A named one-year part with no inside label shows its full
+  column name in `column` mono 4 px to its right only if it fits before the next box
+  on that visual row or the track's edge. The box and its click target keep their true
+  years. A fully visible name has no tooltip; otherwise the tooltip still names it
+  (design-detail proposal approved 2026-12-23). No list of the
   files a column is delivered in: the lane already names the table (maintainer, dogfood
   2026-11-05, #2321). A span is the column pill stretched over its years: the pill's height,
   padding, font and column glyph, the column name only; the axis gives the years, which
   stay in its accessible name (maintainer, #2399, approved 2026-11-11). Its 24 px slot
-  keeps the target height; the 21 px pill sits centred in it. No text is drawn outside
-  a span's box; only a staged change's "+" or "−", or a blocked span's ✕, leads it, in
+  keeps the target height; the 21 px pill sits centred in it. Names stay inside their
+  boxes except for the one-year labels above. A staged change's "+" or "−", or a blocked span's ✕, leads it, in
   the gap before it. The graph is never wider than its column and never scrolls
   sideways: a span too narrow for its name is a bare bar. The maintainer, 2026-11-17:
   "there is clipping/scrolling inside the timeline view, instead of it fitting on the
@@ -1486,7 +1509,12 @@ grow new visual language meanwhile.
   verdict is one `StatusRow`: "Has warnings" with the count, or "Has problems" with
   the count of problems the catalog check found, or for a file that fails the structure
   check, whose problems are listed in full under it (maintainer, 2026-12-09: one word
-  for both; "Download project_data.json" stays available with problems). A ready project shows no verdict, as in
+  for both; "Download project_data.json" stays available with problems). Compact links
+  to findings on cards include the finding's years, falling back to the source's own
+  period when the finding has none, and prefix warnings with "Warning:"
+  so repeated titles can be told apart and warnings are distinct from problems
+  (design-detail proposal approved 2026-12-23; showing years on every dated link is
+  proposed by the implementer). A ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed
@@ -1648,8 +1676,10 @@ grow new visual language meanwhile.
   the reader can retry or take the link. Steward sites show none of it.
 - **Source documents:** omit the panel until rows arrive, or when documentation is
   unavailable. Group only parsed sections by source URL; a shared group starts
-  collapsed, with its whole URL heading as the disclosure trigger, ellipsized with full
-  text on hover. Filtering holds matching groups open. Show kind and licence once per
+  collapsed, with the catalog's document title as the disclosure trigger, falling back
+  to the URL only where no title is recorded (design-detail proposal approved
+  2026-12-23). The heading is ellipsized with its full text on hover, and stays the same
+  while sections are filtered. Filtering holds matching groups open. Show kind and licence once per
   group, without section sizes or counters. PDFs stay individual links to the inline
   file endpoint, with their size. A source link reads "Source", sized to its text with
   the URL on hover; a missing URL adds no link or placeholder. Parsed sections expand on
