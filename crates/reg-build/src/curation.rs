@@ -42,12 +42,16 @@ struct Recorded {
 }
 
 impl Recorded {
-    fn insert(&mut self, identity: String, premise: LockedPremise) {
+    /// `earlier` is the register's record from earlier stages, whose objects are not kept
+    /// a second time.
+    fn insert(&mut self, identity: String, premise: LockedPremise, earlier: Option<&Self>) {
         let mut keys = Vec::new();
         for object in &premise.objects {
             let line = reg_frame::canonical_line(object);
             let key = reg_core::sha256_hex(&line);
-            self.objects.entry(key.clone()).or_insert(line);
+            if !earlier.is_some_and(|e| e.objects.contains_key(&key)) {
+                self.objects.entry(key.clone()).or_insert(line);
+            }
             keys.push(key);
         }
         keys.sort();
@@ -1892,6 +1896,7 @@ fn run_selected(
                         evaluation.premises.insert(
                             statement.identity.clone(),
                             LockedPremise::new(statement, &resolved.premise),
+                            premises.get(&(provider, register)),
                         );
                     }
                     laps.lap("premise check");
