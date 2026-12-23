@@ -247,13 +247,6 @@ export function LaneGraph(props: Props) {
                               focus={span().id === props.focusSpan}
                               single={!!props.single}
                             />
-                            <Show when={place().beside}>
-                              {(name) => (
-                                <span class={styles.beside} aria-hidden="true">
-                                  {name()}
-                                </span>
-                              )}
-                            </Show>
                           </li>
                         )}
                       </Show>
@@ -321,15 +314,6 @@ export function LaneGraph(props: Props) {
                 active={active()}
                 breaks={breaks().map((mark) => mark.at)}
               />
-              <For each={breaks()} keyed={(mark) => mark.day}>
-                {(mark) => (
-                  <BreakMark
-                    labels={mark().labels}
-                    left={at(g(), mark().at)}
-                    top={g().axisY}
-                  />
-                )}
-              </For>
               {/* Two conditions: a read of the overlay with the geometry would build
                   the slider again on every step. */}
               <Show when={g().coverageY !== null}>
@@ -349,6 +333,15 @@ export function LaneGraph(props: Props) {
                   )}
                 </Show>
               </Show>
+              <For each={breaks()} keyed={(mark) => mark.day}>
+                {(mark) => (
+                  <BreakMark
+                    labels={mark().labels}
+                    left={at(g(), mark().at)}
+                    top={g().axisY}
+                  />
+                )}
+              </For>
               <Show when={!g().stacked && g().coverageY !== null}>
                 <span
                   class={styles.coverageCaption}
@@ -1001,6 +994,13 @@ function Span(props: {
               class={styles.face}
               cutTitle={false}
             />
+            <Show when={segment().beside}>
+              {(name) => (
+                <span class={styles.beside} aria-hidden="true">
+                  {name()}
+                </span>
+              )}
+            </Show>
           </span>
         )}
       </For>
