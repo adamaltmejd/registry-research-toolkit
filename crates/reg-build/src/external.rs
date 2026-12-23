@@ -7,9 +7,11 @@ use reg_resolve::curation::SourcePremise;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 use std::collections::BTreeMap;
 use std::path::Path;
+use std::sync::Mutex;
 
 pub(crate) struct Context {
-    db: Connection,
+    /// Behind a lock: curation workers read references concurrently.
+    db: Mutex<Connection>,
     pub generation: String,
     pub sha256: String,
 }
@@ -24,7 +26,7 @@ impl Context {
             |r| r.get(0),
         )?;
         Ok(Self {
-            db,
+            db: Mutex::new(db),
             generation,
             sha256: crate::sha256_file(path)?.0,
         })
@@ -32,6 +34,8 @@ impl Context {
     pub fn kind(&self, pid: &str) -> Result<Option<String>> {
         Ok(self
             .db
+            .lock()
+            .expect("the base catalog connection")
             .query_row(
                 "SELECT kind FROM ident WHERE pid=? AND kind IN ('register','variable')",
                 [pid],
