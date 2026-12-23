@@ -6,10 +6,11 @@ also check, and mark a failure "release blocker":
 
 - **The agent socket serves only what the agent API lists**: fixed status codes, the
   server config's slug for a job's exit code (never the code, never words from the
-  project or the run), an approved run's sealed package with its receipt SHA-256, a human's confirmed note, the
-  release index, and git. Never a log, error text, timing, count, step name (unless hints
-  are on), unapproved file or review content. The contract is `openapi.json` and the
-  goldens in `tests/runner/agent_api.json`.
+  project or the run), the run's cache name and the branch and id of the run that had it
+  last, never its path, an approved run's sealed package with its receipt SHA-256, a
+  human's confirmed note, the release index, and git. Never a log, error text, timing,
+  count, step name (unless hints are on), unapproved file or review content. The contract
+  is `openapi.json` and the goldens in `tests/runner/agent_api.json`.
 - **The gate stays a fixed step after the job**, run with the server's pinned binary,
   schema and policy, never the commit's; a run releases only the sealed bytes a human
   approved, checked against the approved receipt SHA-256.

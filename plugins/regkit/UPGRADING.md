@@ -30,6 +30,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit             |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF answer scales         |
 | a runner `make.R` that prints no `==== STEPS ====`                      | After 0.121.0: job log (optional)        |
+| `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store                 |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF bindings              |
 | bindings under `scb/frida/` in `project_data.json`                      | After 0.121.0: FRIDA bindings            |
 
@@ -397,6 +398,23 @@ the step itself, were computed and reused. Replacing it computes no step again.
    `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`, which sees
    base R only: call anything else there as `package::name`.
 2. `reg-run local pipeline`.
+
+## After 0.121.0: one store per cache name
+
+Runner projects only, once the server runs a release after 0.121.0. A job's `$REG_CACHE`
+is one folder per project and cache name, shared by every branch, and no longer one per
+branch. No project file changes. Tell the user:
+
+1. A human moves the store to keep, once, with no run queued, awaiting start approval or
+   running, and deletes the old folders it no longer names:
+   [runner-human.md](skills/research/references/runner-human.md), "Moving to one store per
+   cache name". Without the move the next run computes everything again.
+2. A branch's run now replaces what the others reuse. Before trying a change to an
+   expensive step that may be thrown away, submit with `--cache <name>`
+   (`reg-run submit <project> <ref> <job> --cache <name>`), which starts empty.
+3. A job can't leave a process running: what it leaves is stopped when the job ends. A
+   process the runner cannot read (an `ssh-agent`, say) is not stopped; the server's log
+   names it, and after a job that ended by itself the run goes on.
 
 ## After 0.121.0: check ULF bindings against their columns
 

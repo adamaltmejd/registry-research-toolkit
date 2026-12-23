@@ -11,7 +11,7 @@
 //! <state>/repos/<project>.git   one bare repository per project
 //! <state>/hooks/                the repositories' hooks (`core.hooksPath`)
 //! <state>/runs/<id>/run.json    a run's record, beside its folders
-//! <state>/caches/<project>/<cache>/<branch>/
+//! <state>/stores/<project>/<cache>/  a job's `$REG_CACHE`, shared by every branch
 //! <state>/keys/<project>/keys/cell_keys.csv
 //! <state>/envs/<key>/                built environments: `env.json`, the synced `project/`
 //! ```
@@ -27,7 +27,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use serde::{Deserialize, Serialize};
 
 use crate::fsx::{make_dirs, write_atomic};
-use crate::status::Status;
+use crate::status::{CacheUse, Earlier, Status};
 
 const RECORD: &str = "run.json";
 
@@ -132,6 +132,8 @@ pub struct Approval {
 /// A run's record.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+// Independent facts of a record, not states of one.
+#[allow(clippy::struct_excessive_bools)]
 pub struct Run {
     pub id: u64,
     pub project: String,
@@ -185,12 +187,81 @@ pub struct Run {
     /// at submission; on by default, as in `runner.toml`.
     #[serde(default = "on")]
     pub export: bool,
-    /// The cache the job uses (`runner.toml`'s `cache`, else the job's name), fixed
-    /// when the run starts.
+    /// The cache the job uses (`submit --cache`, else `runner.toml`'s `cache`, else
+    /// the job's name), fixed at submission.
     pub cache: Option<String>,
+    /// Whether `submit --cache` named it.
+    #[serde(default)]
+    pub cache_at_submit: bool,
+    /// Who had the store before, set as the job gets it: `Some` marks a run that
+    /// used it.
+    pub earlier: Option<Earlier>,
+    /// On `interrupted`, whether the job had started.
+    pub job_started: Option<bool>,
 }
 
 impl Run {
+    /// A submitted run of `job` of `project` at `branch`, before any check.
+    #[must_use]
+    pub fn new(
+        id: u64,
+        (project, job, branch): (&str, &str, &str),
+        commit: Option<String>,
+        submitter: Submitter,
+    ) -> Run {
+        Run {
+            id,
+            project: project.to_owned(),
+            job: job.to_owned(),
+            branch: branch.to_owned(),
+            commit,
+            submitter,
+            status: Status::Queued,
+            history: Vec::new(),
+            cpus: 0,
+            memory: 0,
+            cancel_requested: false,
+            step: None,
+            gate_attempts: 0,
+            gate: None,
+            sealed: None,
+            approval: None,
+            note: None,
+            findings: None,
+            mismatch: None,
+            swept: false,
+            exit_code: None,
+            message: None,
+            key_epoch: None,
+            library: None,
+            env: None,
+            data: None,
+            output: None,
+            export: true,
+            cache: None,
+            cache_at_submit: false,
+            earlier: None,
+            job_started: None,
+        }
+    }
+
+    /// The run's store as the agent is told of it, once it is named.
+    #[must_use]
+    pub fn cache_use(&self) -> Option<CacheUse> {
+        Some(CacheUse {
+            name: self.cache.clone()?,
+            set_at_submit: self.cache_at_submit,
+            earlier: self.earlier.clone(),
+        })
+    }
+
+    /// When the run started, by its first `running`.
+    #[must_use]
+    pub fn started_at(&self) -> Option<u64> {
+        let first = self.history.iter().find(|c| c.status == Status::Running);
+        first.map(|c| c.at)
+    }
+
     /// Moves the run to `status`, recording the change.
     pub fn set(&mut self, status: Status) {
         self.status = status;
@@ -218,7 +289,7 @@ impl Store {
     pub fn open(root: &Path) -> io::Result<Store> {
         make_dirs(root, 0o700)?;
         for dir in [
-            "sockets", "repos", "hooks", "runs", "caches", "keys", "envs",
+            "sockets", "repos", "hooks", "runs", "stores", "keys", "envs",
         ] {
             make_dirs(&root.join(dir), 0o700)?;
         }
@@ -270,16 +341,10 @@ impl Store {
         self.root.join("runs").join(id.to_string())
     }
 
-    /// The cache of (project, cache name, branch); a branch name is spelled with every
-    /// byte but `[A-Za-z0-9._-]` as `%XX`, so it is one folder.
+    /// The store of (project, cache name), `$REG_CACHE`; both are slugs.
     #[must_use]
-    pub fn cache(&self, project: &str, cache: &str, branch: &str) -> PathBuf {
-        let name = crate::fsx::percent_encode(branch);
-        self.root
-            .join("caches")
-            .join(project)
-            .join(cache)
-            .join(name)
+    pub fn cache(&self, project: &str, cache: &str) -> PathBuf {
+        self.root.join("stores").join(project).join(cache)
     }
 
     /// The project's cell-key file, `$REG_KEYS`, in the template's layout

@@ -71,7 +71,7 @@ pub struct Job {
     /// list.
     pub validate: Option<String>,
     /// The cache the job uses, a slug; the job's own name when absent. Jobs naming
-    /// the same cache share it on each branch.
+    /// the same cache share it.
     pub cache: Option<String>,
     /// Budget bookkeeping on the process backend, which has no hard limits.
     pub cpus: u32,
