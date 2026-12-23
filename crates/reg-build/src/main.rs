@@ -48,6 +48,7 @@ mod findings;
 mod holdings;
 mod id_targets;
 mod link;
+mod parallel;
 mod proposals;
 mod retired;
 mod search;
@@ -244,46 +245,17 @@ fn read_all(args: &Args, manifest: &Manifest) -> Result<Vec<reg_readers::ReadOut
         Ok(output)
     };
     // Readers are independent and pure, so they run on all cores; outputs and the first
-    // error keep manifest order, as a serial read would (#2196).
-    let next = std::sync::atomic::AtomicUsize::new(0);
-    let workers = std::thread::available_parallelism()
-        .map_or(1, std::num::NonZero::get)
-        .min(manifest.input.len());
-    let mut slots: Vec<Option<std::thread::Result<Result<reg_readers::ReadOutput>>>> =
-        (0..manifest.input.len()).map(|_| None).collect();
-    std::thread::scope(|scope| {
-        let handles = (0..workers)
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut done = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
-                        let Some(input) = manifest.input.get(i) else {
-                            return done;
-                        };
-                        // A reader panic counts only if no earlier input failed, as when
-                        // the inputs were read one after another.
-                        let output = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            read_one(input)
-                        }));
-                        done.push((i, output));
-                    }
-                })
-            })
-            .collect::<Vec<_>>();
-        for handle in handles {
-            for (i, output) in handle.join().expect("a reader thread") {
-                slots[i] = Some(output);
-            }
-        }
-    });
-    let mut outputs = slots
-        .into_iter()
-        .map(|slot| {
-            slot.expect("every input read")
-                .unwrap_or_else(|panic| std::panic::resume_unwind(panic))
-        })
-        .collect::<Result<Vec<_>>>()?;
+    // error keep manifest order, as a serial read would (#2196). A reader panic counts
+    // only if no earlier input failed, for the same reason.
+    let mut outputs = parallel::map(
+        &manifest.input,
+        parallel::cores(),
+        || (),
+        |(), input| std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| read_one(input))),
+    )
+    .into_iter()
+    .map(|output| output.unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    .collect::<Result<Vec<_>>>()?;
     // Every command reads through here, so texts are cleaned before anything uses them.
     if let Some(cleaning) = cleaning {
         let mut used = BTreeSet::new();

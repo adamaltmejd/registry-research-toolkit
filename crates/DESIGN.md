@@ -978,6 +978,11 @@ anything derived from all of them lives no longer than its phase.**
 - **Bounded scratch.** A structural stage's tombstones are compacted once they
   outnumber live records; `resolve_catalog` copies one register at a time; a stage's
   evaluation indexes are dropped before its applications run.
+- **Curation threads.** The Fields and Relations stages evaluate registers on at most four
+  threads (#2920); the other stages are serial. Every register reads the same snapshot and
+  results merge in register order, so the output does not depend on the schedule. Each
+  thread holds its own register copy and, in Relations, its own reference views and
+  resolved premises.
 - **mimalloc.** glibc malloc kept the parallel readers' freed memory resident in
   per-thread arenas, about 5 GiB the main thread could not reuse; mimalloc returns it.
 - **Measure, don't guess.** `reg-build: timing` lines carry the resident set and its peak

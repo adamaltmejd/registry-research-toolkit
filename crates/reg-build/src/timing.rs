@@ -43,22 +43,29 @@ impl Laps {
         let now = Instant::now();
         let spent = now - self.last;
         self.last = now;
+        self.charge(name, spent);
+    }
+
+    /// Adds another span's parts, for spans that ran side by side.
+    pub(crate) fn add(&mut self, other: &Self) {
+        for &(name, spent) in &other.parts {
+            self.charge(name, spent);
+        }
+    }
+
+    fn charge(&mut self, name: &'static str, spent: Duration) {
         match self.parts.iter_mut().find(|(n, _)| *n == name) {
             Some((_, total)) => *total += spent,
             None => self.parts.push((name, spent)),
         }
     }
 
-    pub(crate) fn get(&self, name: &str) -> Duration {
-        self.parts
-            .iter()
-            .find(|(n, _)| *n == name)
-            .map_or(Duration::ZERO, |(_, total)| *total)
+    pub(crate) fn total(&self) -> Duration {
+        self.parts.iter().map(|(_, d)| *d).sum()
     }
 
-    /// Prints `reg-build: timing <phase> <seconds>s<note>: <part> <seconds>s, ...`.
-    pub(crate) fn report(&self, phase: &str, note: &str) {
-        let total: Duration = self.parts.iter().map(|(_, d)| *d).sum();
+    /// Prints `reg-build: timing <phase> <total>s<note>: <part> <seconds>s, ...`.
+    pub(crate) fn report(&self, phase: &str, total: Duration, note: &str) {
         let parts = self
             .parts
             .iter()
