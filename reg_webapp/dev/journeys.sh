@@ -85,7 +85,8 @@ WEBAPP_PROJECT=$root/conformance/cases/fixtures/webapp-dev/project_data.json
 # J1 browse page types. Fails if a provider, register or variable route stops
 # dispatching to its page, the trail stops naming the ancestors, a table row's pill
 # stops narrowing the register's variables and the browse column's (#2110), or a table
-# address stops opening its register's page with that table's filter on (#2316). The
+# address stops opening its register's page with that table's filter on (#2316), or a
+# register page stops listing its provider's other registers in the first column. The
 # fixture's Familjer table holds one of Hushållsregistret's five variables (Antal), so
 # the filter must leave "1 of 5 variables shown" and the column must lose "Bransch": a
 # filter that narrows nothing leaves 5 of 5. Also fails if `/catalog` stops becoming
@@ -94,10 +95,11 @@ j_browse() {
 	visit /catalog && [ "$(ab get url)" = "$dev_url/" ] ||
 		fail "/catalog did not become / (maintainer 2026-11-11, #2403)" || return 1
 	press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
-		see listbox "Variables in Demoleverantören" &&
-		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		see tree "Variables in Demoleverantören" &&
+		press link "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
 		see heading "Hushållsregistret" &&
 		tree 'checkbox "Familjer" \[checked=false' &&
+		see treeitem "Basregistret" &&
 		press checkbox "Familjer" && wait_text "1 of 5 variables shown" &&
 		tree 'checkbox "Familjer" \[checked=true' || return 1
 	if ab find role option text --name "Bransch" --exact >/dev/null 2>&1; then
@@ -202,10 +204,10 @@ j_order() {
 # J6 phone (375 px): the phone path of browse and search (#2403). Fails if the search
 # field is not there on load (folded behind a button), a search result does not open
 # its page, the menu button stops showing the register browser or stops reporting it
-# open, choosing a register or a provider does not open its page with the browser
-# closed, the variables column is drawn, or the register page's filter box stops
-# narrowing its list (Hushållsregistret's five variables; "bransch" matches "Bransch"
-# only).
+# open, choosing a provider or a register there does not open its page with the browser
+# closed, a register page's browser stops listing its provider's registers, the
+# variables column is drawn, or the register page's filter box stops narrowing its
+# list (Hushållsregistret's five variables; "bransch" matches "Bransch" only).
 j_narrow() {
 	visit /catalog/demo/bas && see heading "Basregistret" &&
 		fill combobox "Search registers, variables" andra &&
@@ -214,14 +216,15 @@ j_narrow() {
 		tree 'button "Browse registers" \[expanded=false' &&
 		press button "Browse registers" &&
 		tree 'button "Browse registers" \[expanded=true' &&
-		press treeitem "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
-		see heading "Hushållsregistret" && no_tree 'treeitem "Basregistret"' &&
-		no_tree 'listbox "Variables' &&
+		press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
+		see heading "Demoleverantören" && no_tree 'treeitem "' &&
+		press link "Hushållsregistret" && wait_url "**/catalog/demo/hush" &&
+		see heading "Hushållsregistret" && no_tree 'listbox "Variables' &&
 		fill searchbox "Filter this register's variables" bransch && wait_text "1 of 5" &&
 		see link "Bransch" && no_tree 'link "Namn"' &&
-		press button "Browse registers" && press treeitem "Demoleverantören" &&
-		wait_url "**/catalog/demo" && see heading "Demoleverantören" &&
-		no_tree 'treeitem "Hushållsregistret"' && shot
+		press button "Browse registers" && see treeitem "Basregistret" &&
+		press treeitem "Demoleverantören" && wait_url "**/catalog/demo" &&
+		see heading "Demoleverantören" && no_tree 'treeitem "' && shot
 }
 
 # J7 steward-held view (paired fixture). Fails if the pairing is ignored (steward

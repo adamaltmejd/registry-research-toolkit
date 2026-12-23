@@ -189,12 +189,23 @@ export type ProviderShow = Extract<ShowNode, { kind: "provider" }>;
 
 type ProviderRegister = RustSchemas["ShowProviderRegister"];
 
-/** A provider's registers, each whole with its variables: the SPA never sends
+/** A provider's registers with their descriptions and counts: the SPA never sends
  * `limit`, which turns them into brief entries (#2708). */
-export function wholeRegisters(provider: ProviderShow): ProviderRegister[] {
+export function providerRegisters(provider: ProviderShow): ProviderRegister[] {
   return provider.registers.filter(
-    (register): register is ProviderRegister => "variables" in register,
+    (register): register is ProviderRegister => "row_count" in register,
   );
+}
+
+/** A register's variable list row, as `rows` answers it. */
+export type ListRow = RustSchemas["ListRow"];
+
+/** The variable lists of a provider's registers, or of one register. */
+export function getRows(
+  ref: string,
+  options?: { signal?: AbortSignal },
+): Promise<RustSchemas["Rows"]> {
+  return rustGet(`/rows/${encodeFqid(ref)}`, undefined, options);
 }
 
 export type RegisterShow = Extract<ShowNode, { kind: "register" }>;
@@ -515,6 +526,28 @@ export async function getSegments(
 export type ValueSetRef = RustSchemas["ValueSetRef"];
 export type ValueItem = RustSchemas["ValueItem"];
 export type ValueItemsPage = RustSchemas["ValueItemsPage"];
+export type ValueFamily = RustSchemas["ValueFamily"];
+export type FamilyRow = RustSchemas["FamilyRow"];
+
+/** Several value sets as families: lists that are versions of one another as one
+ * table. A family's next page is asked for its own `value_sets`, in its order. */
+export async function getValueFamilies(
+  hashes: readonly string[],
+  filters: { q?: string; cursor?: string; limit?: number } = {},
+  options?: { signal?: AbortSignal },
+): Promise<ValueFamily[]> {
+  const query = new URLSearchParams(hashes.map((hash) => ["value_sets", hash]));
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  const answer = await rustGet<RustSchemas["ValueFamilies"]>(
+    "/values",
+    query,
+    options,
+  );
+  return answer.families;
+}
+
 export type ValuesSubject = { value_set: string } | { classification: string };
 
 /** One page of a set or classification version; lookup by code is a separate surface. */

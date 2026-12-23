@@ -321,7 +321,15 @@ export function sharedDaysReads(
 
 /** Forget a failed `sharedDaysRead`, so the next render reads it again (Retry). */
 export function retrySharedDaysRead(ref: string): void {
-  const key = sharedDaysKey(ref);
+  forgetFailed(sharedDaysKey(ref));
+}
+
+/** The same for a `tableShowRead`. */
+export function retryTableShowRead(ref: string): void {
+  forgetFailed(`table:${ref}`);
+}
+
+function forgetFailed(key: string): void {
   const current = reads[key];
   if (!current || current.loading || current.value) return;
   const { [key]: _, ...rest } = reads;

@@ -3,7 +3,9 @@
 //! fields are ignored, since these are another contract's documents
 //! (conformance/api/operations.toml), not this crate's.
 
+use reg_core::SpecialValue;
 use reg_core::issue::Period;
+use reg_core::manifest::Encoding;
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -77,6 +79,12 @@ pub struct Segment {
     pub dtype: Option<String>,
     #[serde(default)]
     pub length: Option<i64>,
+    /// How a date held as text or a number is written.
+    #[serde(default)]
+    pub date_encoding: Option<Encoding>,
+    /// The variable's values in place of a date.
+    #[serde(default)]
+    pub special_values: Vec<SpecialValue>,
     #[serde(default)]
     pub value_set: Option<ValueSetRef>,
     /// `yes` or `no`; a `no` segment's value set is no code list for its values.

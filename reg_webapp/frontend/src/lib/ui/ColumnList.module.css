@@ -12,20 +12,14 @@
 }
 
 /* Both columns' headers are one height, so their rules line up across the
-   columns: the register header holds a button, the variables header only its
-   label (maintainer ruling 2026-10-22). */
+   columns (maintainer ruling 2026-10-22). */
 .header {
   box-sizing: border-box;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-3);
   min-height: 2.75rem;
   padding: var(--space-1) var(--space-3);
   border-bottom: 1px solid var(--border);
-}
-.header > :first-child {
-  margin-right: auto;
 }
 
 /* The header's one line: a long register name truncates rather than wrapping,
@@ -65,11 +59,6 @@
   outline: none;
 }
 
-/* A row scrolled to stops clear of the sticky section header. */
-.headed {
-  scroll-padding-top: 2.5rem;
-}
-
 .row {
   position: relative;
   display: flex;
@@ -83,10 +72,9 @@
   cursor: pointer;
   transition: background var(--duration-quick) var(--ease-standard);
 }
-/* In the variables list the virtualizer places every row, in its section's box. After
-   `.row`, whose position it replaces. */
-.placed,
-.group {
+/* In the variables list the virtualizer places every row. After `.row`, whose
+   position it replaces. */
+.placed {
   position: absolute;
   right: 0;
   left: 0;
@@ -162,28 +150,6 @@
    2026-11-05, point 1). */
 .sectionRule {
   border-top: 1px solid var(--border);
-}
-
-/* A register's header over its section of a provider's list: the browse tree's group
-   row (the text face at the label size and column weight, muted), sticky, with
-   the section rule above it dividing it from the run before. */
-.register {
-  composes: sectionRule;
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding: var(--space-2) var(--space-3) var(--space-1);
-  background: var(--bg);
-  color: var(--text-muted);
-  font-size: var(--text-micro);
-  font-weight: var(--column-weight);
-  /* Wraps, as the names under it do: a long register name stays whole. */
-  overflow-wrap: anywhere;
-}
-
-/* The first section has no run above it to divide from. */
-.register[data-first] {
-  border-top-color: transparent;
 }
 
 /* The header's link (#2324): the link truncates itself, so its box, and the

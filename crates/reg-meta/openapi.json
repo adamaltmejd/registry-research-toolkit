@@ -7,7 +7,7 @@
   "paths": {
     "/api/catalog": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show_without_ref",
         "parameters": [
           {
@@ -87,7 +87,7 @@
     },
     "/api/catalog/{ref}": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show",
         "parameters": [
           {
@@ -973,6 +973,68 @@
         }
       }
     },
+    "/api/rows/{ref}": {
+      "get": {
+        "description": "A provider's or register's variable lists as the site lists them: per register, one row per variable in no set and one row per set, holding the set's variables. A row's years are given where another row of its register has its name.",
+        "operationId": "rows",
+        "parameters": [
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data",
+                    "meta"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Rows"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error in `api/errors.toml`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error",
+                    "meta"
+                  ],
+                  "properties": {
+                    "error": {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    "meta": {
+                      "$ref": "#/components/schemas/Meta"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/schema/{ref}": {
       "get": {
         "description": "The columns of a table, a register or a variable's tables over a period, with type, length, value set, role and row key.",
@@ -1322,7 +1384,7 @@
     },
     "/api/values": {
       "get": {
-        "description": "The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version.",
+        "description": "The codes and labels of a value set, by `value_set` hash or `classification`. `parent` steps through a hierarchy one level at a time; `q` searches it. Or give `value_sets` (up to 200 hashes) to read many lists at once, for example all of one variable's: lists that are versions of one another come as one family with one table of (code, label) rows, each row naming the lists that hold it. Or give `code` (and `label`) to find the value sets that contain it. The blank code is a code like any other. `compare` with `classification` lists the codes added, removed and relabelled from the `compare` version to the `classification` version.",
         "operationId": "values",
         "parameters": [
           {
@@ -1332,6 +1394,18 @@
             "schema": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
+            }
+          },
+          {
+            "name": "value_sets",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 200
             }
           },
           {
@@ -1425,6 +1499,9 @@
                       "anyOf": [
                         {
                           "$ref": "#/components/schemas/ValueItemsPage"
+                        },
+                        {
+                          "$ref": "#/components/schemas/ValueFamilies"
                         },
                         {
                           "$ref": "#/components/schemas/ValueSetsPage"
@@ -1526,6 +1603,47 @@
           }
         },
         "additionalProperties": false
+      },
+      "CodeRun": {
+        "type": "object",
+        "required": [
+          "last",
+          "unit",
+          "codes"
+        ],
+        "properties": {
+          "codes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CodeSpan"
+            },
+            "description": "Every code the row stands for, by length and then number."
+          },
+          "last": {
+            "type": "string",
+            "description": "The run's last number, in its shortest spelling."
+          },
+          "unit": {
+            "type": "string",
+            "description": "The word after the number in every label (`poäng`), in lower case; `\"\"` when the\nlabels are the numbers alone."
+          }
+        }
+      },
+      "CodeSpan": {
+        "type": "object",
+        "description": "Every whole number from `first` to `last`, each written with as many digits as they\nare: `00` to `99` is `00`, `01`, … `99`.",
+        "required": [
+          "first",
+          "last"
+        ],
+        "properties": {
+          "first": {
+            "type": "string"
+          },
+          "last": {
+            "type": "string"
+          }
+        }
       },
       "ColumnRef": {
         "type": "object",
@@ -2082,6 +2200,45 @@
           }
         }
       },
+      "FamilyRow": {
+        "type": "object",
+        "description": "A row of a family's merged table: one (code, label) pair, or a run of numbers.",
+        "required": [
+          "code",
+          "label",
+          "sentinel",
+          "value_sets"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "May be `\"\"`: a real code. On a run, its first code."
+          },
+          "label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The label of `code`."
+          },
+          "run": {
+            "$ref": "#/components/schemas/CodeRun",
+            "description": "Present when the row stands for a run: five or more consecutive whole numbers,\nheld by the same lists, each labelled with nothing but its number and, on all of\nthem or none, one same word in any case. The same number written with leading zeros is part of\nthe run when its label is the same."
+          },
+          "sentinel": {
+            "type": "boolean",
+            "description": "Whether any list holding the row marks it a special code."
+          },
+          "value_sets": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "The lists that hold the row, as indices into the family's `value_sets`."
+          }
+        }
+      },
       "Graph": {
         "type": "object",
         "description": "The focus, its nodes and the relations between them.",
@@ -2293,6 +2450,50 @@
           "warning",
           "info"
         ]
+      },
+      "ListRow": {
+        "type": "object",
+        "description": "One row of a register's variable list: a variable, or a set as one row.",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRowMember"
+            },
+            "description": "A set's variables, in fqid order; absent on a variable's row."
+          },
+          "name": {
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period",
+            "description": "A variable's period, only where another row of the register has its name."
+          },
+          "slug": {
+            "type": "string",
+            "description": "The last segment of the variable's fqid (`<register>/<slug>`), or of the set's\n(`set/<register>/<slug>`, on a row with `members`)."
+          }
+        }
+      },
+      "ListRowMember": {
+        "type": "object",
+        "required": [
+          "slug",
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string",
+            "description": "The last segment of the variable's fqid."
+          }
+        }
       },
       "LogicalOrder": {
         "type": "object",
@@ -3834,11 +4035,22 @@
       },
       "ProjectStoredColumn": {
         "type": "object",
-        "description": "Delivered storage facts for a catalog binding (`binding.stored`): the column name\nand/or physical storage type in the delivered file.",
+        "description": "Delivered storage facts for a catalog binding (`binding.stored`): the column name\nand/or physical storage type in the delivered file, and what the delivery says about a\ndate it holds.",
         "properties": {
+          "date_encoding": {
+            "$ref": "#/components/schemas/Encoding",
+            "description": "How the delivery writes a date it holds as text or a number, over the catalog's\n`date_encoding`. Never on the period column, which `delivery.period.encoding`\nstates, or on a native date."
+          },
           "name": {
             "type": "string",
             "description": "The column name as the delivery spells it."
+          },
+          "special_values": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SpecialValue"
+            },
+            "description": "The values the delivery holds in place of a date. They replace the catalog's list;\nan empty list says there are none."
           },
           "type": {
             "$ref": "#/components/schemas/ProjectStoredType",
@@ -4011,6 +4223,25 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "RegisterRows": {
+        "type": "object",
+        "required": [
+          "fqid",
+          "rows"
+        ],
+        "properties": {
+          "fqid": {
+            "type": "string"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRow"
+            },
+            "description": "In the order of each row's first variable by fqid."
           }
         }
       },
@@ -4274,6 +4505,22 @@
           "variable_name": {
             "type": "string",
             "description": "The variable's name."
+          }
+        }
+      },
+      "Rows": {
+        "type": "object",
+        "description": "The variable lists of a provider's registers, or of one register.",
+        "required": [
+          "registers"
+        ],
+        "properties": {
+          "registers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RegisterRows"
+            },
+            "description": "The registers in fqid order."
           }
         }
       },
@@ -4666,6 +4913,10 @@
             "type": "string",
             "description": "In a table whose releases share days, the name of the release the row belongs to\n(`show` lists them); absent elsewhere."
           },
+          "release_qualifier": {
+            "type": "string",
+            "description": "Which of the table's parallel files the row is in, as the provider names it\n(`Gifta`): the qualifier of `release`. Absent without one, and on a data holder's\ncatalog unless the holder's file is itself that release."
+          },
           "role": {
             "type": "string"
           },
@@ -4789,7 +5040,7 @@
                 "items": {
                   "$ref": "#/components/schemas/ShowProviderEntry"
                 },
-                "description": "On a data holder's catalog, the holder's own registers too. Each is whole\nwithout `limit` (the SPA), and brief on a paged request (an agent's)."
+                "description": "On a data holder's catalog, the holder's own registers too. Each has its\ndescription and counts without `limit` (the SPA), and is brief on a paged\nrequest (an agent's)."
               }
             }
           },
@@ -5439,7 +5690,7 @@
             "$ref": "#/components/schemas/ShowProviderRegisterBrief"
           }
         ],
-        "description": "A register in a provider's list: whole without `limit`, brief with it."
+        "description": "A register in a provider's list: brief with `limit`."
       },
       "ShowProviderRef": {
         "type": "object",
@@ -5466,14 +5717,14 @@
       },
       "ShowProviderRegister": {
         "type": "object",
-        "description": "A provider's register with its variables, so the provider alone lists every\nvariable of its registers.",
+        "description": "A provider's register as the provider's page shows it.",
         "required": [
           "fqid",
           "name",
           "periods",
           "table_count",
           "variable_count",
-          "variables"
+          "row_count"
         ],
         "properties": {
           "description": {
@@ -5500,6 +5751,18 @@
             },
             "description": "The periods its dated tables are delivered, merged, in start order. Gaps stay gaps."
           },
+          "row_count": {
+            "type": "integer",
+            "description": "How many rows its variable list has: a set's variables are one row (`rows`).",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListRow"
+            },
+            "description": "Its list, as `rows` answers it, where the provider's lists are short enough to\nsend with it; else absent."
+          },
           "table_count": {
             "type": "integer",
             "description": "How many of its tables deliver a listed variable: the tables its own `show`\noffers as a filter.",
@@ -5509,12 +5772,6 @@
             "type": "integer",
             "description": "How many variables the register serves.",
             "minimum": 0
-          },
-          "variables": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShowProviderVariable"
-            }
           }
         }
       },
@@ -5551,26 +5808,6 @@
           "variable_count": {
             "type": "integer",
             "minimum": 0
-          }
-        }
-      },
-      "ShowProviderVariable": {
-        "type": "object",
-        "description": "A variable in a provider's register list: what the list shows (the name, and the\nyears where two names repeat), not the tables `show` on the register lists.",
-        "required": [
-          "fqid",
-          "name",
-          "period"
-        ],
-        "properties": {
-          "fqid": {
-            "type": "string"
-          },
-          "name": {
-            "type": "string"
-          },
-          "period": {
-            "$ref": "#/components/schemas/Period"
           }
         }
       },
@@ -6245,6 +6482,71 @@
               "string",
               "null"
             ]
+          }
+        }
+      },
+      "ValueFamilies": {
+        "type": "object",
+        "required": [
+          "families"
+        ],
+        "properties": {
+          "families": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueFamily"
+            },
+            "description": "By the first of `value_sets` each holds."
+          }
+        }
+      },
+      "ValueFamily": {
+        "type": "object",
+        "description": "Lists that are versions of one another (more than half of each one's (code, label)\npairs are in the other, over chains of such lists), as one table. A hierarchical set\nis a family of its own with no rows: read it by `value_set`.",
+        "required": [
+          "value_sets",
+          "codes",
+          "differing",
+          "items",
+          "total",
+          "next_cursor"
+        ],
+        "properties": {
+          "codes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The distinct codes over the family's lists, or among the rows matching `q`."
+          },
+          "differing": {
+            "type": "integer",
+            "description": "The codes with a row that not every list of the family holds.",
+            "minimum": 0
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FamilyRow"
+            },
+            "description": "Codes by number, so `2` comes before `10`. Without `q`, runs of numbers are one\nrow each."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The rows after `items`: the same request with `value_sets` set to this family's\nhashes, in this order, and this as `cursor`."
+          },
+          "total": {
+            "type": "integer",
+            "description": "The rows in the whole table, or those matching `q`.",
+            "minimum": 0
+          },
+          "value_sets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ValueSetRef"
+            },
+            "description": "The family's lists, in the order they were asked for."
           }
         }
       },

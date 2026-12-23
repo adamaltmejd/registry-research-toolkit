@@ -60,6 +60,7 @@ const EQUIVALENCE: &[(&str, &[&str])] = &[
             "values-pair",
             "values-tree",
             "values-errors",
+            "values-families",
         ],
     ),
     // r-findings-graph

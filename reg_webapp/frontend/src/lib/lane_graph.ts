@@ -45,8 +45,9 @@ interface LaneEdgeInput {
 }
 
 /** A lane's row: the default lane, a group member's heading row with no
- * track, or a table's row headed by its table pill (#2399). */
-export type LaneRow = "lane" | "heading" | "table";
+ * track, a table's row headed by its table pill (#2399), or under it one of the
+ * table's parallel files, headed by its name. */
+export type LaneRow = "lane" | "heading" | "table" | "file";
 
 interface LaneGeometryInput {
   lanes: readonly { id: string; row?: LaneRow }[];
@@ -118,14 +119,14 @@ export interface LaneGeometry {
   coverageY: number | null;
   lanes: PlacedLane[];
   spans: Map<string, PlacedSpan>;
-  /** `label` and `anchor` are set on the one label that stands for both
-   * window bounds when they are too close to label apart. */
+  /** Each label is centred on `x`, where its year starts. `label` is set on
+   * the one label that stands for both window bounds when they are too close
+   * to label apart, centred between them. */
   ticks: {
     year: number;
     x: number;
     inWindow: boolean;
     label?: string;
-    anchor?: "start" | "end";
   }[];
   /** Drawn from a span's end to the next one's start. */
   edges: {
@@ -141,7 +142,12 @@ export interface LaneGeometry {
 // shorter (#2399): a 28 px heading row with no track
 // (`--lane-heading-height`) and a 36 px table row (`--lane-row-height`). The
 // span's slot keeps the 24 px target; the pill inside it is 21 px.
-const ROW_BASE: Record<LaneRow, number> = { lane: 58, heading: 28, table: 36 };
+const ROW_BASE: Record<LaneRow, number> = {
+  lane: 58,
+  heading: 28,
+  table: 36,
+  file: 36,
+};
 // Stacked, the track starts this far in, past a table row's guide line, and
 // a table row keeps this gap under its spans (variant C, #2408).
 const STACKED_INSET = 16;
@@ -312,7 +318,9 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       : (base - SPAN_HEIGHT) / 2;
     const height =
       (stacked
-        ? top + rows * ROW_STEP + (lane.row === "table" ? STACKED_TABLE_GAP : 2)
+        ? top +
+          rows * ROW_STEP +
+          (lane.row === "table" || lane.row === "file" ? STACKED_TABLE_GAP : 2)
         : Math.max(base + (Math.max(rows, 1) - 1) * ROW_STEP, name)) +
       (input.below?.get(lane.id) ?? 0);
     lanes.push({ id: lane.id, y, height });
@@ -332,27 +340,25 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
   const inWindow = (year: number) =>
     input.window !== null &&
     (year === input.window[0] || year === input.window[1]);
-  // The window's own bounds are always labelled; a regular tick that would
-  // crowd one gives way.
+  // The window's own bounds are labelled where there is room; a regular tick
+  // that would crowd one gives way.
   const bounds = input.window
     ? [input.window[0], input.window[1]].filter(
         (year) => year >= first && year <= last,
       )
     : [];
-  // Bounds too close to label apart read as one span hung from its inner
-  // edge, so the two years never run together ("20182020").
+  // Bounds too close to label apart read as one span, so the two years never
+  // run together ("20182020").
   const [lo, hi] = bounds;
   const joined =
     lo !== undefined && hi !== undefined && lo !== hi && x(hi) - x(lo) < 36;
-  const late = joined && x(lo) + x(hi) > x(first) + x(last);
   const boundTicks: LaneGeometry["ticks"] = joined
     ? [
         {
-          year: late ? hi : lo,
-          x: late ? x(hi) : x(lo),
+          year: lo,
+          x: (x(lo) + x(hi)) / 2,
           inWindow: true,
           label: `${lo}–${hi}`,
-          anchor: late ? "end" : "start",
         },
       ]
     : [...new Set(bounds)].map((year) => ({
@@ -360,48 +366,22 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         x: x(year),
         inWindow: inWindow(year),
       }));
-  // The axis's first and last year are always labelled, on their cells
-  // (maintainer 2026-11-05). A window bound whose year would touch one hangs
-  // away from that end; where they still touch, the bound's label goes (the
-  // window's band still marks it), never the end's.
+  // Every label marks where its year starts, the first and last year's too,
+  // which are always labelled (maintainer 2026-11-05 and 2026-12-22), in the
+  // window's colour where the year is a bound. A window label that would touch
+  // an end's goes (the window's band still marks it), a joined one that holds
+  // an end's year too.
   type Tick = LaneGeometry["ticks"][number];
-  // A label's run, anchored as LaneGraph draws it (about 7 px per mono
-  // character): a joined label's whole run, not only the bound it hangs from.
-  const run = (tick: Tick): [number, number] => {
-    const length = (tick.label ?? String(tick.year)).length * 7;
-    const anchor =
-      tick.anchor ??
-      (tick.x - trackX < 16
-        ? "start"
-        : input.width - tick.x < 16
-          ? "end"
-          : "middle");
-    return anchor === "start"
-      ? [tick.x, tick.x + length]
-      : anchor === "end"
-        ? [tick.x - length, tick.x]
-        : [tick.x - length / 2, tick.x + length / 2];
-  };
   const touch = (one: Tick, other: Tick, gap = 4) => {
-    const [a, b] = run(one);
-    const [c, d] = run(other);
-    return b + gap > c && d + gap > a;
+    // About 7 px per mono character.
+    const half = (tick: Tick) => (tick.label ?? String(tick.year)).length * 3.5;
+    return Math.abs(one.x - other.x) < half(one) + half(other) + gap;
   };
-  const axisEnds = [first, last].filter((year) => !bounds.includes(year));
-  // Each end's label sits on its own cell, against the track's edge: a tick's
-  // x is its cell's start, so the last year hangs back from the cell's end,
-  // not from its start, where it would read as the year before.
-  const endTicks: Tick[] = axisEnds.map((year) =>
-    year === first
-      ? { year, x: x(year), inWindow: false, anchor: "start" }
-      : { year, x: x(year + 1), inWindow: false, anchor: "end" },
-  );
-  for (const tick of boundTicks) {
-    if (tick.anchor !== undefined) continue;
-    for (const end of endTicks) {
-      if (touch(end, tick)) tick.anchor = end.year === first ? "start" : "end";
-    }
-  }
+  const endTicks: Tick[] = [first, last].map((year) => ({
+    year,
+    x: x(year),
+    inWindow: inWindow(year),
+  }));
   const shownBounds = boundTicks.filter((bound) =>
     endTicks.every((end) => !touch(end, bound)),
   );

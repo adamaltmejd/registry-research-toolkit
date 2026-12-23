@@ -31,6 +31,18 @@
   border: 0;
 }
 
+/* Text marked Swedish hyphenates where it wraps: the names are long compounds.
+   Three letters at least stay on each side of a break, so no ending stands
+   alone. A browser without a Swedish dictionary still breaks by the element's
+   own `overflow-wrap`. */
+:lang(sv) {
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: auto 3 3;
+  -webkit-hyphenate-limit-before: 3;
+  -webkit-hyphenate-limit-after: 3;
+}
+
 /* App-wide link and text roles.
 
    A link is ink, never pine: pine is ownership (DESIGN.md → Colors). A PLAIN link

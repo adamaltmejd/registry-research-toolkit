@@ -18,7 +18,7 @@ export const svCollator = new Intl.Collator("sv", { sensitivity: "base" });
 export const SMALL_VALUE_SET = 20;
 
 /** A provider's registers in the one order every list of them uses: the
- * register column, the provider page and its variables column (maintainer
+ * provider column, the provider page and its variables column (maintainer
  * 2026-11-05), by name in Swedish collation. The server lists them by FQID. */
 export function sortedRegisters<
   R extends { fqid: string; name?: string | null },
@@ -35,17 +35,26 @@ export function sortedRegisters<
 // and "lön" (diacritic-blind), and the needle is matched against BOTH display
 // name AND slug/FQID.
 
+// Each string is folded once: a filter folds its whole list at every keystroke,
+// and a large provider's is some 30,000 rows.
+const folds = new Map<string, string>();
+
 /** The browse filter's fold: NFKD, lower case, combining marks dropped, one
  * space between words. It is close to the server search's fold, not the same
  * (maintainer 2026-11-04): "ss" does not match "ß", since JavaScript lower-cases
  * "ß" to itself where full case folding gives "ss". */
 export function foldSearch(text: string): string {
-  return text
-    .normalize("NFKD")
-    .toLowerCase()
-    .replace(/\p{M}/gu, "")
-    .replace(/\s+/gu, " ")
-    .trim();
+  let fold = folds.get(text);
+  if (fold === undefined) {
+    fold = text
+      .normalize("NFKD")
+      .toLowerCase()
+      .replace(/\p{M}/gu, "")
+      .replace(/\s+/gu, " ")
+      .trim();
+    folds.set(text, fold);
+  }
+  return fold;
 }
 
 /** Whether any of `haystacks` contains the folded `needle` (substring). An empty
@@ -138,33 +147,7 @@ export function registerOfPath(fqidPath: string): string | null {
  * with `"rtb"`), so a slug-named target (`scb/rtb` for "rtb") outranks a purpose-
  * blurb-only match (#674). */
 export function leafSlug(fqid: string): string {
-  return fqid.split("/").at(-1) ?? fqid;
-}
-
-/** The rows a variable filter keeps (#2398), name and slug hits first: the
- * variables column's and the register page's (#2403). In the column a concept
- * group's members also match on the group's name, so the group's row stays
- * when its own name matches. A group kept only through a member's name reads
- * as the group's name with nothing marked, so it ranks after every row whose
- * visible name matches. */
-export function rankVariables<V extends { fqid: string; name: string }>(
-  variables: V[],
-  needle: string,
-  groupName: (fqid: string) => string | undefined = () => undefined,
-) {
-  const ranked = rankFilter(variables, needle, (row) => [
-    row.name,
-    leafSlug(row.fqid),
-    groupName(row.fqid),
-  ]);
-  const unmarked = (row: V) => {
-    const group = groupName(row.fqid);
-    return group !== undefined && !matchesFilter(needle, group);
-  };
-  return [
-    ...ranked.filter((row) => !unmarked(row)),
-    ...ranked.filter(unmarked),
-  ];
+  return fqid.slice(fqid.lastIndexOf("/") + 1);
 }
 
 /** The catalog pages above a route's page, provider then register: the

@@ -1,9 +1,13 @@
 import type { JSX } from "@solidjs/web";
-import { createUniqueId, For, Show } from "solid-js";
+import { createUniqueId, For, onSettled, Show } from "solid-js";
+import { router } from "../router";
 import type { YearRun } from "../study_window";
 import { type Entity, EntityPill } from "./EntityPill";
 import styles from "./VariableRow.module.css";
 import { YearAxis, type YearSpan, YearTrack } from "./YearTrack";
+
+// simplify: one row per history entry until reload; cap if long sessions weigh.
+const left = new Map<string, { href: string; top: number }>();
 
 /** A count on a row, as its entity's pill: "4 tables". */
 export interface RowCount {
@@ -29,6 +33,8 @@ export function VariableRow(props: {
   /** The variable's name, or it with a filter's match marked; on a register's
    * table row, its filter pills. */
   name: JSX.Element;
+  /** Under the name: what of a group a filter matched. */
+  matched?: JSX.Element;
   /** The row's own page; the name links there. A table row has none. */
   href?: string;
   /** Something of this row is in the open project: the dot and the wash. */
@@ -60,6 +66,7 @@ export function VariableRow(props: {
             </a>
           )}
         </Show>
+        {props.matched}
         <Show when={props.inProject}>
           <span class="visually-hidden">, in the project</span>
         </Show>
@@ -115,9 +122,53 @@ export function VariableRowList(props: {
   /** A column heading per count the rows carry, between the names and the
    * bars on wide screens. Decorative: each count's pill names its word. */
   counts?: readonly string[];
+  /** Restore this page's list by row after Back or Forward. */
+  restoreScroll?: boolean;
   children: JSX.Element;
 }) {
   const labelId = createUniqueId();
+  let list!: HTMLUListElement;
+  let entry = router.entry;
+  const back = router.popped ? left.get(entry) : undefined;
+  onSettled(() => {
+    if (!props.restoreScroll) return;
+    // Router listeners run before the outgoing page is removed or scrolled up.
+    const unsubscribe = router.subscribe(() => {
+      if (router.entry === entry) return;
+      left.delete(entry);
+      for (const row of list.children) {
+        const href = row.querySelector("a")?.getAttribute("href");
+        if (!href) continue;
+        const at = row.getBoundingClientRect();
+        if (at.bottom <= 0) continue;
+        if (at.top < window.innerHeight && window.scrollY > 0)
+          left.set(entry, { href, top: at.top });
+        break;
+      }
+      entry = router.entry;
+    });
+    let frame = 0;
+    if (back) {
+      frame = requestAnimationFrame(() => {
+        const row = list
+          .querySelector(`a[href="${CSS.escape(back.href)}"]`)
+          ?.closest("li");
+        if (!row) return;
+        // Reveal the row first: off-screen content uses estimated heights.
+        row.scrollIntoView({ block: "start", behavior: "instant" });
+        frame = requestAnimationFrame(() => {
+          window.scrollBy({
+            top: row.getBoundingClientRect().top - back.top,
+            behavior: "instant",
+          });
+        });
+      });
+    }
+    return () => {
+      unsubscribe();
+      cancelAnimationFrame(frame);
+    };
+  });
   return (
     <div class={[styles.rows, { [styles.withCounts]: !!props.counts }]}>
       <div class={styles.axisRow}>
@@ -141,7 +192,7 @@ export function VariableRowList(props: {
         </Show>
         <YearAxis axis={props.axis} class={styles.bar} />
       </div>
-      <ul class={styles.list} aria-labelledby={labelId}>
+      <ul ref={list} class={styles.list} aria-labelledby={labelId}>
         {props.children}
       </ul>
     </div>

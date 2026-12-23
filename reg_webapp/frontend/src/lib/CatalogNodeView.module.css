@@ -25,6 +25,7 @@
 .disclosureHeading {
   margin: 0;
   font-size: var(--text-sm);
+  font-weight: var(--heading-weight);
 }
 .disclosureButton {
   display: flex;

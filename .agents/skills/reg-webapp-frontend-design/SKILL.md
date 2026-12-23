@@ -106,7 +106,8 @@ Tailwind, shadcn or a second token system.
 - **Routing.** An `href` is followed by the app's one click listener over the vanilla
   router (`onNavClick`); rows that are not links call `router.navigate`.
 - **Virtual lists** use `createVirtualizer` with every row placed by it, and keep the
-  selected, the highlighted and the focused row, or a long jump drops focus to the page.
+  first, the selected, the highlighted and the focused row, or a long jump drops focus to
+  the page and a scroll drops the tab stop.
 
 ## Required primitives and classes
 
@@ -136,10 +137,11 @@ Tailwind, shadcn or a second token system.
 - A `role="none"` box around each group and its children gives push-sticky group headers
   with plain `position: sticky`. In a virtual list each section is its own positioned box.
 - A Space on the selected row asks to clear the selection (`value` is null): refuse it.
-- `current` opens the row's ancestors by itself. Our tree sets `aria-current` instead, so
-  "Collapse all" holds.
-- The library's tab stop does not follow the open page. Tab enters at the open page's row,
-  or at the collapsed group that hides it (`onFocusIn` in `BrowseTree`).
+- `current` sets `aria-current="page"` and opens the row's ancestors by itself.
+  `BrowseTree` sets `aria-current` itself ("true" while a page under the row is open) and
+  controls `expanded` from the route.
+- The library's tab stop does not follow the open page. Tab enters at the open page's row
+  (`onFocusIn` in `BrowseTree`).
 - Selection does not follow ←-to-parent, type-ahead or collapse. Selection drives the
   detail pane, so the brief states what collapse does to it.
 - Inside a scroll container with sticky rows, focus rings are inset
@@ -167,8 +169,8 @@ The installed Solid docs say how (`solid-ui-sdk` → "Read first"); these are ou
   object only when something in it changed.
 - **ARIA booleans are strings** (`aria-expanded={open() ? "true" : "false"}`): a boolean
   `false` removes the attribute.
-- **Virtualize only over the 1,500-row threshold** in `ColumnList`: shorter lists keep
-  every row, so find-in-page works.
+- **Virtualize only over the 300-row threshold** (`ui/virtual_rows.ts`): shorter lists
+  keep every row, so find-in-page works.
 
 Don't load `webapp-testing`: `dev.sh` and agent-browser cover it.
 

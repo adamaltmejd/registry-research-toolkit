@@ -186,15 +186,16 @@ export function clampYearWindow(
 }
 
 /** The years an axis rounds out to (DESIGN.md → Time). */
-const AXIS_GRID = 5;
 
-/** A page's time axis (DESIGN.md → Time): from the first to the last year of
- * the data the page draws, joined with the study window when a project is open,
- * rounded out to the 5-year grid. `years` are already resolved: an open end at
+/** A page's time axis (DESIGN.md → Time): from the first to the last of
+ * `years` (what the page draws, and on a page of one register that register's
+ * years), joined with the study window when a project is open. Never rounded
+ * out: a label marks where its year starts, so a rounded end reads as empty
+ * years (maintainer, 2026-12-22). `years` are already resolved: an open end at
  * the catalog's last year, an unknown start at its first. With neither data
- * nor a window the axis is `catalog`, the catalog's span. A span on one grid
- * year keeps one grid step of width, taken backward where a step forward
- * would pass the catalog's last year. */
+ * nor a window the axis is `catalog`, the catalog's span. One year alone takes
+ * a second, so the axis has two ends: the one before where the one after would
+ * pass the catalog's last year. */
 export function dataAxis(
   years: Iterable<number>,
   window: ProjectStudyWindow | null,
@@ -203,12 +204,10 @@ export function dataAxis(
   const all = [...years];
   if (window) all.push(window.from, window.to);
   if (all.length === 0) all.push(...catalog);
-  const from = Math.floor(Math.min(...all) / AXIS_GRID) * AXIS_GRID;
-  const to = Math.ceil(Math.max(...all) / AXIS_GRID) * AXIS_GRID;
+  const from = Math.min(...all);
+  const to = Math.max(...all);
   if (to > from) return [from, to];
-  return to + AXIS_GRID > catalog[1]
-    ? [from - AXIS_GRID, to]
-    : [from, to + AXIS_GRID];
+  return to >= catalog[1] ? [from - 1, to] : [from, to + 1];
 }
 
 /** The subject's data-availability span with INDEPENDENTLY-bounded sides (#615):

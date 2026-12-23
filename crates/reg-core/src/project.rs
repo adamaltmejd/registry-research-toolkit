@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use serde_json::Value;
 
 use crate::manifest::{Encoding, Storage, StorageFamily};
+use crate::special::SpecialValue;
 use crate::structural::validate_source_period;
 use crate::{
     Interval, IssueLevel, Period, PeriodToken, ValidationIssue, ValidationResult, merge, quote,
@@ -24,7 +25,7 @@ use crate::{
 };
 
 /// The `project_data.json` contract this runtime reads, exactly.
-pub const SCHEMA_VERSION: &str = "10.0.0";
+pub const SCHEMA_VERSION: &str = "10.1.0";
 
 /// The project in `raw`, or the issues that reject it without a catalog: the single
 /// entry point the server's validate and order operations share.
@@ -549,7 +550,8 @@ pub struct Delivery {
 }
 
 /// Delivered storage facts for a catalog binding (`binding.stored`): the column name
-/// and/or physical storage type in the delivered file.
+/// and/or physical storage type in the delivered file, and what the delivery says about a
+/// date it holds.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectStoredColumn))]
 #[serde(deny_unknown_fields)]
@@ -562,6 +564,17 @@ pub struct StoredColumn {
     #[serde(rename = "type", default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub column_type: Option<StoredType>,
+    /// How the delivery writes a date it holds as text or a number, over the catalog's
+    /// `date_encoding`. Never on the period column, which `delivery.period.encoding`
+    /// states, or on a native date.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub date_encoding: Option<Encoding>,
+    /// The values the delivery holds in place of a date. They replace the catalog's list;
+    /// an empty list says there are none.
+    #[serde(default)]
+    #[cfg_attr(feature = "openapi", schema(nullable = false))]
+    pub special_values: Option<Vec<SpecialValue>>,
 }
 
 /// Delivered physical storage type for a manual binding (`binding.stored`; its delivered

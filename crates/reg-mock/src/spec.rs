@@ -13,7 +13,7 @@ pub use reg_core::project::{
 use serde::{Deserialize, Serialize};
 
 /// The spec `version` this crate writes and reads.
-pub const SPEC_VERSION: u32 = 2;
+pub const SPEC_VERSION: u32 = 3;
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -199,10 +199,18 @@ pub struct SpecColumn {
     /// The attribute's values as this column codes them (`female` → `2`).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub map: BTreeMap<String, String>,
-    /// How a [`Attribute::Year`] or [`Attribute::YearEnd`] column writes the year: the
-    /// order file's row filter encoding. Absent: the plain year.
+    /// How the column writes a date it holds as text or a number: a period column's
+    /// (the order file's row filter or `delivery.period`), the project's
+    /// `stored.date_encoding`, or the catalog's. On a column with no other source of
+    /// values it means a drawn date. Absent: a period column writes the plain year, and
+    /// a birth or death date `YYYYMMDD`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub encoding: Option<Encoding>,
+    /// The values a date column holds in place of a date (`19000101`), and forms for a
+    /// date with an unknown part (`YYYYMM00`), in year-month-day digits. A missing draw
+    /// writes one of them, except in a period column.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub special_values: Vec<String>,
     /// A spell table's row filter ranges, on its start and end columns: the start is
     /// drawn on or before a range's `to` and the end on or after its `from`, so every
     /// mock spell passes the runner's overlap filter (crates/reg-mock/DESIGN.md).
@@ -243,7 +251,7 @@ pub struct SpecColumn {
     pub quantiles: Option<Quantiles>,
     /// Semantic scale for `quantiles` (`integer`, `continuous`, or `date`), preserved
     /// from the catalog/project so a catalog `integer` stored as `float64` draws integers
-    /// and a catalog `date` stored as `int32`/`text` writes `YYYYMMDD` via `date_cell`.
+    /// and a catalog `date` stored as `int32`/`text` writes it in its encoding via `date_cell`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantile_scale: Option<QuantileScale>,
     /// The separator of a packed column (the order file's `packed`): each value is one to
@@ -268,7 +276,8 @@ pub enum QuantileScale {
     Integer,
     /// Continuous numeric values (decimal or floating storage).
     Continuous,
-    /// Calendar day numbers since 1970-01-01, written natively or as `YYYYMMDD`.
+    /// Calendar day numbers since 1970-01-01, written natively or in the column's
+    /// encoding (`YYYYMMDD` without one).
     Date,
 }
 

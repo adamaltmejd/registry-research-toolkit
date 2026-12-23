@@ -94,7 +94,7 @@
 
 /* Below the narrow breakpoint (60rem, DESIGN.md → spacing.breakpoint-narrow)
    there is one column (#2403): the page, or, while the
-   top bar's button has it open, the register column in its place. The
+   top bar's button has it open, the provider column in its place. The
    variables column is never drawn: a register's page lists its variables. */
 @media (max-width: 60rem) {
   .body {

@@ -6,6 +6,8 @@
     <title>Data browser</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <!-- The app renders only once reg-core has loaded (main.tsx): fetch it beside the script. -->
+    <link rel="preload" href="/src/lib/reg-core-wasm/reg_core_wasm_bg.wasm" as="fetch" type="application/wasm" crossorigin />
   </head>
   <body>
     <div id="app"></div>

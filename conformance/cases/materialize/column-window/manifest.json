@@ -111,7 +111,7 @@
     "mode": "steward_holdings",
     "project": {
       "name": "Column window",
-      "schema_version": "10.0.0"
+      "schema_version": "10.1.0"
     },
     "steward": "fixture"
   },

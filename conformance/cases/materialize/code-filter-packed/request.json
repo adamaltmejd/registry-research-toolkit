@@ -1,7 +1,7 @@
 {
   "note": "Fails if a code filter on a column the steward's holdings mark packed (Late, separated by a space) reaches the order file without the column's separator, so the runner would compare its codes with the whole value instead of with each code in it.",
   "project": {
-    "schema_version": "10.0.0",
+    "schema_version": "10.1.0",
     "regkit_version": "0.71.0",
     "catalog": "fixture",
     "name": "Packed code filter",

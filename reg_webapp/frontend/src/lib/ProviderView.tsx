@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { type Context, type ProviderShow, wholeRegisters } from "./api";
+import { type Context, type ProviderShow, providerRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, leafSlug, rankFilter, sortedRegisters } from "./catalog";
 import { segmentYears } from "./catalog_period";
@@ -30,7 +30,7 @@ export function ProviderView(props: {
     return [min, max];
   });
   const registers = createMemo(() =>
-    sortedRegisters(wholeRegisters(props.node)).map((register) => {
+    sortedRegisters(providerRegisters(props.node)).map((register) => {
       const periods = register.periods.map((period) => ({ period }));
       return {
         register,
@@ -101,6 +101,7 @@ export function ProviderView(props: {
           >
             <VariableRowList
               label="Registers"
+              restoreScroll
               axis={axis()}
               counts={["Tables", "Variables"]}
             >
@@ -130,9 +131,9 @@ export function ProviderView(props: {
                         },
                         {
                           entity: "variable",
-                          count: register().variables.length,
+                          count: register().row_count,
                           word:
-                            register().variables.length === 1
+                            register().row_count === 1
                               ? "variable"
                               : "variables",
                         },

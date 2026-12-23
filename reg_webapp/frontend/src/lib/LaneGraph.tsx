@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { sourceOf } from "@ui-sdk/core";
 import { Checkbox } from "@ui-sdk/solid/checkbox";
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
@@ -208,7 +209,10 @@ export function LaneGraph(props: Props) {
                   // Stacked, every lane's spans start under its measured name;
                   // beside the track only a name that wraps grows the lane.
                   measured={
-                    !!lane().description || !!lane().wrap || !!g().stacked
+                    lane().row === "table" ||
+                    !!lane().description ||
+                    !!lane().wrap ||
+                    !!g().stacked
                   }
                   onHeight={(height) => onNameHeight(placed().id, height)}
                   focus={placed().id === props.focus}
@@ -412,15 +416,20 @@ function Marks(props: {
         }
       : null;
   });
-  /** A divider between variables only, never between a variable's tables: a
-   * heading row's above it, a plain lane's above and below. */
-  const rules = createMemo(() =>
-    props.geometry.lanes.flatMap((lane) => {
-      const row = props.lanes.find((l) => l.id === lane.id)?.row ?? "lane";
-      if (row === "table") return [];
-      return row === "heading" ? [lane.y] : [lane.y, lane.y + lane.height];
-    }),
-  );
+  /** A divider between variables only, never between a variable's tables or
+   * files: a heading row's above it, a plain lane's above and, unless its files
+   * follow, below. */
+  const rules = createMemo(() => {
+    const rowOf = (id: string | undefined) =>
+      props.lanes.find((lane) => lane.id === id)?.row ?? "lane";
+    return props.geometry.lanes.flatMap((lane, index, lanes) => {
+      const row = rowOf(lane.id);
+      if (row === "table" || row === "file") return [];
+      return row === "heading" || rowOf(lanes[index + 1]?.id) === "file"
+        ? [lane.y]
+        : [lane.y, lane.y + lane.height];
+    });
+  });
   const band = (w: () => Axis | null, name: string) => (
     <Show when={shade(w())}>
       {(r) => (
@@ -518,15 +527,7 @@ function Marks(props: {
             class={tick().inWindow ? styles.tickWindow : styles.tick}
             x={tick().x}
             y={props.geometry.axisY - 10}
-            // A year at either end of the track is anchored inward, not clipped.
-            text-anchor={
-              tick().anchor ??
-              (tick().x - props.geometry.trackX < 16
-                ? "start"
-                : props.width - tick().x < 16
-                  ? "end"
-                  : "middle")
-            }
+            text-anchor="middle"
           >
             {tick().label ?? tick().year}
           </text>
@@ -718,7 +719,7 @@ function LaneText(props: {
       style={props.style}
     >
       <Show
-        when={props.lane.row === "table"}
+        when={props.lane.row === "table" || props.lane.row === "file"}
         fallback={
           <Show
             when={props.lane.href}
@@ -752,7 +753,12 @@ function LaneText(props: {
         }
       >
         <span class={styles.tableHead}>
-          <EntityPill entity="table" name={props.lane.name} />
+          <Show
+            when={props.lane.row === "table"}
+            fallback={<span class={styles.fileName}>{props.lane.name}</span>}
+          >
+            <EntityPill entity="table" name={props.lane.name} />
+          </Show>
           <Show when={props.lane.years}>
             {(years) => (
               <span class={styles.laneYears} aria-hidden="true">
@@ -779,6 +785,9 @@ function LaneText(props: {
             {sub().text}
           </span>
         )}
+      </Show>
+      <Show when={props.lane.note}>
+        {(note) => <span class={styles.sub}>{note()}</span>}
       </Show>
       <Show when={props.lane.undelivered?.length}>
         <span class={styles.undelivered}>
@@ -849,7 +858,10 @@ function createFocusOnce(
     if (holder && holder !== document.body) return;
     focused = element;
     focusing(true);
-    element.focus({ preventScroll: true });
+    element.focus({
+      preventScroll: true,
+      focusVisible: sourceOf() === "keyboard",
+    });
     focusing(false);
     const release = () => {
       focused = null;

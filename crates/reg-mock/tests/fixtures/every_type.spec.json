@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "format": "dta",
   "layout": "delivery",
   "project": { "name": "Every type", "hash": "fixture" },

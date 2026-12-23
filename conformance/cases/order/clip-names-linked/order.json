@@ -101,7 +101,7 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.92.0",
-    "schema_version": "10.0.0"
+    "schema_version": "10.1.0"
   },
   "row_keys": []
 }

@@ -27,3 +27,7 @@
   min-width: 0;
   margin: 0;
 }
+/* Align an action's words with the heading after wrapping, border included. */
+.header > button {
+  margin-inline: calc(-1 * (var(--space-3) + 1px));
+}

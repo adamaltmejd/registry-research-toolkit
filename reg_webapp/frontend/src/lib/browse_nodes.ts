@@ -16,34 +16,6 @@ export interface BrowseNode {
   separated?: boolean;
 }
 
-const COLLAPSED_KEY = "reg_webapp:browse_collapsed";
-
-/** The groups this user collapsed, remembered across visits. Collapsed rather
- * than expanded, so a provider new to the catalog arrives open. Best-effort: an
- * unreadable store (private mode) starts with every group open. */
-export function readCollapsed(): Set<string> {
-  try {
-    const stored: unknown = JSON.parse(
-      localStorage.getItem(COLLAPSED_KEY) ?? "[]",
-    );
-    return new Set(
-      Array.isArray(stored)
-        ? stored.filter((v): v is string => typeof v === "string")
-        : [],
-    );
-  } catch {
-    return new Set();
-  }
-}
-
-export function writeCollapsed(collapsed: Set<string>): void {
-  try {
-    localStorage.setItem(COLLAPSED_KEY, JSON.stringify([...collapsed]));
-  } catch {
-    // Not fatal: the collapse state lasts this session only.
-  }
-}
-
 export interface CurrentRow {
   key: string;
   /** The page open is the row's own page, not one under it. */
@@ -66,6 +38,19 @@ export function currentRow(route: Route): CurrentRow | null {
     default:
       return null;
   }
+}
+
+/** The provider whose registers the column lists: the one the open page is
+ * under, so not on a provider's own page, where the next column lists them. A
+ * catalog's only provider is listed on every page but that one. */
+export function openProvider(
+  current: CurrentRow | null,
+  providers: readonly RootChild[],
+): string | null {
+  const [provider, register] = current?.key.split("/") ?? [];
+  if (register !== undefined) return provider;
+  const only = providers.length === 1 ? providers[0].fqid : null;
+  return only === provider ? null : only;
 }
 
 export function browseNodes(

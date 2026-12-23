@@ -76,6 +76,18 @@ export function parseRoute(pathname: string): Route {
   return { name: "not-found", path };
 }
 
+const newEntry = () => Math.random().toString(36).slice(2);
+
+/** The current history entry's id, kept in its state; an entry without one (a
+ * load, a native `#hash` link) is given one. */
+function entryId(): string {
+  const id: unknown = window.history.state?.entry;
+  if (typeof id === "string") return id;
+  const fresh = newEntry();
+  window.history.replaceState({ entry: fresh }, "");
+  return fresh;
+}
+
 /** The current location as a vanilla store, read with `createRoute`
  * (`reactive.ts`). A module-level singleton: one router per SPA. */
 class Router {
@@ -95,10 +107,27 @@ class Router {
    * back-forward-correct), and it is what a same-path/new-`?period` navigation
    * moves. */
   #search = window.location.search;
+  #entry = entryId();
+  #popped = false;
   #listeners = new Set<() => void>();
 
   constructor() {
-    window.addEventListener("popstate", () => this.syncLocation());
+    window.addEventListener("popstate", () => {
+      this.#popped = true;
+      this.syncLocation();
+    });
+  }
+
+  /** This visit's id: the same after Back or Forward to it, new after a
+   * `navigate`, so a view can keep what it showed per visit. */
+  get entry(): string {
+    return this.#entry;
+  }
+
+  /** Whether the location shown was reached by Back or Forward, not by
+   * `navigate`: a view may then show what it showed there before. */
+  get popped(): boolean {
+    return this.#popped;
   }
 
   get route(): Route {
@@ -127,6 +156,7 @@ class Router {
    * leaf's period control untouched. */
   private syncLocation(): void {
     redirectCatalogRoot();
+    this.#entry = entryId();
     const { pathname, search } = window.location;
     if (pathname === this.#pathname && search === this.#search) {
       return;
@@ -158,8 +188,9 @@ class Router {
       !replace &&
       target.pathname !== window.location.pathname &&
       target.hash === "";
-    if (replace) window.history.replaceState({}, "", url);
-    else window.history.pushState({}, "", url);
+    if (replace) window.history.replaceState(window.history.state, "", url);
+    else window.history.pushState({ entry: newEntry() }, "", url);
+    this.#popped = false;
     this.syncLocation();
     if (newPage) window.scrollTo(0, 0);
   };

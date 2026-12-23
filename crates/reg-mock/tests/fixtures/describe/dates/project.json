@@ -1,0 +1,17 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.120.0",
+  "catalog": "global",
+  "name": "Date encoding fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "kurs",
+      "table": "scb/komvux/kurs",
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "PersonNr",
+      "bindings": [{ "variable": "scb/komvux/kursslut" }]
+    }
+  ]
+}

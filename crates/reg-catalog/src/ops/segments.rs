@@ -75,6 +75,12 @@ pub struct Segment {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     release: Option<String>,
+    /// Which of the table's parallel files the row is in, as the provider names it
+    /// (`Gifta`): the qualifier of `release`. Absent without one, and on a data holder's
+    /// catalog unless the holder's file is itself that release.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    release_qualifier: Option<String>,
     /// The column name it is delivered under; on a data holder's catalog, the holder's column.
     column: String,
     period: Period,
@@ -503,12 +509,13 @@ fn segment_rows(
     let sql = "SELECT s.id, t.pid, s.start, s.end, sp.exact, s.dtype, s.length, s.date_encoding,
                 s.valueset_id, cv.pid, s.coded, s.sensitive, s.identifier,
                 s.role, s.state,
-                (SELECT n.body FROM release r JOIN text n ON n.id = r.name_text
-                 WHERE r.id = s.release_id)
+                n.body, nullif(r.qualifier, '')
          FROM segment s
            JOIN tbl t ON t.id = s.table_id
            JOIN spelling sp ON sp.id = s.spelling_id
            LEFT JOIN class_version cv ON cv.id = s.class_version_id
+           LEFT JOIN release r ON r.id = s.release_id
+           LEFT JOIN text n ON n.id = r.name_text
          WHERE s.variable_id = ?1 AND (?2 IS NULL OR t.pid = ?2)";
     let stated = |value: String, unstated: &str| (value != unstated).then_some(value);
     Ok(rows(
@@ -539,6 +546,7 @@ fn segment_rows(
                     role: row.get(13)?,
                     state: stated(row.get(14)?, "clear"),
                     release: row.get(15)?,
+                    release_qualifier: row.get(16)?,
                     ..Segment::default()
                 },
             })
@@ -632,6 +640,10 @@ fn held_rows(
             part.segment.table.clone_from(&table);
             part.segment.column.clone_from(&column);
             part.segment.file = Some(file.clone());
+            // A file of no release reads every parallel one's rows and is none of them.
+            if release.is_none() {
+                part.segment.release_qualifier = None;
+            }
             part.segment.space.clone_from(&space);
             out.push(part);
         }

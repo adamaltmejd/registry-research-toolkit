@@ -107,8 +107,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
   early `ETag` revalidation, body-size limit and rate limit as tower layers) plus the
   remote MCP endpoint over streamable HTTP. There is no query CLI and no stdio MCP.
   It bounds concurrent operations in two lanes (`lanes.rs`): `show` of a provider or a
-  classification, whose answers grow with the catalog, runs one at a time, and every
-  other operation shares a few places, so a quick read does not queue behind a large one.
+  classification, and `rows` of a provider, whose answers grow with the catalog, run one
+  at a time, and every other operation shares a few places, so a quick read does not
+  queue behind a large one.
 - `reg-export-gate`: the export gate, the disclosure control on aggregates leaving the
   data side. It reads no catalog; it depends on `reg-core` for the identifier shape. Its design is
   [reg-export-gate/DESIGN.md](reg-export-gate/DESIGN.md).
@@ -1392,13 +1393,21 @@ Rules:
   One exception (#2708): `show` pages a register's `variables`, a list bounded by the
   register that the SPA needs whole (it filters it client-side), and ULF alone has over
   7,000. With `limit` a provider lists each register briefly (fqid, name, one period
-  string, `table_count`, `variable_count`) instead of whole with its variables. Over
-  HTTP no `limit` is the whole summary; the MCP tool sends `limit` 100
-  when the agent gives none, declared on the parameter (`Param::mcp_default`) and
+  string, `table_count`, `variable_count`). Over HTTP no `limit` is the whole summary: a
+  register's, and a provider's registers with their descriptions, periods and counts.
+  The MCP tool sends `limit` 100 when the agent gives none, declared on the parameter
+  (`Param::mcp_default`) and
   published as the tool schema's `default`. The operation is one implementation; only
   the absent value differs by transport. `variable_count` gives the whole count.
   A classification's `variables` page the same way, except that without `limit` there
   are none: the site shows a classification's versions and codes, not its users.
+- **List rows are folded by the server** (maintainer, 2026-12-22; #2555). `rows` at a
+  register or provider ref answers each register's variable list as browse draws it: a
+  variable set is one row carrying its served members' slugs and names, so a filter can
+  match them, and a variable's row carries its years only where another row of the
+  register has its name. A provider's `show` counts those rows (`row_count`) and, with
+  at most 200 in all, carries them. `rows` is HTTP only: an agent reaches every
+  variable through a register's `show` pages or `search`.
 - **One parameter per concept and one result shape per operation**, independent of
   result count.
 - **Errors** are `{error, meta}` with
@@ -1431,7 +1440,9 @@ when stated.
 **A page load is a few requests, not one per row (#2232).** The edge rate-limits every
 request, cache hits included, so a view never fans out a read per listed entity. The
 root `show` carries each provider's registers (the provider summary's list), so the
-browse column is one read. `segments` at a table ref with `variable` (up to 200
+browse column is one read. A provider's variables column reads one register's `rows` as it
+opens, or the provider's once when its filter is first focused. `segments` at a table ref
+with `variable` (up to 200
 variables) lists those variables' rows in that table as one list, each row naming its
 `variable`, so the project page reads a table's columns in a few requests. `graph` and
 `docs_related` at a set ref answer the union of its served members' answers (a member's
@@ -1586,7 +1597,7 @@ with `--catalog <steward>` ("Holdings").
 
 ## The logical order
 
-`order` runs the order check of design v4 §9 on a 10.0.0 project and returns the logical
+`order` runs the order check of design v4 §9 on a 10.1.0 project and returns the logical
 order of schema §2.3 as `data`, or the error `order_blocked`. `validate` runs the same
 check and returns the same findings as issues. Both transports call the one
 implementation in `reg-catalog`, which is what makes their results identical, except
@@ -1755,7 +1766,7 @@ and `sun2000niva`.
 {
   "data": {
     "catalog": {"generation_id": "9f2c…", "catalog_version": "0.65.0", "schema_version": "4"},
-    "project": {"name": "income-panel", "schema_version": "10.0.0",
+    "project": {"name": "income-panel", "schema_version": "10.1.0",
                 "regkit_version": "0.65.0", "project_hash": "51ab…"},
     "entries": [
       {"source": "lisa", "binding": 0, "provider": "scb", "register": "scb/lisa",
@@ -1808,7 +1819,7 @@ and `sun2000niva`.
        "variable_name": "Disponibel inkomst", "table_name": "Individer", "successor_name": null}
     ]
   },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "10.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "10.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -1838,7 +1849,7 @@ Request: source `lisa`, period `2018..2020`, bindings `kommun` and `dispink`.
       ]
     }
   },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "10.0.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
+  "meta": {"api_version": "8.0.0", "project_schema_version": "10.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
 }
 ```
 
@@ -2920,7 +2931,7 @@ holdings pair come from startup configuration, with no request owner override. T
 order file is written in the project's `extract_format` (`dta`, `parquet` or `csv`),
 required from project schema 8.0.0 ("Project document 8.0.0"), so materialization
 resolves no default. `project.rs::SCHEMA_VERSION` admits
-10.0.0 exactly; every other version is `unsupported_schema_version`. Older projects are
+10.1.0 exactly; every other version is `unsupported_schema_version`. Older projects are
 re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Maturity and
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
 format is refused with `missing_required_field` at `/extract_format`. The manifest
@@ -3806,6 +3817,13 @@ check of its own: it asks the server, which refuses. The SPA leaves a project dr
 on another catalog as it is (no study-window clamp at open) and checks it even when it
 has no tables, so the mismatch is shown.
 
+### Project document 10.1.0
+
+`schema_version` `10.1.0` adds the optional `stored.date_encoding` and
+`stored.special_values` on catalog bindings: how the delivery writes a date, and what it
+holds in place of one ("Date encodings"). Every `project_hash` changes. A 10.0.0 document
+is re-authored by setting `schema_version`; 10.0.0 below holds otherwise.
+
 ### Project document 10.0.0
 
 `schema_version` `10.0.0` records delivery facts in `project_data.json` so
@@ -4183,6 +4201,30 @@ lists the codes added in `classification`, removed from `compare`, and kept unde
 another label, by exact code, the blank code included. The two versions may belong to
 different families.
 
+### Merged value lists
+
+Providers publish one variable's codes as many lists that differ in a code or two: 101
+on the largest group. Maintainer ruling, 2026-12-22: "yes to automatic grouping" of
+similar value lists and number runs, **for display only**; it replaces the 2026-11-19
+"curated only" ruling on those two things (#2559, #2560), and grouping variables stays
+curated. So `values` with `value_sets` answers families (`reg-catalog/src/ops/families.rs`):
+
+- A family is by content, never by name: two lists belong together when more than half
+  of each one's (code, label) pairs are in the other, joined over chains. Betyg 2013 and
+  2014 share 6 of 8; "0 Nej, 1 Ja" and "1 Ja, 2 Nej" share 1 and stay apart. A
+  hierarchical set is never merged: it is browsed by level.
+- A family is one table of pairs, each naming the lists that hold it, so a one-code
+  difference is a row and nothing is dropped.
+- Five or more consecutive whole numbers, held by the same lists and labelled with their
+  number and at most one same word, are one row. A score list spells 0–120 with one, two
+  and three digits: leading-zero spellings with the same label are in the run, which
+  keeps every code as spans, since a researcher matching text values needs them. Two
+  spellings with different labels stay rows.
+
+It is computed per request, not built into the catalog: on the 101 lists (291,000
+items) the server answers in about 0.1 s. A reader that asks for more than 200 lists is
+refused (`Type::Strings`); the most on one page today is 101.
+
 ## Sets and tags
 
 Variable membership is curated with `set sets` and `set tags` and emitted through the
@@ -4465,6 +4507,27 @@ set, which would make the column coded. The list says what may occur, not in whi
 `segments` rows carry `date_encoding` and the variable's `special_values` (a held row no
 catalog segment covers, the latter only), and `show` carries `special_values` on a
 variable. `reg-build diff` compares both.
+
+**A project's delivery** may write dates otherwise than the catalog says, so a catalog
+binding's `stored` states it: `date_encoding`, and `special_values` as `{code, label?}`
+codes in the form above. `reg-mock compile`, `generate` and `describe` take a column's
+encoding from the first of:
+
+1. None on a native date column: `stored.type`, else the held storage, else the binding's
+   `type`, else the catalog's type makes it one.
+2. On a period column, the order file's `row_filter.encoding`, else
+   `delivery.period.encoding`.
+3. `stored.date_encoding`, refused on a period column, which already states one, and where
+   the storage cannot hold it (`date_encoding_incompatible`).
+4. The catalog's `date_encoding`. One the storage cannot hold, or segments that state
+   different ones, warns (`date_encoding_unused`) and the column has none.
+
+`stored.special_values` replaces the catalog's list, and an empty one says the delivery
+holds none. It is refused on a column that holds no date (`special_values_not_date`) and
+for a value the storage cannot hold (`special_value_incompatible`); a catalog value it
+cannot hold is skipped. Manual columns get neither field. On a native date manual column,
+a `manual.codes` list of sentinels only is read as special values, so the column is not
+coded.
 
 ## Series breaks
 

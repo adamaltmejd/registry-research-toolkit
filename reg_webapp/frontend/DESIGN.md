@@ -418,7 +418,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   the project controls are a small button's height, and with no project open they draw
   no box, at every width (see Project banner; maintainer rulings 2026-12-17). The button is icon-only (three
   lines), with "Browse registers" as its accessible name and tooltip, and
-  `aria-expanded` (`aria-controls` names the register column); it opens the register
+  `aria-expanded` (`aria-controls` names the provider column); it opens the register
   browser and closes it again (see Browse columns). This replaces the "Search" button
   that unfolded the field (maintainer ruling 2026-10-24). Below the breakpoint every text field is set at 1rem: iOS Safari
   zooms the page into a focused field under 16px and leaves it zoomed, cut off at the
@@ -429,13 +429,27 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   lists, searches and serves only what the steward holds, and every period it returns is
   the years held (crates/DESIGN.md). There is no scope control and no held or unheld
   wording anywhere in the SPA: it filters nothing by that, and reads no such field.
-  Registers grouped under sticky provider headers, by name in Swedish collation, the
-  order every list of a provider's registers uses (maintainer 2026-11-05), then the
-  selected register's or group's variables, one name per row with no period under it
-  (maintainer 2026-11-04), then the detail pane. Below the
+  The first column, headed "Providers", then the selected register's or group's
+  variables, one name per row with no period under it (maintainer 2026-11-04), then the
+  detail pane. The open page decides what the first column shows, and nothing in it is
+  opened or closed by hand (maintainer 2026-12-22):
+
+  | Page | First column | Second column |
+  |---|---|---|
+  | Start and other pages outside a provider | providers and Classifications, none open | as below |
+  | Provider | the same, that provider marked, not open | its registers |
+  | Register, variable, group, table | that provider open with its registers, the current one marked and in view | the register's variables |
+  | Classifications | providers closed, Classifications marked | the classifications |
+
+  An open provider lists its registers under its row, by name in Swedish collation, the
+  order every list of a provider's registers uses (maintainer 2026-11-05). A catalog
+  with one provider keeps it open on every page but the provider's own, where the second
+  column lists the same registers (new rule, proposed by the implementer: a single row
+  that is always closed says nothing). A provider's name always opens its page, also
+  from one of its registers, which closes the list. Below the
   providers, under the column's section rule (`border`, the rule over each register's
   section of a provider's variables list), one "Classifications" row that never expands:
-  selecting it opens the list of classifications, and the variables column then lists
+  pressing it opens the list of classifications, and the variables column then lists
   the classifications by name in Swedish collation, as it lists a register's variables,
   the open one selected (maintainer review of the classification pages, 2026-11-05,
   point 2). On a steward site the server lists only those the steward's variables use,
@@ -448,56 +462,65 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   they do not (maintainer rulings 2026-12-17). The variables column is there on every
   page but the home page, which has no register to list: there the pane takes its room.
   Before a register is chosen it holds an empty state ("Choose a register to list its
-  variables."). regkit.se's start page draws neither column. The register column appears whole
+  variables."). regkit.se's start page draws neither column. The provider column appears whole
   or not at all, never with a provider still loading (#2232). The two column headers
-  share one height, so their rules line up. Every group is open by default; a header
-  triangle collapses it, pressing a collapsed group's row opens it (and its page) but
-  never closes it (maintainer 2026-11-05), the column header offers one toggle that
-  reads "Collapse all" while any group is open and "Expand all" once all are closed, and
-  collapse state is remembered per user. A group's items are indented `spacing.3` from
-  the group's label, not a full column (toggle and indent maintainer-decided
-  2026-10-22). A group header is the `label` level at weight 500 in `text-muted` on
-  `bg`, its disclosure a small `text-faint` triangle turned −90° when closed, with no
-  rule under it. Rows are selectable options, not links. On a variable or group page its
+  share one height, so their rules line up. A provider's registers are indented
+  `spacing.3` from its name, not a full column (indent maintainer-decided 2026-10-22). A
+  provider's name is a row like any other, with one size, weight and row height whether it
+  is closed, current or open, so nothing shifts when it opens (maintainer ruling
+  2026-12-22). The open one shows only as its registers, indented under it, and in the
+  side column its row sticks to the top while they scroll. A current top-level row has the
+  accent bar and surface but keeps its weight. No row has a triangle. Rows are selectable
+  options, not links. On a variable or group page its
   register's row stays selected, and pressing it opens the register. Selection moves
   with arrow keys across columns, and selecting a row opens its page; type-ahead moves
   focus only, and focus arriving in a column from outside it (Tab, →) lands on a row but
-  opens nothing. Left on a register row moves focus to its group header and opens
-  nothing; Left on a group header collapses it, Right expands it; Right on a
-  register row, or on the open provider row of a provider's page, moves to the variables
-  column, and Left there moves back. Collapsing a group never changes the selection: the
-  detail pane keeps its page, and keyboard focus moves to the group row. In both columns
+  opens nothing. In the first column the arrows open only a register's page as they pass
+  it: they move focus over a provider or Classifications, which open on a click, Enter
+  or Space, so the arrows never change which rows the column lists (new rule, proposed
+  by the implementer). Left on a register row moves focus to its provider's row and
+  opens nothing; Right on a register row, or on the open page's own row, moves to the
+  second column, and Left there moves back. In both columns
   the open page's row comes into view when the page was reached from outside the column
   (a load, a link, a search result, the history), and only the column scrolls for it (new
-  rule, proposed by the implementer). On a provider's
-  page the second column lists every variable of its registers, one section per register
-  under the register's name, in that column's order (maintainer 2026-11-05); the filter
-  box filters each section as it filters a register's list, name hits first, and drops
-  a register with no match. Its rows open on a click, Enter or Space, not as the arrows pass (they
-  re-root the list under the variable's register), and focus stays on the opened row.
-  For a register the second column is flat, a concept group folded to one item (#303)
-  that opens the group's page, sorted by name in Swedish collation with no special
-  ordering, the group by its own name; while
-  filtering, the group stands at its best-matching member's place, and a member matches
-  on the group's name too. The row reads as the group's name, filtering or not, with no
-  "4 matching": to a reader a group is a bigger variable (maintainer ruling 2026-10-22;
-  #2398, maintainer 2026-11-11). A provider's list does not fold. On a group's page (or a
-  member's, which shows that page) the same list stays and the group's row is selected.
-  The members are lanes on that page, not rows in the column. A browse column fills the
+  rule, proposed by the implementer). A variable group is one row everywhere in
+  browse, under its own name, and opens the group's page: the variables column of a
+  register or a provider, the register page's list at every width, and a filter's matches
+  (maintainer 2026-11-18 and 2026-12-22, #2555). To a reader a group is a bigger
+  variable, so the row carries no count of its members (maintainer ruling 2026-10-22).
+  A list is sorted by name in Swedish collation, the group by its own name. For a
+  register the second column is flat. On a group's page (or a member's, which shows that
+  page) the same list stays and the group's row is selected. The members are lanes on
+  that page, not rows in the column.
+  On a provider's page the second column is a tree of its registers, in the provider
+  column's order (maintainer 2026-11-05): a heading per register with its number of rows,
+  which opens and closes the register's list in place; the heading's name goes to the
+  register (maintainer 2026-12-22: "a heading's name goes to the register"). With at most
+  200 rows in all, every register is open;
+  with more, all are closed and a list is fetched when its heading is opened (maintainer
+  2026-12-22: "Few rows in total (about 200): all open"; COS 2026-12-22). A heading, or a row under it, opens its page
+  on a click, Enter or Space, not as the arrows pass (they re-root the list under that
+  register), and focus stays on the opened row. → opens a closed heading; ← closes an
+  open one, and on a closed one moves to the provider column. Back to a provider's page
+  shows this column as it was left: its open registers, its filter's text and its
+  scroll position (maintainer 2026-12-22); any other way to the page shows it afresh.
+  Proposed by the
+  implementer: a register with no rows keeps its heading and has no triangle; a list that
+  did not load says so under its heading, and opening it again retries. A browse column fills the
   viewport below the top bar and scrolls its own list. Every item and group carries its
   in-project mark on the right when it has one. Below the single narrow breakpoint
   (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail pane under
   400px, #2107) there is one column (#2403, maintainer decisions 2026-11-11). The
   variables column is not drawn there: a register's variables are reached from its
-  page, which has its own filter box (see Column filter). The register column is the
+  page, which has its own filter box (see Column filter). The provider column is the
   register browser, shown in place of the page while open. The top bar's menu button
   opens it and closes it again; choosing an entry opens that provider's, register's or
   the classifications' page and closes it, and so does Escape, which returns focus to
   the button. The button replaces the "Browse registers" first crumb (#1824) as the way
-  into the register list. Proposed by the implementer: opening it moves focus to the
+  into the provider column. Proposed by the implementer: opening it moves focus to the
   open page's row, or the first row; choosing a row is a press, Enter or Space; the
-  arrows passing a row open its page behind it, as above the breakpoint, and leave it
-  open; and any other navigation (a link, a search result, the history) closes it. The
+  arrows passing a register open its page behind it, as above the breakpoint, and
+  leave it open; and any other navigation (a link, a search result, the history) closes it. The
   open browser has no side rule: there is no column beside it (#2407, maintainer
   decisions 2026-11-11). So the browse columns show only from 961 px, always beside a
   `Timeline` with its names in the gutter (see Time), and below the breakpoint the
@@ -512,12 +535,12 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   command palette (UI SDK `Autocomplete`), open under it as you type once the text reaches
   the search minimum (two characters, `SEARCH_MIN_QUERY_LENGTH`), and on Enter or `⌘K`
   (with an empty field, `⌘K` shows the places). This replaces the 2026-10-22 redesign's
-  "Search filters in place" and its rules (#1827, #1828, #1830): the register column's
+  "Search filters in place" and its rules (#1827, #1828, #1830): the first column's
   filter and "matched on" lines, the other registers' matches under the open one, the
   count in the field and the page-wide Escape. The palette lists registers, variables
   (with their register) and the app's places ("Go to the project", "Go to the start page"; there
   is no "Browse the data": the columns are always there on a wide screen, and the menu
-  button opens them on a narrow one, maintainer 2026-11-11, #2403); classifications are browsed in the register column, not searched
+  button opens them on a narrow one, maintainer 2026-11-11, #2403); classifications are browsed in the first column, not searched
   (Operator 2026-11-04, maintainer 2026-11-05). Each kind is one request for its first
   four hits, and the palette follows no cursor. On a steward site the answer holds two
   lists ranked apart, the catalog's `items` and the steward's own `steward.items`: the
@@ -541,24 +564,34 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   classifications…" on the classification pages), with its "12 of 740" count of rows
   while it holds text. It filters that column only, never the open page, by name and slug
   with `rankFilter` (exact, then prefix, then other hits; a group's row counts once). A
-  group stays when its own name or a member's matches; one kept only through a member
-  reads as its name with nothing marked, so it comes after every row whose name matches
-  (new rule, proposed by the implementer). The box is there for every list, however
+  group stays when its own name or a member's matches. One kept only for a member says
+  "Matches <member name>" under its name in `micro` text, the match marked (maintainer
+  2026-12-22: "shows its group's row and says what matched"), and
+  comes after every row whose own name matches (new rule, proposed by the implementer).
+  A list filtered while scrolled returns to its top, where the first hits are (COS
+  2026-12-22). The box is there for every list, however
   short, so the list does not shift as registers change (new rule, proposed by the
   implementer). It
   belongs to the list's root: opening another register, a provider or the
   classifications empties it, and opening a variable or group within the list keeps it.
   A provider's page and the classifications list get it too (new rule, proposed by the
-  implementer: a provider lists every variable of its registers, 4,378 rows on
-  /catalog/scb, and the palette does not search classifications); the register column
-  gets none, since the search finds registers. Matched text is underlined in `accent` at
+  implementer: a provider lists every variable of its registers, 31,344 rows on
+  /catalog/scb, and the palette does not search classifications); the provider column
+  gets none, since the search finds registers. On a provider the box filters every
+  register's list in the page, not on the server: its first focus fetches them all, once,
+  and a reader who never filters downloads none of them (COS 2026-12-22). Matches show
+  under their registers' headings, each open and counting its hits, and a register with
+  none is left out. Matched text is underlined in `accent` at
   weight 600. Escape in the box clears it, and on an empty box does nothing; no Escape
   elsewhere on the page touches it (new rule, proposed by the implementer: the
   page-wide Escape of #1827 cleared the top-bar filter, which is gone). Every filter box
   has a 1 px `border`, `rounded.sm` (#2407, maintainer decisions 2026-11-11). The
   register page has the same box first in its list's panel, then the table rows, then
   the variable list: the box filters the page's variable list, the rows the table
-  filter leaves (#2403; order: #2110, maintainer decisions 2026-11-11, arrangement Y). A provider's page has the same box over its
+  filter leaves (#2403; order: #2110, maintainer decisions 2026-11-11, arrangement Y).
+  A group's row there covers the members the table filter leaves: its bar draws their
+  years together, and the counts are of rows (new rule, proposed by the implementer). A
+  provider's page has the same box over its
   register list, reading "Filter registers…", named "Filter this provider's registers",
   matching by name and slug (#2407, maintainer decisions 2026-11-11; the name and its
   empty state "No registers match …" are proposed by the implementer). It shows at every width, so on
@@ -570,7 +603,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   cards or counters: the product name in `display` type, the deployment's description
   (`steward.json` `description`: what the site is and, for a deployment like SWECOV,
   what holds the data) in `text-muted`, with inline emphasis and `https` links (Operator
-  lane brief 2026-11-10, PR #2391; any other scheme stays text). The register column is
+  lane brief 2026-11-10, PR #2391; any other scheme stays text). The provider column is
   beside it and the project box is in the top bar, so there is no link into either. On
   regkit.se it is the toolkit's start page (`Landing`), on the paper (`bg`) with no
   columns, centred on the window at every width, in one order (maintainer rulings
@@ -653,7 +686,7 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   variable is in at most one group. A variable's page and a group's page are one page
   (maintainer, dogfood 2026-11-05, #2319): only the address (`/set/`) and the kind pill
   tell them apart. Both carry the pill row, the `h1`, a group's constant facets once in
-  the facets row, the facts, the Description panel, the `Timeline`, the value sets and
+  the facets row, the facts, the Description panel, the `Timeline`, the Values panel and
   the source documents, every one over all the page's columns; a group's successions
   and documents are one read each at the group's ref, not one per member (#2232,
   2026-11-10). On a group page every
@@ -666,35 +699,29 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   and the table's name as a variable page's table lanes are, also when the member has
   only one table ("on variable group pages where a lane can have many tables, the table
   name would go as a row heading in the leftmost column", and "Always one row per
-  table", maintainer rulings, 2026-11-10, #2395). Its columns are spans to tick, with
+  table", maintainer rulings, 2026-11-10, #2395). Where every member is in one and the
+  same table, the head names that table in a "Table" fact, and a member is one lane with
+  its spans on it and no table row (#2561; alternative A of the variable page proposal,
+  approved 2026-12-22, which overrides "always one row per table" there). That lane reads
+  the same with parallel files under it, with no rule between them. A member's
+  curated description that only repeats its name is not shown. Its columns are spans to tick, with
   one coverage row, one "Years to add" and one add bar for the whole group. A succession
   neighbour outside the group is a read-only lane with its arrows; a relation between
-  two members is an arrow between their table rows. The facts are Type, Classification,
-  Sensitive (only when yes; an identifier is its Type pill) and Topics (maintainer
-  2026-11-04), and a date's Date format and Special values (#2674); role, coding, state,
-  temporality, storage and period are not shown. They sit in the page's head on both
-  pages, never in a lane (#2319). Type is one `TypePill` per type the columns are
-  written as, with the years inside only where it changes over time, in the pill row
-  beside the kind pill rather than a definition row (#2317). The other facts are what
-  the columns state: one value where every column states it alike, each value with its
-  years where they differ, and no row where none states it, never "Not stated" down the
-  list. Classification names the classification once, by its name, linking to its page,
-  where the versions are; only a version the classifications list lacks is named by
+  two members is an arrow between their rows. The facts are Table (above), Type,
+  Classification, Sensitive (only when yes; an identifier is its Type pill) and Topics
+  (maintainer 2026-11-04); how a date is written and its special values are in the
+  Values panel (see Time). Role, coding, state, temporality, storage and period are not
+  shown. They sit in the page's head on both pages, never in a lane (#2319). Type is one
+  `TypePill` per type the columns are written as, with the years inside only where it
+  changes over time, in the pill row beside the kind pill rather than a definition row
+  (#2317). The other facts are what the columns state: one value where every column
+  states it alike, each value with its years where they differ, and no row where none
+  states it, never "Not stated" down the list. Classification names the classification
+  once, by its name, linking to its page, where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
-  28 versions of one classification). Date format is how a date held as text or a number
-  is written (`YYYYMMDD`, `YYYY-MM-DD`, `YYYYMM` or `YYYY`). A format stands alone only
-  when every row states it. Else a variable page gives its years where no other row shares
-  them, and otherwise, as always on a group page, adds "Not in all tables or years" or "Not
-  in all variables or years", with no names and no years (new rule, proposed by the
-  implementer). Special values lists each value that may stand in place of a date, with its
-  meaning when the catalog states one, and no years, since a column's list is the same in
-  all of them; on a group page a value that not every member states names those that do,
-  after "Only in", and two members with one title add the lane's second line, a column name
-  there in `mono` (new rule, proposed by the implementer). Both the pattern and the value are `mono`; the value is
-  the one in the catalog's notation (digits in year-month-day order) (new rule, proposed
-  by the implementer). The `Timeline` states the years and carries the
+  28 versions of one classification). The `Timeline` states the years and carries the
   columns, their tables and years, so there is no Years row, no tables list and no table
-  of columns under it; value sets have their own panel, so the facts name only the
+  of columns under it; values have their own panel, so the facts name only the
   classification. The Description is the curated description; on a variable page
   without one it is the provider's wording: once when every period agrees, otherwise
   each wording under its years. On a group page it is the group's curated description,
@@ -970,25 +997,34 @@ Time is the axis every relation is drawn on.
   deliveries read as delivered years with space between, which is all the catalog knows.
 
 - The **axis** spans the data a page draws, not the catalog: from the first to the last
-  year of that data, joined with the study window when one is set, rounded out to
-  multiples of 5 (#1831). A register page's data is its variants' deliveries, a concept
-  group's its members', a variable page's its columns and the lanes a succession
-  reaches. Anything else drawn on the axis counts too: the active window, a source
-  period as well as the study window. Data still delivered ends at the catalog's last
-  year, and data whose start is unknown begins at its first, where that data is drawn. A
-  year-independent span (no start and no end, a timeless table's) begins at the axis
-  start on a lane (and ends at its end, never past it), so its column stays pickable; a
-  `VariableRow` has no dated years for it, so it draws a bare track read as "No dated
-  delivery." and does not count toward the axis. A one-year axis widens by one step of
-  5, backward where forward would pass the catalog's last year. A page's drawings share
-  its one year range, so they compare by year, not pixel for pixel: a `VariableRow`'s
-  bar column and the `Timeline` each have their own gutters. A page
-  with several sources draws them on one range. The axis of a `LaneGraph` (the
-  `Timeline` and source timelines) and of a `VariableRow` list labels its
-  first and last year, at every width (maintainer 2026-11-05), each on its own cell
-  against the track's edge. On a `LaneGraph` a window bound whose label would touch an
-  end's hangs away from that end, and where they still touch, the bound's label is
-  dropped (the window's band still marks it); an end's label never moves or gives way.
+  year of that data, joined with the study window when one is set. A variable or group
+  page runs from the first to the last year of its register, so every page of one
+  register has one axis and an early end or a late start shows as empty track
+  ("timeline should run to the max of the register the variable is showing", maintainer,
+  2026-12-22; both ends proposed by the COS). A register page (and a table's, which is
+  its register's) is its tables' years. A page that is not one register's (a provider's,
+  a classification's, the project's) spans what it draws. The ends are never rounded
+  out: a label marks where its year starts, so a rounded end read as empty years
+  (maintainer, 2026-12-22, replacing the 5-year grid of #1831). A variable page also
+  draws its columns and the lanes a succession reaches, which extend the axis where they
+  pass the register's years. Anything else drawn on the axis counts too: the active
+  window, a source period as well as the study window. Data still delivered ends at the
+  catalog's last year, and data whose start is unknown begins at its first, where that
+  data is drawn. A year-independent span (no start and no end, a timeless table's)
+  begins at the axis start on a lane (and ends at its end, never past it), so its column
+  stays pickable; a `VariableRow` has no dated years for it, so it draws a bare track
+  read as "No dated delivery." and does not count toward the axis. A one-year axis takes
+  a second year, the one before where the one after would pass the catalog's last year.
+  A page's drawings share its one year range, so they compare by year, not pixel for
+  pixel: a `VariableRow`'s bar column and the `Timeline` each have their own gutters. A
+  page with several sources draws them on one range. The axis of a `LaneGraph` (the
+  `Timeline` and source timelines) and of a `VariableRow` list labels its first and last
+  year, at every width (maintainer 2026-11-05). On a `LaneGraph` every label is centred
+  where its year starts, the ends' too, so equal gaps are equal years (maintainer,
+  2026-12-22); a window bound or a year whose label would touch an end's is dropped (the
+  window's band still marks a bound), never the end's; an end that is a window bound
+  takes the window's colour. A `VariableRow` list labels its
+  bar's two edges.
 
 - A **`Timeline`** is drawn on the page's axis, its coverage row captioned in the name
   column: by the variable's name on a variable page, which heads the drawing (#2319),
@@ -1002,7 +1038,7 @@ Time is the axis every relation is drawn on.
   ruling 2026-10-23): it is drawn as a `LaneGraph` headed by the coverage row (axis,
   then coverage with the period thumbs, then lanes), so the band runs through every
   lane. The variable's columns are its lanes, one per table, a 36 px row headed by the
-  table's pill (the name inside it, cut with an ellipsis), so a lane reads as one of the
+  table's pill (the name inside it wraps in full), so a lane reads as one of the
   variable's tables, not as another variable (#2319); no divider runs between a
   variable's tables. Its spans are column pills (variant A, maintainer, #2399, approved
   2026-11-11). On a steward with several databases, the line under a table's
@@ -1021,18 +1057,33 @@ Time is the axis every relation is drawn on.
   (`not_in_database`): that turns on its years, its other column names and its
   successor, so the page shows the check's verdict rather than its own (new rules, proposed by the implementer for
   #2343 and #2344).
+  A table delivered in parallel files (releases that share days) keeps a row per file
+  under its own: the file's name in `text-muted`, set in past the table pill, with that
+  file's spans. The name is the release qualifier ("Gifta"), the part of a release's name
+  that is not a period. Releases named by a period alone differ only in time, which is
+  the axis's job, so they take no row of their own: a year file and its two term files
+  ("2018", "2018 vårterminen", "2018 höstterminen") are one row, drawn by the days they
+  cover together, and a day several of them cover takes the strongest of their states.
+  Which of them serves a day is for the source card's "Deliveries" to ask (maintainer,
+  2026-12-22: "that's just time, it should be on the time dimension"). The table's row
+  carries the file with no name of its own (SCB's one yearly file from 1998), so it
+  never reads as the continuation of a named one; a file row never shares spans with
+  another file's
+  (maintainer question, 2026-12-22; layout proposed by the implementer). Pressing any of
+  them still picks the variable in that table. A steward site's catalog lists no releases,
+  so there a file is named by its qualifier alone, and files with none share rows as their
+  years pack them.
   One row per variable and table ("Maybe they should always share a row?", maintainer,
   #2408, 2026-11-11): a variable's columns in one table are successive spellings that
   never overlap in time (`kommun` to 1989, `kommunkod` from 1990), drawn as successive
   column pills on that row; only columns delivered side by side in one file (a slot's
   members, `ng2`–`ng5`) overlap, and each takes a row of its own; a later column joins
   a row only where exactly one row can take it, since sharing a slot member's row would
-  read as its rename (new rule, proposed by the implementer). In a table whose releases
-  share years, one column name in two releases is two columns, each over its own
-  release's years: they overlap on the shared years, so each takes a row there, and a
-  later release continues the free row that last had its name, so a table of
-  overlapping releases keeps two rows rather than one per release (new rule, proposed by
-  the implementer). Column names compare without regard to case, folded as `reg_core`
+  read as its rename (new rule, proposed by the implementer). One column name in releases
+  that share days is one row too, over all their days, and names that differ there take
+  a row each, a later release continuing the free row that last had its name (new rule,
+  proposed by the implementer). Column names compare without regard to case, folded as
+  `reg_core`
   folds a column's identity, since MONA's SQL Server reads them so: `Persid` and
   `PersId` in one table are one column, never a rename, and the merged column shows its
   latest delivery's spelling (the latest end, then the latest start, a tie taking the
@@ -1147,7 +1198,9 @@ Time is the axis every relation is drawn on.
   maintainer 2026-11-11, variant A): the register's description under the name in
   muted `body-sm`, as long as it runs and cut only past about four lines (the full
   text is on the register page), and nothing where it has none; then a table count
-  and a variable count as table and variable `EntityPill`s. On a list at least 40rem
+  and a variable count as table and variable `EntityPill`s. The variable count is
+  of the register's rows, a group once, as its heading in the variables column counts
+  them (new rule, proposed by the implementer). On a list at least 40rem
   wide each count has its own column between the names and the bars, headed "Tables"
   and "Variables" on the axis row, the pill showing the number alone. A narrower list
   stacks as the narrow rows do, with the two pills under the description and their
@@ -1201,18 +1254,66 @@ Time is the axis every relation is drawn on.
   staged. On a variable page the `LaneGraph` is the `Timeline` (above). Don't draw
   free-form node graphs; the time axis is the information.
 
-- A variable's or group's **value sets** are one panel, "Value sets", in one component
-  on both pages (#2320, maintainer 2026-11-10; this overturns the 2026-11-04 group-page
-  code timeline, PLAN §14): one entry per distinct code list, a disclosure titled by its
-  first name ("and N more"), over the tables that use it, each table's name linking to
-  its register page, as the linked table pill, then the column pill and its years,
-  which wrap between runs, never inside one (the column tells
-  a group's members apart where they share a table; new rule, proposed by the
-  implementer). Opened, it lists the list's names, then its codes (`ValueSetCodes`). A
-  list of 20 codes or fewer opens at once, with no search field; a larger one opens on
-  demand, with "Search codes", and reads 50 codes at a time before "Show more"
-  (maintainer 2026-11-10, #2320). A classification's page lists a version's codes the
-  same way. A hierarchical list is browsed level by level.
+- A variable's or group's **values**, what its cells can hold, are one panel, "Values",
+  in one component on both pages (#2320, maintainer 2026-11-10; alternative A of the
+  variable page proposal, approved 2026-12-22). It shows when there is a code list, a
+  date format or a special value.
+  - First how a date held as text or a number is written (#2674): "Dates written
+    `YYYYMMDD`" (or `YYYY-MM-DD`, `YYYYMM`, `YYYY`). A format stands alone only when
+    every row states it. Else a variable page gives its years where no other row shares
+    them, and otherwise, as always on a group page, adds "Not in all tables or years" or
+    "Not in all variables or years" (new rule, proposed by the implementer). Then each
+    value that may stand in place of a date, as a code row, with its meaning when the
+    catalog states one and no years, since a column's list is the same in all of them; on
+    a group page a value that not every member states names those that do, after "Only
+    in", and two members with one title add the lane's second line.
+  - Then one code table per **family** of lists, newest family first, a rule between
+    entries and none above the first (#2560). `values` groups them (crates/DESIGN.md,
+    "Merged value lists"): lists that are versions of one another, by content and never
+    by name (new rule, proposed by the implementer; maintainer ruling 2026-12-22:
+    "yes to automatic grouping"). A row is a (code, label) pair once, codes ordered
+    as numbers. Each list has one code column, as wide as its longest displayed code
+    up to 12ch, then wrapping; rows use the classification list's density (new rule,
+    proposed by the implementer). A row that does not hold everywhere in its family
+    says where, at its right when it fits and under its label otherwise, with years
+    and column names in mono (maintainer instruction, release design fixes,
+    2026-12-22: "stand at the right end of its row on wide screens, in the mono year
+    type, and go under the label only where there is no room"). It claims no more
+    than holds: the years, else the tables, the
+    columns or the files, whichever alone tells it apart, else each column's years by
+    table. Exact dates distinguish lists sharing displayed years. Names are complete,
+    with semicolons between table or file names (new rule, proposed by the implementer).
+    A tag over 160 characters, or one listing more than four names alone, uses a
+    "Where used" disclosure under the label, containing the complete text (new rule,
+    proposed by the implementer).
+    A line above says how many codes differ. Five or more consecutive whole
+    numbers whose labels only repeat them read as one row, "0–20 poäng" (#2559), with a
+    note where some are also written with leading zeros; search finds the single codes.
+  - A family's heading opens and closes it, as a register heading does: a chevron, the
+    shortest source name, the number of codes at the right, and under them, open or
+    closed, its columns and years in `text-muted`, the columns in mono as text, not pills
+    (the approved mock-up). Columns with the same years share them; a column is never
+    given another's years. A column in a named parallel file is listed after the file
+    ("Gifta: Kommun 1968–1997"). More than four scope parts move into a "Columns and
+    years" disclosure inside the family (new rule, proposed by the implementer).
+    Opened, it lists the tables that use it where the page
+    has several (plain text, never pills, #2558): a name alone where the table has all of
+    the heading's files, columns and years, else with its own, and tables with the same
+    stand together, so the heading's pooled years are never read as any one table's. Then
+    its codes, then its other source names in one muted line. More than four tables
+    or source names use a disclosure; every name stays reachable (new rule,
+    proposed by the implementer).
+  - A page with one family has no heading: its codes, with the columns and years only when
+    it is not on all of them; a large one is a "Show 117 codes" button.
+  - A family shown in 20 rows or fewer opens at once, else on demand (approved
+    alternative A, maintainer 2026-12-22: "def A"; merged rows decide rather than the
+    number of codes); one of more than 20 codes, with collapsed runs or with another
+    page has "Search codes", so individual pairs stay reachable. A run's label range
+    uses plain numbers; its code range keeps the code spellings (new rule, proposed by
+    the implementer). It shows 50 rows at a time
+    before "Show more" (maintainer 2026-11-10, #2320). A hierarchical list is a family of
+    its own, not merged: it is browsed level by level. A classification's page lists one
+    version's codes (`ValueSetCodes`), unmerged.
 
 - **Terms** read as runs: consecutive half-years join across the year ("HT2012–VT2019"),
   and the same half-year in consecutive years joins on the year ("VT2013–2019").
@@ -1442,31 +1543,41 @@ grow new visual language meanwhile.
   links to its page with the shared `.link` style: the subject's name to the register's
   or provider's page, "Classifications" to `/catalog/class` (#2324); the list's
   accessible name stays the plain text, then items
-  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600; the
-  column's one bar translates between items); in the first column, items grouped under
-  sticky collapsible group headers. A row's focus ring is drawn inward
+  on `bg`, one selected (2 px `accent` bar on `surface-sunken` at weight 600, except a
+  top-level row of the first column (Layout); the column's one bar translates between
+  items); in the first column, the open provider's
+  registers under its sticky row. A row's focus ring is drawn inward
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
-  `accent` dot and the count in `accent-ink` `mono` — the only numbers in the list.
-  Its filter box is under Layout → Column filter. In the
-  variables column a name, and a section's register name, wraps rather than truncates:
-  many variable names share a long start and differ only at the end. A list of up to
-  1,500 rows renders every row, so find-in-page works. A longer one (a provider's page:
-  4,378 rows on /catalog/scb) renders only the rows in view, with
-  UI SDK's `createVirtualizer`, and every register header with its section's box, so the
-  headers stay sticky and the one moving bar works there too. Find-in-page sees only the
-  rows in view; the filter box covers it. The global catalog's largest registers (ULF,
-  FRIDA, HEK) pass the threshold too. The unfiltered list's size decides, so a filter
-  never switches a list between the two.
+  `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
+  number of rows, the only numbers in the list. That number is `text-muted`, in tabular
+  figures, at
+  the heading's right (new rule, proposed by the implementer); the heading is at the
+  `label` level, weight 500. Its filter box is under Layout → Column filter. In the
+  variables column a name, and a heading's register name, wraps rather than truncates:
+  many variable names share a long start and differ only at the end. A register's
+  name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates
+  with at least three letters on each side (COS 2026-12-22); the mark is what turns
+  hyphenation on (`utilities.css`), so another Swedish name takes it the same way. A list of up to
+  300 rows renders every row, so find-in-page works. A longer one (a large register such as
+  ULF, FRIDA or HEK, and a large provider's page) renders only the rows in view, with
+  UI SDK's `createVirtualizer`, and every register heading with its own box, so the
+  headings stay sticky. Find-in-page sees only the rows that are drawn; the filter box
+  covers it, and the register page lists every variable (COS 2026-12-22). The unfiltered
+  list's size decides, so a filter never switches a list between the two.
 - **Pill (`ui/Pill`):** the one pill, built once (#2317, #2399): a 12 px glyph (a
   14 px box) in its hue's ink, the name, and years in micro mono `text-muted` where a
   caller has them, in an `sm`-radius box: 0.75 rem at weight 500, line-height 1.4,
-  padding 1 px 6 px, 4 px from glyph to name, 20.8 px high. Every pill is that size: a
+  padding 1 px 6 px, 4 px from glyph to name, 20.8 px high on one line. Every pill uses that size: a
   table pill, a column pill, a span and a filter differ only in colour and glyph
   (maintainer, #2399, approved 2026-11-11). A hued pill's text is `text`, its hue on
   fill, border and glyph only (Colors); a pill that is a link underlines its name in
-  the text colour. A long name ends in an ellipsis, the whole of it the accessible name
-  and hover text only when cut; a pill in a list of tables alone keeps its glyph.
+  the text colour. A table name wraps in full so tables sharing a long start remain
+  distinguishable (maintainer instruction, release design fixes, 2026-12-22:
+  "let the pill wrap and change the rule in `frontend/DESIGN.md`"). Its
+  lane grows to the measured name height. Other long names end in an ellipsis, the
+  whole of it the accessible name and hover text only when cut; a pill in a list of
+  tables alone keeps its glyph.
   Three callers fix the word and glyph:
   - **EntityPill:** an entity by name. A table moss with the grid glyph; a register
     teal with two stacked sheets; a variable and a variable group indigo with one

@@ -1,0 +1,118 @@
+/* A provider's column (DESIGN.md → Layout): the browse tree's rows, each
+   register's in a box of its own that the virtualizer places. */
+.box,
+.leafItem {
+  position: absolute;
+  right: 0;
+  left: 0;
+}
+
+/* Focus and scrolling into view stop short of the sticky heading, whose height
+   the box is given. */
+.box {
+  --head-height: 0px;
+}
+.leafItem {
+  scroll-margin-top: var(--head-height);
+}
+
+/* The item holds the sticky place: it sticks to the top of the list while its
+   rows scroll under it, and the next register's heading pushes it out. */
+.headItem {
+  composes: item from "./BrowseTree.module.css";
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+/* A register's heading row, with the section rule above it dividing it from
+   the run before. */
+.heading {
+  composes: sectionRule from "./ui/ColumnList.module.css";
+}
+/* Doubled to outrank the composed row's look, whichever sheet loads last. */
+.heading.heading {
+  align-items: flex-start;
+  padding: var(--space-1) var(--space-3) var(--space-1) var(--space-1);
+  font-size: var(--text-micro);
+  font-weight: var(--column-weight);
+}
+.heading.first {
+  border-top-color: transparent;
+}
+.headingName {
+  flex: 1;
+  min-width: 0;
+  padding-block: 2px;
+  overflow-wrap: anywhere;
+}
+/* How many rows the register's list has, or how many the filter keeps. */
+.count {
+  padding-block: 2px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.chevron {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+.chevron:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
+
+/* The disclosure: a small text-faint triangle, pointing down when open and
+   turned −90° when closed. */
+.triangle {
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--text-faint);
+  transform: rotate(-90deg);
+  transition: transform var(--duration-quick) var(--ease-standard);
+}
+.heading[data-expanded] .triangle {
+  transform: none;
+}
+/* In a heading with no rows, so its name lines up with the others. */
+.chevronSpacer {
+  height: 20px;
+  flex: none;
+  width: 20px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .triangle {
+    transition: none;
+  }
+}
+/* Shown under the name after its list failed to load. Doubled to outrank the
+   status row's own display and wrapping: the column is too narrow for both. */
+.failed.failed {
+  display: none;
+  flex-wrap: nowrap;
+  font-weight: 400;
+}
+.heading[data-failed] .failed {
+  display: flex;
+}
+.loading {
+  display: none;
+  padding-block: 2px;
+}
+.heading[data-loading] .loading {
+  display: block;
+}
+
+/* A register's rows sit `space-3` in from its heading's name. */
+.leaf.leaf {
+  padding-left: calc(var(--space-1) + var(--space-5) + var(--space-3));
+}

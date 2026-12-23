@@ -12,13 +12,15 @@ use serde_json::Value;
 use crate::compile::{
     Answers, Built, CatalogSemanticClass, ColumnNames, Context, Order, Origin, apply_file_delivery,
     binding_statistics, check_answers_hash, check_file_uniqueness, check_project,
-    check_steward_delivery, default_statistics_class,
+    check_steward_delivery, default_statistics_class, period_column_encoding,
 };
+use crate::dates;
+use crate::generate::Kind;
 use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning};
 
 /// Baked spec schema version embedded inside `describe_data.R`.
-pub const DESCRIBE_SPEC_VERSION: u32 = 1;
+pub const DESCRIBE_SPEC_VERSION: u32 = 2;
 
 const TEMPLATE: &str = include_str!("describe_data.R");
 const SPEC_PLACEHOLDER: &str = "\"__REG_DESCRIBE_SPEC_JSON__\"";
@@ -172,6 +174,11 @@ pub struct DescribeColumn {
     pub period: bool,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub period_encoding: Option<Encoding>,
+    /// A date column's stated special values, as the column writes them: counted by name
+    /// and left out of its quantiles, mean and SD. The forms with an unknown part are
+    /// counted on every date column, so none is listed.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub special_values: Vec<String>,
 }
 
 /// Output of [`describe`]: the rendered ASCII-only `describe_data.R`, its baked spec, and
@@ -260,7 +267,7 @@ pub fn describe(
         ),
         Order::Delivery(manifest) => (
             Layout::Delivery,
-            ctx.delivery_files(manifest, &mut refusals),
+            ctx.delivery_files(manifest, &mut refusals, &mut warnings),
         ),
     };
     ctx.manual_files(layout, &mut built, &mut refusals);
@@ -399,6 +406,7 @@ pub fn describe(
         } = b;
         let file_sources = &file_sources_list[file_idx];
         let ext = file.extension(format).to_owned();
+        let file_format = file.effective_format(format);
         let rel_path = format!("{}.{ext}", file.display_stem());
         let year = match file.years.as_slice() {
             [y] => Some(*y),
@@ -476,7 +484,7 @@ pub fn describe(
 
                 let mut is_period =
                     matches!(col.attribute, Some(Attribute::Year | Attribute::YearEnd));
-                let mut period_encoding = col.encoding;
+                let mut period_encoding = is_period.then_some(col.encoding).flatten();
                 if is_period && is_key {
                     let at = format!("{rel_path}/{}", col.name);
                     if seen_period_refusals.insert((src_name.clone(), at.clone())) {
@@ -494,6 +502,15 @@ pub fn describe(
                     period_encoding = None;
                 }
                 if let Some(dp) = delivery_period {
+                    if column_meta[idx].stated_encoding
+                        && (is_column(&dp.column)
+                            || dp.end_column.as_deref().is_some_and(is_column))
+                    {
+                        let at = format!("{rel_path}/{}", col.name);
+                        if seen_period_refusals.insert((src_name.clone(), at.clone())) {
+                            refusals.push(period_column_encoding(at));
+                        }
+                    }
                     if is_column(&dp.column) {
                         matched_period_col.insert(src_name.clone());
                         if is_key {
@@ -567,6 +584,15 @@ pub fn describe(
                     ));
                 }
                 let meta = column_meta[idx];
+                // The column's winning date encoding: the period's, else its own. The
+                // runner's period column that places no variable stays structure only.
+                let encoding = if col_srcs.is_empty() {
+                    None
+                } else if is_period {
+                    period_encoding
+                } else {
+                    col.encoding
+                };
                 let statistics = if name_only {
                     DescribeStatistics::None
                 } else if let Some(&override_class) = distinct_overrides.first() {
@@ -625,8 +651,35 @@ pub fn describe(
                         DescribeStatistics::from(override_class)
                     }
                 } else {
-                    default_statistics_class(meta, is_key, col.packed.is_some())
+                    default_statistics_class(meta, is_key, col.packed.is_some(), encoding)
                         .map_or(DescribeStatistics::None, DescribeStatistics::from)
+                };
+
+                let mut dated = col.clone();
+                dated.encoding = encoding;
+                let at = format!("{rel_path}/{}", col.name);
+                if let Err(refusal) =
+                    dates::settle_special_values(&mut dated, file_format, meta.stated_special, &at)
+                    && !refusals.contains(&refusal)
+                {
+                    refusals.push(refusal);
+                }
+                let special_values = if statistics == DescribeStatistics::Date {
+                    let native = Kind::of(&dated, file_format).is_ok_and(dates::native);
+                    // A native date is stated as an ISO day.
+                    let spelling = if native {
+                        Some(Encoding::Date)
+                    } else {
+                        dated.encoding
+                    };
+                    dated
+                        .special_values
+                        .iter()
+                        .filter(|code| code.bytes().all(|b| b.is_ascii_digit()))
+                        .map(|code| dates::special_text(code, 0, spelling))
+                        .collect()
+                } else {
+                    Vec::new()
                 };
 
                 // Only a person source with a unit_key gets value statistics at all.
@@ -665,6 +718,7 @@ pub fn describe(
                     lopnr: col.lopnr,
                     period: is_period,
                     period_encoding,
+                    special_values,
                 });
             }
             describe_sources.push(DescribeFileSource {

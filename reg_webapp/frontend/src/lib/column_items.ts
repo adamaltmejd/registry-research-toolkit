@@ -1,95 +1,136 @@
-import type { RegisterShow } from "./api";
-import { catalogHref, svCollator } from "./catalog";
+import type { CatalogPeriod, ListRow, RegisterShow } from "./api";
+import {
+  catalogHref,
+  leafSlug,
+  matchesFilter,
+  rankFilter,
+  svCollator,
+} from "./catalog";
 import { catalogPeriodLabel } from "./catalog_period";
 
 export interface ColumnItem {
-  /** Unique across the list: a FQID, or `group:<key>`. */
+  /** Unique across the list: a FQID. */
   id: string;
   name: string;
   /** The option's accessible name where `name` alone does not tell rows
    * apart (two variables of one name); the visible text stays `name`. */
   label?: string;
+  /** As `BrowseRow.matched`. */
+  matched?: string;
   href: string;
-  /** Opens a page outside the list's root (a variable on a provider's page,
-   * under its register): on click or Enter only, never as the arrow keys pass,
-   * so walking the list does not re-root it under the reader. */
-  leaves?: boolean;
 }
 
-/** A run of items under a register's header (a provider's page). A flat list
- * is one section with no label. */
-export interface ColumnSection {
-  id: string;
-  label: string | null;
-  /** A heading before the first register in a distinct catalog group. */
-  groupLabel?: string;
-  items: readonly ColumnItem[];
+interface Named {
+  fqid: string;
+  name: string;
 }
 
-// What the column reads of a variable: a provider's `show` carries no more.
-export type VariableRef = Pick<
-  RegisterShow["variables"][number],
-  "fqid" | "name" | "period"
->;
+/** One row of a register's variable list: a variable, or a group of them as one
+ * row (maintainer 2026-11-18 and 2026-12-22, #2555). The server's `sets` say
+ * which variables make a group, and its `rows` answer folds by them. */
+export interface BrowseRow<V extends Named = Named> extends Named {
+  /** A variable's years, where another row of the register has its name. */
+  period?: CatalogPeriod;
+  /** A group's variables; absent on a variable's own row. */
+  members?: readonly V[];
+  /** On a group a filter keeps only for one of its variables: that one's name. */
+  matched?: string;
+}
 
-export function sortedVariables(
-  node: { variables: readonly VariableRef[] } | null,
-): VariableRef[] {
-  return [...(node?.variables ?? [])].sort((a, b) =>
-    svCollator.compare(a.name, b.name),
+/** By name in Swedish collation; rows of one name stay in their order. */
+function byName<R extends Named>(rows: R[]): R[] {
+  return rows.sort((a, b) => svCollator.compare(a.name, b.name));
+}
+
+type Variable = RegisterShow["variables"][number];
+
+/** A register page's variables as list rows: each group one row under its own
+ * name, which opens the group's page. */
+export function foldRows(
+  variables: readonly Variable[],
+  sets: RegisterShow["sets"],
+): BrowseRow<Variable>[] {
+  const setOf = new Map(
+    sets.flatMap((set) =>
+      (set.members ?? []).map((member) => [member, set] as const),
+    ),
+  );
+  const groups = new Map<string, Variable[]>();
+  const rows: BrowseRow<Variable>[] = [];
+  for (const variable of variables) {
+    const set = setOf.get(variable.fqid);
+    if (!set) {
+      const { fqid, name, period } = variable;
+      rows.push({ fqid, name, period });
+      continue;
+    }
+    const held = groups.get(set.fqid);
+    if (held) held.push(variable);
+    else {
+      const members = [variable];
+      groups.set(set.fqid, members);
+      rows.push({ fqid: set.fqid, name: set.name, members });
+    }
+  }
+  const named = new Map<string, number>();
+  for (const row of rows) named.set(row.name, (named.get(row.name) ?? 0) + 1);
+  for (const row of rows) if (named.get(row.name) === 1) row.period = undefined;
+  return byName(rows);
+}
+
+/** A register's `rows` answer as list rows. */
+export function serverRows(
+  register: string,
+  rows: readonly ListRow[],
+): BrowseRow[] {
+  return byName(
+    rows.map(({ slug, name, period, members }) =>
+      members
+        ? {
+            fqid: `set/${register}/${slug}`,
+            name,
+            members: members.map((member) => ({
+              fqid: `${register}/${member.slug}`,
+              name: member.name,
+            })),
+          }
+        : { fqid: `${register}/${slug}`, name, period },
+    ),
   );
 }
 
-/** Names only, except where two variables of one register share a name: then
- * the years tell them apart, on screen and in the accessible name. */
-export function variableItems(
-  variables: readonly VariableRef[],
-  rows: readonly VariableRef[],
-  leaves = false,
-): ColumnItem[] {
-  const nameCounts = new Map<string, number>();
-  for (const variable of variables) {
-    nameCounts.set(variable.name, (nameCounts.get(variable.name) ?? 0) + 1);
+/** The rows a filter keeps, best first (`rankFilter`): by name and slug, a group
+ * by its variables' too. A group kept only for a variable says which, and comes
+ * after every row whose own name matches (#2398). */
+export function matchRows<R extends BrowseRow>(rows: R[], needle: string): R[] {
+  if (needle.trim() === "") return rows;
+  const ranked = rankFilter(rows, needle, (row) => [
+    row.name,
+    leafSlug(row.fqid),
+    ...(row.members ?? []).flatMap((m) => [m.name, leafSlug(m.fqid)]),
+  ]);
+  const own: R[] = [];
+  const through: R[] = [];
+  for (const row of ranked) {
+    // A name match is named first: only a name can be marked.
+    const member = matchesFilter(needle, row.name)
+      ? undefined
+      : (row.members?.find((m) => matchesFilter(needle, m.name)) ??
+        row.members?.find((m) => matchesFilter(needle, leafSlug(m.fqid))));
+    if (member) through.push({ ...row, matched: member.name });
+    else own.push(row);
   }
-  return rows.map((row) => ({
-    id: row.fqid,
-    name: row.name,
-    label:
-      (nameCounts.get(row.name) ?? 0) > 1
-        ? [row.name, catalogPeriodLabel(row.period)].filter(Boolean).join(", ")
-        : undefined,
-    href: catalogHref(row.fqid),
-    leaves,
-  }));
+  return [...own, ...through];
 }
 
-/** A register's rows with each concept group folded to one row (#303) that opens
- * the group's page, at the place of its first member in `items`: under its own
- * name in the name order, or at its best-ranked member while filtering. The row
- * reads as the group's name, filtering or not: to a reader a group is a bigger
- * variable (maintainer 2026-10-22, #2398). */
-export function foldGroups(
-  items: readonly ColumnItem[],
-  setOf: ReadonlyMap<string, RegisterShow["sets"][number]>,
-  filtering: boolean,
-): ColumnItem[] {
-  const folded = new Set<string>();
-  const rows = items.flatMap((item) => {
-    const set = setOf.get(item.id);
-    if (!set) return [item];
-    if (folded.has(set.fqid)) return [];
-    folded.add(set.fqid);
-    return [
-      {
-        ...item,
-        id: set.fqid,
-        name: set.name,
-        label: undefined,
-        href: catalogHref(set.fqid),
-      },
-    ];
-  });
-  return filtering
-    ? rows
-    : rows.sort((a, b) => svCollator.compare(a.name, b.name));
+export function columnItem(row: BrowseRow): ColumnItem {
+  return {
+    id: row.fqid,
+    name: row.name,
+    label: row.period
+      ? [row.name, catalogPeriodLabel(row.period)].filter(Boolean).join(", ")
+      : undefined,
+    matched: row.matched,
+    href: catalogHref(row.fqid),
+  };
 }

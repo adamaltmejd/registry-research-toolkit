@@ -13,8 +13,8 @@ use crate::{Error, rows};
 #[derive(Clone, Serialize, ToSchema)]
 pub struct ValueSetRef {
     hash: String,
-    n_items: i64,
-    hierarchical: bool,
+    pub(super) n_items: i64,
+    pub(super) hierarchical: bool,
     names: Vec<String>,
     /// The classification this value set belongs to; `null` when none.
     #[schema(required = true)]

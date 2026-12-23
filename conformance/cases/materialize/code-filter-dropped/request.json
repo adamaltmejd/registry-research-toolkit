@@ -1,7 +1,7 @@
 {
   "note": "Fails if a file shared by a source filtering by code and a source that does not filter keeps a code_filter (the unfiltered source's rows would be lost) or drops it silently: the file has no code_filter and the filtering source gets code_filter_dropped.",
   "project": {
-    "schema_version": "10.0.0",
+    "schema_version": "10.1.0",
     "extract_format": "parquet",
     "regkit_version": "0.92.6",
     "catalog": "fixture",

@@ -1,0 +1,281 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/value_set/names": [
+        [
+          "poang18"
+        ],
+        [
+          "poang20"
+        ]
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/families/*/value_sets/*/names": [
+        [
+          [
+            "poang18"
+          ],
+          [
+            "poang20"
+          ]
+        ]
+      ],
+      "/data/families/0/codes": 19,
+      "/data/families/0/differing": 3,
+      "/data/families/0/total": 7,
+      "/data/families/0/items": [
+        {
+          "code": "0",
+          "label": "0 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ],
+          "run": {
+            "last": "6",
+            "unit": "poäng",
+            "codes": [
+              {
+                "first": "0",
+                "last": "6"
+              },
+              {
+                "first": "00",
+                "last": "05"
+              }
+            ]
+          }
+        },
+        {
+          "code": "06",
+          "label": "6 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0
+          ]
+        },
+        {
+          "code": "007",
+          "label": "007 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "7",
+          "label": "7 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "77",
+          "label": "Ersättningsprov",
+          "sentinel": false,
+          "value_sets": [
+            1
+          ]
+        },
+        {
+          "code": "99",
+          "label": "99 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "999",
+          "label": "Uppgift saknas",
+          "sentinel": false,
+          "value_sets": [
+            0
+          ]
+        }
+      ],
+      "/data/families/0/next_cursor": null
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/families/0/codes": 2,
+      "/data/families/0/items": [
+        {
+          "code": "05",
+          "label": "5 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "5",
+          "label": "5 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        }
+      ],
+      "/data/families/0/total": 2
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/families/0/items": [
+        {
+          "code": "0",
+          "label": "0 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ],
+          "run": {
+            "last": "6",
+            "unit": "poäng",
+            "codes": [
+              {
+                "first": "0",
+                "last": "6"
+              },
+              {
+                "first": "00",
+                "last": "05"
+              }
+            ]
+          }
+        },
+        {
+          "code": "06",
+          "label": "6 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0
+          ]
+        }
+      ],
+      "/data/families/0/total": 7
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/families/0/items": [
+        {
+          "code": "007",
+          "label": "007 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "7",
+          "label": "7 poäng",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/families/*/value_sets/*/names": [
+        [
+          [
+            "svar20"
+          ],
+          [
+            "svar18"
+          ]
+        ],
+        [
+          [
+            "bransch"
+          ]
+        ]
+      ],
+      "/data/families/0/items": [
+        {
+          "code": "",
+          "label": "Uppgift saknas",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "1",
+          "label": "Ja",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "2",
+          "label": "Nej",
+          "sentinel": false,
+          "value_sets": [
+            0,
+            1
+          ]
+        },
+        {
+          "code": "3",
+          "label": "Vet ej",
+          "sentinel": false,
+          "value_sets": [
+            0
+          ]
+        }
+      ],
+      "/data/families/1/items": [],
+      "/data/families/1/codes": 4,
+      "/data/families/1/total": 0
+    }
+  },
+  {
+    "status": 422,
+    "json": {
+      "/error/code": "invalid_parameter",
+      "/error/fields/parameter": "level"
+    }
+  },
+  {
+    "status": 422,
+    "json": {
+      "/error/code": "invalid_parameter",
+      "/error/fields/parameter": "value_sets"
+    }
+  },
+  {
+    "status": 404,
+    "json": {
+      "/error/code": "not_found"
+    }
+  }
+]
