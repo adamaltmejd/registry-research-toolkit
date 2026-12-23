@@ -107,8 +107,13 @@ copied or moved in, and one you renamed or moved (also one you renamed for a run
 renamed back). To keep a trial's results, name its store in the job (`cache = "<name>"`
 in `runner.toml`) and run the job before that date.
 
-A store is a folder, never a link: a run whose `stores/<project>/<cache>` is a symlink
-ends `runner_error`, and the job's log says so.
+A store is a folder, never a link: a run whose `stores/<project>` or
+`stores/<project>/<cache>` is a symlink ends `runner_error`, and the job's log says so. To
+keep a project's stores on another disk, mount it at `stores/<project>`.
+
+If you put another folder at a store's name just as it is removed, the runner does not
+delete yours: it stays under `stores/<project>/.gone-…`, and the server's log says where.
+Move it back yourself.
 
 ## Moving to one store per cache name
 

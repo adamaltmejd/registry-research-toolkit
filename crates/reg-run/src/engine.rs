@@ -2085,16 +2085,26 @@ impl Engine {
     }
 
     /// The run's store, made if missing, and its folder as the record keeps it.
-    /// One run at a time has it: real runs of a project are serialized. A link at
-    /// its name is refused: which runs had a store is known by its folder.
+    /// One run at a time has it: real runs of a project are serialized. A link, at
+    /// its name or at the project's stores, is refused: two names would share a
+    /// store, and a waiting run of one would not keep it under the other.
     fn make_cache(&self, run: &Run) -> io::Result<(PathBuf, CacheFolder)> {
         let name = run
             .cache
             .as_deref()
             .ok_or_else(|| io::Error::other("the run has no cache name"))?;
         let cache = self.store.cache(&run.project, name);
-        fs::create_dir_all(cache.parent().expect("the project's stores"))?;
-        if fs::symlink_metadata(&cache).is_ok_and(|m| m.is_symlink()) {
+        let stores = cache.parent().expect("the project's stores");
+        let is_link = |p: &Path| fs::symlink_metadata(p).is_ok_and(|m| m.is_symlink());
+        if is_link(stores) {
+            return Err(io::Error::other(format!(
+                "{} is a link, and a project's stores are a folder of their own: to keep \
+                 them on another disk, mount it there",
+                stores.display()
+            )));
+        }
+        fs::create_dir_all(stores)?;
+        if is_link(&cache) {
             return Err(io::Error::other(format!(
                 "{} is a link, and a store is a folder of its own: remove the link, or move \
                  the folder there",

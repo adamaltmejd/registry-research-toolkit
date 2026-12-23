@@ -359,10 +359,10 @@ never leave the server.
   branch's result is built again. It does not notice a changed package, or a file a step
   reads without tracking it: the cache then keeps the other branch's result. A trial of
   an expensive step takes `--cache`, or it replaces the shared result.
-- **A store is a folder of its own.** A run whose `stores/<project>/<cache>` is a
-  symlink ends `runner_error` before the job gets it, and the job's log says why, so no
-  two cache names of a project share one store by a link. A linked `stores/<project>`
-  is still followed by runs; nothing is listed or removed through it.
+- **A store is a folder of its own.** A run whose `stores/<project>` or
+  `stores/<project>/<cache>` is a symlink ends `runner_error` before the job gets the
+  store, and the job's log says why, so no two names share one store through either. To
+  keep a project's stores on another disk, mount it at `stores/<project>`.
 - **Who had it last** is shown to the humans who decide and to the agent ("cache
   `pipeline`, last used by agent/x (run 41)", or "no earlier run"): on the run page, the
   start-approval page, the review page and in `reg-run wait`. It is the last run of the
@@ -412,11 +412,11 @@ it is removed, a Delete, and the free disk space.
     place, or deleted and made again by a job;
   - any store on a filesystem that keeps no birth time (NFS, say).
 - **Removal** is one rename to `stores/<project>/.gone-<inode>-<birth time>` under the
-  run list's lock, so the name is free at once. A folder a human put at the name since
-  the check is put back, not deleted, and the log says so. The files are then deleted
-  off the lock, after a restart too. Only a folder whose name carries its own identity
-  is deleted, so a human's `.gone-backup` stays. The server's log says which store and
-  why.
+  run list's lock, so the name is free at once. The files are then deleted off the lock,
+  after a restart too. Only a folder whose name carries its own identity is deleted, so
+  a human's `.gone-backup` stays. So does a folder a human put at the store's name
+  between the check and the rename: it keeps the `.gone-` name, the log says where, and
+  it is the human's to move back. The server's log says which store is removed and why.
 - **No automatic `tar_prune()`:** it would delete other branches' steps.
 
 **Cell keys.** One store per project, owned by the runner. It sits outside the cache, the

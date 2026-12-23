@@ -186,7 +186,8 @@ impl Engine {
     /// Takes a listed store out of its name in one rename, so a run can make a new
     /// one at once; [`Engine::remove_set_aside`] deletes it off the run list's lock.
     /// `checked` is the folder that passed the checks: a human can have put another
-    /// at the name since, which is put back and not removed.
+    /// at the name since, which stays under the set-aside name for them to move back:
+    /// that name carries another folder's identity, so it is never deleted.
     fn set_aside(
         &self,
         project: &str,
@@ -205,13 +206,10 @@ impl Engine {
             // Already deleted, which only the checked folder is.
             Err(e) if e.kind() == io::ErrorKind::NotFound => {}
             _ => {
-                let free =
-                    fs::symlink_metadata(&path).is_err_and(|e| e.kind() == io::ErrorKind::NotFound);
-                let back = free && fs::rename(&aside, &path).is_ok();
                 eprintln!(
                     "reg-run: store {project}/{cache}: kept, it was replaced while being \
                      checked; it is at {}",
-                    if back { &path } else { &aside }.display()
+                    aside.display()
                 );
                 return Err("store_changed");
             }

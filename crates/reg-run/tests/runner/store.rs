@@ -221,15 +221,25 @@ fn a_linked_store_is_refused() {
     );
     run_with(&server, Some("trial"));
     let stores = server.root.join("state/stores/p");
+    let refused = || {
+        let id = submit_with(&server, None);
+        server.decide(&format!("/runs/{id}/start"), "");
+        server.settle(id);
+        let auth = format!("Authorization: Bearer {}", server.token);
+        let log = server
+            .request("GET", &format!("/runs/{id}/log"), &[&auth], "")
+            .1;
+        assert!(log.contains("is a link"), "{log}");
+    };
     std::os::unix::fs::symlink(stores.join("trial"), stores.join("main")).unwrap();
-    let id = submit_with(&server, None);
-    server.decide(&format!("/runs/{id}/start"), "");
-    server.settle(id);
-    let auth = format!("Authorization: Bearer {}", server.token);
-    let log = server
-        .request("GET", &format!("/runs/{id}/log"), &[&auth], "")
-        .1;
-    assert!(log.contains("is a link"), "{log}");
+    refused();
+    // The project's stores, linked to another folder.
+    fs::remove_file(stores.join("main")).unwrap();
+    let elsewhere = server.root.join("elsewhere");
+    fs::rename(&stores, &elsewhere).unwrap();
+    std::os::unix::fs::symlink(&elsewhere, &stores).unwrap();
+    refused();
+    assert!(!elsewhere.join("main").exists());
     assert_eq!(
         fs::read_to_string(stores.join("trial/built")).unwrap(),
         "x\n"
