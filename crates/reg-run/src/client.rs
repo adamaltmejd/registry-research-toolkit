@@ -719,15 +719,15 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             println!("message: {message}");
             told_message = true;
         }
+        if told.show(&client, id, status, &details) {
+            continue;
+        }
         if status == Status::Approved {
             let since = *approved_at.get_or_insert_with(Instant::now);
             if let Some(waited) = fetch_approved(&client, &results, id, since)? {
                 return Ok(waited);
             }
             std::thread::sleep(RETRY);
-            continue;
-        }
-        if told.show(&client, id, status, &details) {
             continue;
         }
         if status.needs_human() {

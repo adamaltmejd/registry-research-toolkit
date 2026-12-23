@@ -80,8 +80,8 @@ One narrow interface: start, state, exit status, cancel.
   group, then `KILL`), waits until no process of the group is left, and writes the exit
   status to a file in the run's folder through a temporary file and a rename. Each
   process id (supervisor and job) is recorded with its start time, since ids are reused.
-  On the server, a cancel or a timeout then also kills what left the group, by the
-  step's `REG_RUN_STEP` entry ("Settled with `reg-run serve`").
+  On the server, the end of a job, a cancel or a timeout then also kills what left the
+  group, by the step's `REG_RUN_STEP` entry ("Settled with `reg-run serve`").
 - **Apple Container backend, later.** Each job in a throwaway Linux VM: `--network
   none`, `--read-only`, data and snapshot mounted read-only, hard `--cpus` and
   `--memory` limits. For a future multi-user Mac server. Only this backend reports
@@ -350,8 +350,10 @@ never leave the server.
   is empty, which is how to compute everything again without a commit.
   `reg-run local` has no `--cache`.
 - **Runs that share a cache are serialized:** in v1 every real run of a project is
-  ("Cell keys"). `simplify:` per-project serialization is now also what protects the
-  cache; running branches of one project in parallel would need separate caches again.
+  ("Cell keys"). What a job left running is stopped before its run ends ("Settled while
+  building"), so it cannot write into the next run's cache. `simplify:` per-project
+  serialization is now also what protects the cache; running branches of one project in
+  parallel would need separate caches again.
 - **One cache across branches costs computing, not results**, as far as the job checks
   what it reuses: `targets` compares each step with its code and data, so another
   branch's result is built again. It does not notice a changed package, or a file a step
@@ -2107,10 +2109,13 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
 - Every step the runner launches (`validate`, the job, each gate attempt) carries
   `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
   The step's `spec.json` records the entry as launched and the boot's id
-  (`/proc/sys/kernel/random/boot_id`). What a lost, cancelled or timed-out step left is
-  found by that entry, not by process group, since a job's background worker outlives its
-  shell. On Linux the runner reads the environment of each of its own account's processes
-  (never another account's) and kills those holding the entry.
+  (`/proc/sys/kernel/random/boot_id`). The runner stops what a job step left, however it
+  ended, since the next run of the project gets the same cache, and what a lost, cancelled
+  or timed-out step of another kind left. It is found by that entry, not by process group,
+  since a job's background worker outlives its shell. On Linux the runner reads the
+  environment of each of its own account's processes (never another account's) and kills
+  those holding the entry. The step's log then says how many it stopped, and nothing else
+  about them.
   - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
     an ssh login's `sshd` session do) counts as left and is named in the log. Two
     exceptions: it started before the step, or its parent is another account's
@@ -2128,12 +2133,14 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
     the process is still there afterwards, alive with the same start time: one read
     as it exits can come back empty. Passes repeat while processes vanish, up to ten
     a tick.
-  - A cancelled or timed-out step is scanned the same way after its supervisor wrote
-    its end: its group is stopped by then, but a process that left the group (`targets`'
-    `callr` child does) is not.
-  - The run stays `running`, so its project and budget stay taken, until then. A
-    cancelled or timed-out run then ends as such. A lost gate
-    attempt runs again and anything else lost is `interrupted`.
+  - A job step, and any cancelled or timed-out step, is scanned the same way after its
+    supervisor wrote its end. The supervisor waits for the step's process group, so what
+    is left by then has left the group (`targets`' `callr` child does). So a job
+    cannot leave a process running, on purpose or not.
+  - The run stays `running`, so its project and budget stay taken, until then, also for
+    a job that exited 0, which then goes on as usual: a process that cannot be read and
+    counts as left holds such a run too. A cancelled or timed-out run then ends as such.
+    A lost gate attempt runs again and anything else lost is `interrupted`.
   - A job that clears its environment for a child escapes this; the container backend
     is the stronger guard. Elsewhere, where no server runs, the job's process group
     is killed if its leader still runs.

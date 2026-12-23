@@ -9,11 +9,13 @@
 //! supervisor), `cancel` (the runner's request) and `exit.json` (the [`End`],
 //! written last, through a rename).
 
+use std::collections::BTreeSet;
 use std::fs::File;
 use std::io;
 use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
 use nix::sys::signal::{Signal, killpg};
@@ -399,8 +401,20 @@ pub const JOB_VARS: [&str; 8] = [
     "REG_CPUS",
 ];
 
-/// Kills what is left of a step that is lost, or was cancelled or timed out, and
-/// says whether nothing of it is left.
+/// The processes [`kill_marked`] has killed, by step folder, until [`take_stopped`].
+static STOPPED: Mutex<BTreeSet<(PathBuf, u32)>> = Mutex::new(BTreeSet::new());
+
+/// How many processes of the step in `dir` have been killed since the last call.
+#[must_use]
+pub fn take_stopped(dir: &Path) -> usize {
+    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+    let before = stopped.len();
+    stopped.retain(|(of, _)| of != dir);
+    before - stopped.len()
+}
+
+/// Kills what is left of a step that is lost, was cancelled or timed out, or is a
+/// job's and has ended, and says whether nothing of it is left.
 ///
 /// On Linux: see [`kill_marked`], by the step's [`MARKER`] entry as `spec.json` records
 /// it. After a reboot nothing carries the marker.
@@ -549,6 +563,8 @@ impl Scan<'_> {
                     if let Ok(pid) = i32::try_from(pid) {
                         let _ = nix::sys::signal::kill(Pid::from_raw(pid), Signal::SIGKILL);
                     }
+                    let mut stopped = STOPPED.lock().unwrap_or_else(PoisonError::into_inner);
+                    stopped.insert((self.dir.to_owned(), pid));
                     left = true;
                 }
                 Class::Moved => moved = true,

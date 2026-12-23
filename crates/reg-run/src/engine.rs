@@ -1821,9 +1821,10 @@ impl Engine {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
         };
-        // What a lost, cancelled or timed-out step left is stopped first: the run
+        // What a step left is stopped first, for a job however it ended (the next run
+        // gets the same store), else for a lost, cancelled or timed-out step: the run
         // stays running, and so its project and budget taken, until nothing of it is
-        // left. The supervisor stops the job's process group; a process that left
+        // left. The supervisor waits for the job's process group; a process that left
         // the group (`targets`' `callr` child) is found here.
         let end = match backend::state(&dir) {
             State::Running => {
@@ -1836,15 +1837,17 @@ impl Engine {
             }
             State::Ended(end) => {
                 // A cancel can come just after the step's own end.
-                let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
-                if stopped && !backend::kill_left(&dir) {
+                let stop = run.step == Some(StepName::Job)
+                    || run.cancel_requested
+                    || matches!(end, End::Cancelled | End::Timeout);
+                if stop && !kill_left(&dir) {
                     return;
                 }
                 end
             }
             // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !backend::kill_left(&dir) => return,
+            State::Lost if !kill_left(&dir) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
@@ -2544,6 +2547,28 @@ fn unresolved(line: &str) -> Option<String> {
     let (head, version) = head.rsplit_once(": version ")?;
     let lib = head.rsplit_once(": ").map_or(head, |(_, lib)| lib);
     Some(format!("{} version {version}", lib.trim()))
+}
+
+/// [`backend::kill_left`], and once nothing is left, a line in the step's log on how
+/// many processes it stopped.
+fn kill_left(dir: &Path) -> bool {
+    if !backend::kill_left(dir) {
+        return false;
+    }
+    let stopped = backend::take_stopped(dir);
+    if stopped > 0 {
+        use std::io::Write as _;
+        let said = fs::OpenOptions::new()
+            .append(true)
+            .open(dir.join("log"))
+            .and_then(|mut log| {
+                writeln!(log, "reg-run: stopped {stopped} process(es) left running")
+            });
+        if let Err(e) = said {
+            eprintln!("reg-run: step {}: its log: {e}", dir.display());
+        }
+    }
+    true
 }
 
 /// The ids of the runs in `status`, in order.

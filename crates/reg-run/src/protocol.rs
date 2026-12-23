@@ -4,7 +4,7 @@
 //! refused, never retried; `reg-run update` is exempt.
 
 /// Bumped on any change the other side's `reg-run` would misread.
-pub const RUNNER_PROTOCOL: u32 = 8;
+pub const RUNNER_PROTOCOL: u32 = 9;
 
 /// The toolkit release this binary ships in.
 pub const VERSION: &str = env!("REG_META_VERSION");

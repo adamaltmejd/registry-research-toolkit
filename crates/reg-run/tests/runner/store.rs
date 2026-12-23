@@ -117,3 +117,32 @@ fn a_cache_named_at_submit_outlives_the_start() {
     server.settle(2);
     assert_eq!(agent_status(&server, 2)["cache"]["set_at_submit"], false);
 }
+
+/// Fails if a process a job leaves outside its process group still runs once the run
+/// has ended, when the next run of the project gets the same store, or if stopping it
+/// turns a successful run into anything else.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_finished_job_leaves_no_process_on_the_store() {
+    let server = Server::start();
+    pushed(
+        &server,
+        &Job {
+            // The job ends only once the process has left its group and said its pid.
+            run: r#"setsid sh -c 'echo $$ > "$REG_CACHE/left"; exec sleep 60' &
+while [ ! -s "$REG_CACHE/left" ]; do sleep 0.05; done; cp fixture/*.parquet "$REG_EXPORT"/"#,
+            ..Job::default()
+        },
+    );
+    let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    let left = fs::read_to_string(server.root.join("state/stores/p/main/left")).unwrap();
+    // Gone, or a zombie its new parent has not reaped yet.
+    let stat = fs::read_to_string(format!("/proc/{}/stat", left.trim())).unwrap_or_default();
+    assert!(stat.is_empty() || stat.contains(") Z "), "{stat}");
+    let log = fs::read_to_string(server.run_dir(id).join("job/log")).unwrap();
+    assert!(
+        log.contains("reg-run: stopped 1 process(es) left running\n"),
+        "{log}"
+    );
+}

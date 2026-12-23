@@ -403,9 +403,11 @@ Runner projects only, once the server runs a release after 0.121.0. A job's `$RE
 is one folder per project and cache name, shared by every branch, and no longer one per
 branch. No project file changes. Tell the user:
 
-1. A human moves the store to keep and deletes the rest, once, before the next run:
+1. A human moves the store to keep, once, with no run queued, awaiting start approval or
+   running, and deletes the old folders it no longer names:
    [runner-human.md](skills/research/references/runner-human.md), "Moving to one store per
-   cache name". Without this the next run computes everything again.
+   cache name". Without the move the next run computes everything again.
 2. A branch's run now replaces what the others reuse. Before trying a change to an
    expensive step that may be thrown away, submit with `--cache <name>`
    (`reg-run submit <project> <ref> <job> --cache <name>`), which starts empty.
+3. A job can't leave a process running: what it leaves is stopped when the job ends.
