@@ -92494,8 +92494,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "punktskatter-for-energi: ovrfgensksats @2019 where key = 'v39788'"
-fields = { "operational_definition" = "Skattesats på energi föregående år diverse industriella processer övriga bränslen" }
-evidence = "Registerinformation.csv:row=391561 (r16482): the operational definition is word for word OVRNVMNG's 2018 text (row=387979), which this column carries in no other year: an export error. Set to the column's own row in the same release (row=392057)."
+fields = { "operational_definition" = "Skattesats energiskatt föregående år, övrigt bränsle" }
+evidence = "Registerinformation.csv:row=391561 (r16482): the operational definition is word for word OVRNVMNG's 2018 text (row=387979), which this column carries in no other year: an export error. Set to the column's own row in the same release (row=392057).\n\nMaintainer ruling 2026-12-22 (#2431), design section 8: checked against every SCB text of the column, not only the first row's. The 2019 rows name five uses of the rate; this is the column's own wording without one (2021-2023), so that none is dropped."
 
 [[statement]]
 kind = "set"

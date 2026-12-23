@@ -1973,3 +1973,51 @@ kind = "set"
 subject = "var:namnred"
 fields.identifier = true
 evidence = "Identifier: Redigerat namn names a firm or other organisation (legal unit, employer, owner or respondent); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på  firma\""
+
+[[statement]]
+kind = "set"
+subject = "arbetsstalleenheter: CfarNr @1999..2025"
+fields = { "operational_definition" = "CFAR-nummer som identifierar ett arbetställe och är ett löpnummer som skapas av SCB.\n\nNumret behålls under ett arbetsställes existens oberoende av ev. övergång till ny juridisk enhet, under förutsättning att verksamheten sker på samma adress, är i stort sett oförändrad och att merparten av de anställda behålls." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in naming the database table the number is the key of; this is SCB's wording without that clause, as the other tables carry it.\ncatalog:variable_text:18168:10592:20454"
+
+[[statement]]
+kind = "set"
+subject = "foretagsenheter: FENr @1999..2025"
+fields = { "operational_definition" = "Identifikationsnummer för företagsenheten, vilket är ett löpnummer som tillskrivs av SCB när företagsenheten bildas." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in naming the database table the number is the key of.\ncatalog:variable_text:18179:10592:16071\ncatalog:variable_text:18179:16071:16436\ncatalog:variable_text:18179:16436:17897\ncatalog:variable_text:18179:17897:20454"
+
+[[statement]]
+kind = "set"
+subject = "juridiska-enheter: PeOrgNr @1999..2025"
+fields = { "operational_definition" = "Organisationsnumret för juridiska enheter utifrån vad som angivits vid registrering av firma. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelsen eller SCB beroende på bolagsform. För fysiska personer som bedriver näringsverksamhet används personnumret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ in the database table the number keys; this joins what the other rows say: the registration it is taken from and how it is assigned.\ncatalog:variable_text:18220:10592:16071\ncatalog:variable_text:18220:16071:16436\ncatalog:variable_text:18220:16436:17167\ncatalog:variable_text:18220:17167:17897\ncatalog:variable_text:18220:17897:18993\ncatalog:variable_text:18220:18993:20454"
+
+[[statement]]
+kind = "set"
+subject = "foretagsenheter: PeOrgNr @2017..2018"
+fields = { "operational_definition" = "Organisationsnumret för den juridiska enhet som tillhör företagsenheten. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelsen eller SCB beroende på bolagsform. För fysiska personer som bedriver näringsverksamhet används personnumret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows give the same organisation number and differ only in the database table it keys or the registration it was taken from; this wording also says how the number is assigned.\ncatalog:variable_text:18220:10592:16071\ncatalog:variable_text:18220:16071:16436\ncatalog:variable_text:18220:16436:17167\ncatalog:variable_text:18220:17167:17897\ncatalog:variable_text:18220:17897:18993\ncatalog:variable_text:18220:18993:20454"
+
+[[statement]]
+kind = "set"
+subject = "lokala-verksamhetsenheter: PeOrgNr @2018"
+fields = { "operational_definition" = "Organisationsnumret för den juridiska enhet som den lokala verksamhetsenheten tillhör. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelsen eller SCB beroende på bolagsform. För fysiska personer som bedriver näringsverksamhet används personnumret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows give the same organisation number and differ only in the database table it keys or the registration it was taken from; this wording also says how the number is assigned.\ncatalog:variable_text:18220:10592:16071\ncatalog:variable_text:18220:16071:16436\ncatalog:variable_text:18220:16436:17167\ncatalog:variable_text:18220:17167:17897\ncatalog:variable_text:18220:17897:18993\ncatalog:variable_text:18220:18993:20454"
+
+[[statement]]
+kind = "set"
+subject = "verksamhetsenheter: PeOrgNr @2018"
+fields = { "operational_definition" = "Organisationsnumret för den juridiska enhet som verksamhetsenheten tillhör. För juridiska personer tilldelas organisationsnummer av Bolagsverket, Skatteverket, Kammarkollegiet, Lantmäteriet, Länsstyrelsen eller SCB beroende på bolagsform. För fysiska personer som bedriver näringsverksamhet används personnumret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows give the same organisation number and differ only in the database table it keys or the registration it was taken from; this wording also says how the number is assigned.\ncatalog:variable_text:18220:10592:16071\ncatalog:variable_text:18220:16071:16436\ncatalog:variable_text:18220:16436:17167\ncatalog:variable_text:18220:17167:17897\ncatalog:variable_text:18220:17897:18993\ncatalog:variable_text:18220:18993:20454"
+
+[[statement]]
+kind = "set"
+subject = "lokala-verksamhetsenheter: LVENr @1999..2025"
+fields = { "operational_definition" = "Löpnummer som tillskrivs av SCB när verksamhetsenheten bildas." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The other row adds only that the number is the key of a database table.\ncatalog:variable_text:18201:10592:20454"
+
+[[statement]]
+kind = "set"
+subject = "verksamhetsenheter: VENr @1999..2025"
+fields = { "operational_definition" = "Identifikationsnummer för verksamhetsenheten, vilket är ett löpnummer som tillskrivs av SCB när verksamhetsenheten bildas." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The other row adds only that the number is the key of a database table.\ncatalog:variable_text:18241:10592:20454"

@@ -20532,3 +20532,9 @@ kind = "set"
 subject = "it-anvandning-i-foretag: ENV_DREC where key = 'v45779'"
 fields = { "variable" = "foretaget-kasserar-eller-lamnar-tillbaka-forbrukad-it" }
 evidence = "SCB's December 2026 export documents the 2026 release of ENV_DREC under the source key (VarID) and label of ENVREICT1 (v45779), one of the run of 2026 ENV_* columns shifted onto a neighbour's key; the column keeps its variable, as in the March 2026 export."
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: NgS1 @2025"
+fields = { "operational_definition" = "Variabeln hämtas från urvalsramen SAMU november 2024" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row names the year of the November sample frame the other leaves out.\ncatalog:variable_text:40829:18628:18993\ncatalog:variable_text:40829:18993:19358\ncatalog:variable_text:40829:19358:19723\ncatalog:variable_text:40829:19723:20089\ncatalog:variable_text:40829:20089:20454\ncatalog:variable_text:40829:20454:20819"

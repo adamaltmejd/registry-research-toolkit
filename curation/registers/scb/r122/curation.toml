@@ -18683,3 +18683,9 @@ kind = "set"
 subject = "var:namn-pa-up-s-senaste-arbetsplats-personer-utan-uarbforetagku"
 fields.identifier = true
 evidence = "Identifier: Namn på up:s senaste arbetsplats, personer utan arbete, KU-uppgift (UARBFORETAGKU) names a firm or other organisation (legal unit, employer, owner or respondent); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på up:s senaste arbetsplats, personer utan arbete, KU-uppgift\""
+
+[[statement]]
+kind = "set"
+subject = "aku-april-2005-dec-2020: ISCEDNivaTot @2014..2016"
+fields = { "operational_definition" = "Utbildningens nivå enligt ISCED2011. Kombination av registeruppgifter och egen insamling." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row names the sources; the other names the same sources and what is measured.\ncatalog:variable_text:10919:16071:17167\ncatalog:variable_text:10919:17167:20819"
