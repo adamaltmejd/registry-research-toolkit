@@ -31,6 +31,8 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF answer scales         |
 | a runner `make.R` that prints no `==== STEPS ====`                      | After 0.121.0: job log (optional)        |
 | `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store                 |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF bindings              |
+| bindings under `scb/frida/` in `project_data.json`                      | After 0.121.0: FRIDA bindings            |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -413,3 +415,107 @@ branch. No project file changes. Tell the user:
 3. A job can't leave a process running: what it leaves is stopped when the job ends. A
    process the runner cannot read (an `ssh-agent`, say) is not stopped; the server's log
    names it, and after a job that ended by itself the run goes on.
+
+## After 0.121.0: check ULF bindings against their columns
+
+More ULF variables held two different things and are split. For every source using
+`scb/ulf`, compare its bindings with the catalog's columns and years. A retained id
+now covers fewer columns, and a successful validation does not show that the project
+still requests the intended data. Select the new id where the project intended these
+columns, rather than automatically adding both. In pattern rows, substitute each listed
+`n` into every `{n}`.
+
+| Retained id (under `scb/ulf/`)                  | Columns moved to the new id | New id                               | Years     |
+| ----------------------------------------------- | --------------------------- | ------------------------------------ | --------- |
+| `har-somnbesvar`                                | `PHHASLEEP_22`              | `har-somnbesvar-graderat`            | 2022, 2025 |
+| `ryggvark-eller-hoftsmartor`                    | `PHHAPAIN2_22`              | `ryggvark-eller-hoftsmartor-graderad` | 2022, 2025 |
+| `vark-skuldror-nacke-axlar`                     | `PHHAPAIN1_22`              | `vark-skuldror-nacke-axlar-graderad`  | 2022, 2025 |
+| `vark-armar-hander-fotter`                      | `PHHAPAIN3_22`              | `vark-armar-hander-fotter-graderad`   | 2022, 2025 |
+| `svar-angslan-oro-angest`                       | `PHHA21OROB`                | `svar-angslan-oro-angest-vissa-svara` | 2021      |
+| `motion`                                        | `PSFT3278_21`               | `motion-senaste-12-manaderna`         | 2021–2025 |
+| `handelse-{n}-polisanmalan` (`n` = 1–6)         | `TR113{n}`                  | `polisanmalan-{n}-tr0011`             | 2000–2001 |
+| `handelse-{n}-garningsman` (`n` = 1–6)          | `TR115{n}`                  | `garningsman-{n}-tr0011`              | 2000–2001 |
+| `handelse-{n}-vapenhot` (`n` = 1–6)             | `TR116{n}`                  | `vapenhot-{n}-tr0011`                 | 2000–2001 |
+| `stold-i-bostad`                                | `TR0081`                    | `stold-i-bostad-ja-nej`               | 1978, 1982–1983 |
+| `stold-pa-vind`                                 | `TR0082`                    | `stold-pa-vind-ja-nej`                | 1978, 1982–1983 |
+| `stold-i-fritidsbostad`                         | `TR0083`                    | `stold-i-fritidsbostad-ja-nej`        | 1978, 1982–1983 |
+| `stold-av-bil`                                  | `TR0084`                    | `stold-av-bil-ja-nej`                 | 1978, 1982–1983 |
+| `stold-fran-bil`                                | `TR0085`                    | `stold-fran-bil-ja-nej`               | 1978, 1982–1983 |
+| `stold-av-cykel`                                | `TR0086`                    | `stold-av-cykel-ja-nej`               | 1978, 1982–1983 |
+| `annan-stold`                                   | `TR0087`                    | `annan-stold-ja-nej`                  | 1978, 1982–1983 |
+| `realskola` | `UT0073` | `realskola-fran-1996` | 1996–2001 |
+| `flickskola` | `UT0074` | `flickskola-fran-1996` | 1996–2001 |
+| `fackskola` | `UT0075` | `fackskola-fran-1996` | 1996–2001 |
+| `gymnasium` | `UT0077` | `gymnasium-fran-1996` | 1996–1999 |
+| `folkhogskola` | `UT0291` | `folkhogskola-fran-1996` | 1996–1999 |
+| `ut0511` | `UT0512` | `ut0512` | 1994–1995 |
+| `ut0590` | `UT0591` | `ut0591` | 1980–1981 |
+| `ut0600` | `UT0601` | `ut0601` | 1980–1981 |
+| `ut0610` | `UT0611` | `ut0611` | 1980–1981 |
+| `ytterligare-utbildning` | `UT0830` | `ytterligare-utbildning-ut0830` | 1980–1981 |
+| `anvant-internet-pa-fritiden` | `PSBO0264_22` | `anvant-internet-pa-fritiden-hur-ofta` | 2022 |
+| `varit-ute-i-skog-och-mark` | `PSFT3225_21` | `varit-ute-i-skog-och-mark-fran-2021` | 2021–2025 |
+| `svarigheter-funktionsnedsattning` | `PHHAFUNK21B` | `svarigheter-funktionsnedsattning-2021` | 2021 |
+| `studiestod-kurs-1` | `UT1760` | `studiestod-kurs-1-fran-1994` | 1994–1995 |
+| `studiestod-kurs-2` | `UT1770` | `studiestod-kurs-2-fran-1994` | 1994–1995 |
+| `studiestod-kurs-3` | `UT1780` | `studiestod-kurs-3-fran-1994` | 1994–1995 |
+| `studiestod-kurs-4` | `UT1790` | `studiestod-kurs-4-fran-1994` | 1994–1995 |
+
+The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
+yes or no list for those years does not fit them. A project that selects rows by those
+codes must drop the filter.
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check FRIDA bindings against their columns
+
+SCB's documentation gave some FRIDA columns each other's description in some years,
+and the catalog now follows the column. For every source using `scb/frida`, compare
+its bindings with the catalog's columns, tables and years. A successful validation does
+not show that the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/frida/` have been removed:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv-2` | `SSFVI` | `statlig-inkomstskatt-forvarv` | all |
+| `rakenskapsarets-slut-v7015` | `V7015`, the start of the year | `rakenskapsarets-borjan` | 2015 |
+| `rakenskapsarets-borjan-alt` | `V7016`, the end of the year | `rakenskapsarets-slut-v7016` | 2015 |
+| `forutbetalda-kostnader-och-upplupna-intakter-vg25` | `VG25` | `forutbetalda-upplupna-rantor` | 2022–2024 |
+| `avsattningar-for-pensioner-va23` | `VA23`, all provisions | `va23` | 2022–2024 |
+| `avsattningar-finansforetag` | `VG29`, the pensions part | `avsattningar-for-pensioner-mm` | 2022–2024 |
+
+Each replacement follows the column, so where two columns had exchanged their
+descriptions it holds another amount or date than the removed id named. A project that
+wanted what the old id named takes the other one: `va14` for all prepaid costs and
+accrued income, `va23` for all provisions, `avsattningar-for-pensioner-mm` for the
+pensions part, `rakenskapsarets-slut-v7016` for the end of the 2015 financial year and
+`rakenskapsarets-borjan` for its start.
+
+These retained ids lost the columns below, most of them in exchange for the other column
+of a pair. A project that wanted the amount an id names must request the column the id
+holds now.
+
+| Retained id (under `scb/frida/`) | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `statlig-inkomstskatt-forvarv` | `SKAP` | `statlig-inkomstskatt-kapitalinkomster` | 2000–2006 |
+| `statlig-inkomstskatt-kapitalinkomster` | `SSFVI` | `statlig-inkomstskatt-forvarv` | 2000–2006 |
+| `bostadsforman-smahusfastighet` | `BBOSTOF` | `bostadsforman-ej-smahusfastighet` | 2000–2006 |
+| `bostadsforman-ej-smahusfastighet` | `BBOSTSF` | `bostadsforman-smahusfastighet` | 2000–2006 |
+| `tjanstepension-stp` | `PSPT` | `sarskilt-pensionstillagg` | 2000–2006 |
+| `sarskilt-pensionstillagg` | `PSTP` | `tjanstepension-stp` | 2000–2006 |
+| `allman-pensionsavgift-forvarvsarbete` | `SPENAVA` | `allman-pensionsavgift-anstallning` | 2000–2006 |
+| `allman-pensionsavgift-anstallning` | `SPENAVF` | `allman-pensionsavgift-forvarvsarbete` | 2000–2006 |
+| `preliminar-a-skatt-pension-forsakring` | `SKUARB` | `avdragen-preliminar-a-skatt-arbetsgivare` | 2004–2006 |
+| `skusoc` | `SKUSOC` | `preliminar-a-skatt-pension-forsakring` | 2004–2006 |
+| `begart-substansminskningsavdrag` | `V8481` | `v8481` | 2016–2024 |
+| `v8481` | `V8461` | `begart-substansminskningsavdrag` | 2016–2024 |
+| `sparat-utd-avyttring-fore-utdelning` | `V4720` | `gransbelopp-avyttring-fore-utdelning` | 2012–2014 |
+| `gransbelopp-avyttring-fore-utdelning` | `V4730` | `sparat-utd-avyttring-fore-utdelning` | 2012–2014 |
+| `forutbetalda-upplupna-rantor` | `VA14` | `va14` | 2022–2024 |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
