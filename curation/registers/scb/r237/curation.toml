@@ -94422,8 +94422,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:svarigheter-funktionsnedsattning"
-fields = { "description" = "Om urvalspersonen har svårigheter på grund av sin funktionsnedsättning, för den som har uppgett att den har en funktionsnedsättning. Ny fråga 2021; värdemängden och frågeformuleringen vid indirekt intervju justerades 2022 och huvudfrågans formulering 2023. Svaren har sannolikt påverkats av bytet av insamlingsmetod 2022 och bör inte jämföras med tidigare år." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nFyra varianter; ändringarna 2022 och 2023 står i texterna.\ncatalog:variable_text:58829:18628:18993\ncatalog:variable_text:58829:18993:19358\ncatalog:variable_text:58829:19358:20089\ncatalog:variable_text:58829:20089:20454"
+fields = { "description" = "Om urvalspersonen har svårigheter på grund av sin funktionsnedsättning och i så fall hur stora: vissa, stora eller att det finns något personen inte alls klarar av. Gäller den som har uppgett att den har en funktionsnedsättning. Värdemängden och frågeformuleringen vid indirekt intervju justerades 2022 och huvudfrågans formulering 2023. Bytet av insamlingsmetod 2022 har sannolikt påverkat svaren, som därför inte bör jämföras med tidigare år." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe 2022- columns only.\ncatalog:occurrence:530999\ncatalog:occurrence:531384"
 
 [[statement]]
 kind = "set"
@@ -94746,8 +94746,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:varit-ute-i-skog-och-mark"
-fields = { "description" = "Om och hur ofta urvalspersonen under de senaste 12 månaderna har varit ute i skog och mark för att få en naturupplevelse. Härledd från frågan om personen har varit ute i skog och mark och följdfrågan om hur ofta; till och med 2019 nämnde frågan även att plocka svamp eller bär. Svaren har sannolikt påverkats av bytet av insamlingsmetod 2022 och bör inte jämföras med tidigare år." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nFyra varianter av samma fråga; lydelsen före 2021 och insamlingsmetoden 2022 står i texterna. Svarsskalan ändrades men frågan är densamma.\ncatalog:variable_text:59776:16071:16801\ncatalog:variable_text:59776:18628:18993\ncatalog:variable_text:59776:18993:19723\ncatalog:variable_text:59776:19723:20089"
+fields = { "description" = "Om, och hur ofta, urvalspersonen under de senaste 12 månaderna har varit ute i skog och mark för att få en naturupplevelse, plocka svamp eller bär. Härledd från frågan om personen har varit ute i skog och mark och följdfrågan om hur ofta." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe 2014-2019 column only.\ncatalog:occurrence:528308"
 
 [[statement]]
 kind = "set"
@@ -95022,8 +95022,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:anvant-internet-pa-fritiden"
-fields = { "description" = "Om urvalspersonen har använt internet på sin fritid under de senaste 12 månaderna, via dator, mobiltelefon, läsplatta eller på annat sätt. 2022 är variabeln en fördjupningsvariabel, härledd från frågorna om personen har använt internet på fritiden och hur ofta." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nRättar ”anpassae”, ”snaste”; härledningen 2022 anges som fakta med år.\ncatalog:variable_text:53515:13879:16071\ncatalog:variable_text:53515:16071:16801\ncatalog:variable_text:53515:18993:19358"
+fields = { "description" = "Om urvalspersonen har använt internet på sin fritid under de senaste 12 månaderna, via dator, mobiltelefon, läsplatta eller på annat sätt." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe yes or no columns only.\ncatalog:occurrence:523475\ncatalog:occurrence:528229"
 
 [[statement]]
 kind = "set"
@@ -130023,8 +130023,8 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "var:gymnasium"
-fields = { "description" = "Om urvalspersonen har gått i gymnasium. Den nya gymnasieskolan räknas inte, utom 1984–1985, då uppgiften gäller den som har gått eller går i gymnasium eller gymnasieskola. 1996–1999 är koderna omkastade: 1 betyder nej och 2 ja." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.120.0.\n\n#3049: the reversed codes of UT0077 are stated, since neither the name nor the axis carries them.\ncatalog:variable_text:56405:1826:2191\ncatalog:variable_text:56405:3287:3652\ncatalog:variable_text:56405:3652:4383\ncatalog:variable_text:56405:5113:5844\ncatalog:variable_text:56405:7305:8035\ncatalog:variable_text:56405:8401:9496\ncatalog:variable_text:56405:9496:10957"
+fields = { "description" = "Om urvalspersonen har gått i gymnasium. Den nya gymnasieskolan räknas inte, utom 1984–1985, då uppgiften gäller den som har gått eller går i gymnasium eller gymnasieskola." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe 1975-1995 columns only; the reversed 1996-1999 column is its own variable.\ncatalog:occurrence:495723\ncatalog:occurrence:503603"
 
 [[statement]]
 kind = "set"
@@ -134025,3 +134025,342 @@ subject = "individer-16-84-ar-ulf: TR0187 @1996..2001 where key = 'v8988'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503548\ncatalog:occurrence:518062"
 caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0073 @1996..2001 where key = 'v12678'"
+fields = { "variable" = "realskola-fran-1996" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0073 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them."
+
+[[statement]]
+kind = "set"
+subject = "var:realskola-fran-1996"
+fields = { "label" = "Realskola (från 1996)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0073 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:510668"
+
+[[statement]]
+kind = "set"
+subject = "var:realskola-fran-1996"
+fields = { "sets" = ["realskola"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/realskola, from which it was split.\ncatalog:occurrence:510668"
+
+[[statement]]
+kind = "set"
+subject = "var:realskola-fran-1996"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/realskola, from which it was split.\ncatalog:occurrence:510668"
+
+[[statement]]
+kind = "link"
+subject = "var:realskola-fran-1996"
+relation = "continues"
+object = "scb/ulf/realskola"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0073 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:495708\ncatalog:occurrence:501681\ncatalog:occurrence:503588\ncatalog:occurrence:510668"
+caveat = "Till och med 1995 är 1 = ja och 2 = nej. Från 1996 är 1 = nej och 2 = ja, har gått."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0074 @1996..2001 where key = 'v10477'"
+fields = { "variable" = "flickskola-fran-1996" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0074 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them."
+
+[[statement]]
+kind = "set"
+subject = "var:flickskola-fran-1996"
+fields = { "label" = "Flickskola (från 1996)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0074 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:510669"
+
+[[statement]]
+kind = "set"
+subject = "var:flickskola-fran-1996"
+fields = { "sets" = ["flickskola"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/flickskola, from which it was split.\ncatalog:occurrence:510669"
+
+[[statement]]
+kind = "set"
+subject = "var:flickskola-fran-1996"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/flickskola, from which it was split.\ncatalog:occurrence:510669"
+
+[[statement]]
+kind = "link"
+subject = "var:flickskola-fran-1996"
+relation = "continues"
+object = "scb/ulf/flickskola"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0074 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:495712\ncatalog:occurrence:503591\ncatalog:occurrence:510669"
+caveat = "Till och med 1995 är 1 = ja och 2 = nej. Från 1996 är 1 = nej och 2 = ja, har gått."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0075 @1996..2001 where key = 'v10222'"
+fields = { "variable" = "fackskola-fran-1996" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0075 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them."
+
+[[statement]]
+kind = "set"
+subject = "var:fackskola-fran-1996"
+fields = { "label" = "Fackskola (från 1996)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0075 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:510670"
+
+[[statement]]
+kind = "set"
+subject = "var:fackskola-fran-1996"
+fields = { "sets" = ["fackskola"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/fackskola, from which it was split.\ncatalog:occurrence:510670"
+
+[[statement]]
+kind = "set"
+subject = "var:fackskola-fran-1996"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/fackskola, from which it was split.\ncatalog:occurrence:510670"
+
+[[statement]]
+kind = "link"
+subject = "var:fackskola-fran-1996"
+relation = "continues"
+object = "scb/ulf/fackskola"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0075 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:495716\ncatalog:occurrence:503594\ncatalog:occurrence:510670"
+caveat = "Till och med 1995 är 1 = ja och 2 = nej. Från 1996 är 1 = nej och 2 = ja, har gått."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0077 @1996..1999 where key = 'v10872'"
+fields = { "variable" = "gymnasium-fran-1996" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0077 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them."
+
+[[statement]]
+kind = "set"
+subject = "var:gymnasium-fran-1996"
+fields = { "label" = "Gymnasium (från 1996)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0077 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:510672"
+
+[[statement]]
+kind = "set"
+subject = "var:gymnasium-fran-1996"
+fields = { "sets" = ["gymnasium"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/gymnasium, from which it was split.\ncatalog:occurrence:510672"
+
+[[statement]]
+kind = "set"
+subject = "var:gymnasium-fran-1996"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/gymnasium, from which it was split.\ncatalog:occurrence:510672"
+
+[[statement]]
+kind = "link"
+subject = "var:gymnasium-fran-1996"
+relation = "continues"
+object = "scb/ulf/gymnasium"
+at = "1996-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0077 codes 1 = no, 2 = yes, has attended, as the grid in ulf199834.pdf, fråga 200, prints them; the columns up to 1995 code 1 = yes, 2 = no, as ulf19844.pdf, fråga 107-110, and ulf951234.pdf print them.\ncatalog:occurrence:495723\ncatalog:occurrence:503603\ncatalog:occurrence:510672"
+caveat = "Till och med 1995 är 1 = ja och 2 = nej. Från 1996 är 1 = nej och 2 = ja, har gått."
+
+[[statement]]
+kind = "set"
+subject = "var:gymnasium-fran-1996"
+fields = { "facets" = { "fraga" = { "value" = "gatt", "label" = "Har gått i skolformen" } } }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. The same coordinate as scb/ulf/gymnasium.\ncatalog:occurrence:510672"
+
+[[statement]]
+kind = "set"
+subject = "var:gymnasium-fran-1996"
+fields = { "description" = "Om urvalspersonen har gått i gymnasium. Den nya gymnasieskolan räknas inte." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nUT0077's definition.\ncatalog:occurrence:510672"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0591 @1980..1981 where key = 'v13933'"
+fields = { "variable" = "ut0591" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0591 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them."
+
+[[statement]]
+kind = "set"
+subject = "var:ut0591"
+fields = { "label" = "Utbildning 1 titel (1980–1981)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0591 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them.\ncatalog:occurrence:499958"
+
+[[statement]]
+kind = "set"
+subject = "var:ut0591"
+fields = { "sets" = ["ovrig-utbildning-yrke-eller-titel"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ut0590, from which it was split.\ncatalog:occurrence:499958"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0601 @1980..1981 where key = 'v13943'"
+fields = { "variable" = "ut0601" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0601 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them."
+
+[[statement]]
+kind = "set"
+subject = "var:ut0601"
+fields = { "label" = "Utbildning 2 titel (1980–1981)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0601 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them.\ncatalog:occurrence:499959"
+
+[[statement]]
+kind = "set"
+subject = "var:ut0601"
+fields = { "sets" = ["ovrig-utbildning-yrke-eller-titel"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ut0600, from which it was split.\ncatalog:occurrence:499959"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0611 @1980..1981 where key = 'v13952'"
+fields = { "variable" = "ut0611" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0611 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them."
+
+[[statement]]
+kind = "set"
+subject = "var:ut0611"
+fields = { "label" = "Utbildning 3 titel (1980–1981)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0611 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 164 b, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 124 b, prints them.\ncatalog:occurrence:499960"
+
+[[statement]]
+kind = "set"
+subject = "var:ut0611"
+fields = { "sets" = ["ovrig-utbildning-yrke-eller-titel"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ut0610, from which it was split.\ncatalog:occurrence:499960"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: UT0830 @1980..1981 where key = 'v14329'"
+fields = { "variable" = "ytterligare-utbildning-ut0830" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0830 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 165, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 125, prints them."
+
+[[statement]]
+kind = "set"
+subject = "var:ytterligare-utbildning-ut0830"
+fields = { "label" = "Ytterligare utbildning (1980–1981)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. UT0830 codes 1 = yes, 2 = no, as ulf19804.pdf and ulf19814.pdf, fråga 165, print them; the other years' column codes 1 = no, 2 = yes, as ulf19844.pdf, fråga 125, prints them.\ncatalog:occurrence:499976"
+
+[[statement]]
+kind = "set"
+subject = "var:ytterligare-utbildning-ut0830"
+fields = { "sets" = ["ovrig-utbildning"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ytterligare-utbildning, from which it was split.\ncatalog:occurrence:499976"
+
+[[statement]]
+kind = "set"
+subject = "var:ytterligare-utbildning-ut0830"
+fields = { "tags" = ["education"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/ytterligare-utbildning, from which it was split.\ncatalog:occurrence:499976"
+
+[[statement]]
+kind = "set"
+subject = "ulf-2021: PSBO0264_22 @2022 where key = 'v38665'"
+fields = { "variable" = "anvant-internet-pa-fritiden-hur-ofta" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. BO0244A and BO0264A (2008-2015) code 1 = yes, 2 = no; PSBO0264_22 (2022) codes 1-4 by how often, 5 = no, 6 = yes without a frequency (#2709)."
+
+[[statement]]
+kind = "set"
+subject = "var:anvant-internet-pa-fritiden-hur-ofta"
+fields = { "label" = "Hur ofta använt internet på fritiden" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. BO0244A and BO0264A (2008-2015) code 1 = yes, 2 = no; PSBO0264_22 (2022) codes 1-4 by how often, 5 = no, 6 = yes without a frequency (#2709).\ncatalog:occurrence:531085"
+
+[[statement]]
+kind = "set"
+subject = "var:anvant-internet-pa-fritiden-hur-ofta"
+fields = { "sets" = ["anvandning-av-internet"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/anvant-internet-pa-fritiden, from which it was split.\ncatalog:occurrence:531085"
+
+[[statement]]
+kind = "set"
+subject = "var:anvant-internet-pa-fritiden-hur-ofta"
+fields = { "tags" = ["digital"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/anvant-internet-pa-fritiden, from which it was split.\ncatalog:occurrence:531085"
+
+[[statement]]
+kind = "set"
+subject = "var:anvant-internet-pa-fritiden-hur-ofta"
+fields = { "description" = "Om, och hur ofta, urvalspersonen under de senaste 12 månaderna har använt internet på sin fritid. En fördjupningsvariabel härledd från frågorna om personen har använt internet på fritiden och hur ofta." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nPSBO0264_22's operational definition.\ncatalog:occurrence:531085"
+
+[[statement]]
+kind = "link"
+subject = "var:anvant-internet-pa-fritiden-hur-ofta"
+relation = "continues"
+object = "scb/ulf/anvant-internet-pa-fritiden"
+at = "2022-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. BO0244A and BO0264A (2008-2015) code 1 = yes, 2 = no; PSBO0264_22 (2022) codes 1-4 by how often, 5 = no, 6 = yes without a frequency (#2709).\ncatalog:occurrence:523475\ncatalog:occurrence:528229\ncatalog:occurrence:531085"
+caveat = "Till och med 2015 är 1 = ja och 2 = nej. 2022 anger 1–4 hur ofta, 5 betyder nej och 6 ja utan uppgift om hur ofta."
+
+[[statement]]
+kind = "set"
+subject = "ulf-2021: PSFT3225_21 @2021..2025 where key = 'v38658'"
+fields = { "variable" = "varit-ute-i-skog-och-mark-fran-2021" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. FT2225M (2014-2019) codes 1 = never and 4 = every week or more often; PSFT3225_21 (2021-2025) codes 1 = every week and 4 = no (#2709)."
+
+[[statement]]
+kind = "set"
+subject = "var:varit-ute-i-skog-och-mark-fran-2021"
+fields = { "label" = "Varit ute i skog och mark (från 2021)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. FT2225M (2014-2019) codes 1 = never and 4 = every week or more often; PSFT3225_21 (2021-2025) codes 1 = every week and 4 = no (#2709).\ncatalog:occurrence:530681"
+
+[[statement]]
+kind = "set"
+subject = "var:varit-ute-i-skog-och-mark-fran-2021"
+fields = { "sets" = ["strovat-i-skog-och-mark"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/varit-ute-i-skog-och-mark, from which it was split.\ncatalog:occurrence:530681"
+
+[[statement]]
+kind = "set"
+subject = "var:varit-ute-i-skog-och-mark-fran-2021"
+fields = { "tags" = ["culture"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/varit-ute-i-skog-och-mark, from which it was split.\ncatalog:occurrence:530681"
+
+[[statement]]
+kind = "set"
+subject = "var:varit-ute-i-skog-och-mark-fran-2021"
+fields = { "description" = "Om, och hur ofta, urvalspersonen under de senaste 12 månaderna har varit ute i skog och mark för att få en naturupplevelse. Härledd från frågan om personen har varit ute i skog och mark och följdfrågan om hur ofta. Bytet av insamlingsmetod 2022 har sannolikt påverkat svaren, som därför inte bör jämföras med tidigare år." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nPSFT3225_21's operational definition.\ncatalog:occurrence:530681"
+
+[[statement]]
+kind = "link"
+subject = "var:varit-ute-i-skog-och-mark-fran-2021"
+relation = "continues"
+object = "scb/ulf/varit-ute-i-skog-och-mark"
+at = "2021-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. FT2225M (2014-2019) codes 1 = never and 4 = every week or more often; PSFT3225_21 (2021-2025) codes 1 = every week and 4 = no (#2709).\ncatalog:occurrence:528308\ncatalog:occurrence:530681"
+caveat = "Till och med 2019 är 1 = ingen gång och 4 = varje vecka eller oftare. Från 2021 är 1 = varje vecka och 4 = nej."
+
+[[statement]]
+kind = "set"
+subject = "ulf-2021: PHHAFUNK21B @2021 where key = 'v45029'"
+fields = { "variable" = "svarigheter-funktionsnedsattning-2021" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. PHHAFUNK21B (2021) codes 1 = some, 2 = great, 5 = none; PHHAFUNK22B and 23B (2022-) code 1 = none, 2 = some, 3 = great (#2709)."
+
+[[statement]]
+kind = "set"
+subject = "var:svarigheter-funktionsnedsattning-2021"
+fields = { "label" = "Svårigheter på grund av funktionsnedsättning (2021)" }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. PHHAFUNK21B (2021) codes 1 = some, 2 = great, 5 = none; PHHAFUNK22B and 23B (2022-) code 1 = none, 2 = some, 3 = great (#2709).\ncatalog:occurrence:530620"
+
+[[statement]]
+kind = "set"
+subject = "var:svarigheter-funktionsnedsattning-2021"
+fields = { "sets" = ["funktionsnedsattning"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/svarigheter-funktionsnedsattning, from which it was split.\ncatalog:occurrence:530620"
+
+[[statement]]
+kind = "set"
+subject = "var:svarigheter-funktionsnedsattning-2021"
+fields = { "tags" = ["disability"] }
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. Same subject as scb/ulf/svarigheter-funktionsnedsattning, from which it was split.\ncatalog:occurrence:530620"
+
+[[statement]]
+kind = "set"
+subject = "var:svarigheter-funktionsnedsattning-2021"
+fields = { "description" = "Om urvalspersonen har svårigheter på grund av sin funktionsnedsättning, med svarsalternativen vissa svårigheter, stora svårigheter, något personen inte alls klarar av och inga svårigheter. Gäller den som har uppgett att den har en funktionsnedsättning." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nPHHAFUNK21B's question and code list.\ncatalog:occurrence:530620"
+
+[[statement]]
+kind = "link"
+subject = "var:svarigheter-funktionsnedsattning"
+relation = "continues"
+object = "scb/ulf/svarigheter-funktionsnedsattning-2021"
+at = "2022-01-01.."
+evidence = "OPS decision 2026-12-23 (suspects in our own curation, round 2). Checked against the raw SCB export of 2026-12-07. PHHAFUNK21B (2021) codes 1 = some, 2 = great, 5 = none; PHHAFUNK22B and 23B (2022-) code 1 = none, 2 = some, 3 = great (#2709).\ncatalog:occurrence:530620\ncatalog:occurrence:530999\ncatalog:occurrence:531384"
+caveat = "2021 är 1 = vissa svårigheter, 2 = stora, 3 = något som personen inte alls klarar av och 5 = inga svårigheter. Från 2022 är 1 = inga svårigheter, 2 = vissa, 3 = stora och 4 = något som personen inte alls klarar av."
