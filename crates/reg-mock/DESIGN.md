@@ -820,11 +820,12 @@ the current value and nothing is reconstructed.
 - **Rows per unit.** `mean` = delivered rows / eligible person-years: rows from
   `describe_files` (for one file holding several years, from the period column's coverage,
   where a mock year without a published count keeps the mean; without coverage, its total),
-  eligible persons from a population of 100 000 simulated with seed 1, admitted by `generate::eligible` and scaled to SCB's yearly totals, or to the stated
-  number of persons in every year. A source with one row per person in every file is capped
-  at 1. `per_key` and firm sources, and a source with a failed or suppressed file, are
-  left. Two limits are printed and not solved: the rules cannot state the share with a row
-  apart from their rows, and a stated number of persons is taken to have Sweden's age
-  structure, so for a cohort of one age the means are set by hand.
+  eligible persons from a population of 100 000 simulated with seed 1, admitted by
+  `generate::eligible` and scaled to SCB's yearly totals, or to the stated number of
+  persons in every year. A source with one row per person in every file is capped at 1.
+  `per_key` and firm sources, and a source with a failed or suppressed file, are left. Two
+  limits are printed and not solved: the rules cannot state the share with a row apart from
+  their rows, and a stated number of persons is taken to have Sweden's age structure, so
+  for a cohort of one age the means are set by hand.
 - **Never drawn by rules**, so listed: attribute, key, pool, identifier and packed
   columns. `mean` and `sd` are not used, and there are no joint distributions.
