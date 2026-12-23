@@ -1153,7 +1153,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:choice-of-school"
-fields = { "description" = "Whether parents actively chose the child's school and the kind of school, such as the nearest or a grant-maintained one, including the upper secondary school grade 9 pupils chose; answered by parents and by pupils in grade 9 and one year after upper secondary school." }
+fields = { "description" = "Whether parents actively chose their child's school, and the kind of school pupils attend or, in grade 9, have chosen for upper secondary, such as the nearest or a grant-maintained one. Answered by parents and by pupils in grade 9 and one year after upper secondary school." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n4 members read; the cited texts carry the statement.\ncatalog:variable_text:4022:-719162:2932897\ncatalog:variable_text:4383:-719162:2932897\ncatalog:variable_text:4442:-719162:2932897\ncatalog:variable_text:4238:-719162:2932897"
 
 [[statement]]
@@ -3169,7 +3169,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:occupation-after-upper-secondary-school"
-fields = { "description" = "What former pupils were doing after upper secondary school, asked one year after it: current occupation, such as studies, work or unemployment, and main activity in the autumns of 2010 and 2011." }
+fields = { "description" = "Occupation reported one year after upper secondary school: current occupation, such as studies, work or unemployment, and activity in the autumns of 2010 and 2011." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n11 members read; the cited texts carry the statement.\ncatalog:variable_text:4046:-719162:2932897\ncatalog:variable_text:4076:-719162:2932897\ncatalog:variable_text:4078:-719162:2932897\ncatalog:variable_text:4128:-719162:2932897\ncatalog:variable_text:4129:-719162:2932897"
 
 [[statement]]
@@ -4075,7 +4075,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:reasons-for-the-choice-of-school"
-fields = { "description" = "How much reasons such as reputation, teachers, teaching, school profile and the views of parents and friends mattered for the choice of school, asked in grade 9 and one year after upper secondary school." }
+fields = { "description" = "How much reasons such as reputation, teachers, teaching, school profile and the views of parents and friends mattered for the choice of school. Grade 9 pupils answer about their present school and their choice of upper secondary school, and a similar list is rated one year after upper secondary school." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n25 members read; the cited texts carry the statement.\ncatalog:variable_text:4444:-719162:2932897\ncatalog:variable_text:4446:-719162:2932897\ncatalog:variable_text:4474:-719162:2932897\ncatalog:variable_text:4081:-719162:2932897\ncatalog:variable_text:4086:-719162:2932897"
 
 [[statement]]
@@ -4927,7 +4927,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:school-code-and-school-id-by-school-year"
-fields = { "description" = "School code and school ID recorded for school years 3 and 5 to 9, including for some years those of the new school after a move." }
+fields = { "description" = "School code recorded for school years 3 and 5 to 9 and school ID for years 5 and 7 to 9, including in years 5 and 7 to 9 those of the new school after a move." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n18 members read; the cited texts carry the statement.\ncatalog:variable_text:4619:-719162:2932897\ncatalog:variable_text:4650:-719162:2932897\ncatalog:variable_text:4651:-719162:2932897\ncatalog:variable_text:4654:-719162:2932897\ncatalog:variable_text:4777:-719162:2932897"
 
 [[statement]]
@@ -5935,7 +5935,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:self-rated-skills-in-swedish"
-fields = { "description" = "How well pupils in grades 6 and 9 and one year after upper secondary school think they manage tasks in Swedish, such as reading, writing, taking part in discussions and, in grades 6 and 9, spelling." }
+fields = { "description" = "How well pupils in grades 6 and 9 think they manage tasks in Swedish, such as reading, writing, discussion and spelling, and how well young people one year after upper secondary school think they manage similar tasks." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n19 members read; the cited texts carry the statement.\ncatalog:variable_text:4340:-719162:2932897\ncatalog:variable_text:4341:-719162:2932897\ncatalog:variable_text:4502:-719162:2932897\ncatalog:variable_text:4504:-719162:2932897\ncatalog:variable_text:4101:-719162:2932897\ncatalog:variable_text:4106:-719162:2932897"
 
 [[statement]]
@@ -6901,7 +6901,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:talking-about-school-at-home"
-fields = { "description" = "How often school is talked about at home: parents on what they talk with their child about, pupils in grade 6 on what their parents ask about, and pupils in grade 9 on what they tell or show their parents." }
+fields = { "description" = "How often parents and children talk about school and related matters: parents on what they talk with their child about, including friends and future studies and work; pupils in grade 6 on what their parents ask about; and pupils in grade 9 on what they tell and show their parents about school, and on related matters such as getting on with classmates and the teacher." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n23 members read; the cited texts carry the statement.\ncatalog:variable_text:3974:-719162:2932897\ncatalog:variable_text:3983:-719162:2932897\ncatalog:variable_text:4295:-719162:2932897\ncatalog:variable_text:4384:-719162:2932897\ncatalog:variable_text:4386:-719162:2932897"
 
 [[statement]]

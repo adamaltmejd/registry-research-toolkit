@@ -247,7 +247,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:choice-of-upper-secondary-school-and-programme"
-fields = { "description" = "Which upper secondary school and programmes pupils in grade 9 had chosen, and whether pupils in grade 12 got their first choice of programme and school." }
+fields = { "description" = "The kind of upper secondary school (local, another local authority's or grant-maintained) and the programmes chosen by pupils in grade 9, and whether pupils in grade 12 got their first choice of programme and school." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n6 members read; the cited texts carry the statement.\ncatalog:variable_text:3678:-719162:2932897\ncatalog:variable_text:3687:-719162:2932897\ncatalog:variable_text:3688:-719162:2932897\ncatalog:variable_text:3459:-719162:2932897\ncatalog:variable_text:3460:-719162:2932897"
 
 [[statement]]
@@ -823,7 +823,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:leaving-the-class-by-school-year"
-fields = { "description" = "Whether the pupil moved from the class in each school year from 3 to 9, and for later years the municipality moved to or a special code for the move." }
+fields = { "description" = "Whether the pupil moved from the class in each school year from 3 to 9, and for years 4 to 9 the municipality moved to or a special code for the move." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n13 members read; the cited texts carry the statement.\ncatalog:variable_text:3784:-719162:2932897\ncatalog:variable_text:3797:-719162:2932897\ncatalog:variable_text:3831:-719162:2932897\ncatalog:variable_text:3847:-719162:2932897\ncatalog:variable_text:3887:-719162:2932897"
 
 [[statement]]
@@ -1801,7 +1801,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:reasons-for-the-choice-of-school"
-fields = { "description" = "How much reasons such as reputation, teachers, teaching and others' views mattered when choosing a school. Grade 9 pupils answer about choosing another local authority or grant-maintained school, with separate questions for their present school and for upper secondary school; grade 12 pupils answer too." }
+fields = { "description" = "How much reasons such as reputation, teachers, teaching and the views of parents and friends mattered for the choice of school. Grade 9 pupils answer about choosing another local authority or grant-maintained school, both their present one and their upper secondary school; grade 12 pupils rate a similar list of reasons." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n25 members read; the cited texts carry the statement.\ncatalog:variable_text:3473:-719162:2932897\ncatalog:variable_text:3476:-719162:2932897\ncatalog:variable_text:3680:-719162:2932897\ncatalog:variable_text:3711:-719162:2932897\ncatalog:variable_text:3716:-719162:2932897"
 
 [[statement]]
@@ -3031,7 +3031,7 @@ evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-1
 [[statement]]
 kind = "set"
 subject = "set:self-rated-skills-in-swedish"
-fields = { "description" = "How well pupils in grades 9 and 12 think they manage language tasks in Swedish, such as reading and understanding a text, writing a story, taking part in discussions and giving an oral presentation." }
+fields = { "description" = "How well pupils in grade 9 think they manage tasks in Swedish, such as reading a text, writing a story, discussing and giving an oral presentation, and how well pupils in grade 12 think they manage similar tasks." }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n11 members read; the cited texts carry the statement.\ncatalog:variable_text:3494:-719162:2932897\ncatalog:variable_text:3496:-719162:2932897\ncatalog:variable_text:3738:-719162:2932897\ncatalog:variable_text:3742:-719162:2932897\ncatalog:variable_text:3743:-719162:2932897"
 
 [[statement]]
