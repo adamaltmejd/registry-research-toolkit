@@ -1,0 +1,38 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.121.0",
+  "catalog": "global",
+  "name": "Calibrate fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "vard",
+      "table": "scb/v/vard",
+      "period": { "from": 2021, "to": 2022 },
+      "unit": "person",
+      "unit_key": "lopnr",
+      "delivery": { "period": { "column": "indatum", "encoding": "yyyymmdd" } },
+      "bindings": [
+        { "variable": "scb/v/lopnr" },
+        { "variable": "scb/v/indatum", "stored": { "type": "int32" } },
+        { "variable": "scb/v/diag" },
+        { "variable": "scb/v/civil" },
+        { "variable": "scb/v/ssyk" },
+        { "variable": "scb/v/belopp" },
+        { "variable": "scb/v/datum" }
+      ]
+    },
+    {
+      "name": "pers",
+      "manual": { "provider": "scb", "register": "pers" },
+      "period": 2021,
+      "unit": "person",
+      "unit_key": "lopnr",
+      "bindings": [
+        { "manual": { "column": "lopnr", "type": "identifier" } },
+        { "manual": { "column": "kod", "type": "text", "codes": [{ "code": "X" }] } },
+        { "manual": { "column": "dag", "type": "date" } }
+      ]
+    }
+  ]
+}

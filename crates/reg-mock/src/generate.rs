@@ -1270,7 +1270,7 @@ fn from_int(n: i64, kind: Kind) -> Option<Cell> {
 }
 
 /// A code in the column's kind, or `None` when a numeric kind's code is not a number.
-fn from_text(code: &str, kind: Kind) -> Option<Cell> {
+pub(crate) fn from_text(code: &str, kind: Kind) -> Option<Cell> {
     Some(match kind {
         Kind::Text => Cell::Text(code.to_owned()),
         Kind::Int32 | Kind::Int64 => Cell::Int(code.trim().parse().ok()?),
