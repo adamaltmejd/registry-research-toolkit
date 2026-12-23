@@ -8,8 +8,11 @@
 #
 # The run is mock unless the runner sets REG_MODE=real. A mock run also fails on a step
 # that warned, and shows the warnings; a real run lists those steps by name in its log,
-# which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step raise. With TAR_PROJECT set (a _targets.yaml project), the store
-# is that project's folder in the cache, so jobs that share a cache keep one store each.
+# which only a human reads. ALLOWED_WARNINGS lists the warnings a mock run lets a step
+# raise. With TAR_PROJECT set (a _targets.yaml project), the store is that project's folder
+# in the cache, so jobs that share a cache keep one store each. The log has a time on each
+# line (a reporter _targets.yaml names wins) and ends the build with one line per step: how
+# many of its branches, or the step itself, were computed and reused.
 
 # The warnings a mock run lets a target raise: target name -> regular expressions, with
 # the reason in a comment beside each. targets joins a target's warnings with ". ", and
@@ -53,12 +56,29 @@ local(envir = block, {
   mode <- if (identical(Sys.getenv("REG_MODE"), "real")) "real" else "mock"
   cat("==== MODE:", toupper(mode), "====\n")
 
+  # A reporter _targets.yaml names, for this project or one it inherits from, wins.
+  reporter <- targets::tar_config_get("reporter_make") # stops on circular `inherits`
+  config <- targets::tar_config_yaml()
+  name <- Sys.getenv("TAR_PROJECT", "main")
+  while (
+    !is.null(config[[name]]$inherits) && is.null(config[[name]]$reporter_make)
+  ) {
+    name <- config[[name]]$inherits
+  }
+  if (is.null(config[[name]]$reporter_make)) {
+    reporter <- "timestamp" # a time on each line
+  }
+
+  # A build that stops before it starts would leave the last run's progress to be read.
+  targets::tar_destroy(destroy = "progress", store = store, ask = FALSE)
+
   # The error goes to the job's log, which only a human on the server reads.
   failed <- tryCatch(
     {
       targets::tar_make(
         script = script,
         store = store,
+        reporter = reporter,
         callr_function = NULL,
         envir = globalenv()
       )
@@ -71,9 +91,24 @@ local(envir = block, {
   )
   # No progress at all when the pipeline failed before its first target.
   progress <- tryCatch(
-    targets::tar_progress(store = store),
+    targets::tar_progress(fields = NULL, store = store),
     error = function(e) data.frame(name = character(), progress = character())
   )
+  # Names and counts only. A pattern's own row is left out: its branches are counted.
+  built <- progress[progress$type != "pattern", ]
+  cat("==== STEPS ====\n")
+  for (step in unique(built$parent)) {
+    of_step <- built$progress[built$parent == step]
+    cat(
+      step,
+      ": ",
+      sum(of_step == "completed"),
+      " computed, ",
+      sum(of_step == "skipped"),
+      " reused\n",
+      sep = ""
+    )
+  }
   errored <- progress$name[progress$progress == "errored"]
   if (failed || length(errored)) {
     message("==== FAILED: ", paste(errored, collapse = ", "), " ====")

@@ -14,21 +14,22 @@ the tools accept in a project's own files. No tool converts them: edit them as b
   `project_data.json` names the release an order was written against, not which files the
   project has moved.
 
-| The project has                                                         | Apply                         |
-| ----------------------------------------------------------------------- | ----------------------------- |
-| pins in `run.R` or `[gate]` unlike [export-gate.md][gate]'s table       | "Re-pin the gate files"       |
-| `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                    | After 0.119.0: cell key 0.8.0 |
-| `runner.toml` (check on each machine)                                   | After 0.119.0                 |
-| `"weights"` in `mock_rules.json`                                        | After 0.119.0                 |
-| no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers  |
-| a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again |
-| `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                 |
-| `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0 |
-| a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
-| bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
-| bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
-| `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit  |
-| bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF answer scales |
+| The project has                                                         | Apply                                    |
+| ----------------------------------------------------------------------- | ---------------------------------------- |
+| pins, `cell_key.R`'s aside, unlike [export-gate.md][gate]'s table       | "Re-pin the gate files"                  |
+| `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                    | After 0.119.0: cell key 0.8.0 (can wait) |
+| `runner.toml` (check on each machine)                                   | After 0.119.0                            |
+| `"weights"` in `mock_rules.json`                                        | After 0.119.0                            |
+| no `fetched_project.json` in `.regkit/mock/answers/`                    | After 0.119.0: saved answers             |
+| a `describe_data.R` made by `reg-mock` 0.119.0 or older                 | After 0.119.0: describe again            |
+| `runner.toml`, and `tar_make(` without `callr_function = NULL`          | After 0.120.0                            |
+| `schema_version` `10.0.0` in `project_data.json`                        | After 0.120.0: project 10.1.0            |
+| a `describe_data.R` to replace for a MONA batch job                     | After 0.120.0: describe batch memory     |
+| bindings under `scb/frida/` in `project_data.json`                      | After 0.120.0: FRIDA bindings            |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.120.0: ULF bindings              |
+| `rows_per_unit` in `mock_rules.json` calibrated from a describe package | After 0.121.0: rows per unit             |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF answer scales         |
+| a runner `make.R` that prints no `==== STEPS ====`                      | After 0.121.0: job log (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -71,7 +72,8 @@ latest release:
 pinned file from the plugin instead:
 
 1. Copy `export_gate.R`, `aggregates.schema.json`, `aggregates-min10.policy.json` and
-   `cell_key.R` from the `project-setup` skill's `pinned/` into `src/`.
+   `cell_key.R` from the `project-setup` skill's `pinned/` into `src/`. A replaced
+   `cell_key.R` computes steps again ("After 0.119.0: cell key 0.8.0").
 2. Note `DATA_DIR`, `PACKAGES` and any `MEMORY_GIB` or `TEMP_DIR` in the project's
    `run.R`, copy the skill's `template/run.R` over it and put them back. Its `PINS` match
    the copied files. A project with its own schema or policy also keeps its `SCHEMA` or
@@ -100,20 +102,32 @@ each collaborator does steps 3 to 5 and 7 on their own.
    user restart the agent. It overrides an address set by a sandbox's route, so step 3
    answers only after this.
 3. Run `printenv REG_RUN_URL`. If it prints an address, keep it and skip steps 4 and 5.
-4. Claude Code: merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
-   `.claude/settings.local.json`, and add that file to `.gitignore` if it is not there.
-   Use the `--agent` address if `reg-run connect` runs with one.
+4. Claude Code: ask the user, then merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}`
+   into their own `~/.claude/settings.json`. For this project alone, merge it into
+   `.claude/settings.local.json` instead (ask the same way), and add that file to
+   `.gitignore` if it is not there. Use the `--agent` address if `reg-run connect` runs
+   with one.
 5. Codex: the user adds `[shell_environment_policy]` with
-   `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` to `~/.codex/config.toml`.
+   `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` to `~/.codex/config.toml` and
+   restarts Codex.
 6. In `AGENTS.md`, delete any claim that `submit` and `wait` find the address themselves,
    or that `.claude/settings.json` sets it.
-7. The user restarts the agent.
+7. Claude Code takes up an added variable in the running session: run
+   `printenv REG_RUN_URL` again, and have the user restart the agent only if it is still
+   empty.
 
 ## After 0.119.0: cell key 0.8.0
 
 "What changed", "Plugin 0.39.0". `src/cell_key.R` sums keys exactly in cells of more than
 2^27 rows, and a `describe_data.R` generated from now on stops on an older copy. The gate,
 schema and policy stay, and so do the project's keys: never start a new key epoch for this.
+
+**Can wait** in a project that has no cell of more than 2^27 rows and needs no new
+`describe_data.R`. Once `cell_key.R` is replaced, the next mock run and the next real run
+compute again every step that counts with cell keys (`cell_counts()`,
+`term_counts()`), on top of the steps that always run. Reading and analysis steps are
+reused, and so is a later step whose input comes out the same: no count changes below
+that size.
 
 1. Copy `cell_key.R` from the `project-setup` skill's `pinned/` over `src/cell_key.R`.
    `[gate]` in `runner.toml` does not name it.
@@ -368,3 +382,16 @@ id for them.
 
 Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: job log (optional)
+
+Runner projects only, and safe to skip: the run and what it releases are the same. The
+template's `make.R` now puts a time on each line of the job's log (unless `_targets.yaml`
+names a reporter) and ends the build with one line per step: how many of its branches, or
+the step itself, were computed and reused. Replacing it computes no step again.
+
+1. Replace the job's `make.R` (`src/make.R`, or where the project keeps it) with the
+   template's [src/make.R](skills/project-setup/template/src/make.R). Carry over
+   `ALLOWED_WARNINGS`, and put any other edit of the project's inside `local()`, which sees
+   base R only: call anything else there as `package::name`.
+2. `reg-run local pipeline`.
