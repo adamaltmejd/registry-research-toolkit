@@ -27,6 +27,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
 | bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
+| bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF answer scales |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -328,3 +329,25 @@ only to the listed columns; keep the source's intended tables and years.
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check ULF bindings of the 1980s work questions
+
+The columns that answer on three steps (often, sometimes, no) left the ids whose other
+columns answer yes or no. For every source using one of the ids below, compare its years
+and columns: a project that wants the listed years selects the destination id, keeping the
+source's tables and years.
+
+| Retained id under `scb/ulf/` | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `jaktigt` | `AM0191` | `jaktigt-am0191` | 1980–1985 |
+| `enformigt` | `AM0201` | `enformigt-am0201` | 1980–1985 |
+| `psykisk-anstrangning` | `AM0211` | `psykisk-anstrangning-am0211` | 1980–1985 |
+| `upprepade-rorelser` | `AM0221` | `upprepade-rorelser-am0221` | 1980–1983 |
+| `olampliga-arbetsstallningar` | `AM0231` | `olampliga-arbetsstallningar-am0231` | 1980–1983 |
+| `svettigt` | `AM0241` | `svettigt-am0241` | 1980–1983 |
+| `brandfarliga-amnen` | `AM0261` | `brandfarliga-amnen-am0261` | 1980–1983 |
+| `kundkontakter` | `AM0271` | `kundkontakter-am0271` | 1980–1981 |
+| `syror-fratande-amnen` | `AM0601` | `syror-fratande-amnen-am0601` | 1980–1983 |
+
+Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Do not change the project's cell keys or epoch.
