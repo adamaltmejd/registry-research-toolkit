@@ -38,10 +38,10 @@ mod validation;
 
 use case_folding::CASE_FOLDING;
 pub use case_folding::UNICODE_VERSION;
-pub use digest::{hex, is_lower_hex, is_sha256_hex, sha256_hex, unhex};
+pub use digest::{hex, is_lower_hex, is_sha256_hex, sha256_hex, sha256_reader, unhex};
 pub use grammar::{
-    Fqid, GrammarError, Period, PeriodToken, Term, add_iso_months, is_slug, iso_day_number,
-    next_iso_day, period_token_for_bounds, prev_iso_day,
+    Fqid, GrammarError, Period, PeriodToken, Term, add_iso_months, civil_from_days,
+    days_from_civil, is_slug, iso_day_number, next_iso_day, period_token_for_bounds, prev_iso_day,
 };
 pub use identifier::identifier_shape;
 pub use interval::{Interval, days, gaps, hull, intersect, merge, overlap, render};
@@ -50,17 +50,6 @@ pub use special::SpecialValue;
 pub use structural::{q as quote, validate_structural};
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};
 pub use validation::{IssueLevel, ValidationIssue, ValidationResult};
-
-/// Python `str.isspace()`: `White_Space` plus the four information separators
-/// U+001C..U+001F, which Python treats as whitespace and Unicode does not.
-fn py_isspace(c: char) -> bool {
-    c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c)
-}
-
-/// Python `str.split()` with no arguments.
-fn py_split(s: &str) -> impl Iterator<Item = &str> {
-    s.split(py_isspace).filter(|t| !t.is_empty())
-}
 
 /// PCRE `\p{L}`: general category L*. Not `char::is_alphabetic`, which also admits
 /// `Other_Alphabetic` marks and symbols (U+0345, circled letters U+24B6..).
@@ -186,7 +175,13 @@ pub fn provider_wording(definition: Option<&str>, operational: &[&str]) -> Optio
 }
 
 /// The search query normalizer: split on whitespace, join with one space, case fold.
+/// Whitespace is Python `str.split()`'s: `White_Space` plus the four information
+/// separators U+001C..U+001F.
 #[must_use]
 pub fn normalized_search_query(s: &str) -> String {
-    case_fold(&py_split(s).collect::<Vec<_>>().join(" "))
+    let words: Vec<&str> = s
+        .split(|c: char| c.is_whitespace() || ('\u{1c}'..='\u{1f}').contains(&c))
+        .filter(|word| !word.is_empty())
+        .collect();
+    case_fold(&words.join(" "))
 }

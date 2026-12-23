@@ -11,7 +11,6 @@ import {
   renderIntervals,
   sourcePeriodFromWire,
   sourcePeriodIntervals,
-  sourcePeriodToWire,
   sourcePeriodYears,
 } from "./reg_core";
 
@@ -107,7 +106,6 @@ function jsonl<T>(text: string): T[] {
 interface SourcePeriodCase {
   period: unknown;
   from_wire?: string;
-  wire: string | null;
   error?: string;
   intervals?: Interval[] | null;
   years?: [number, number][] | null;
@@ -136,7 +134,6 @@ describe("periods (reg-core-wasm)", () => {
           c.period,
         ]);
       }
-      expect([label, sourcePeriodToWire(c.period)]).toEqual([label, c.wire]);
       const days = sourcePeriodIntervals(c.period);
       const years = sourcePeriodYears(c.period);
       if (c.error !== undefined) {
@@ -191,7 +188,5 @@ describe("periods (reg-core-wasm)", () => {
       error: "invalid_period",
     });
     expect(sourcePeriodYears([[[2018]]])).toBeNull();
-    expect(sourcePeriodToWire({ from: 1e300, to: 2020 })).toBeNull();
-    expect(sourcePeriodToWire(2019)).toBe("2019");
   });
 });

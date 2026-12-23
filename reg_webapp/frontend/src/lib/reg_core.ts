@@ -23,7 +23,6 @@ import init, {
   serve,
   source_period_from_wire,
   source_period_intervals,
-  source_period_to_wire,
   source_period_years,
   study_window_interval,
 } from "./reg-core-wasm/reg_core_wasm";
@@ -90,15 +89,6 @@ export type Interval = [string, string];
 export function sourcePeriodFromWire(wire: string | null): ProjectSourcePeriod {
   requireReady();
   return JSON.parse(source_period_from_wire(wire ?? "")) as ProjectSourcePeriod;
-}
-
-/** The `?period` wire of a `Source.period` (any draft value), or null when it
- * has none: blank, an empty list, or not a period's shape. Not validated. */
-export function sourcePeriodToWire(period: unknown): string | null {
-  requireReady();
-  return JSON.parse(source_period_to_wire(JSON.stringify(period ?? null))) as
-    | string
-    | null;
 }
 
 /** The days a `Source.period` (any draft value) requests, merged: `intervals`

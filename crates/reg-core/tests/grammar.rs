@@ -96,6 +96,10 @@ fn assert_corpus<T: std::str::FromStr<Err = GrammarError> + ToString>(
     to_json: impl Fn(&T) -> Value,
     extra: impl Fn(&T, &Value) -> Option<String>,
 ) {
+    let code = |e: GrammarError| match e {
+        GrammarError::InvalidRef => "invalid_ref",
+        GrammarError::InvalidPeriod => "invalid_period",
+    };
     let cases = read_cases(file);
     let failures: Vec<String> = cases
         .iter()
@@ -109,8 +113,8 @@ fn assert_corpus<T: std::str::FromStr<Err = GrammarError> + ToString>(
                 }
                 (Ok(v), None) => extra(&v, case),
                 (Ok(v), Some(_)) => Some(format!("accepted as {}", to_json(&v))),
-                (Err(e), Some(code)) if code == e.code() => None,
-                (Err(e), _) => Some(format!("refused with {}", e.code())),
+                (Err(e), Some(expected)) if expected == code(e) => None,
+                (Err(e), _) => Some(format!("refused with {}", code(e))),
             };
             problem.map(|p| format!("{file}:{} {input:?}: {p}", i + 1))
         })

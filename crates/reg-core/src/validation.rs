@@ -7,7 +7,7 @@
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 
-// How much an issue blocks. The structural layer emits only errors; 3e.2's semantic
+// How much an issue blocks. The structural layer emits only errors; the semantic
 // layer emits warnings and infos too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]

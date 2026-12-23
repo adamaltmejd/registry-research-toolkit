@@ -1,6 +1,7 @@
 //! SHA-256 and lowercase hex: the one spelling of a content hash and a cursor.
 
 use std::fmt::Write as _;
+use std::io::{ErrorKind, Read};
 
 use sha2::{Digest, Sha256};
 
@@ -18,6 +19,29 @@ pub fn hex(bytes: &[u8]) -> String {
 #[must_use]
 pub fn sha256_hex(bytes: impl AsRef<[u8]>) -> String {
     hex(&Sha256::digest(bytes))
+}
+
+/// [`sha256_hex`] of everything `reader` yields, and its length in bytes, read in 1 MiB
+/// blocks.
+///
+/// # Errors
+///
+/// The reader's, `Interrupted` excepted, which is retried.
+pub fn sha256_reader(mut reader: impl Read) -> std::io::Result<(String, u64)> {
+    let mut hash = Sha256::new();
+    let mut buffer = vec![0; 1 << 20];
+    let mut len = 0;
+    loop {
+        match reader.read(&mut buffer) {
+            Ok(0) => return Ok((hex(&hash.finalize()), len)),
+            Ok(n) => {
+                hash.update(&buffer[..n]);
+                len += n as u64;
+            }
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
 }
 
 /// The bytes of lowercase hex `text`, or `None` when it is not hex (odd length, a

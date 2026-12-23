@@ -10,7 +10,6 @@
 //! position), and deserializes only an accepted document.
 
 use std::collections::BTreeMap;
-use std::fmt;
 
 use serde::de::{Deserializer, Error as _};
 use serde::{Deserialize, Serialize, Serializer};
@@ -216,61 +215,22 @@ impl StoredType {
     /// The equivalent SQL storage descriptor for mock generation.
     #[must_use]
     pub fn to_storage(self) -> Storage {
-        match self {
-            Self::Int32 => Storage {
-                dtype: Some("int".to_owned()),
-                length: None,
-                precision: Some(10),
-                scale: Some(0),
-            },
-            Self::Int64 => Storage {
-                dtype: Some("bigint".to_owned()),
-                length: None,
-                precision: Some(19),
-                scale: Some(0),
-            },
-            Self::Float32 => Storage {
-                dtype: Some("real".to_owned()),
-                length: None,
-                precision: Some(24),
-                scale: None,
-            },
-            Self::Float64 => Storage {
-                dtype: Some("float".to_owned()),
-                length: None,
-                precision: Some(53),
-                scale: None,
-            },
-            Self::Decimal => Storage {
-                dtype: Some("decimal".to_owned()),
-                length: None,
-                precision: Some(18),
-                scale: Some(0),
-            },
-            Self::Text => Storage {
-                dtype: Some("varchar".to_owned()),
-                length: None,
-                precision: None,
-                scale: None,
-            },
-            Self::Boolean => Storage {
-                dtype: Some("bit".to_owned()),
-                length: None,
-                precision: None,
-                scale: None,
-            },
-            Self::Date => Storage {
-                dtype: Some("date".to_owned()),
-                length: None,
-                precision: None,
-                scale: None,
-            },
-            Self::Datetime => Storage {
-                dtype: Some("datetime2".to_owned()),
-                length: None,
-                precision: None,
-                scale: None,
-            },
+        let (dtype, precision, scale) = match self {
+            Self::Int32 => ("int", Some(10), Some(0)),
+            Self::Int64 => ("bigint", Some(19), Some(0)),
+            Self::Float32 => ("real", Some(24), None),
+            Self::Float64 => ("float", Some(53), None),
+            Self::Decimal => ("decimal", Some(18), Some(0)),
+            Self::Text => ("varchar", None, None),
+            Self::Boolean => ("bit", None, None),
+            Self::Date => ("date", None, None),
+            Self::Datetime => ("datetime2", None, None),
+        };
+        Storage {
+            dtype: Some(dtype.to_owned()),
+            length: None,
+            precision,
+            scale,
         }
     }
 }
@@ -404,32 +364,19 @@ str_enum!(
     }
 );
 
-fn default_true() -> bool {
-    true
-}
-
 /// Resolved delimited text layout options (every field defaulted to the extract
 /// runner's CSV). Shared by `reg-mock`'s `mock_spec.json` and [`DeliveryLayout::resolve`].
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(deny_unknown_fields)]
+#[serde(default, deny_unknown_fields)]
 pub struct TextLayout {
-    #[serde(default)]
     pub extension: TextExtension,
-    #[serde(default)]
     pub separator: Separator,
-    #[serde(default = "default_true")]
     pub header: bool,
-    #[serde(default)]
     pub encoding: TextEncoding,
-    #[serde(default)]
     pub line_end: LineEnd,
-    #[serde(default)]
     pub quote: Quote,
-    #[serde(default)]
     pub missing: MissingText,
-    #[serde(default)]
     pub decimal: DecimalMark,
-    #[serde(default)]
     pub date: DateFormat,
 }
 
@@ -455,31 +402,22 @@ impl Default for TextLayout {
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectDeliveryLayout))]
 #[serde(deny_unknown_fields)]
 pub struct DeliveryLayout {
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub extension: Option<TextExtension>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub separator: Option<Separator>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub header: Option<bool>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub encoding: Option<TextEncoding>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub line_end: Option<LineEnd>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub quote: Option<Quote>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub missing: Option<MissingText>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub decimal: Option<DecimalMark>,
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub date: Option<DateFormat>,
 }
@@ -511,7 +449,6 @@ pub struct DeliveryPeriod {
     /// The period column's stored name in the delivered file (for a spell table, the spell start).
     pub column: String,
     /// A spell table's end column's stored name, read in the same encoding.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub end_column: Option<String>,
     /// How the period column (and end column, if any) encodes dates or years.
@@ -526,25 +463,20 @@ pub struct DeliveryPeriod {
 pub struct Delivery {
     /// Subfolder path relative to the data folder (e.g. `"raw"` or `"scb/lisa"`).
     /// Absent: files sit directly in the data folder.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub path: Option<String>,
     /// Delivered file name without extension; `{year}` is replaced by the file's year
     /// for a dated source and forbidden for a timeless (`"_default"`) source.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub file: Option<String>,
     /// Delivered file names (without extension) keyed by 4-digit year, overriding `file`
     /// (or the standard name) for those years.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub files: Option<BTreeMap<String, String>>,
     /// Delimited text layout for this source's files, overriding `extract_format`.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub layout: Option<DeliveryLayout>,
     /// Period column, optional spell end column, and encoding.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub period: Option<DeliveryPeriod>,
 }
@@ -557,22 +489,19 @@ pub struct Delivery {
 #[serde(deny_unknown_fields)]
 pub struct StoredColumn {
     /// The column name as the delivery spells it.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub name: Option<String>,
     /// The column's physical storage type in the delivery.
-    #[serde(rename = "type", default)]
+    #[serde(rename = "type")]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub column_type: Option<StoredType>,
     /// How the delivery writes a date it holds as text or a number, over the catalog's
     /// `date_encoding`. Never on the period column, which `delivery.period.encoding`
     /// states, or on a native date.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub date_encoding: Option<Encoding>,
     /// The values the delivery holds in place of a date. They replace the catalog's list;
     /// an empty list says there are none.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub special_values: Option<Vec<SpecialValue>>,
 }
@@ -604,7 +533,6 @@ pub struct ProjectData {
     #[serde(default)]
     pub panels: Vec<Panel>,
     // An explicit `null` is `invalid_field_type`: absent means no window.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub window: Option<StudyWindow>,
     /// The format each delivered file is written in. Required: no reader supplies one.
@@ -612,7 +540,6 @@ pub struct ProjectData {
     /// The steward database the order draws from. Required by a steward with more
     /// than one database; a steward with one needs none. An explicit `null` is
     /// `invalid_field_type`.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub linkage: Option<Linkage>,
 }
@@ -639,10 +566,8 @@ struct Fields {
     sources: Vec<Source>,
     #[serde(default)]
     panels: Vec<Panel>,
-    #[serde(default)]
     window: Option<StudyWindow>,
     extract_format: ExtractFormat,
-    #[serde(default)]
     linkage: Option<Linkage>,
 }
 
@@ -777,19 +702,15 @@ pub struct CatalogSource {
     /// by name as `show` lists them, matched under the identity fold. Days one release
     /// covers are served whether or not it is named. Absent: a shared day blocks the
     /// order (`release_ambiguous`). An explicit `null` is `invalid_field_type`.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub releases: Option<Vec<String>>,
     /// What one row of this source describes (`person` or `firm`).
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub unit: Option<Unit>,
     /// The stored column name of the unit's key in the delivered file.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub unit_key: Option<String>,
     /// Delivery facts (subfolder, delivered file names, text layout, period columns).
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub delivery: Option<Delivery>,
     /// At least one catalog binding; the others may be entered by hand.
@@ -827,40 +748,41 @@ impl CatalogSource {
     pub fn steward_delivery_conflicts(&self, has_row_filter: bool) -> Vec<StewardDeliveryConflict> {
         let mut conflicts = Vec::new();
         if let Some(delivery) = &self.delivery {
-            if delivery.path.is_some() {
-                conflicts.push(StewardDeliveryConflict {
-                    field_path: "delivery/path".to_owned(),
-                    message: "the steward's order file names this source's files: remove \
-                              delivery.path",
-                });
-            }
-            if delivery.file.is_some() {
-                conflicts.push(StewardDeliveryConflict {
-                    field_path: "delivery/file".to_owned(),
-                    message: "the steward's order file names this source's files: remove \
-                              delivery.file",
-                });
-            }
-            if delivery.files.is_some() {
-                conflicts.push(StewardDeliveryConflict {
-                    field_path: "delivery/files".to_owned(),
-                    message: "the steward's order file names this source's files: remove \
-                              delivery.files",
-                });
-            }
-            if delivery.layout.is_some() {
-                conflicts.push(StewardDeliveryConflict {
-                    field_path: "delivery/layout".to_owned(),
-                    message: "the steward's extract runner writes files in extract_format: remove \
-                              delivery.layout",
-                });
-            }
-            if has_row_filter && delivery.period.is_some() {
-                conflicts.push(StewardDeliveryConflict {
-                    field_path: "delivery/period".to_owned(),
-                    message: "the steward's order file already states this source's period column \
-                              and encoding in row_filter: remove delivery.period",
-                });
+            for (stated, field_path, message) in [
+                (
+                    delivery.path.is_some(),
+                    "delivery/path",
+                    "the steward's order file names this source's files: remove delivery.path",
+                ),
+                (
+                    delivery.file.is_some(),
+                    "delivery/file",
+                    "the steward's order file names this source's files: remove delivery.file",
+                ),
+                (
+                    delivery.files.is_some(),
+                    "delivery/files",
+                    "the steward's order file names this source's files: remove delivery.files",
+                ),
+                (
+                    delivery.layout.is_some(),
+                    "delivery/layout",
+                    "the steward's extract runner writes files in extract_format: remove \
+                     delivery.layout",
+                ),
+                (
+                    has_row_filter && delivery.period.is_some(),
+                    "delivery/period",
+                    "the steward's order file already states this source's period column and \
+                     encoding in row_filter: remove delivery.period",
+                ),
+            ] {
+                if stated {
+                    conflicts.push(StewardDeliveryConflict {
+                        field_path: field_path.to_owned(),
+                        message,
+                    });
+                }
             }
         }
         for (b, binding) in self.bindings.iter().enumerate() {
@@ -885,15 +807,12 @@ pub struct ManualSource {
     pub manual: ManualOrigin,
     pub period: SourcePeriod,
     /// What one row of this source describes (`person` or `firm`).
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub unit: Option<Unit>,
     /// The stored column name of the unit's key in the delivered file.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub unit_key: Option<String>,
     /// Delivery facts (subfolder, delivered file names, text layout, period columns).
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub delivery: Option<Delivery>,
     pub bindings: Vec<ManualBinding>,
@@ -936,35 +855,29 @@ pub struct CatalogBinding {
     /// The binding FQID `<provider>/<register>/<slug>`.
     pub variable: String,
     /// Follow the variable's continues successors after it ends; absent means false.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false, default = false))]
     pub follow_successor: Option<bool>,
     /// Overrides the catalog type for the whole binding; absent means the catalog type.
     /// An explicit `null` is `invalid_field_type`.
-    #[serde(rename = "type", default)]
+    #[serde(rename = "type")]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub column_type: Option<ColumnType>,
-    #[serde(default)]
     pub display_name: Option<String>,
     /// A classification version's public id `class/<family>/<version>`.
     #[cfg_attr(
         feature = "openapi",
         schema(pattern = "^class/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$")
     )]
-    #[serde(default)]
     pub classification: Option<String>,
     /// Keep only rows whose value is one of these codes; at most one binding of a
     /// source has one.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub filter: Option<CodeFilter>,
     /// Delivered column name and/or physical storage type.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub stored: Option<StoredColumn>,
     /// Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
     /// refused beside `type = "identifier"`.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub statistics: Option<StatisticsClass>,
 }
@@ -987,15 +900,12 @@ pub struct CodeFilter {
 #[serde(deny_unknown_fields)]
 pub struct ManualBinding {
     pub manual: ManualColumn,
-    #[serde(default)]
     pub display_name: Option<String>,
     /// Delivered physical storage type (the delivered column name is `manual.column`).
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub stored: Option<ManualStored>,
     /// Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
     /// refused beside `manual.type = "identifier"`.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub statistics: Option<StatisticsClass>,
 }
@@ -1010,7 +920,6 @@ pub struct ManualColumn {
     #[serde(rename = "type")]
     pub column_type: ColumnType,
     /// The codes the column holds, from documentation; never on an identifier.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub codes: Option<Vec<ManualCode>>,
 }
@@ -1021,10 +930,8 @@ pub struct ManualColumn {
 #[serde(deny_unknown_fields)]
 pub struct ManualCode {
     pub code: String,
-    #[serde(default)]
     pub label: Option<String>,
     /// A missing-value code (`uppgift saknas`); absent means false.
-    #[serde(default)]
     #[cfg_attr(feature = "openapi", schema(nullable = false, default = false))]
     pub sentinel: Option<bool>,
 }
@@ -1106,53 +1013,6 @@ impl SourcePeriod {
             return Self::Segment(PeriodSegment::Value(PeriodValue::Token(value.to_owned())));
         }
         Self::Segment(segment_from_wire(value))
-    }
-
-    /// The period in `value` when it has a source period's shape, whatever its
-    /// grammar: an int or a string, a `{"from", "to"}` object of those, or a list of
-    /// those segments. `None` for any other shape, a nested list above all, which
-    /// serde would read as a `{from, to}` range by position (`[[2018, 2019]]`).
-    #[must_use]
-    pub fn from_shape(value: &Value) -> Option<Self> {
-        let endpoint = |v: &Value| v.is_i64() || v.is_string();
-        let segment = |v: &Value| {
-            endpoint(v)
-                || v.as_object().is_some_and(|map| {
-                    map.len() == 2
-                        && map.get("from").is_some_and(endpoint)
-                        && map.get("to").is_some_and(endpoint)
-                })
-        };
-        let shaped = match value {
-            Value::Array(list) => list.iter().all(segment),
-            other => segment(other),
-        };
-        shaped.then(|| Self::deserialize(value).ok()).flatten()
-    }
-
-    /// The `?period` wire of the period ([`Display`](fmt::Display)), or `None` when
-    /// it has none: a blank value or endpoint, an empty list, or a list member whose
-    /// wire holds a comma.
-    #[must_use]
-    pub fn to_wire(&self) -> Option<String> {
-        let segments = match self {
-            Self::Segment(segment) => std::slice::from_ref(segment),
-            Self::List(list) if list.is_empty() => return None,
-            Self::List(list) => list.as_slice(),
-        };
-        let blank = |v: &PeriodValue| matches!(v, PeriodValue::Token(t) if t.trim().is_empty());
-        let unusable = |s: &PeriodSegment| match s {
-            PeriodSegment::Value(v) => blank(v),
-            PeriodSegment::Range(PeriodRange { from, to }) => blank(from) || blank(to),
-        };
-        let listed = matches!(self, Self::List(_));
-        if segments
-            .iter()
-            .any(|s| unusable(s) || (listed && s.to_string().contains(',')))
-        {
-            return None;
-        }
-        Some(self.to_string())
     }
 
     /// The calendar-year spans of the requested days ([`Self::intervals`]), when
@@ -1278,45 +1138,6 @@ fn segment_from_wire(text: &str) -> PeriodSegment {
     }
 }
 
-/// The wire spelling: an int year in decimal, a string trimmed.
-impl fmt::Display for PeriodValue {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Year(year) => write!(f, "{year}"),
-            Self::Token(token) => f.write_str(token.trim()),
-        }
-    }
-}
-
-/// The wire spelling: a value, or `from..to`.
-impl fmt::Display for PeriodSegment {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Value(value) => write!(f, "{value}"),
-            Self::Range(PeriodRange { from, to }) => write!(f, "{from}..{to}"),
-        }
-    }
-}
-
-/// The `?period` wire: a segment, or the list's segments comma-joined. Total over
-/// any value; [`SourcePeriod::to_wire`] says when the result is a usable wire.
-impl fmt::Display for SourcePeriod {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Segment(segment) => write!(f, "{segment}"),
-            Self::List(list) => {
-                for (i, segment) in list.iter().enumerate() {
-                    if i > 0 {
-                        f.write_str(",")?;
-                    }
-                    write!(f, "{segment}")?;
-                }
-                Ok(())
-            }
-        }
-    }
-}
-
 /// A panel over sources.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema), schema(as = ProjectPanel))]
@@ -1325,7 +1146,6 @@ pub struct Panel {
     pub panel_id: String,
     /// Source names.
     pub members: Vec<String>,
-    #[serde(default)]
     pub comment: Option<String>,
 }
 
