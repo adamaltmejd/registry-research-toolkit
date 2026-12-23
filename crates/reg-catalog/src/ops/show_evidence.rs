@@ -73,7 +73,9 @@ const SOURCE_ROWS: &str = "SELECT o.id, t.pid AS table_pid, o.start, o.end, o.st
     CASE WHEN dx.subject_id IS NULL THEN d.body ELSE dx.source_value END AS definition,
     CASE WHEN ox.subject_id IS NULL THEN op.body ELSE ox.source_value END AS operational_definition,
     CASE WHEN ux.subject_id IS NULL THEN u.body ELSE ux.source_value END AS unit,
-    CASE WHEN ox.subject_id IS NOT NULL THEN op.body END AS curated_operational_definition
+    CASE WHEN ox.subject_id IS NOT NULL THEN op.body END AS curated_operational_definition,
+    (SELECT n.body FROM segment s JOIN release r ON r.id = s.release_id
+       JOIN text n ON n.id = r.name_text WHERE s.id = o.segment_id) AS segment_release
  FROM occurrence o
    JOIN tbl t ON t.id = o.table_id
    LEFT JOIN spelling sp ON sp.id = o.spelling_id
@@ -161,6 +163,8 @@ fn distinct<T: PartialEq>(items: impl Iterator<Item = T>) -> Vec<T> {
 /// except that a curated operational definition stands for the several texts it replaces.
 pub(super) struct Wording {
     pub table: String,
+    /// The name of the release its segment is of, in a table with parallel files.
+    pub release: Option<String>,
     pub start: i64,
     pub end: i64,
     pub text: Option<String>,
@@ -190,6 +194,7 @@ pub(super) fn wordings(conn: &Connection, variable: i64) -> Result<Vec<Wording>,
             };
             Ok(Wording {
                 table: row.get(1)?,
+                release: row.get(12)?,
                 start: row.get(2)?,
                 end: row.get(3)?,
                 text: reg_core::provider_wording(definition.as_deref(), &operational),

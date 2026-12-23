@@ -4,6 +4,11 @@
     "json": {
       "/data/items/*/column": ["A", "B", "A"],
       "/data/items/*/release": ["2001 - 2002", "2003 - 2004", "2004 - 2005"],
+      "/data/items/*/wording": [
+        "Kommun vid skilsmässan.",
+        "Kommun vid giftermålet.",
+        "Kommun vid partnerskapet."
+      ],
       "/data/items/*/period": [
         {"start": "2001-01-01", "end": "2003-01-01"},
         {"start": "2003-01-01", "end": "2005-01-01"},

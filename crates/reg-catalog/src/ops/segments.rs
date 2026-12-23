@@ -669,16 +669,18 @@ fn bare(table: &str, column: &str, role: &str, start: i64, end: i64) -> Row {
 }
 
 /// The rows cut where the provider's wording changes, each carrying the wording in
-/// force: the latest used occurrence's in the row's table that states one, else (a
-/// steward table the catalog has no occurrence in) any table's on that day.
+/// force: the latest used occurrence's in the row's table (and, for a row of one of the
+/// table's parallel files, of its release) that states one, else (a steward table the
+/// catalog has no occurrence in) any table's on that day.
 fn with_wording(runs: &[show_evidence::Wording], list: Vec<Row>) -> Vec<Row> {
     let mut out = Vec::new();
     for row in list {
-        let table = &row.segment.table;
+        let (table, release) = (&row.segment.table, &row.segment.release);
         let own = runs.iter().any(|run| &run.table == table);
         let wording_at = |day: i64| {
             runs.iter()
                 .filter(|run| !own || &run.table == table)
+                .filter(|run| !own || release.is_none() || &run.release == release)
                 .find(|run| run.start <= day && day < run.end && run.text.is_some())
                 .and_then(|run| run.text.clone())
         };

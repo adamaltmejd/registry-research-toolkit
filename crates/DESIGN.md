@@ -1452,7 +1452,8 @@ read; no other operation repeats it. A segment is cut where the provider's wordi
 changes, so each row carries one `wording`: the latest used occurrence's source
 definition and operational definitions in that table over that period, never a curated
 correction, except that a curated operational definition stands for the row texts it
-replaces ("Row texts"). The definition comes first, then each
+replaces ("Row texts"). In a table with parallel files, a file's row takes its own
+release's occurrences, never another file's. The definition comes first, then each
 operational definition, one per line. A text the definition contains is left out, and the
 definition is left out only where every text contains it and one says more. Comparison
 collapses whitespace, folds case and ignores trailing Unicode punctuation; displayed
