@@ -353,8 +353,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         .filter((other) => other.y === at.y && other.x > at.x)
         .map((other) => other.x - PACK_GAP),
     );
-    if (at.x + at.width + PACK_GAP + labelWidth(name) <= end)
-      at.beside = name;
+    if (at.x + at.width + PACK_GAP + labelWidth(name) <= end) at.beside = name;
   }
 
   const inWindow = (year: number) =>

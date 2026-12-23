@@ -9,6 +9,7 @@
   box-shadow: var(--focus-ring);
 }
 .clearPeriod {
+  --period-center: 0.5;
   position: relative;
   left: calc(var(--period-center) * 100%);
   padding: var(--space-1) var(--space-2);

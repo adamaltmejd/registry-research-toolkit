@@ -295,7 +295,9 @@ export function VariableCoverage(props: {
                   class={[buttonClass("ghost"), styles.clearPeriod]}
                   style={{
                     "--period-center":
-                      (model().active.from + model().active.to + 1 -
+                      (model().active.from +
+                        model().active.to +
+                        1 -
                         2 * model().axis[0]) /
                       (2 * (model().axis[1] + 1 - model().axis[0])),
                   }}

@@ -129,7 +129,9 @@ export function IssueLink(props: {
           .filter(Boolean)
           .map((part) => `${part}: `)
           .join("") + plain(issueTitle(props.issue))}
-        <Show when={props.issue.period && catalogPeriodLabel(props.issue.period)}>
+        <Show
+          when={props.issue.period && catalogPeriodLabel(props.issue.period)}
+        >
           {(years) => <>{` (${years()})`}</>}
         </Show>
       </a>
