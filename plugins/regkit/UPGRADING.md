@@ -27,6 +27,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a `describe_data.R` to replace for a MONA batch job                    | After 0.120.0: describe batch memory |
 | bindings under `scb/frida/` in `project_data.json`                     | After 0.120.0: FRIDA bindings |
 | bindings under `scb/ulf/` in `project_data.json`                       | After 0.120.0: ULF bindings |
+| bindings under `scb/ulf/` in `project_data.json`                       | After 0.121.0: ULF bindings |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -324,6 +325,42 @@ only to the listed columns; keep the source's intended tables and years.
 | `handelse-{n}-sjukskriven` (`n` = 2–3) | `TR127{n}` | `sjukskriven-{n}-tr0012` | 2000–2001 |
 | `handelse-{n}-sjukskriven-dagar-1978` (`n` = 1–6) | `TR128{n}` | `tr128{n}` | 2000–2001 |
 | `gymnasium` | `UT0330` | `gymnasium-ut0330` | 1980–1981, 1990–1991, 1993 |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check ULF bindings against their columns
+
+More ULF variables held two different things and are split. For every source using
+`scb/ulf`, compare its bindings with the catalog's columns and years. A retained id
+now covers fewer columns, and a successful validation does not show that the project
+still requests the intended data. Select the new id where the project intended these
+columns, rather than automatically adding both. In pattern rows, substitute each listed
+`n` into every `{n}`.
+
+| Retained id (under `scb/ulf/`)                  | Columns moved to the new id | New id                               | Years     |
+| ----------------------------------------------- | --------------------------- | ------------------------------------ | --------- |
+| `har-somnbesvar`                                | `PHHASLEEP_22`              | `har-somnbesvar-graderat`            | 2022–2025 |
+| `ryggvark-eller-hoftsmartor`                    | `PHHAPAIN2_22`              | `ryggvark-eller-hoftsmartor-graderad` | 2022–2025 |
+| `vark-skuldror-nacke-axlar`                     | `PHHAPAIN1_22`              | `vark-skuldror-nacke-axlar-graderad`  | 2022–2025 |
+| `vark-armar-hander-fotter`                      | `PHHAPAIN3_22`              | `vark-armar-hander-fotter-graderad`   | 2022–2025 |
+| `svar-angslan-oro-angest`                       | `PHHA21OROB`                | `svar-angslan-oro-angest-vissa-svara` | 2021      |
+| `motion`                                        | `PSFT3278_21`               | `motion-senaste-12-manaderna`         | 2021–2025 |
+| `handelse-{n}-polisanmalan` (`n` = 1–6)         | `TR113{n}`                  | `polisanmalan-{n}-tr0011`             | 2000–2001 |
+| `handelse-{n}-garningsman` (`n` = 1–6)          | `TR115{n}`                  | `garningsman-{n}-tr0011`              | 2000–2001 |
+| `handelse-{n}-vapenhot` (`n` = 1–6)             | `TR116{n}`                  | `vapenhot-{n}-tr0011`                 | 2000–2001 |
+| `stold-i-bostad`                                | `TR0081`                    | `stold-i-bostad-ja-nej`               | 1978–1983 |
+| `stold-pa-vind`                                 | `TR0082`                    | `stold-pa-vind-ja-nej`                | 1978–1983 |
+| `stold-i-fritidsbostad`                         | `TR0083`                    | `stold-i-fritidsbostad-ja-nej`        | 1978–1983 |
+| `stold-av-bil`                                  | `TR0084`                    | `stold-av-bil-ja-nej`                 | 1978–1983 |
+| `stold-fran-bil`                                | `TR0085`                    | `stold-fran-bil-ja-nej`               | 1978–1983 |
+| `stold-av-cykel`                                | `TR0086`                    | `stold-av-cykel-ja-nej`               | 1978–1983 |
+| `annan-stold`                                   | `TR0087`                    | `annan-stold-ja-nej`                  | 1978–1983 |
+
+The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
+yes or no list for those years does not fit them. A project that selects rows by those
+codes must drop the filter.
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
