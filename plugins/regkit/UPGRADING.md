@@ -33,6 +33,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `runner.toml`, once the server runs a release after 0.121.0             | After 0.121.0: one store                 |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF bindings              |
 | bindings under `scb/frida/` in `project_data.json`                      | After 0.121.0: FRIDA bindings            |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF code lists            |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -517,5 +518,466 @@ holds now.
 | `forutbetalda-upplupna-rantor` | `VA14` | `va14` | 2022–2024 |
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.121.0: check ULF bindings against their code lists
+
+Variables whose years read the same code two ways are split. For every source using
+one of the ids below, compare its years and columns with the table, also where an entry
+above has just selected that id: a project that wants the listed years selects the
+destination id, keeping the source's tables and years. A project that wants other years
+too also keeps the retained id for them. A successful validation does not show that the
+project still requests the intended data.
+
+| Retained id under `scb/ulf/` | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `nojd-med-arbetet` | `AM0001` | `nojd-med-arbetet-am0001` | 2016–2017, 2020 |
+| `fysisk-belastning` | `AM0441` | `fysisk-belastning-am0441` | 2008–2011 |
+| `kritiska-synpunkter` | `AM0862` | `kritiska-synpunkter-am0862` | 2002–2003 |
+| `stod-av-chefen` | `AM0864A` | `stod-av-chefen-am0864a` | 2010–2011 |
+| `kommer-overens-chefer` | `AM0869` | `kommer-overens-chefer-am0869` | 2002–2003 |
+| `brak-pa-arbetet` | `AM0870` | `brak-pa-arbetet-am0870` | 2002–2003 |
+| `am0863` | `AM0880` | `am0863-am0880` | 2016–2017, 2020 |
+| `kansla-pa-vag-jobbet` | `AM1003` | `kansla-pa-vag-jobbet-am1003` | 2002–2003 |
+| `arbetet-kraver-hart-jobb` | `AM1005` | `arbetet-kraver-hart-jobb-am1005` | 2002–2003 |
+| `arbetet-kraver-for-mycket` | `AM1006` | `arbetet-kraver-for-mycket-am1006` | 2002–2003 |
+| `motstridiga-krav` | `AM1011` | `motstridiga-krav-am1011` | 2002–2003 |
+| `mycket-information-huvud` | `AM1012` | `mycket-information-huvud-am1012` | 2002–2003 |
+| `starka-kanslor` | `AM1013` | `starka-kanslor-am1013` | 2002–2003 |
+| `kansla-otillracklighet` | `AM1014` | `kansla-otillracklighet-am1014` | 2002–2003 |
+| `svart-koppla-av-arbetet` | `AM1015` | `svart-koppla-av-arbetet-am1015` | 2002–2003 |
+| `sjuknarvaro-antal-dagar` | `AM1024` | `sjuknarvaro-antal-dagar-am1024` | 2002–2003 |
+| `overtid-beordrad` | `AT0564` | `overtid-beordrad-at0564` | 2002–2003 |
+| `urvalsstratum-nr` | `BA0007` | `urvalsstratum-nr-2013` | 2013–2014 |
+| `civilstand` | `BA0021` | `civilstand-ba0021-1975` | 1975–1979 |
+| `medborgarskapsland` | `BA0025` | `medborgarskapsland-2002` | 2002–2003 |
+| `intervjuperson-vid-indirekt-intervju` | `BA0063` | `intervjuperson-vid-indirekt-intervju-1984` | 1984–2001, 2006 |
+| `intervju-med-vem` | `BA0064M` | `intervju-med-vem-ba0064m` | 2012–2020 |
+| `ny-nationalitetskod` | `BA0073` | `ny-nationalitetskod-2004` | 2004–2006 |
+| `faders-nationalitet` | `BA0077` | `faders-nationalitet-1994` | 1994–2001 |
+| `faders-nationalitet` | `BA0077` | `faders-nationalitet-2003` | 2003–2007 |
+| `moders-nationalitet` | `BA0078` | `moders-nationalitet-1994` | 1994–2001 |
+| `moders-nationalitet` | `BA0078` | `moders-nationalitet-2003` | 2003–2007 |
+| `kommungrupper-9-grupper` | `BA0093` | `kommungrupper-9-grupper-ba0093` | 2008–2011 |
+| `modersmal-annat-sprak` | `BA0237` | `modersmal-annat-sprak-ba0237` | 1984–1991 |
+| `yrke-far` | `BA0252` | `yrke-far-ba0252` | 1976–1985 |
+| `yrke-mor` | `BA0262` | `yrke-mor-ba0262` | 1984–1985 |
+| `hustyp` | `BO0060` | `hustyp-bo0060` | 1975–1976 |
+| `hustyp` | `BO0061` | `hustyp-bo0061` | 1977–1979 |
+| `hustyp` | `BO0062` | `hustyp-bo0062` | 1980–1998 |
+| `boendeform-harledd` | `BO0064` | `boendeform-harledd-2006` | 2006–2007 |
+| `boendeform-harledd` | `BO0064MM` | `boendeform-harledd-bo0064mm` | 2016–2020 |
+| `hustyp` | `BO0065M` | `hustyp-bo0065m` | 2016–2020 |
+| `hustyp` | `BO0066` | `hustyp-bo0066` | 2004–2005 |
+| `besittningsform` | `BO0110` | `besittningsform-bo0110` | 1975–1976, 1982–1983, 1990–1991 |
+| `besittningsform` | `BO0111` | `besittningsform-bo0111` | 1977–1981, 1984–1985, 1993 |
+| `besittningsform` | `BO0112M` | `besittningsform-bo0112m` | 2016–2020 |
+| `kok-kokvra-annat-stalle` | `BO0134` | `kok-kokvra-annat-stalle-bo0134` | 1999 |
+| `tillgang-tv` | `BO0224` | `tillgang-tv-bo0224` | 1975 |
+| `byggar-for-huset` | `BO0280` | `byggar-for-huset-bo0280` | 1975 |
+| `ej-sova-ostort` | `BO0321` | `ej-sova-ostort-1998` | 1998–1999 |
+| `utbyte-av-tjanster` | `BO0430` | `utbyte-av-tjanster-bo0430` | 1975 |
+| `nojd-med-hus-utemiljo` | `BO0489` | `nojd-med-hus-utemiljo-bo0489` | 1999 |
+| `nojd-med-grannkontakt` | `BO0499` | `nojd-med-grannkontakt-bo0499` | 1976 |
+| `nojd-med-boendekostnad` | `BO0515` | `nojd-med-boendekostnad-bo0515` | 1999 |
+| `kvalitetsgrupp` | `BO1010` | `kvalitetsgrupp-bo1010` | 1975–1979 |
+| `rymlig-och-modern-bostad` | `BO1020` | `rymlig-och-modern-bostad-bo1020` | 1977–1985 |
+| `uppvaxtort` | `BO1111` | `uppvaxtort-bo1111` | 1994–1995 |
+| `nojd-kollektivtrafiken` | `BO1491` | `nojd-kollektivtrafiken-bo1491` | 2006–2007 |
+| `nojd-underhall-hus` | `BO1492` | `nojd-underhall-hus-bo1492` | 2006–2007 |
+| `nojd-skotsel-gronomrade` | `BO1493` | `nojd-skotsel-gronomrade-bo1493` | 2006–2007 |
+| `nojd-med-utomhusluften` | `BO1494` | `nojd-med-utomhusluften-bo1494` | 2006–2007 |
+| `nojd-med-renhallning` | `BO1495` | `nojd-med-renhallning-bo1495` | 2006–2007 |
+| `nojd-lekmojligheter-barn` | `BO1496` | `nojd-lekmojligheter-barn-bo1496` | 2006–2007 |
+| `nojd-fritidssysselsattning` | `BO1497` | `nojd-fritidssysselsattning-bo1497` | 2006–2007 |
+| `nojd-med-grannkontakt` | `BO1498` | `nojd-med-grannkontakt-bo1498` | 2006–2007 |
+| `nojd-med-kok` | `BO1501` | `nojd-med-kok-bo1501` | 2006–2007 |
+| `nojd-med-hygienutrymmen` | `BO1502` | `nojd-med-hygienutrymmen-bo1502` | 2006–2007 |
+| `nojd-forvaringsutrymmen` | `BO1503` | `nojd-forvaringsutrymmen-bo1503` | 2006–2007 |
+| `nojd-med-ljudisolering` | `BO1504` | `nojd-med-ljudisolering-bo1504` | 2006–2007 |
+| `nojd-med-ventilation` | `BO1505` | `nojd-med-ventilation-bo1505` | 2006–2007 |
+| `nojd-med-varme` | `BO1506` | `nojd-med-varme-bo1506` | 2006–2007 |
+| `nojd-med-planlosning` | `BO1507` | `nojd-med-planlosning-bo1507` | 2006–2007 |
+| `nojd-med-utsikt` | `BO1508` | `nojd-med-utsikt-bo1508` | 2006–2007 |
+| `nojd-inbrottssakerhet` | `BO1509` | `nojd-inbrottssakerhet-bo1509` | 2006–2007 |
+| `nojd-med-barnsakerhet` | `BO1510` | `nojd-med-barnsakerhet-bo1510` | 2006–2007 |
+| `nojd-med-underhall` | `BO1511` | `nojd-med-underhall-bo1511` | 2006–2007 |
+| `kontantmarginal` | `EK0001` | `kontantmarginal-1976` | 1976 |
+| `bilforsakring` | `EK0224` | `bilforsakring-ek0224` | 1978 |
+| `sparande` | `EK1220` | `sparande-ek1220` | 1977, 1979 |
+| `fritidsbostad-disposition` | `FT0020` | `fritidsbostad-disposition-ft0020` | 1975–1991 |
+| `ft0060` | `FT0060` | `ft0060-1978` | 1978, 1993 |
+| `avstand-fritidsbostad` | `FT0070` | `avstand-fritidsbostad-ft0070` | 1978 |
+| `tradgardsarbete` | `FT0201` | `tradgardsarbete-ft0201` | 1976 |
+| `bilutflykter` | `FT0202` | `bilutflykter-ft0202` | 1976 |
+| `fritidsbatsutflykter` | `FT0203` | `fritidsbatsutflykter-ft0203` | 1976 |
+| `strovat-i-skog-och-mark` | `FT0204` | `strovat-i-skog-och-mark-ft0204` | 1976 |
+| `nojes-motionspromenader` | `FT0205` | `nojes-motionspromenader-ft0205` | 1976 |
+| `fritidsfiskat` | `FT0206` | `fritidsfiskat-ft0206` | 1976 |
+| `badutflykt-friluftsbad` | `FT0207` | `badutflykt-friluftsbad-ft0207` | 1976 |
+| `bio` | `FT0211` | `bio-ft0211` | 1976 |
+| `teater-eller-konserter` | `FT0212` | `teater-eller-konserter-ft0212` | 1976 |
+| `restaurangbesok` | `FT0214` | `restaurangbesok-ft0214` | 1976 |
+| `idrott-som-askadare` | `FT0216` | `idrott-som-askadare-ft0216` | 1976 |
+| `last-bocker` | `FT0217` | `last-bocker-ft0217` | 1976 |
+| `last-veckotidningar` | `FT0218` | `last-veckotidningar-ft0218` | 1976 |
+| `biblioteksbesok` | `FT0220` | `biblioteksbesok-ft0220` | 1976 |
+| `studiecirklar-och-kurser` | `FT0223` | `studiecirklar-och-kurser-ft0223` | 1976 |
+| `bio` | `FT0227` | `bio-ft0227` | 1980–1981 |
+| `restaurangbesok` | `FT0229` | `restaurangbesok-ft0229` | 1980–1981 |
+| `last-bocker` | `FT0230` | `last-bocker-ft0230` | 1980–1981 |
+| `last-veckotidningar` | `FT0231` | `last-veckotidningar-ft0231` | 1980–1981 |
+| `studiecirklar-och-kurser` | `FT0232` | `studiecirklar-och-kurser-ft0232` | 1980–1981 |
+| `tradgardsarbete` | `FT0233` | `tradgardsarbete-ft0233` | 1982–1983, 1996–1998 |
+| `strovat-i-skog-och-mark` | `FT0234` | `strovat-i-skog-och-mark-ft0234` | 1982–1983, 1996–1998 |
+| `fritidsfiskat` | `FT0236` | `fritidsfiskat-ft0236` | 1982–1983, 1996–1998 |
+| `fritidsbatsutflykter` | `FT0237` | `fritidsbatsutflykter-ft0237` | 1982–1983 |
+| `jagat` | `FT0238` | `jagat-ft0238` | 1982–1983 |
+| `badutflykt-friluftsbad` | `FT0239` | `badutflykt-friluftsbad-ft0239` | 1982–1983 |
+| `ft0208` | `FT0240` | `ft0208-ft0240` | 1982–1983, 1998 |
+| `ft0210` | `FT0241` | `ft0210-ft0241` | 1982–1983, 1998 |
+| `ft0208` | `FT0276` | `ft0208-ft0276` | 1990–1991, 1999, 2006–2007 |
+| `ft0210` | `FT0277` | `ft0210-ft0277` | 1990–1991, 1999, 2007 |
+| `ft0276m` | `FT1276M` | `ft0276m-ft1276m` | 2014–2015, 2018–2019 |
+| `ft0277m` | `FT1277M` | `ft0277m-ft1277m` | 2014–2015 |
+| `ft0277m` | `FT2277M` | `ft0277m-ft1277m` | 2018–2019 |
+| `orsak-ej-bada-foraldrar` | `FU0029` | `orsak-ej-bada-foraldrar-fu0029` | 1984–1985 |
+| `barn-1-foraldrar` | `FU0061` | `barn-1-foraldrar-fu0061` | 1984–1985 |
+| `barn-2-foraldrar` | `FU0062` | `barn-2-foraldrar-fu0062` | 1984–1985 |
+| `barn-3-foraldrar` | `FU0063` | `barn-3-foraldrar-fu0063` | 1984–1985 |
+| `barn-4-foraldrar` | `FU0064` | `barn-4-foraldrar-fu0064` | 1984–1985 |
+| `barn-5-foraldrar` | `FU0065` | `barn-5-foraldrar-fu0065` | 1984–1985 |
+| `barn-6-foraldrar` | `FU0066` | `barn-6-foraldrar-fu0066` | 1984–1985 |
+| `foralder-kontakt-barn-2` | `FU0284` | `foralder-kontakt-barn-2-fu0284` | 1984–1985 |
+| `foralder-kontakt-barn-3` | `FU0294` | `foralder-kontakt-barn-3-fu0294` | 1984–1985 |
+| `foralder-kontakt-barn-4` | `FU0304` | `foralder-kontakt-barn-4-fu0304` | 1984–1985 |
+| `avstand-barn-1` | `FU0416` | `avstand-barn-1-1985` | 1985 |
+| `avstand-barn-2` | `FU0426` | `avstand-barn-2-1985` | 1985 |
+| `avstand-barn-3` | `FU0436` | `avstand-barn-3-1985` | 1985 |
+| `avstand-barn-4` | `FU0446` | `avstand-barn-4-1985` | 1985 |
+| `avstand-barn-5` | `FU0456` | `avstand-barn-5-1985` | 1985 |
+| `avstand-barn-6` | `FU0466` | `avstand-barn-6-1985` | 1985 |
+| `avstand-barn-7` | `FU0476` | `avstand-barn-7-1985` | 1985 |
+| `byter-mellan-foraldrar-barn-3` | `FU2133` | `byter-mellan-foraldrar-barn-3-1993` | 1993 |
+| `tillsyn-1-barn-1` | `GO0102` | `tillsyn-1-barn-1-go0102` | 1975–1978 |
+| `tillsyn-1-barn-1` | `GO0103` | `tillsyn-1-barn-1-go0103` | 1979–1985 |
+| `tillsyn-1-barn-1` | `GO0104R` | `tillsyn-1-barn-1-go0104r` | 2008–2020 |
+| `tillsyn-2-barn-1` | `GO0105` | `tillsyn-2-barn-1-go0105` | 1975–1978 |
+| `go0107r` | `GO0107` | `go0107r-go0107` | 2004–2005 |
+| `tillsyn-2-barn-1` | `GO0107` | `tillsyn-2-barn-1-go0107` | 1990–1991, 2006–2007 |
+| `tillsyn-3-barn-1` | `GO0108` | `tillsyn-3-barn-1-go0108` | 1975–1978 |
+| `tillsyn-3-barn-1` | `GO0110` | `tillsyn-3-barn-1-go0110` | 1990–1991, 2004–2007 |
+| `tillsyn-1-skolbarn-1` | `GO0111` | `tillsyn-1-skolbarn-1-go0111` | 1975–1978 |
+| `tillsyn-1-skolbarn-1` | `GO0113` | `tillsyn-1-skolbarn-1-go0113` | 1990–1991 |
+| `tillsyn-2-skolbarn-1` | `GO0114` | `tillsyn-2-skolbarn-1-go0114` | 1975–1978 |
+| `tillsyn-2-skolbarn-1` | `GO0116` | `tillsyn-2-skolbarn-1-go0116` | 1990–1991 |
+| `tillsyn-3-skolbarn-1` | `GO0117` | `tillsyn-3-skolbarn-1-go0117` | 1976–1978 |
+| `tillsyn-3-skolbarn-1` | `GO0119` | `tillsyn-3-skolbarn-1-go0119` | 1990–1991 |
+| `huvudsaklig-tillsyn-barn-1` | `GO0131` | `huvudsaklig-tillsyn-barn-1-go0131` | 1978 |
+| `restid-tillsyn-barn-1` | `GO0141` | `restid-tillsyn-barn-1-1978` | 1978 |
+| `restid-tillsyn-barn-1` | `GO0142` | `restid-tillsyn-barn-1-1978` | 1999 |
+| `go0160` | `GO0161` | `go0160-go0161` | 1998–2001 |
+| `tillsyn-1-barn-2` | `GO0202` | `tillsyn-1-barn-2-go0202` | 1975–1978 |
+| `tillsyn-1-barn-2` | `GO0203` | `tillsyn-1-barn-2-go0203` | 1979–1985 |
+| `tillsyn-1-barn-2` | `GO0204R` | `tillsyn-1-barn-2-go0204r` | 2008–2020 |
+| `tillsyn-2-barn-2` | `GO0205` | `tillsyn-2-barn-2-go0205` | 1975–1978 |
+| `go0207r` | `GO0207` | `go0207r-go0207` | 2004–2005 |
+| `tillsyn-2-barn-2` | `GO0207` | `tillsyn-2-barn-2-go0207` | 1990–1991, 2006–2007 |
+| `tillsyn-2-barn-2` | `GO0207R` | `tillsyn-2-barn-2-go0207r` | 2016–2017 |
+| `tillsyn-3-barn-2` | `GO0208` | `tillsyn-3-barn-2-go0208` | 1975–1978 |
+| `tillsyn-3-barn-2` | `GO0210` | `tillsyn-3-barn-2-go0210` | 1990–1991, 2004–2007 |
+| `tillsyn-1-skolbarn-2` | `GO0211` | `tillsyn-1-skolbarn-2-go0211` | 1975–1978 |
+| `tillsyn-1-skolbarn-2` | `GO0213` | `tillsyn-1-skolbarn-2-go0213` | 1990–1991 |
+| `tillsyn-2-skolbarn-2` | `GO0214` | `tillsyn-2-skolbarn-2-go0214` | 1975–1978 |
+| `tillsyn-2-skolbarn-2` | `GO0216` | `tillsyn-2-skolbarn-2-go0216` | 1990–1991 |
+| `tillsyn-3-skolbarn-2` | `GO0217` | `tillsyn-3-skolbarn-2-go0217` | 1976–1978 |
+| `tillsyn-3-skolbarn-2` | `GO0219` | `tillsyn-3-skolbarn-2-go0219` | 1990–1991 |
+| `huvudsaklig-tillsyn-barn-2` | `GO0231` | `huvudsaklig-tillsyn-barn-2-go0231` | 1978 |
+| `restid-tillsyn-barn-2` | `GO0241` | `restid-tillsyn-barn-2-1978` | 1978 |
+| `restid-tillsyn-barn-2` | `GO0242` | `restid-tillsyn-barn-2-1978` | 1999 |
+| `go0260` | `GO0261` | `go0260-go0261` | 1998–2001 |
+| `tillsyn-1-barn-3` | `GO0302` | `tillsyn-1-barn-3-go0302` | 1975–1978 |
+| `tillsyn-1-barn-3` | `GO0303` | `tillsyn-1-barn-3-go0303` | 1979–1985 |
+| `tillsyn-1-barn-3` | `GO0304R` | `tillsyn-1-barn-3-go0304r` | 2008–2020 |
+| `tillsyn-2-barn-3` | `GO0305` | `tillsyn-2-barn-3-go0305` | 1975–1978 |
+| `go0307r` | `GO0307` | `go0307r-go0307` | 2004–2005 |
+| `tillsyn-2-barn-3` | `GO0307` | `tillsyn-2-barn-3-go0307` | 1990–1991, 2006–2007 |
+| `tillsyn-2-barn-3` | `GO0307R` | `tillsyn-2-barn-3-go0307r` | 2011–2012, 2016–2017 |
+| `tillsyn-3-barn-3` | `GO0308` | `tillsyn-3-barn-3-go0308` | 1975–1978 |
+| `tillsyn-3-barn-3` | `GO0310` | `tillsyn-3-barn-3-go0310` | 1990–1991, 2004–2005 |
+| `tillsyn-1-skolbarn-3` | `GO0311` | `tillsyn-1-skolbarn-3-go0311` | 1975–1978 |
+| `tillsyn-1-skolbarn-3` | `GO0313` | `tillsyn-1-skolbarn-3-go0313` | 1990–1991 |
+| `tillsyn-2-skolbarn-3` | `GO0314` | `tillsyn-2-skolbarn-3-go0314` | 1975–1978 |
+| `tillsyn-2-skolbarn-3` | `GO0316` | `tillsyn-2-skolbarn-3-go0316` | 1990–1991 |
+| `tillsyn-3-skolbarn-3` | `GO0317` | `tillsyn-3-skolbarn-3-go0317` | 1976–1978 |
+| `tillsyn-3-skolbarn-3` | `GO0319` | `tillsyn-3-skolbarn-3-go0319` | 1990–1991 |
+| `huvudsaklig-tillsyn-barn-3` | `GO0331` | `huvudsaklig-tillsyn-barn-3-go0331` | 1978 |
+| `restid-tillsyn-barn-3` | `GO0341` | `restid-tillsyn-barn-3-1978` | 1978 |
+| `restid-tillsyn-barn-3` | `GO0342` | `restid-tillsyn-barn-3-1978` | 1999 |
+| `go0360` | `GO0361` | `go0360-go0361` | 1998–2001 |
+| `tillsyn-1-barn-4` | `GO0402` | `tillsyn-1-barn-4-go0402` | 1975–1978 |
+| `tillsyn-1-barn-4` | `GO0403` | `tillsyn-1-barn-4-go0403` | 1979–1985 |
+| `tillsyn-1-barn-4` | `GO0404R` | `tillsyn-1-barn-4-go0404r` | 2008–2020 |
+| `tillsyn-2-barn-4` | `GO0405` | `tillsyn-2-barn-4-go0405` | 1975–1978 |
+| `tillsyn-2-barn-4` | `GO0407` | `tillsyn-2-barn-4-go0407` | 1990–1991, 2007 |
+| `tillsyn-2-for-barn-nr-4` | `GO0407` | `tillsyn-2-for-barn-nr-4-go0407` | 2004 |
+| `tillsyn-3-barn-4` | `GO0408` | `tillsyn-3-barn-4-go0408` | 1975–1978 |
+| `tillsyn-3-barn-4` | `GO0410` | `tillsyn-3-barn-4-go0410` | 1990–1991, 2007 |
+| `tillsyn-1-skolbarn-4` | `GO0411` | `tillsyn-1-skolbarn-4-go0411` | 1975–1978 |
+| `tillsyn-1-skolbarn-4` | `GO0413` | `tillsyn-1-skolbarn-4-go0413` | 1990–1991 |
+| `tillsyn-2-skolbarn-4` | `GO0414` | `tillsyn-2-skolbarn-4-go0414` | 1975–1978 |
+| `tillsyn-2-skolbarn-4` | `GO0416` | `tillsyn-2-skolbarn-4-go0416` | 1990–1991 |
+| `tillsyn-3-skolbarn-4` | `GO0417` | `tillsyn-3-skolbarn-4-go0417` | 1976–1978 |
+| `tillsyn-3-skolbarn-4` | `GO0419` | `tillsyn-3-skolbarn-4-go0419` | 1990–1991 |
+| `huvudsaklig-tillsyn-barn-4` | `GO0431` | `huvudsaklig-tillsyn-barn-4-go0431` | 1978 |
+| `restid-tillsyn-barn-4` | `GO0441` | `restid-tillsyn-barn-4-1978` | 1978 |
+| `restid-tillsyn-barn-4` | `GO0442` | `restid-tillsyn-barn-4-1978` | 1999 |
+| `go0460` | `GO0461` | `go0460-go0461` | 1998–2001 |
+| `tillsyn-1-barn-5` | `GO0502` | `tillsyn-1-barn-5-go0502` | 1975–1978 |
+| `tillsyn-1-barn-5` | `GO0503` | `tillsyn-1-barn-5-go0503` | 1979–1985 |
+| `tillsyn-1-barn-5` | `GO0504R` | `tillsyn-1-barn-5-go0504r` | 2008–2020 |
+| `tillsyn-2-barn-5` | `GO0505` | `tillsyn-2-barn-5-go0505` | 1975–1978 |
+| `tillsyn-2-barn-5` | `GO0507` | `tillsyn-2-barn-5-go0507` | 1990–1991 |
+| `tillsyn-3-barn-5` | `GO0508` | `tillsyn-3-barn-5-go0508` | 1975–1978 |
+| `tillsyn-3-barn-5` | `GO0510` | `tillsyn-3-barn-5-go0510` | 1990–1991 |
+| `tillsyn-1-skolbarn-5` | `GO0511` | `tillsyn-1-skolbarn-5-go0511` | 1975–1978 |
+| `tillsyn-1-skolbarn-5` | `GO0513` | `tillsyn-1-skolbarn-5-go0513` | 1990–1991 |
+| `tillsyn-2-skolbarn-5` | `GO0514` | `tillsyn-2-skolbarn-5-go0514` | 1975–1978 |
+| `tillsyn-2-skolbarn-5` | `GO0516` | `tillsyn-2-skolbarn-5-go0516` | 1990–1991 |
+| `tillsyn-3-skolbarn-5` | `GO0517` | `tillsyn-3-skolbarn-5-go0517` | 1976–1978 |
+| `tillsyn-3-skolbarn-5` | `GO0519` | `tillsyn-3-skolbarn-5-go0519` | 1990–1991 |
+| `huvudsaklig-tillsyn-barn-5` | `GO0531` | `huvudsaklig-tillsyn-barn-5-go0531` | 1978 |
+| `restid-tillsyn-barn-5` | `GO0541` | `restid-tillsyn-barn-5-1978` | 1978 |
+| `restid-tillsyn-barn-5` | `GO0542` | `restid-tillsyn-barn-5-1978` | 1999 |
+| `go0560` | `GO0561` | `go0560-go0561` | 1998–2001 |
+| `tillsyn-1-barn-6` | `GO0604` | `tillsyn-1-barn-6-go0604` | 2000–2001, 2006–2007 |
+| `idrott-barn-1` | `GO0611` | `idrott-barn-1-go0611` | 1982–1983 |
+| `fritidsgard-barn-1` | `GO0619` | `fritidsgard-barn-1-go0619` | 1982–1983 |
+| `tillsyn-1-barn-7` | `GO0704` | `tillsyn-1-barn-7-go0704` | 2000–2001 |
+| `idrott-barn-2` | `GO0711` | `idrott-barn-2-go0711` | 1982–1983 |
+| `fritidsgard-barn-2` | `GO0719` | `fritidsgard-barn-2-go0719` | 1982–1983 |
+| `idrott-barn-3` | `GO0811` | `idrott-barn-3-go0811` | 1982–1983 |
+| `fritidsgard-barn-3` | `GO0819` | `fritidsgard-barn-3-go0819` | 1982–1983 |
+| `fardtjanst` | `HA0339` | `fardtjanst-ha0339` | 1994 |
+| `utgift-fardtjanst-manad` | `HA0357` | `utgift-fardtjanst-manad-1994` | 1994 |
+| `motion` | `HA0394` | `motion-ha0394` | 1977 |
+| `motion` | `HA0395A` | `motion-ha0395a` | 2008–2013 |
+| `senast-hos-tandlakare` | `HA0436` | `senast-hos-tandlakare-ha0436` | 1995–1997 |
+| `hur-ofta-besvar-av-sjukdom-1` | `HA0631` | `hur-ofta-besvar-av-sjukdom-1-2002` | 2002–2005, 2007 |
+| `hur-ofta-besvar-av-sjukdom-2` | `HA0632` | `hur-ofta-besvar-av-sjukdom-2-2002` | 2002–2005, 2007 |
+| `hur-ofta-besvar-av-sjukdom-3` | `HA0633` | `hur-ofta-besvar-av-sjukdom-3-2002` | 2002–2005, 2007 |
+| `hur-ofta-besvar-av-sjukdom-4` | `HA0634` | `hur-ofta-besvar-av-sjukdom-4-2002` | 2002–2005, 2007 |
+| `hur-ofta-besvar-av-sjukdom-5` | `HA0635` | `hur-ofta-besvar-av-sjukdom-5-2002` | 2002–2005, 2007 |
+| `hur-ofta-besvar-av-sjukdom-6` | `HA0636` | `hur-ofta-besvar-av-sjukdom-6-2002` | 2002–2005, 2007 |
+| `gripsvarigheter` | `HA0765` | `gripsvarigheter-ha0765` | 1981 |
+| `inkop-av-livsmedel` | `HA1009` | `inkop-av-livsmedel-ha1009` | 1994–2001 |
+| `matlagning` | `HA1029` | `matlagning-ha1029` | 1994–2001 |
+| `tvatt` | `HA1050` | `tvatt-ha1050` | 1990–1991 |
+| `stadning` | `HA1069` | `stadning-ha1069` | 1994–2001 |
+| `stiga-upp` | `HA1090` | `stiga-upp-ha1090` | 1990–1991 |
+| `bad` | `HA1150` | `bad-ha1150` | 1990–1991 |
+| `ansokt-hjalp-kommunen` | `HA1386` | `ansokt-hjalp-kommunen-ha1386` | 2004–2005 |
+| `ensam-och-overgiven` | `HA1752` | `ensam-och-overgiven-ha1752` | 2002–2003 |
+| `besittningsform` | `HHBO0112M` | `besittningsform-bo0112m` | 2021–2025 |
+| `sambo-gift` | `HHBO0675_22` | `sambo-gift-hhbo0675-22` | 2022–2025 |
+| `tillgang-till-dator` | `HS090` | `tillgang-till-dator-hs090` | 2021–2025 |
+| `tillgang-till-bil` | `HS110` | `tillgang-till-bil-hs110` | 2021–2025 |
+| `aktiv-fackforening` | `MA0008` | `aktiv-fackforening-ma0008` | 1978 |
+| `nyheter-tv` | `MA0193` | `nyheter-tv-ma0193` | 1978 |
+| `sportprogram` | `MA0194` | `sportprogram-ma0194` | 1978 |
+| `samhallsprogram` | `MA0195` | `samhallsprogram-ma0195` | 1978 |
+| `lokalradio` | `MA0197` | `lokalradio-ma0197` | 1978 |
+| `talat-pa-mote` | `MA0506` | `talat-pa-mote-ma0506` | 1993 |
+| `fackforening-vilken` | `MA1000U20` | `fackforening-vilken-ma1000u20` | 2020 |
+| `fackforbund-centralorganisation` | `MA12FACKORG` | `fackforbund-centralorganisation-2016` | 2016–2017, 2020 |
+| `sysselsattning-make-maka-sambo` | `MPL031A` | `sysselsattning-make-maka-sambo-2014` | 2014–2017 |
+| `sysselsattning-make-maka-sambo` | `MPL031A` | `sysselsattning-make-maka-sambo-2018` | 2018–2020 |
+| `intervju-med-vem` | `PBSTART1` | `intervju-med-vem-pbstart1` | 2021 |
+| `internet-i-bostaden` | `PD080` | `internet-i-bostaden-pd080` | 2021–2025 |
+| `niva-pagaende-studier` | `PE020A1U14` | `niva-pagaende-studier-pe020aa` | 2014 |
+| `niva-pagaende-studier` | `PE020AA` | `niva-pagaende-studier-pe020aa` | 2012–2013 |
+| `hur-ofta-alkohol` | `PH180` | `hur-ofta-alkohol-ph180` | 2022, 2025 |
+| `sysselsattning-16-ar` | `PL031A` | `sysselsattning-16-ar-2014` | 2014–2017 |
+| `sysselsattning-16-ar` | `PL031A` | `sysselsattning-16-ar-2018` | 2018–2020 |
+| `fast-eller-tidsbegransad` | `PL140` | `fast-eller-tidsbegransad-pl140` | 2008, 2010–2013 |
+| `fast-eller-tidsbegransad` | `PL140A` | `fast-eller-tidsbegransad-pl140` | 2009 |
+| `fackforening-vilken` | `PSMA1000U20` | `fackforening-vilken-ma1000u20` | 2021–2022 |
+| `vald-kravde-vard-antal-ganger` | `PSTR0011B` | `vald-kravde-vard-antal-ganger-pstr0011b` | 2024 |
+| `vald-ej-kravde-vard-antal-ganger` | `PSTR0012BM` | `vald-ej-kravde-vard-antal-ganger-pstr0012bm` | 2024 |
+| `utsatt-for-hot-antal-ggr` | `PSTR0014B` | `utsatt-for-hot-antal-ggr-pstr0014b` | 2024 |
+| `plats-vald-som-kravde-vard-handelse-1` | `PSTR11VAR1` | `plats-vald-som-kravde-vard-handelse-1-tr11var1` | 2021, 2024 |
+| `plats-vald-som-kravde-vard-handelse-2` | `PSTR11VAR2` | `plats-vald-som-kravde-vard-handelse-2-tr11var2` | 2021, 2024 |
+| `plats-vald-som-kravde-vard-handelse-3` | `PSTR11VAR3` | `plats-vald-som-kravde-vard-handelse-3-tr11var3` | 2021, 2024 |
+| `plats-vald-som-kravde-vard-handelse-4` | `PSTR11VAR4` | `plats-vald-som-kravde-vard-handelse-4-tr11var4` | 2021, 2024 |
+| `plats-vald-som-kravde-vard-handelse-5` | `PSTR11VAR5` | `plats-vald-som-kravde-vard-handelse-5-tr11var5` | 2021, 2024 |
+| `plats-vald-som-kravde-vard-handelse-6` | `PSTR11VAR6` | `plats-vald-som-kravde-vard-handelse-6-tr11var6` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-1` | `PSTR12VAR1` | `plats-vald-som-ej-kravde-vard-handelse-1-tr12var1` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-2` | `PSTR12VAR2` | `plats-vald-som-ej-kravde-vard-handelse-2-tr12var2` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-3` | `PSTR12VAR3` | `plats-vald-som-ej-kravde-vard-handelse-3-tr12var3` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-4` | `PSTR12VAR4` | `plats-vald-som-ej-kravde-vard-handelse-4-tr12var4` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-5` | `PSTR12VAR5` | `plats-vald-som-ej-kravde-vard-handelse-5-tr12var5` | 2021, 2024 |
+| `plats-vald-som-ej-kravde-vard-handelse-6` | `PSTR12VAR6` | `plats-vald-som-ej-kravde-vard-handelse-6-tr12var6` | 2021, 2024 |
+| `plats-hot-handelse-1` | `PSTR14VAR1` | `plats-hot-handelse-1-tr14var1` | 2021, 2024 |
+| `plats-hot-handelse-2` | `PSTR14VAR2` | `plats-hot-handelse-2-tr14var2` | 2021, 2024 |
+| `plats-hot-handelse-3` | `PSTR14VAR3` | `plats-hot-handelse-3-tr14var3` | 2021, 2024 |
+| `plats-hot-handelse-4` | `PSTR14VAR4` | `plats-hot-handelse-4-tr14var4` | 2021, 2024 |
+| `plats-hot-handelse-5` | `PSTR14VAR5` | `plats-hot-handelse-5-tr14var5` | 2021, 2024 |
+| `plats-hot-handelse-6` | `PSTR14VAR6` | `plats-hot-handelse-6-tr14var6` | 2021, 2024 |
+| `make-i-arbetskraften` | `SM0050` | `make-i-arbetskraften-sm0050` | 1980–1983 |
+| `hektar-akerjord-make-maka` | `SM0340` | `hektar-akerjord-make-maka-2007` | 2007 |
+| `hektar-skog-make-maka` | `SM0341` | `hektar-skog-make-maka-2007` | 2007 |
+| `typ-av-pension-maka` | `SM0390` | `typ-av-pension-maka-sm0390` | 1996–2001 |
+| `hektar-akerjord-pensionerad-make-maka` | `SM0396` | `hektar-akerjord-pensionerad-make-maka-2007` | 2007 |
+| `hektar-skog-pensionerad-make-maka-sambo` | `SM0397` | `hektar-skog-pensionerad-make-maka-sambo-2007` | 2007 |
+| `sysselsattning-make-harledd` | `SMGRAD1` | `sysselsattning-make-harledd-smgrad1` | 2008–2013 |
+| `arbetskamrater-fritiden` | `SO0020` | `arbetskamrater-fritiden-1982` | 1982–1983 |
+| `hur-ofta-traffa-foraldrar` | `SO0032A` | `hur-ofta-traffa-foraldrar-so0032a` | 2008–2013, 2016–2017, 2020 |
+| `avstand-foraldrar` | `SO0034` | `avstand-foraldrar-1985` | 1985 |
+| `barn-utanfor-hushallet` | `SO0041` | `barn-utanfor-hushallet-so0041` | 1976–1977, 1990–1991, 2002–2007 |
+| `hur-ofta-traffa-barn` | `SO0042A` | `hur-ofta-traffa-barn-so0042a` | 2008–2011, 2016–2017, 2020 |
+| `hur-ofta-traffa-barn` | `SO0042M` | `hur-ofta-traffa-barn-so0042a` | 2012–2013 |
+| `hur-ofta-traffa-syskon` | `SO0052A` | `hur-ofta-traffa-syskon-so0052a` | 2008–2011, 2016–2017, 2020 |
+| `hur-ofta-traffa-syskon` | `SO0052M` | `hur-ofta-traffa-syskon-so0052a` | 2012–2013 |
+| `avstand-syskon` | `SO0054` | `avstand-syskon-1985` | 1985 |
+| `hur-ofta-traffa-andra` | `SO0062A` | `hur-ofta-traffa-andra-so0062a` | 2008–2013 |
+| `muntlig-kontakt-forsakr-kassa` | `SS0023` | `muntlig-kontakt-forsakr-kassa-1978` | 1978 |
+| `muntlig-kont-ang-forsakr-kassa` | `SS0024` | `muntlig-kont-ang-forsakr-kassa-1978` | 1978 |
+| `skriftlig-kontakt-forsakr-kassa` | `SS0025` | `skriftlig-kontakt-forsakr-kassa-1978` | 1978 |
+| `annat-satt-forsakringskassa` | `SS0026` | `annat-satt-forsakringskassa-1978` | 1978 |
+| `muntlig-kontakt-sjukhus-lakare` | `SS0033` | `muntlig-kontakt-sjukhus-lakare-1978` | 1978 |
+| `muntlig-kont-ang-sjukhus-lakare` | `SS0034` | `muntlig-kont-ang-sjukhus-lakare-1978` | 1978 |
+| `skriftlig-kontakt-sjukhus-lakare` | `SS0035` | `skriftlig-kontakt-sjukhus-lakare-1978` | 1978 |
+| `annat-satt-sjukhus-lakare` | `SS0036` | `annat-satt-sjukhus-lakare-1978` | 1978 |
+| `muntlig-kontakt-taxeringsnamnd` | `SS0043` | `muntlig-kontakt-taxeringsnamnd-1978` | 1978 |
+| `muntlig-kont-ang-taxeringsnamnd` | `SS0044` | `muntlig-kont-ang-taxeringsnamnd-1978` | 1978 |
+| `skriftlig-kontakt-taxeringsnamnd` | `SS0045` | `skriftlig-kontakt-taxeringsnamnd-1978` | 1978 |
+| `annat-satt-taxeringsnamnd` | `SS0046` | `annat-satt-taxeringsnamnd-1978` | 1978 |
+| `muntlig-kontakt-forsakr-bolag` | `SS0073` | `muntlig-kontakt-forsakr-bolag-1978` | 1978 |
+| `muntlig-kont-ang-forsakr-bolag` | `SS0074` | `muntlig-kont-ang-forsakr-bolag-1978` | 1978 |
+| `skriftlig-kontakt-forsakr-bolag` | `SS0075` | `skriftlig-kontakt-forsakr-bolag-1978` | 1978 |
+| `annat-satt-forsakringsbolag` | `SS0076` | `annat-satt-forsakringsbolag-1978` | 1978 |
+| `muntlig-kontakt-arbetsgivare` | `SS0083` | `muntlig-kontakt-arbetsgivare-1978` | 1978 |
+| `muntlig-kont-ang-arbetsgivare` | `SS0084` | `muntlig-kont-ang-arbetsgivare-1978` | 1978 |
+| `skriftlig-kontakt-arbetsgivare` | `SS0085` | `skriftlig-kontakt-arbetsgivare-1978` | 1978 |
+| `annat-satt-arbetsgivare` | `SS0086` | `annat-satt-arbetsgivare-1978` | 1978 |
+| `muntlig-kontakt-fackforening` | `SS0093` | `muntlig-kontakt-fackforening-1978` | 1978 |
+| `muntlig-kont-ang-fackforening` | `SS0094` | `muntlig-kont-ang-fackforening-1978` | 1978 |
+| `skriftlig-kontakt-fackforening` | `SS0095` | `skriftlig-kontakt-fackforening-1978` | 1978 |
+| `annat-satt-fackforening` | `SS0096` | `annat-satt-fackforening-1978` | 1978 |
+| `muntlig-kontakt-reparation` | `SS0103` | `muntlig-kontakt-reparation-1978` | 1978 |
+| `muntlig-kont-ang-reparation` | `SS0104` | `muntlig-kont-ang-reparation-1978` | 1978 |
+| `skriftlig-kontakt-reparation` | `SS0105` | `skriftlig-kontakt-reparation-1978` | 1978 |
+| `annat-satt-reparation` | `SS0106` | `annat-satt-reparation-1978` | 1978 |
+| `muntlig-kontakt-annan-1` | `SS0123` | `muntlig-kontakt-annan-1-1978` | 1978 |
+| `muntlig-kont-ang-annan-1` | `SS0124` | `muntlig-kont-ang-annan-1-1978` | 1978 |
+| `skriftlig-kontakt-annan-1` | `SS0125` | `skriftlig-kontakt-annan-1-1978` | 1978 |
+| `annat-satt-annan-1` | `SS0126` | `annat-satt-annan-1-1978` | 1978 |
+| `muntlig-kontakt-annan-2` | `SS0133` | `muntlig-kontakt-annan-2-1978` | 1978 |
+| `muntlig-kont-ang-annan-2` | `SS0134` | `muntlig-kont-ang-annan-2-1978` | 1978 |
+| `skriftlig-kontakt-annan-2` | `SS0135` | `skriftlig-kontakt-annan-2-1978` | 1978 |
+| `annat-satt-annan-2` | `SS0136` | `annat-satt-annan-2-1978` | 1978 |
+| `i-arbetskraften` | `SY0051` | `i-arbetskraften-sy0051` | 1984–1995 |
+| `heltid-helar-2` | `SY0082` | `heltid-helar-2-1984` | 1984 |
+| `arbetsgivare-sektor` | `SY0100` | `arbetsgivare-sektor-sy0100` | 1975–1981 |
+| `huvud-skal-ej-arbeta` | `SY0150` | `huvud-skal-ej-arbeta-sy0150` | 1975, 1977 |
+| `hektar-akerjord-jordbrukare` | `SY0340` | `hektar-akerjord-jordbrukare-2007` | 2007 |
+| `hektar-skog-jordbrukare` | `SY0341` | `hektar-skog-jordbrukare-2007` | 2007 |
+| `typ-av-pension` | `SY0386` | `typ-av-pension-sy0386` | 1977–1978 |
+| `typ-av-pension` | `SY0389` | `typ-av-pension-sy0389` | 1975–1976 |
+| `typ-av-pension` | `SY0390` | `typ-av-pension-sy0390` | 1996–2001 |
+| `hektar-akerjord-pensionar` | `SY0396` | `hektar-akerjord-pensionar-2007` | 2007 |
+| `hektar-skog-pensionar` | `SY0397` | `hektar-skog-pensionar-2007` | 2007 |
+| `yrkeskod-fob80-nyk-arbetslosa-pof` | `SY4363` | `yrkeskod-fob80-nyk-arbetslosa-pof-1982` | 1982–1983 |
+| `avstand-till-gronomrade` | `TK0060` | `avstand-till-gronomrade-tk0060` | 1975 |
+| `avstand-narmaste-granne` | `TK0070` | `avstand-narmaste-granne-tk0070` | 1980–1981 |
+| `fardmedel-vid-inkop` | `TK0074` | `fardmedel-vid-inkop-tk0074` | 1975 |
+| `avstand-till-postkontor` | `TK0090` | `avstand-till-postkontor-tk0090` | 1975 |
+| `avstand-till-postkontor` | `TK0091` | `avstand-till-postkontor-tk0091` | 1976, 1978–1981 |
+| `bussfrekvens-morgon` | `TK0109` | `bussfrekvens-morgon-tk0109` | 1978–1981 |
+| `fardsatt-skola` | `TK0144` | `fardsatt-skola-tk0144` | 1982–1983 |
+| `fardsatt-till-arbetet` | `TK0164` | `fardsatt-till-arbetet-tk0164` | 1982–1983 |
+| `restid-arbetet-kollektivt` | `TK0167` | `restid-arbetet-kollektivt-tk0167` | 1999 |
+| `slag-av-handelse-1` | `TR0094` | `slag-av-handelse-1-tr0094` | 1978 |
+| `slag-av-handelse-2` | `TR0095` | `slag-av-handelse-2-tr0095` | 1978 |
+| `slag-av-handelse-3` | `TR0096` | `slag-av-handelse-3-tr0096` | 1978 |
+| `slag-av-handelse-4` | `TR0097` | `slag-av-handelse-4-tr0097` | 1978 |
+| `slag-av-handelse-5` | `TR0098` | `slag-av-handelse-5-tr0098` | 1978 |
+| `slag-av-handelse-6` | `TR0099` | `slag-av-handelse-6-tr0099` | 1978 |
+| `plats-vald-som-kravde-vard-handelse-1` | `TR11VAR1` | `plats-vald-som-kravde-vard-handelse-1-tr11var1` | 2016–2017, 2020 |
+| `plats-vald-som-kravde-vard-handelse-2` | `TR11VAR2` | `plats-vald-som-kravde-vard-handelse-2-tr11var2` | 2016–2017, 2020 |
+| `plats-vald-som-kravde-vard-handelse-3` | `TR11VAR3` | `plats-vald-som-kravde-vard-handelse-3-tr11var3` | 2016–2017, 2020 |
+| `plats-vald-som-kravde-vard-handelse-4` | `TR11VAR4` | `plats-vald-som-kravde-vard-handelse-4-tr11var4` | 2016–2017, 2020 |
+| `plats-vald-som-kravde-vard-handelse-5` | `TR11VAR5` | `plats-vald-som-kravde-vard-handelse-5-tr11var5` | 2016–2017, 2020 |
+| `plats-vald-som-kravde-vard-handelse-6` | `TR11VAR6` | `plats-vald-som-kravde-vard-handelse-6-tr11var6` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-1` | `TR12VAR1` | `plats-vald-som-ej-kravde-vard-handelse-1-tr12var1` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-2` | `TR12VAR2` | `plats-vald-som-ej-kravde-vard-handelse-2-tr12var2` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-3` | `TR12VAR3` | `plats-vald-som-ej-kravde-vard-handelse-3-tr12var3` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-4` | `TR12VAR4` | `plats-vald-som-ej-kravde-vard-handelse-4-tr12var4` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-5` | `TR12VAR5` | `plats-vald-som-ej-kravde-vard-handelse-5-tr12var5` | 2016–2017, 2020 |
+| `plats-vald-som-ej-kravde-vard-handelse-6` | `TR12VAR6` | `plats-vald-som-ej-kravde-vard-handelse-6-tr12var6` | 2016–2017, 2020 |
+| `plats-hot-handelse-1` | `TR14VAR1` | `plats-hot-handelse-1-tr14var1` | 2016–2017, 2020 |
+| `plats-hot-handelse-2` | `TR14VAR2` | `plats-hot-handelse-2-tr14var2` | 2016–2017, 2020 |
+| `plats-hot-handelse-3` | `TR14VAR3` | `plats-hot-handelse-3-tr14var3` | 2016–2017, 2020 |
+| `plats-hot-handelse-4` | `TR14VAR4` | `plats-hot-handelse-4-tr14var4` | 2016–2017, 2020 |
+| `plats-hot-handelse-5` | `TR14VAR5` | `plats-hot-handelse-5-tr14var5` | 2016–2017, 2020 |
+| `plats-hot-handelse-6` | `TR14VAR6` | `plats-hot-handelse-6-tr14var6` | 2016–2017, 2020 |
+| `hogsta-avslutade-utbildningen` | `UT0023` | `hogsta-avslutade-utbildningen-ut0023` | 2004–2005 |
+| `linje-gymnasium` | `UT0490` | `linje-gymnasium-ut0490` | 1979, 1984–1985 |
+| `kursarrangor-kurs-1` | `UT1600` | `kursarrangor-kurs-1-ut1600` | 1975–1977 |
+| `kursarrangor-kurs-1` | `UT1601` | `kursarrangor-kurs-1-ut1601` | 1978–1981 |
+| `kursarrangor-kurs-1` | `UT1602` | `kursarrangor-kurs-1-ut1602` | 1982–1983, 1985 |
+| `kursarrangor-kurs-1` | `UT1605` | `kursarrangor-kurs-1-ut1605` | 1990–1995 |
+| `kursarrangor-kurs-1` | `UT1607` | `kursarrangor-kurs-1-ut1607` | 2002–2005 |
+| `kursarrangor-kurs-2` | `UT1610` | `kursarrangor-kurs-2-ut1610` | 1975–1977 |
+| `kursarrangor-kurs-2` | `UT1611` | `kursarrangor-kurs-2-ut1611` | 1978–1981 |
+| `kursarrangor-kurs-2` | `UT1612` | `kursarrangor-kurs-2-ut1612` | 1982–1983, 1985 |
+| `kursarrangor-kurs-2` | `UT1615` | `kursarrangor-kurs-2-ut1615` | 1990–1995 |
+| `kursarrangor-kurs-2` | `UT1617` | `kursarrangor-kurs-2-ut1617` | 2002–2005 |
+| `kursarrangor-kurs-3` | `UT1620` | `kursarrangor-kurs-3-ut1620` | 1975–1977 |
+| `kursarrangor-kurs-3` | `UT1621` | `kursarrangor-kurs-3-ut1621` | 1978–1981 |
+| `kursarrangor-kurs-3` | `UT1622` | `kursarrangor-kurs-3-ut1622` | 1982–1983, 1985 |
+| `kursarrangor-kurs-3` | `UT1625` | `kursarrangor-kurs-3-ut1625` | 1990–1995 |
+| `kursarrangor-kurs-3` | `UT1627` | `kursarrangor-kurs-3-ut1627` | 2002–2005 |
+| `kursarrangor-kurs-4` | `UT1630` | `kursarrangor-kurs-4-ut1630` | 1975–1977 |
+| `kursarrangor-kurs-4` | `UT1631` | `kursarrangor-kurs-4-ut1631` | 1978–1981 |
+| `kursarrangor-kurs-4` | `UT1632` | `kursarrangor-kurs-4-ut1632` | 1982–1983, 1985 |
+| `kursarrangor-kurs-4` | `UT1635` | `kursarrangor-kurs-4-ut1635` | 1990–1995 |
+| `kursarrangor-kurs-4` | `UT1637` | `kursarrangor-kurs-4-ut1637` | 2002–2005 |
+| `kursarrangor-1-ams-bidrag-omkodad` | `UT2090` | `kursarrangor-1-ams-bidrag-omkodad-1993` | 1993–1995 |
+| `kursarrangor-forandrad-2` | `UT2100` | `kursarrangor-forandrad-2-1993` | 1993–1995 |
+| `kursarrangor-forandrad-3` | `UT2110` | `kursarrangor-forandrad-3-1993` | 1993–1995 |
+| `kursarrangor-forandrad-4` | `UT2120` | `kursarrangor-forandrad-4-1993` | 1993–1995 |
+| `typ-av-pagaende-studier` | `UT2340` | `typ-av-pagaende-studier-2008` | 2008–2011 |
+| `deltagandets-syfte` | `UT2390` | `deltagandets-syfte-ut2390` | 1975, 1979 |
+| `ut3032` | `UT3030` | `ut3032-ut3030` | 1976–1979, 1994–2001 |
+| `ut3042` | `UT3040` | `ut3042-ut3040` | 1976–1979, 1994–2001 |
+| `foraldrars-hogsta-utbildning` | `UT3050` | `foraldrars-hogsta-utbildning-ut3050` | 1975 |
+| `hogsta-avslutade-utbildningen` | `UTB100A` | `hogsta-avslutade-utbildningen-utb100a` | 2013 |
+| `kalibrering-alder-kon` | `X_ALDKON` | `kalibrering-alder-kon-x-aldkon` | 2021–2025 |
+| `kalibrering-alder-kon` | `X_ALDKON_1980` | `kalibrering-alder-kon-1980` | 1980 |
+| `kalibrering-alder-kon` | `X_ALDKON_1981` | `kalibrering-alder-kon-1980` | 1981 |
+| `kalibrering-alder-kon` | `X_ALDKON_1982` | `kalibrering-alder-kon-1980` | 1982 |
+| `kalibrering-alder-kon` | `X_ALDKON_1983` | `kalibrering-alder-kon-1980` | 1983 |
+| `kalibrering-alder-kon` | `X_ALDKON_1984` | `kalibrering-alder-kon-1980` | 1984 |
+| `kalibrering-alder-kon` | `X_ALDKON_1985` | `kalibrering-alder-kon-1980` | 1985 |
+| `kalibrering-civilstand` | `X_CIV_1993` | `kalibrering-civilstand-1993` | 1993 |
+| `kalibrering-civilstand` | `X_CIV_1994` | `kalibrering-civilstand-1993` | 1994 |
+| `kalibrering-civilstand` | `X_CIV_1995` | `kalibrering-civilstand-1993` | 1995 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2008` | `kalibrering-disponibel-inkomst-2008` | 2008 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2009` | `kalibrering-disponibel-inkomst-2008` | 2009 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2010` | `kalibrering-disponibel-inkomst-2008` | 2010 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2011` | `kalibrering-disponibel-inkomst-2008` | 2011 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2012` | `kalibrering-disponibel-inkomst-2008` | 2012 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2013` | `kalibrering-disponibel-inkomst-2008` | 2013 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2014` | `kalibrering-disponibel-inkomst-2008` | 2014 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2015` | `kalibrering-disponibel-inkomst-2008` | 2015 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2016` | `kalibrering-disponibel-inkomst-2008` | 2016 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2017` | `kalibrering-disponibel-inkomst-2008` | 2017 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2018` | `kalibrering-disponibel-inkomst-2008` | 2018 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2019` | `kalibrering-disponibel-inkomst-2008` | 2019 |
+| `kalibrering-disponibel-inkomst` | `X_INKOMST_2020` | `kalibrering-disponibel-inkomst-2008` | 2020 |
+
+Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
