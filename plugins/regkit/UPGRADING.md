@@ -342,22 +342,22 @@ columns, rather than automatically adding both. In pattern rows, substitute each
 
 | Retained id (under `scb/ulf/`)                  | Columns moved to the new id | New id                               | Years     |
 | ----------------------------------------------- | --------------------------- | ------------------------------------ | --------- |
-| `har-somnbesvar`                                | `PHHASLEEP_22`              | `har-somnbesvar-graderat`            | 2022–2025 |
-| `ryggvark-eller-hoftsmartor`                    | `PHHAPAIN2_22`              | `ryggvark-eller-hoftsmartor-graderad` | 2022–2025 |
-| `vark-skuldror-nacke-axlar`                     | `PHHAPAIN1_22`              | `vark-skuldror-nacke-axlar-graderad`  | 2022–2025 |
-| `vark-armar-hander-fotter`                      | `PHHAPAIN3_22`              | `vark-armar-hander-fotter-graderad`   | 2022–2025 |
+| `har-somnbesvar`                                | `PHHASLEEP_22`              | `har-somnbesvar-graderat`            | 2022, 2025 |
+| `ryggvark-eller-hoftsmartor`                    | `PHHAPAIN2_22`              | `ryggvark-eller-hoftsmartor-graderad` | 2022, 2025 |
+| `vark-skuldror-nacke-axlar`                     | `PHHAPAIN1_22`              | `vark-skuldror-nacke-axlar-graderad`  | 2022, 2025 |
+| `vark-armar-hander-fotter`                      | `PHHAPAIN3_22`              | `vark-armar-hander-fotter-graderad`   | 2022, 2025 |
 | `svar-angslan-oro-angest`                       | `PHHA21OROB`                | `svar-angslan-oro-angest-vissa-svara` | 2021      |
 | `motion`                                        | `PSFT3278_21`               | `motion-senaste-12-manaderna`         | 2021–2025 |
 | `handelse-{n}-polisanmalan` (`n` = 1–6)         | `TR113{n}`                  | `polisanmalan-{n}-tr0011`             | 2000–2001 |
 | `handelse-{n}-garningsman` (`n` = 1–6)          | `TR115{n}`                  | `garningsman-{n}-tr0011`              | 2000–2001 |
 | `handelse-{n}-vapenhot` (`n` = 1–6)             | `TR116{n}`                  | `vapenhot-{n}-tr0011`                 | 2000–2001 |
-| `stold-i-bostad`                                | `TR0081`                    | `stold-i-bostad-ja-nej`               | 1978–1983 |
-| `stold-pa-vind`                                 | `TR0082`                    | `stold-pa-vind-ja-nej`                | 1978–1983 |
-| `stold-i-fritidsbostad`                         | `TR0083`                    | `stold-i-fritidsbostad-ja-nej`        | 1978–1983 |
-| `stold-av-bil`                                  | `TR0084`                    | `stold-av-bil-ja-nej`                 | 1978–1983 |
-| `stold-fran-bil`                                | `TR0085`                    | `stold-fran-bil-ja-nej`               | 1978–1983 |
-| `stold-av-cykel`                                | `TR0086`                    | `stold-av-cykel-ja-nej`               | 1978–1983 |
-| `annan-stold`                                   | `TR0087`                    | `annan-stold-ja-nej`                  | 1978–1983 |
+| `stold-i-bostad`                                | `TR0081`                    | `stold-i-bostad-ja-nej`               | 1978, 1982–1983 |
+| `stold-pa-vind`                                 | `TR0082`                    | `stold-pa-vind-ja-nej`                | 1978, 1982–1983 |
+| `stold-i-fritidsbostad`                         | `TR0083`                    | `stold-i-fritidsbostad-ja-nej`        | 1978, 1982–1983 |
+| `stold-av-bil`                                  | `TR0084`                    | `stold-av-bil-ja-nej`                 | 1978, 1982–1983 |
+| `stold-fran-bil`                                | `TR0085`                    | `stold-fran-bil-ja-nej`               | 1978, 1982–1983 |
+| `stold-av-cykel`                                | `TR0086`                    | `stold-av-cykel-ja-nej`               | 1978, 1982–1983 |
+| `annan-stold`                                   | `TR0087`                    | `annan-stold-ja-nej`                  | 1978, 1982–1983 |
 
 The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as coded: SCB's
 yes or no list for those years does not fit them. A project that selects rows by those
@@ -382,6 +382,8 @@ The following `binding.variable` suffixes under `scb/frida/` have been removed:
 | `rakenskapsarets-slut-v7015` | `V7015`, the start of the year | `rakenskapsarets-borjan` | 2015 |
 | `rakenskapsarets-borjan-alt` | `V7016`, the end of the year | `rakenskapsarets-slut-v7016` | 2015 |
 | `forutbetalda-kostnader-och-upplupna-intakter-vg25` | `VG25` | `forutbetalda-upplupna-rantor` | 2022–2024 |
+| `avsattningar-for-pensioner-va23` | `VA23`, all provisions | `va23` | 2022–2024 |
+| `avsattningar-finansforetag` | `VG29`, the pensions part | `avsattningar-for-pensioner-mm` | 2022–2024 |
 
 These retained ids lost the columns below, most of them in exchange for the other column
 of a pair. A project that wanted the amount an id names must request the column the id

@@ -13957,18 +13957,6 @@ evidence = "COS 2026-12-22: fix the confirmed FRIDA identity faults and same-col
 
 [[statement]]
 kind = "set"
-subject = "var:avsattningar-finansforetag"
-fields = { "sets" = ["avsattningar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23413:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-finansforetag"
-fields = { "tags" = ["business"] }
-evidence = "Källkolumnens etikett och ägare ändras.\ncatalog:occurrence:160961\ncatalog:occurrence:161596"
-
-[[statement]]
-kind = "set"
 subject = "var:avsattningar-for-garantier"
 fields = { "sets" = ["avsattningar"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23414:10957:14975"
@@ -14002,18 +13990,6 @@ kind = "set"
 subject = "var:avsattningar-for-pensioner-v7331"
 fields = { "tags" = ["business"] }
 evidence = "Variabeln avser företagens pensionsavsättningar.\ncatalog:variable_text:15682:13514:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-for-pensioner-va23"
-fields = { "sets" = ["avsattningar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättningar\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23417:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattningar-for-pensioner-va23"
-fields = { "tags" = ["business"] }
-evidence = "Samma källkolumn har olika ägare.\ncatalog:occurrence:160656\ncatalog:occurrence:161292"
 
 [[statement]]
 kind = "set"
@@ -122407,3 +122383,48 @@ kind = "set"
 subject = "finansbolag: VG25 @2022..2024 where key = 'v4204'"
 fields = { "definition" = "Förutbetalda kostnader och upplupna intäkter, Upplupna räntor" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA14 the accrued-interest specification and VG25 the whole of block A's prepaid costs and accrued income; VA14 is the block A column and VG25 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177604\ncatalog:occurrence:176968"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "variable" = "va23" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "label" = "Avsättningar, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VA23 @2022..2024 where key = 'v4226'"
+fields = { "definition" = "Avsättningar, block A" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177303\ncatalog:occurrence:176667"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "variable" = "avsattningar-for-pensioner-mm" }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "label" = "Avsättningar, Avsättningar för pensioner m.m." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: VG29 @2022..2024 where key = 'v47742'"
+fields = { "definition" = "Avsättningar, Avsättningar för pensioner m.m." }
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. From 2022 the export gives VA23 the pensions part and VG29 the whole of block A's provisions; VA23 is the block A column and VG29 the specification column, as they read in 2007-2020.\ncatalog:occurrence:177607\ncatalog:occurrence:176972"
+
+[[statement]]
+kind = "link"
+subject = "var:preliminar-a-skatt-pension-forsakring"
+relation = "continues"
+object = "scb/frida/skusoc"
+at = "2004-01-01.."
+evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. SKUSOC is one column; its 2000-2003 rows give tax from the employer on sickness benefit, and its ids divide at 2004.\ncatalog:occurrence:189743\ncatalog:occurrence:192561"
+caveat = "Till och med 2003 beskriver SCB kolumnen SKUSOC som skatt från arbetsgivare, avseende sjukpenning, och den har då variabeln skusoc."

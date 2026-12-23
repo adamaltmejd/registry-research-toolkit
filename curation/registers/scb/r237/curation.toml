@@ -132844,7 +132844,7 @@ relation = "continues"
 object = "scb/ulf/har-somnbesvar"
 at = "2022-01-01.."
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. PHHASLEEP_22 (2022-2025) codes 1 = no and 2-5 = yes by severity; the 2014-2020 column codes 1 = yes, 2 = no. Question and code scale do not agree (#2709).\ncatalog:occurrence:528405\ncatalog:occurrence:531004"
-caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej och 2–5 = ja, uppdelat efter hur svåra besvären är."
+caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej, 2–4 = ja med lätta, måttliga eller svåra besvär och 5 = ja utan att besvären graderats."
 
 [[statement]]
 kind = "set"
@@ -132877,7 +132877,7 @@ relation = "continues"
 object = "scb/ulf/ryggvark-eller-hoftsmartor"
 at = "2022-01-01.."
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. PHHAPAIN2_22 (2022-2025) codes 1 = no and 2-5 = yes by severity; the 2014-2020 column codes 1 = yes, 2 = no. Question and code scale do not agree (#2709).\ncatalog:occurrence:528400\ncatalog:occurrence:531002"
-caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej och 2–5 = ja, uppdelat efter hur svåra besvären är."
+caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej, 2–4 = ja med lätt, måttlig eller svår värk och 5 = ja utan att värken graderats."
 
 [[statement]]
 kind = "set"
@@ -132910,7 +132910,7 @@ relation = "continues"
 object = "scb/ulf/vark-skuldror-nacke-axlar"
 at = "2022-01-01.."
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. PHHAPAIN1_22 (2022-2025) codes 1 = no and 2-5 = yes by severity; the 2014-2020 column codes 1 = yes, 2 = no. Question and code scale do not agree (#2709).\ncatalog:occurrence:528398\ncatalog:occurrence:531001"
-caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej och 2–5 = ja, uppdelat efter hur svåra besvären är."
+caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej, 2–4 = ja med lätt, måttlig eller svår värk och 5 = ja utan att värken graderats."
 
 [[statement]]
 kind = "set"
@@ -132943,7 +132943,7 @@ relation = "continues"
 object = "scb/ulf/vark-armar-hander-fotter"
 at = "2022-01-01.."
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. PHHAPAIN3_22 (2022-2025) codes 1 = no and 2-5 = yes by severity; the 2014-2020 column codes 1 = yes, 2 = no. Question and code scale do not agree (#2709).\ncatalog:occurrence:528402\ncatalog:occurrence:531003"
-caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej och 2–5 = ja, uppdelat efter hur svåra besvären är."
+caveat = "Till och med 2020 är 1 = ja och 2 = nej. Från 2022 är 1 = nej, 2–4 = ja med lätt, måttlig eller svår värk och 5 = ja utan att värken graderats."
 
 [[statement]]
 kind = "set"
@@ -133730,7 +133730,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0181 @1996..2001 where key = 'v13368'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503542\ncatalog:occurrence:518056"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -133779,7 +133779,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0182 @1996..2001 where key = 'v13370'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503543\ncatalog:occurrence:518057"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -133820,7 +133820,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "var:stold-i-fritidsbostad-ja-nej"
-fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse i fritidsbostaden under de senaste 12 månaderna, ja eller nej. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse i fritidsbostaden under de senaste 12 månaderna, ja eller nej." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe shown definition says a number of times, which holds from 1984; 1978-1983 the answer is yes or no.\ncatalog:occurrence:498082\ncatalog:occurrence:501649"
 
 [[statement]]
@@ -133828,7 +133828,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0183 @1996..2001 where key = 'v13369'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503544\ncatalog:occurrence:518058"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -133869,7 +133869,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "var:stold-av-bil-ja-nej"
-fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av bil under de senaste 12 månaderna, ja eller nej. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av bil under de senaste 12 månaderna, ja eller nej." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe shown definition says a number of times, which holds from 1984; 1978-1983 the answer is yes or no.\ncatalog:occurrence:498083\ncatalog:occurrence:501650"
 
 [[statement]]
@@ -133877,7 +133877,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0184 @1996..2001 where key = 'v13359'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503545\ncatalog:occurrence:518059"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -133918,7 +133918,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "var:stold-fran-bil-ja-nej"
-fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av något i eller från bilen under de senaste 12 månaderna, ja eller nej. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av något i eller från bilen under de senaste 12 månaderna, ja eller nej." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe shown definition says a number of times, which holds from 1984; 1978-1983 the answer is yes or no.\ncatalog:occurrence:498084\ncatalog:occurrence:501651"
 
 [[statement]]
@@ -133926,7 +133926,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0185 @1996..2001 where key = 'v13367'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503546\ncatalog:occurrence:518060"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -133967,7 +133967,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "var:stold-av-cykel-ja-nej"
-fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av cykel, moped, MC eller delar av dessa under de senaste 12 månaderna, ja eller nej. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse av cykel, moped, MC eller delar av dessa under de senaste 12 månaderna, ja eller nej." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe shown definition says a number of times, which holds from 1984; 1978-1983 the answer is yes or no.\ncatalog:occurrence:498085\ncatalog:occurrence:501652"
 
 [[statement]]
@@ -133975,7 +133975,7 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0186 @1996..2001 where key = 'v13360'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503547\ncatalog:occurrence:518061"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
 
 [[statement]]
 kind = "set"
@@ -134016,7 +134016,7 @@ evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked aga
 [[statement]]
 kind = "set"
 subject = "var:annan-stold-ja-nej"
-fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse genom annan stöld, till exempel på arbetsplatsen, i samband med resor eller av båt under de senaste 12 månaderna, ja eller nej. Endast direkt intervjuade." }
+fields = { "description" = "Om urvalspersonen eller någon annan i hushållet har blivit utsatt för stöld eller skadegörelse genom annan stöld, till exempel på arbetsplatsen, i samband med resor eller av båt under de senaste 12 månaderna, ja eller nej." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nThe shown definition says a number of times, which holds from 1984; 1978-1983 the answer is yes or no.\ncatalog:occurrence:498086\ncatalog:occurrence:501653"
 
 [[statement]]
@@ -134024,4 +134024,4 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: TR0187 @1996..2001 where key = 'v8988'"
 fields = { "coded" = false, "unit" = "Antal gånger" }
 evidence = "Maintainer go 2026-12-23 (suspects in our own curation). Checked against the raw SCB export of 2026-12-07. The provider binds the 1978-1983 yes or no list to the 1996-2001 counts (questionnaires ulf9734.pdf, ulf199834.pdf and ulf_2000.pdf ask the number of times); the column's other years are uncoded with unit Antal gånger.\ncatalog:occurrence:503548\ncatalog:occurrence:518062"
-caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger, och 97 betyder ingen gång."
+caveat = "SCB:s kodlista för 1996–2001, med 1 = ja och 2 = nej, stämmer inte med uppgiften. Värdena är antal gånger. 97 betyder ingen gång, och 98 och 99 betyder att uppgift saknas."
