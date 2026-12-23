@@ -9476,3 +9476,15 @@ kind = "set"
 subject = "tidsanvandningsundersokningen: VIKT1 @1990"
 fields = { "operational_definition" = "Variabeln finns med i två olika filer men är identisk och visar vikten som kan användas för att säga något om hela populationen. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in which of the files each is listed in; the stated text is SCB's without that sentence.\ncatalog:variable_text:53307:7486:7851"
+
+[[statement]]
+kind = "set"
+subject = "var:dagbok"
+fields = { "description" = "Visar vilken av de två dagböckerna som använts för varje aktivitet. 1990 finns variabeln i aktivitets-, bakgrunds- och grundfilen och kopplar samman filerna." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the 1990 row texts.\ncatalog:variable_text:52821:7486:7851\ncatalog:variable_text:52821:11139:11504\ncatalog:variable_text:52821:14791:15156"
+
+[[statement]]
+kind = "set"
+subject = "var:lopnummer"
+fields = { "description" = "Urvalspersonens löpnummer. 1990 finns det i aktivitets-, grund- och bakgrundsfilen och kopplar samman filerna." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the 1990 row texts.\ncatalog:variable_text:53030:7486:7851\ncatalog:variable_text:53030:11139:11504\ncatalog:variable_text:53030:14791:15156"

@@ -3884,8 +3884,8 @@ evidence = "v3047 and v3005 are both the owning company's institutional code for
 [[statement]]
 kind = "set"
 subject = "var:institutionell-kod"
-fields = { "description" = "Institutionell kod (ägandeform) för fordonets ägare när denne är en juridisk person." }
-evidence = "Operationell definition anger fordonets ägare i de flesta tabeller och årgångar. I Lastbilar står beskrivningarna för INST och INST_3 omkastade i vissa årgångar (INST_3: r13532, r13512, r13491, r13488, r13439); ordningen INST, INST_2, INST_3 följer ägarordningen.\n0.74.0 catalog, key v3005, releases r11751, r12980, r12993, r12996...; reg_meta.db:occurrence:102764,106592,109930"
+fields = { "description" = "Institutionell kod (ägandeform) för fordonets ägare eller administrativa ägare när denne är en juridisk person." }
+evidence = "Operationell definition anger fordonets ägare i de flesta tabeller och årgångar. I Lastbilar står beskrivningarna för INST och INST_3 omkastade i vissa årgångar (INST_3: r13532, r13512, r13491, r13488, r13439); ordningen INST, INST_2, INST_3 följer ägarordningen.\n0.74.0 catalog, key v3005, releases r11751, r12980, r12993, r12996...; reg_meta.db:occurrence:102764,106592,109930\n\nMaintainer ruling 2026-12-22 (#2431), design section 8: checked against every SCB text of the column, not only the first row's."
 
 [[statement]]
 kind = "set"

@@ -3090,8 +3090,8 @@ evidence = "Kodlistan #7902 (755 koder) 1998-2002 är en delmängd av SNI 1992, 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-al2undeju"
-fields = { "description" = "Produktionsenhetens näringsgren (bransch) 2009-2010. Kodlistan är SNI 2007; SCB:s operationella definition anger SNI 2002." }
-evidence = "Kodlistan (821 koder, t.ex. 01120 'Odling av ris', 01140 'Odling av sockerrör') är en delmängd av SNI 2007 och identisk i storlek med kodlistan för AktSni07 från 2011 (nyckel v4027). Operationaliseringen 'SNI 2002' strider mot kodlistans benämningar.\ncurrent-scb-inputs.zip/Registerinformation.csv:row=33855 (r392)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=33857 (r3258)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=849823 (r3593)"
+fields = { "description" = "Produktionsenhetens näringsgren (bransch) 2009-2010. Kodlistan är SNI 2007." }
+evidence = "Kodlistan (821 koder, t.ex. 01120 'Odling av ris', 01140 'Odling av sockerrör') är en delmängd av SNI 2007 och identisk i storlek med kodlistan för AktSni07 från 2011 (nyckel v4027). Operationaliseringen 'SNI 2002' strider mot kodlistans benämningar.\ncurrent-scb-inputs.zip/Registerinformation.csv:row=33855 (r392)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=33857 (r3258)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=849823 (r3593)\n\nMaintainer ruling 2026-12-22 (#2431), design section 8: checked against every SCB text of the column, not only the first row's. SCB gives both SNI 2002 and SNI 2007."
 
 [[statement]]
 kind = "set"

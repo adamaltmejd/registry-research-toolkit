@@ -384,3 +384,21 @@ kind = "set"
 subject = "tradbransle-torv-och-avfallspriser: kostnad @2014..2020,2022..2026"
 fields = { "operational_definition" = "Total kostnad för förbrukat bränsle per kvartal (fritt mottagarens anläggning, dvs. inkl. transport till förbrukaren, samt exkl. skatter och interna avgifter)" }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in a space.\ncatalog:variable_text:53392:16071:18628\ncatalog:variable_text:53392:18628:18993\ncatalog:variable_text:53392:18993:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:anlaggningens-namn"
+fields = { "description" = "Anläggningens namn. Uppgiften hämtas från undersökningen Kvartalsvis bränslestatistik året före referensåret, 2018 både för industri och för värmeverk." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the row texts.\ncatalog:variable_text:53380:16071:16436\ncatalog:variable_text:53380:17167:17532\ncatalog:variable_text:53380:17532:17897"
+
+[[statement]]
+kind = "set"
+subject = "var:kommun"
+fields = { "description" = "Kommun. Uppgiften hämtas från undersökningen Kvartalsvis bränslestatistik året före referensåret, från 2018 både för industrier och för värmeverk." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the row texts.\ncatalog:variable_text:53391:16071:17532\ncatalog:variable_text:53391:17532:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:kostnad"
+fields = { "description" = "Total kostnad för förbrukat bränsle per kvartal, fritt mottagarens anläggning, det vill säga inklusive transport till förbrukaren och exklusive skatter och interna avgifter." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The row texts, which differ only in a space.\ncatalog:variable_text:53392:16071:18628\ncatalog:variable_text:53392:18628:18993\ncatalog:variable_text:53392:18993:20819"
