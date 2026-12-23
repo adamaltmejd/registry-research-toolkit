@@ -360,8 +360,9 @@ never leave the server.
   reads without tracking it: the cache then keeps the other branch's result. A trial of
   an expensive step takes `--cache`, or it replaces the shared result.
 - **A store is a folder of its own.** A run whose `stores/<project>/<cache>` is a
-  symlink ends `runner_error` before the job gets it, and the job's log says why: two
-  names never share one store by a link.
+  symlink ends `runner_error` before the job gets it, and the job's log says why, so no
+  two cache names of a project share one store by a link. A linked `stores/<project>`
+  is still followed by runs; nothing is listed or removed through it.
 - **Who had it last** is shown to the humans who decide and to the agent ("cache
   `pipeline`, last used by agent/x (run 41)", or "no earlier run"): on the run page, the
   start-approval page, the review page and in `reg-run wait`. It is the last run of the

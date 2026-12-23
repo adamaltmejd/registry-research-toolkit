@@ -26,7 +26,7 @@ also check, and mark a failure "release blocker":
   only when the runner made that folder and every run record naming its identity, under
   whatever name, is a `--cache` run of its present name, otherwise only on a human's
   confirmation in a browser session; never while a queued, awaiting-start or running run
-  names it or its folder. No job gets a store through a link, nothing outside a store is
+  names it or its folder. No job gets a store that is itself a link, nothing outside a store is
   removed, and only a set-aside folder named by its own identity is deleted (DESIGN.md
   "Caches").
 - **The job's copy stays read-only and self-contained**: nothing linked or placed into it
