@@ -757,7 +757,7 @@ make a variable sensitive. Where a source states the flag otherwise, a
   moved. A lock over 16 MiB is written in 16 parts instead, `curation.0.lock` to
   `curation.f.lock`, by the first hex digit of each key: GitHub refuses a file of 100 MiB.
   A part has the same shape, and its statements' objects may be in another part. The
-  reader takes `curation.lock` or the parts, never both, and refuses a key in the wrong
+  reader takes `curation.lock` or all 16 parts, never both, and refuses a key in the wrong
   part. The top-level `objects` map stores each full object once, keyed by the
   SHA-256 of its canonical JSON. Each statement's `objects` is a sorted list of those
   keys; `subjects` is unchanged. References are resolved and digest keys checked when

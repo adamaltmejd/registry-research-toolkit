@@ -1478,12 +1478,29 @@ fn previous(directory: &Path, record: bool) -> Result<Reviewed> {
             files.push((digit, path));
         }
     }
-    if files.len() > 1 && files[0].0.is_none() {
-        return Err(format!(
-            "{}: both {LOCK} and its parts; run reg-build lock",
-            directory.display()
-        )
-        .into());
+    let split = files.iter().any(|(digit, _)| digit.is_some());
+    if split {
+        if files[0].0.is_none() {
+            return Err(format!(
+                "{}: both {LOCK} and its parts; run reg-build lock",
+                directory.display()
+            )
+            .into());
+        }
+        // An empty part holds nothing whose absence the premise checks would notice.
+        let missing = DIGITS
+            .chars()
+            .filter(|digit| !files.iter().any(|(found, _)| *found == Some(*digit)))
+            .map(part)
+            .collect::<Vec<_>>();
+        if !missing.is_empty() {
+            return Err(format!(
+                "{}: incomplete split lock, missing {}; run reg-build lock",
+                directory.display(),
+                missing.join(", ")
+            )
+            .into());
+        }
     }
     for (digit, path) in &files {
         reviewed
@@ -1491,7 +1508,6 @@ fn previous(directory: &Path, record: bool) -> Result<Reviewed> {
             .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?;
     }
     if let Some((identity, key)) = reviewed.missing_object() {
-        let split = files.iter().any(|(digit, _)| digit.is_some());
         let file = match identity.chars().next() {
             Some(digit) if split => part(digit),
             _ => LOCK.to_owned(),
