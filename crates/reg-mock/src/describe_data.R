@@ -2271,7 +2271,8 @@ describe_source <- function(
         shape_names <- c("int64")
         for (o in occ) {
           preds <- key_shape_predicates(o$dtype, dialect = "duckdb")
-          shape_names <- unique(c(shape_names, setdiff(names(preds), "not_bigint")))
+          # A shape the storage alone rules out (NA) gets no row.
+          shape_names <- unique(c(shape_names, names(preds)[!is.na(preds)]))
         }
         shape_names <- c(shape_names, "repeated")
 
