@@ -1874,7 +1874,7 @@ evidence = "Maintainer ruling 2026-11-14: variants of one concept for different 
 [[statement]]
 kind = "set"
 subject = "var:ng-tid-oms-pct"
-fields = { "label" = "Procent efter tid eller omsättning", "description" = "Näringsgrenens procentuella andel av enhetens verksamhet, mätt efter tid (anställda) eller omsättning. För arbetsställen avser procenttalen både näringsgrenar och statistiska näringsgrenar." }
+fields = { "label" = "Procent efter tid eller omsättning", "description" = "Näringsgrenens procentuella andel av enhetens verksamhet, mätt efter tid (anställda) eller omsättning. För arbetsställen, och från 2019 även för juridiska enheter, avser procenttalen både näringsgrenar och statistiska näringsgrenar." }
 evidence = "Maintainer ruling 2026-11-14: variants of one concept for different row kinds are merged and the variable carries a label and description covering both kinds.\nVarId 881 (\"Procentuell andel av variabeln näringsgren efter tid eller omsättning\") and VarId 887 (\"Procentuell fördelning av ... statistiska näringsgrenar efter tid eller omsättning\") share TidOmsPct in Arbetsställeenheter 1999-2025."
 
 [[statement]]

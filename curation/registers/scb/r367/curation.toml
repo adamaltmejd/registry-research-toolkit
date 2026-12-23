@@ -9461,21 +9461,21 @@ evidence = "Identifier: Löpnummer is a person-level löpnummer, a pseudonymised
 
 [[statement]]
 kind = "set"
-subject = "tidsanvandningsundersokningen: DBNR @1990"
-fields = { "operational_definition" = "Variabeln finns med i tre olika filer men är identisk. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
-evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in which of the files each is listed in; the stated text is SCB's without that sentence.\ncatalog:variable_text:52821:7486:7851\ncatalog:variable_text:52821:11139:11504\ncatalog:variable_text:52821:14791:15156"
+subject = "tidsanvandningsundersokningen: DBNR @1990-07-01..1991-06-30"
+fields = { "operational_definition" = "Variabeln finns med i tre olika filer (aktivitetsfilen, bakgrundsfilen och grundfilen) men är identisk. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in the last sentence, which names one file each; the stated text is SCB's with the files named together.\ncatalog:variable_text:52821:7486:7851\ncatalog:variable_text:52821:11139:11504\ncatalog:variable_text:52821:14791:15156"
 
 [[statement]]
 kind = "set"
-subject = "tidsanvandningsundersokningen: UBNR @1990"
-fields = { "operational_definition" = "Variabeln finns med i tre olika filer men är identisk och visar löpnumret på urvalspersonen. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
-evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in which of the files each is listed in; the stated text is SCB's without that sentence.\ncatalog:variable_text:53030:7486:7851\ncatalog:variable_text:53030:11139:11504\ncatalog:variable_text:53030:14791:15156"
+subject = "tidsanvandningsundersokningen: UBNR @1990-07-01..1991-06-30"
+fields = { "operational_definition" = "Variabeln finns med i tre olika filer (aktivitetsfilen, bakgrundsfilen och grundfilen) men är identisk och visar löpnumret på urvalspersonen. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in the last sentence, which names one file each; the stated text is SCB's with the files named together.\ncatalog:variable_text:53030:7486:7851\ncatalog:variable_text:53030:11139:11504\ncatalog:variable_text:53030:14791:15156"
 
 [[statement]]
 kind = "set"
-subject = "tidsanvandningsundersokningen: VIKT1 @1990"
-fields = { "operational_definition" = "Variabeln finns med i två olika filer men är identisk och visar vikten som kan användas för att säga något om hela populationen. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
-evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in which of the files each is listed in; the stated text is SCB's without that sentence.\ncatalog:variable_text:53307:7486:7851"
+subject = "tidsanvandningsundersokningen: VIKT1 @1990-07-01..1991-06-30"
+fields = { "operational_definition" = "Variabeln finns med i två olika filer (aktivitetsfilen och bakgrundsfilen) men är identisk och visar vikten som kan användas för att säga något om hela populationen. Variabeln möjliggör därför en koppling mellan de olika filerna som används vid statistikframställan." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in the last sentence, which names one file each; the stated text is SCB's with the files named together.\ncatalog:variable_text:53307:7486:7851"
 
 [[statement]]
 kind = "set"

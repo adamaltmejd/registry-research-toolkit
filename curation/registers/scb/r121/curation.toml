@@ -92493,12 +92493,6 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 
 [[statement]]
 kind = "set"
-subject = "punktskatter-for-energi: ovrfgensksats @2019 where key = 'v39788'"
-fields = { "operational_definition" = "Skattesats energiskatt föregående år, övrigt bränsle" }
-evidence = "Registerinformation.csv:row=391561 (r16482): the operational definition is word for word OVRNVMNG's 2018 text (row=387979), which this column carries in no other year: an export error. Set to the column's own row in the same release (row=392057).\n\nMaintainer ruling 2026-12-22 (#2431), design section 8: checked against every SCB text of the column, not only the first row's. The 2019 rows name five uses of the rate; this is the column's own wording without one (2021-2023), so that none is dropped."
-
-[[statement]]
-kind = "set"
 subject = "punktskatter-for-energi: benprivutm1 @2022 where key = 'v25873'"
 fields = { "operational_definition" = "Avser återbetalningsansökan båt och skepp" }
 evidence = "Registerinformation.csv:row=117452 (r19349): the operational definition is word for word GASPRIVUT's 2021 text (row=291997), which this column carries in no other year: an export error. Set to the column's first own row in 2023 (row=96261, r20075), whose label and definition match 2022."
@@ -122444,7 +122438,7 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:aterbetalningsberattigad-mangd-bransle-dieatermng"
-fields = { "description" = "Mängd annan dieselolja som ger rätt till återbetalning, i ansökningar för jord- och skogsbruk, för båt och skepp och till och med 2021 även för vattenbruk." }
+fields = { "description" = "Mängd annan dieselolja som ger rätt till återbetalning, i ansökningar för jord- och skogsbruk, för båt och skepp och 2017–2021 även för vattenbruk." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:22829:16436:17167\ncatalog:variable_text:22829:17167:18993\ncatalog:variable_text:22829:18993:19358"
 
 [[statement]]
@@ -122462,13 +122456,13 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:aterbetalningsberattigad-mangd-bransle-gasatermng"
-fields = { "description" = "Mängd gasol som ger rätt till återbetalning, i ansökningar för båt och skepp, till och med 2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
+fields = { "description" = "Mängd gasol som ger rätt till återbetalning, i ansökningar för båt och skepp, 2017–2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:22839:16071:17167\ncatalog:variable_text:22839:17167:17532\ncatalog:variable_text:22839:17532:17897\ncatalog:variable_text:22839:17897:18628\ncatalog:variable_text:22839:18628:18993\ncatalog:variable_text:22839:18993:19723"
 
 [[statement]]
 kind = "set"
 subject = "var:aterbetalningsberattigad-mangd-bransle-gasfgmng"
-fields = { "description" = "Mängd gasol för föregående år som ger rätt till återbetalning, i ansökningar för diverse industriella processer, till och med 2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
+fields = { "description" = "Mängd gasol för föregående år som ger rätt till återbetalning, i ansökningar för diverse industriella processer, 2017–2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:22841:16071:17167\ncatalog:variable_text:22841:17167:17532\ncatalog:variable_text:22841:17532:17897\ncatalog:variable_text:22841:17897:18628\ncatalog:variable_text:22841:18628:18993\ncatalog:variable_text:22841:18993:19723"
 
 [[statement]]
@@ -122486,7 +122480,7 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:dieprivut"
-fields = { "description" = "Privat förbrukning eller uttag av dieselolja, i ansökningar för jord- och skogsbruk, till och med 2022 för båt och skepp och 2017 samt 2020–2021 för vattenbruk." }
+fields = { "description" = "Privat förbrukning eller uttag av dieselolja, i ansökningar för jord- och skogsbruk, 2017–2022 för båt och skepp och 2017 samt 2020–2021 för vattenbruk." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:24029:16436:17167\ncatalog:variable_text:24029:17167:17532\ncatalog:variable_text:24029:17532:18262\ncatalog:variable_text:24029:18262:18993\ncatalog:variable_text:24029:18993:19358\ncatalog:variable_text:24029:19358:19723"
 
 [[statement]]
@@ -122504,19 +122498,19 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:energiskatt-ngasnvensk"
-fields = { "description" = "Energiskatt på naturgas för innevarande år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Energiskatt på naturgas för innevarande år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:24259:16071:17167\ncatalog:variable_text:24259:17167:17532\ncatalog:variable_text:24259:17532:17897\ncatalog:variable_text:24259:17897:18628\ncatalog:variable_text:24259:18628:18993\ncatalog:variable_text:24259:18993:19358\ncatalog:variable_text:24259:19358:19723"
 
 [[statement]]
 kind = "set"
 subject = "var:energiskatt-oljfgensk"
-fields = { "description" = "Energiskatt på olja för föregående år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Energiskatt på olja för föregående år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:24262:16071:17167\ncatalog:variable_text:24262:17167:17897\ncatalog:variable_text:24262:17897:18628\ncatalog:variable_text:24262:18628:18993\ncatalog:variable_text:24262:18993:19358\ncatalog:variable_text:24262:19358:19723"
 
 [[statement]]
 kind = "set"
 subject = "var:energiskatt-oljnvensk"
-fields = { "description" = "Energiskatt på olja för innevarande år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter, 2019–2022 för värmeleveranser med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Energiskatt på olja för innevarande år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter, 2019–2022 för värmeleveranser med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:24263:16071:17167\ncatalog:variable_text:24263:17167:17897\ncatalog:variable_text:24263:17897:18628\ncatalog:variable_text:24263:18628:18993\ncatalog:variable_text:24263:18993:19358\ncatalog:variable_text:24263:19358:19723"
 
 [[statement]]
@@ -122546,13 +122540,13 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:koldioxidskatt-aterbetalningar-och-punktskatter-gasfgco2sk"
-fields = { "description" = "Koldioxidskatt på gasol för föregående år, i ansökningar för diverse industriella processer och yrkesmässig luftfart, till och med 2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
+fields = { "description" = "Koldioxidskatt på gasol för föregående år, i ansökningar för diverse industriella processer och yrkesmässig luftfart, 2017–2021 även för industri och 2018 samt 2021–2023 för industri med utsläppsrätter." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:25222:16071:17167\ncatalog:variable_text:25222:17167:17532\ncatalog:variable_text:25222:17532:17897\ncatalog:variable_text:25222:17897:18628\ncatalog:variable_text:25222:18628:18993\ncatalog:variable_text:25222:18993:19723"
 
 [[statement]]
 kind = "set"
 subject = "var:koldioxidskatt-aterbetalningar-och-punktskatter-ngasnvco2sk"
-fields = { "description" = "Koldioxidskatt på naturgas för innevarande år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Koldioxidskatt på naturgas för innevarande år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2018 och 2023 för industri med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:25229:16071:17167\ncatalog:variable_text:25229:17167:17532\ncatalog:variable_text:25229:17532:17897\ncatalog:variable_text:25229:17897:18628\ncatalog:variable_text:25229:18628:18993\ncatalog:variable_text:25229:18993:19358\ncatalog:variable_text:25229:19358:19723"
 
 [[statement]]
@@ -122588,13 +122582,13 @@ evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descripti
 [[statement]]
 kind = "set"
 subject = "var:skattesats-koldioxidskatt-oljfgco2sksats"
-fields = { "description" = "Skattesats för koldioxidskatt på olja för föregående år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2017–2018 för industri med utsläppsrätter och 2023 för dess kraftvärme och för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Skattesats för koldioxidskatt på olja för föregående år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2017–2018 för industri med utsläppsrätter och 2023 för dess kraftvärme och för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:27022:16071:17167\ncatalog:variable_text:27022:17167:17897\ncatalog:variable_text:27022:17897:18628\ncatalog:variable_text:27022:18628:18993\ncatalog:variable_text:27022:18993:19358\ncatalog:variable_text:27022:19358:19723"
 
 [[statement]]
 kind = "set"
 subject = "var:skattesats-koldioxidskatt-oljnvco2sksats"
-fields = { "description" = "Skattesats för koldioxidskatt på olja för innevarande år, i ansökningar för diverse industriella processer och framställning av el, till och med 2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter, 2019–2022 för värmeproduktion med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
+fields = { "description" = "Skattesats för koldioxidskatt på olja för innevarande år, i ansökningar för diverse industriella processer och framställning av el, 2017–2021 även för industri, 2017–2018 och 2023 för industri med utsläppsrätter, 2019–2022 för värmeproduktion med utsläppsrätter och 2023 för värmeproduktion med utsläppsrätter utom kraftvärme." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:27023:16071:17167\ncatalog:variable_text:27023:17167:17897\ncatalog:variable_text:27023:17897:18628\ncatalog:variable_text:27023:18628:18993\ncatalog:variable_text:27023:18993:19358\ncatalog:variable_text:27023:19358:19723"
 
 [[statement]]
@@ -122608,6 +122602,12 @@ kind = "set"
 subject = "var:skattesats-koldioxidskatt-uppvoljnvco2sksats"
 fields = { "description" = "Skattesats för koldioxidskatt på eldningsolja för uppvärmning för innevarande år, i ansökningar för jord- och skogsbruk och för vattenbruk." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:27032:16436:17167\ncatalog:variable_text:27032:17167:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:skatt-betala-el-sum"
+fields = { "description" = "Summa skatt att betala på el, i ansökningar för datorhallar, industri, landström och vattenbruk." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The set description and the member name do not say which applications the column covers.\ncatalog:variable_text:26865:17167:17532\ncatalog:variable_text:26865:17532:19723"
 
 [[statement]]
 kind = "set"
