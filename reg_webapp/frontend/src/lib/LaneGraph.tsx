@@ -1,4 +1,5 @@
 import type { JSX } from "@solidjs/web";
+import { sourceOf } from "@ui-sdk/core";
 import { Checkbox } from "@ui-sdk/solid/checkbox";
 import { Radio, RadioGroup } from "@ui-sdk/solid/radio";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
@@ -208,7 +209,10 @@ export function LaneGraph(props: Props) {
                   // Stacked, every lane's spans start under its measured name;
                   // beside the track only a name that wraps grows the lane.
                   measured={
-                    !!lane().description || !!lane().wrap || !!g().stacked
+                    lane().row === "table" ||
+                    !!lane().description ||
+                    !!lane().wrap ||
+                    !!g().stacked
                   }
                   onHeight={(height) => onNameHeight(placed().id, height)}
                   focus={placed().id === props.focus}
@@ -854,7 +858,10 @@ function createFocusOnce(
     if (holder && holder !== document.body) return;
     focused = element;
     focusing(true);
-    element.focus({ preventScroll: true });
+    element.focus({
+      preventScroll: true,
+      focusVisible: sourceOf() === "keyboard",
+    });
     focusing(false);
     const release = () => {
       focused = null;

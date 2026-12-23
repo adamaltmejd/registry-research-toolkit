@@ -43,6 +43,10 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.table .name {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
 
 .years {
   flex: none;

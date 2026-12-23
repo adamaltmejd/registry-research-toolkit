@@ -13,8 +13,8 @@ export type PillTone =
  * The one pill (DESIGN.md → Components → Pill): a glyph in its hue's ink, the
  * name in `text`, and years in muted mono where a caller has them. One size
  * for every pill, so a table pill, a column pill, a span and a filter read as
- * one object (maintainer, #2399, 2026-11-11). A long name ends in an ellipsis
- * and shows the whole of it as hover text only when cut. Callers fix the word
+ * one object (maintainer, #2399, 2026-11-11). Table names wrap; other long names
+ * end in an ellipsis and show the whole as hover text only when cut. Callers fix the word
  * and glyph: `EntityPill`, `TypeTag`, `TypePill`.
  */
 export function Pill(props: {

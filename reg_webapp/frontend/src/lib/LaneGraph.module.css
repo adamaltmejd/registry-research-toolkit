@@ -301,6 +301,9 @@ a.nameText {
     background var(--duration-quick) var(--ease-standard),
     border-color var(--duration-quick) var(--ease-standard);
 }
+.face:empty {
+  padding-inline: 0;
+}
 
 .pick:hover .face {
   border-color: var(--text);

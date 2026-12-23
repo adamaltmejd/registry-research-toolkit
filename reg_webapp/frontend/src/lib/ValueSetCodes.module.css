@@ -18,22 +18,31 @@
   padding: var(--space-1) 0;
   min-width: 0;
 }
-/* Keep applicability under its own label, with space before the next code. */
+.familyList {
+  display: grid;
+  grid-template-columns: fit-content(12ch) minmax(0, 1fr);
+  column-gap: var(--space-2);
+}
 .familyRow {
   display: grid;
-  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   row-gap: 0;
-  padding-block: var(--space-2);
+}
+.familyContent {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  min-width: 0;
 }
 .where {
-  grid-column: 2;
+  max-width: 100%;
   color: var(--text-muted);
   font-size: var(--text-sm);
   text-align: start;
   overflow-wrap: anywhere;
-}
-.familyRow .code {
-  max-width: 100%;
 }
 .where .whereButton {
   width: auto;
@@ -45,6 +54,9 @@
   flex-shrink: 0;
   overflow-wrap: anywhere;
   max-width: 50%;
+}
+.familyRow .code {
+  max-width: 100%;
 }
 .label {
   min-width: 0;

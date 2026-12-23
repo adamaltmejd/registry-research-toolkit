@@ -1,7 +1,6 @@
 .filter {
   display: flex;
   align-items: baseline;
-  gap: var(--space-3);
 }
 
 .field {
@@ -34,4 +33,7 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
   white-space: nowrap;
+}
+.count:not(:empty) {
+  margin-inline-start: var(--space-3);
 }
