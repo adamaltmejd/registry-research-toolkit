@@ -5,6 +5,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use crate::error::Result;
+use crate::timing::Laps;
 use reg_frame::Record;
 use reg_readers::curation::LocatedStatement;
 use reg_resolve::curation::{Premise, SourcePremise, variable_level_setter};
@@ -1282,6 +1283,7 @@ fn field_application(
     premise: &Premise,
     locators: &BTreeMap<&reg_frame::Locator, Vec<usize>>,
     root: &Path,
+    laps: &mut Laps,
 ) -> Result<(
     Vec<usize>,
     Vec<FieldDelta>,
@@ -1300,9 +1302,11 @@ fn field_application(
         .iter()
         .map(|i| records[*i].clone())
         .collect::<Vec<_>>();
+    laps.lap("field copy");
     let at = statement_locator(root, statement)?;
     let mut applied =
         reg_resolve::curation::apply::apply(&source, ledger, &statement.statement, &at, premise)?;
+    laps.lap("field apply");
     // Unchanged dependency records need no merge; retaining them repeats source text
     // once per setter. Keep metadata and provenance even when no record changed. A
     // changed record keeps only its changed fields, not both full copies (#2196).
@@ -1318,6 +1322,7 @@ fn field_application(
             deltas.push(field_delta(&before, &after)?);
         }
     }
+    laps.lap("field delta");
     Ok((changed_indices, deltas, applied))
 }
 
@@ -1618,7 +1623,7 @@ fn run_selected(
             result.delivered = delivered_names(&records);
         }
         let stage_start = std::time::Instant::now();
-        let (mut in_references, mut in_resolve) = (Duration::ZERO, Duration::ZERO);
+        let mut setup = Laps::new();
         let mut reference_cache = ReferenceCache::default();
 
         let shared = if statements.iter().any(|s| phase(&s.statement) == stage) {
@@ -1626,6 +1631,7 @@ fn run_selected(
         } else {
             reg_resolve::curation::SharedSources::default()
         };
+        setup.lap("shared sources");
         // Evaluate every register, even when recording only selected locks: linked
         // premises must see the same curated facts as an ordinary build.
         let mut accepted = Vec::new();
@@ -1643,6 +1649,7 @@ fn run_selected(
                     .collect::<Vec<_>>(),
             );
         }
+        setup.lap("source keys");
         // Borrowed from `records`, which the group loop below only reads.
         let registers = by_register(&records);
         let mut locators = BTreeMap::<_, Vec<_>>::new();
@@ -1662,7 +1669,13 @@ fn run_selected(
                 }
             }
         }
+        setup.lap("index");
+        // The loop that worker threads would split, so its largest register bounds what
+        // they could save (#2920).
+        let mut evaluate = Laps::new();
+        let mut largest = (Duration::ZERO, String::new());
         for ((provider, register), group) in &groups {
+            let group_start = std::time::Instant::now();
             let Some((path, ledger, old)) = locks.get(&(provider, register)) else {
                 continue;
             };
@@ -1675,6 +1688,7 @@ fn run_selected(
                 continue;
             }
             let source = register_source(&registers, provider, register);
+            evaluate.lap("source");
             if matches!(stage, Phase::Fields | Phase::Sentinels)
                 && group
                     .iter()
@@ -1695,9 +1709,9 @@ fn run_selected(
                 if result.variables.len() != assigned {
                     reference_cache.premises = ReferencePremises::default();
                 }
+                evaluate.lap("variable members");
             }
             let content = group.iter().map(|s| &s.statement).collect::<Vec<_>>();
-            let t = std::time::Instant::now();
             let references = references(
                 &mut reference_cache,
                 root,
@@ -1710,8 +1724,7 @@ fn run_selected(
                 retired,
                 base,
             )?;
-            in_references += t.elapsed();
-            let t = std::time::Instant::now();
+            evaluate.lap("references");
             let evaluations = reg_resolve::curation::resolve(
                 &source,
                 ledger,
@@ -1720,7 +1733,7 @@ fn run_selected(
                 &result.variables,
                 &shared,
             );
-            in_resolve += t.elapsed();
+            evaluate.lap("statement resolve");
             for (statement, evaluation) in group.iter().zip(evaluations) {
                 let at = location(statement);
                 let resolved = match evaluation {
@@ -1743,6 +1756,7 @@ fn run_selected(
                         &resolved.premise,
                         &locators,
                         root,
+                        &mut evaluate,
                     ) {
                         Ok(application) => {
                             field_applications.insert(publication_identity(statement), application);
@@ -1782,6 +1796,7 @@ fn run_selected(
                         LockedPremise::new(statement, &resolved.premise),
                     );
                 }
+                evaluate.lap("premise check");
                 // Field-stage statements apply from `field_applications`, so later readers
                 // need only each subject's coordinates (#2196).
                 let premise = if fields_stage {
@@ -1790,6 +1805,7 @@ fn run_selected(
                     resolved.premise
                 };
                 accepted.push((*statement, premise, provider, register));
+                evaluate.lap("premise coordinates");
             }
             if stage == Phase::Fields {
                 crate::sets::memberships(
@@ -1808,10 +1824,19 @@ fn run_selected(
                             })
                     }),
                 )?;
+                evaluate.lap("memberships");
+            }
+            drop((source, references));
+            evaluate.lap("drop");
+            let spent = group_start.elapsed();
+            if spent > largest.0 {
+                largest = (spent, format!("{provider}/{register}"));
             }
         }
+        let mut apply = Laps::new();
         // The evaluation indexes end with the group loop; the applications below can peak.
         drop((registers, locators, shared, reference_cache));
+        apply.lap("drop indexes");
         accepted.sort_by_cached_key(|(s, ..)| {
             use reg_frame::statement::{AssertFact, Statement};
             let dependency = match &s.statement {
@@ -1835,6 +1860,7 @@ fn run_selected(
             };
             (dependency, publication_identity(s))
         });
+        apply.lap("sort");
         if stage == Phase::Facts {
             // Code lists are definitions consumed by occurrence assertions. Their
             // subject attachment follows occurrences, including newly asserted ones.
@@ -1846,6 +1872,7 @@ fn run_selected(
                     records.push(Record::ValueSet(set));
                 }
             }
+            apply.lap("value sets");
         }
         // Identity assignments share the phase snapshot and never rewrite facts.
         let mut assignments = BTreeMap::new();
@@ -1868,9 +1895,11 @@ fn run_selected(
                     );
                 }
             }
+            apply.lap("assignments");
         }
         let mut slots = structural_stage.then(|| Slots::new(std::mem::take(&mut records)));
         let mut release_moves = Vec::new();
+        apply.lap("slots");
         for (statement, premise, provider, register) in accepted {
             let (_, ledger, _) = &locks[&(provider, register)];
             let locator = statement_locator(root, statement)?;
@@ -1883,6 +1912,7 @@ fn run_selected(
             if stage == Phase::Relations {
                 result.links.push(((*statement).clone(), premise.clone()));
             }
+            apply.lap("statement source");
             let application = match stage {
                 Phase::Variables => assignments
                     .remove(&publication_identity(statement))
@@ -1908,6 +1938,11 @@ fn run_selected(
                     &premise,
                 ),
             };
+            apply.lap(if fields_stage {
+                "merge fields"
+            } else {
+                "statement apply"
+            });
             let application = application.and_then(|applied| {
                 if stage == Phase::Moves {
                     reg_resolve::curation::apply::rekey(
@@ -1929,6 +1964,7 @@ fn run_selected(
                         &source,
                         &applied.records,
                     ));
+                    apply.lap("move rekey");
                 }
                 Ok(applied)
             });
@@ -1985,12 +2021,14 @@ fn run_selected(
             if let Some(slots) = &mut slots {
                 slots.replace(provider, register, hash, applied.records);
             }
+            apply.lap("collect");
         }
         if let Some(slots) = slots {
             records = slots.into_records();
         }
         reg_resolve::curation::apply::follow_release_moves(&release_moves, &mut records);
         reg_resolve::curation::apply::merge_emptied_tables(&release_moves, &mut records);
+        apply.lap("rebuild records");
         if fields_stage && !field_snapshot.is_empty() {
             if stage == Phase::Fields {
                 // Conflict checks retain the field phase view; links see final identities.
@@ -2056,6 +2094,7 @@ fn run_selected(
                     }
                 }
             }
+            apply.lap("rekey");
         }
         if stage == Phase::Variables {
             let registers = by_register(&records);
@@ -2089,15 +2128,26 @@ fn run_selected(
             if !conflicts.is_empty() {
                 break;
             }
+            apply.lap("validate assignments");
         }
         crate::timing::done(
             &format!(
                 "curation stage {stage:?} (references {:.1}s, statement resolve {:.1}s)",
-                in_references.as_secs_f64(),
-                in_resolve.as_secs_f64()
+                evaluate.get("references").as_secs_f64(),
+                evaluate.get("statement resolve").as_secs_f64()
             ),
             stage_start,
         );
+        setup.report(&format!("curation stage {stage:?} setup"), "");
+        evaluate.report(
+            &format!("curation stage {stage:?} evaluate"),
+            &format!(
+                " (largest register {} {:.1}s)",
+                largest.1,
+                largest.0.as_secs_f64()
+            ),
+        );
+        apply.report(&format!("curation stage {stage:?} apply"), "");
     }
     let t = std::time::Instant::now();
     if !result.links.is_empty() {
@@ -2461,18 +2511,31 @@ pub(super) fn resolve_catalog(
         })
         .collect();
     // One register's copy at a time, not a second copy of every record.
-    by_register(records)
+    let mut largest = (Duration::ZERO, String::new());
+    let resolved = by_register(records)
         .into_iter()
         .map(|((provider, register), source)| {
+            let start = std::time::Instant::now();
             let source = source.into_iter().cloned().collect::<Vec<_>>();
             let ledger = ledger(root, provider, register, retired)?;
             let mut resolved =
                 reg_resolve::resolve(&source, &ledger, &sets, variables, classifications)?;
             reg_resolve::curation::apply_metadata(&mut resolved, metadata)?;
             reg_resolve::description_default::apply(&mut resolved);
+            drop(source);
+            let spent = start.elapsed();
+            if spent > largest.0 {
+                largest = (spent, format!("{provider}/{register}"));
+            }
             Ok(resolved)
         })
-        .collect()
+        .collect::<Result<Vec<_>>>()?;
+    eprintln!(
+        "reg-build: timing resolve catalog largest register {} {:.1}s",
+        largest.1,
+        largest.0.as_secs_f64()
+    );
+    Ok(resolved)
 }
 
 pub(super) fn statement_row(
