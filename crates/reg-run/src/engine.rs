@@ -1539,7 +1539,7 @@ impl Engine {
     /// Kills what the stopped sync under the hold `id` names left outside its group
     /// ([`backend::kill_marked`]), keeping the slot while that takes.
     fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
-        while !backend::kill_marked(tmp, mark, first) {
+        while !backend::kill_marked(tmp, mark, first, true) {
             if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
                 h.until = h.until.max(Instant::now() + HOLD);
             }
@@ -1825,7 +1825,9 @@ impl Engine {
         // gets the same store), else for a lost, cancelled or timed-out step: the run
         // stays running, and so its project and budget taken, until nothing of it is
         // left. The supervisor waits for the job's process group; a process that left
-        // the group (`targets`' `callr` child) is found here.
+        // the group (`targets`' `callr` child) is found here. After a job that ended
+        // by itself, a process the runner cannot read holds nothing: the account may be
+        // a human's, with an `ssh-agent` of its own.
         let end = match backend::state(&dir) {
             State::Running => {
                 // A recorded cancel may not have reached the step (the runner died
@@ -1837,17 +1839,15 @@ impl Engine {
             }
             State::Ended(end) => {
                 // A cancel can come just after the step's own end.
-                let stop = run.step == Some(StepName::Job)
-                    || run.cancel_requested
-                    || matches!(end, End::Cancelled | End::Timeout);
-                if stop && !kill_left(&dir) {
+                let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
+                if (stopped || run.step == Some(StepName::Job)) && !kill_left(&dir, stopped) {
                     return;
                 }
                 end
             }
             // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !kill_left(&dir) => return,
+            State::Lost if !kill_left(&dir, true) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
@@ -2551,8 +2551,8 @@ fn unresolved(line: &str) -> Option<String> {
 
 /// [`backend::kill_left`], and once nothing is left, a line in the step's log on how
 /// many processes it stopped.
-fn kill_left(dir: &Path) -> bool {
-    if !backend::kill_left(dir) {
+fn kill_left(dir: &Path, unread_holds: bool) -> bool {
+    if !backend::kill_left(dir, unread_holds) {
         return false;
     }
     let stopped = backend::take_stopped(dir);

@@ -351,9 +351,9 @@ never leave the server.
   `reg-run local` has no `--cache`.
 - **Runs that share a cache are serialized:** in v1 every real run of a project is
   ("Cell keys"). What a job left running is stopped before its run ends ("Settled while
-  building"), so it cannot write into the next run's cache. `simplify:` per-project
-  serialization is now also what protects the cache; running branches of one project in
-  parallel would need separate caches again.
+  building", which has the exception), so it cannot write into the next run's cache.
+  `simplify:` per-project serialization is now also what protects the cache; running
+  branches of one project in parallel would need separate caches again.
 - **One cache across branches costs computing, not results**, as far as the job checks
   what it reuses: `targets` compares each step with its code and data, so another
   branch's result is built again. It does not notice a changed package, or a file a step
@@ -2117,16 +2117,19 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   those holding the entry. The step's log then says how many it stopped, and nothing else
   about them.
   - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
-    an ssh login's `sshd` session do) counts as left and is named in the log. Two
-    exceptions: it started before the step, or its parent is another account's
-    process other than pid 1, as a login's session under the root `sshd` is. A step's
-    processes have the step's own, pid 1 or the account's subreaper as parent.
+    an ssh login's `sshd` session do) is named in the log. After a job that ended by
+    itself it holds nothing; after a cancel, a timeout or a loss it counts as left
+    (ruled 2026-12-23: the runner's account may be a human's, whose `ssh-agent`, started
+    during a long job, must not hold the run). Two are neither named nor counted: one
+    that started before the step, or whose parent is another account's process other
+    than pid 1, as a login's session under the root `sshd` is. A step's processes have
+    the step's own, pid 1 or the account's subreaper as parent.
   - A step launched in another boot left nothing; a missing boot id proves nothing.
     With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
-    written before the supervisor starts. A spec that cannot be read or parsed, a
-    `/proc` listing that fails, or a process whose owner, `stat` or environment
-    cannot be read for another reason than its exit counts as left, named with the
-    error.
+    written before the supervisor starts. A spec that cannot be read or parsed, or a
+    `/proc` listing that fails, counts as left, named with the error. A process whose
+    owner, `stat` or environment cannot be read for another reason than its exit is one
+    the runner cannot read (above).
   - "Nothing left" takes one full pass that finds no marked process and sees none
     vanish before it is classified (a marked process may fork and exit between the
     listing and the read). An environment read without the marker counts only if
@@ -2136,11 +2139,10 @@ Settled with `reg-run serve` (human socket, queue, gate, sealing):
   - A job step, and any cancelled or timed-out step, is scanned the same way after its
     supervisor wrote its end. The supervisor waits for the step's process group, so what
     is left by then has left the group (`targets`' `callr` child does). So a job
-    cannot leave a process running, on purpose or not.
+    cannot leave a process running, on purpose or not, one it made unreadable apart.
   - The run stays `running`, so its project and budget stay taken, until then, also for
-    a job that exited 0, which then goes on as usual: a process that cannot be read and
-    counts as left holds such a run too. A cancelled or timed-out run then ends as such.
-    A lost gate attempt runs again and anything else lost is `interrupted`.
+    a job that exited 0, which then goes on as usual. A cancelled or timed-out run then
+    ends as such. A lost gate attempt runs again and anything else lost is `interrupted`.
   - A job that clears its environment for a child escapes this; the container backend
     is the stronger guard. Elsewhere, where no server runs, the job's process group
     is killed if its leader still runs.

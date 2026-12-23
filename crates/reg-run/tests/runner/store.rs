@@ -2,7 +2,9 @@
 //! name, shared by every branch, and `submit --cache` in place of it.
 
 use std::fs;
-use std::process::Command;
+use std::path::Path;
+use std::process::{Child, Command, Stdio};
+use std::time::{Duration, Instant};
 
 use crate::harness::{Server, pushed};
 use crate::serve::agent_status;
@@ -118,9 +120,22 @@ fn a_cache_named_at_submit_outlives_the_start() {
     assert_eq!(agent_status(&server, 2)["cache"]["set_at_submit"], false);
 }
 
+/// Kills the child also when the test fails: left up, it would hold other tests' runs.
+#[cfg(target_os = "linux")]
+struct Killed(Child);
+
+#[cfg(target_os = "linux")]
+impl Drop for Killed {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
 /// Fails if a process a job leaves outside its process group still runs once the run
-/// has ended, when the next run of the project gets the same store, or if stopping it
-/// turns a successful run into anything else.
+/// has ended, when the next run of the project gets the same store, if stopping it
+/// turns a successful run into anything else, or if a process the runner cannot read,
+/// an `ssh-agent` someone else starts on the account during the job, holds the run.
 #[cfg(target_os = "linux")]
 #[test]
 fn a_finished_job_leaves_no_process_on_the_store() {
@@ -128,15 +143,35 @@ fn a_finished_job_leaves_no_process_on_the_store() {
     pushed(
         &server,
         &Job {
-            // The job ends only once the process has left its group and said its pid.
+            // The job ends only once the process has left its group and said its pid,
+            // and the agent is up.
             run: r#"setsid sh -c 'echo $$ > "$REG_CACHE/left"; exec sleep 60' &
-while [ ! -s "$REG_CACHE/left" ]; do sleep 0.05; done; cp fixture/*.parquet "$REG_EXPORT"/"#,
+while [ ! -e "$REG_CACHE/go" ]; do sleep 0.05; done; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
         },
     );
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let store = server.root.join("state/stores/p/main");
+    let wait_for = |path: &Path| {
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while fs::metadata(path).map_or(true, |m| m.is_file() && m.len() == 0) {
+            assert!(Instant::now() < deadline, "{}", path.display());
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    };
+    wait_for(&store.join("left"));
+    let socket = server.root.join("agent.sock");
+    let agent = Command::new("ssh-agent")
+        .args(["-D", "-a"])
+        .arg(&socket)
+        .stdout(Stdio::null())
+        .spawn()
+        .unwrap();
+    let _agent = Killed(agent);
+    wait_for(&socket);
+    fs::write(store.join("go"), "").unwrap();
     assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
-    let left = fs::read_to_string(server.root.join("state/stores/p/main/left")).unwrap();
+    let left = fs::read_to_string(store.join("left")).unwrap();
     // Gone, or a zombie its new parent has not reaped yet.
     let stat = fs::read_to_string(format!("/proc/{}/stat", left.trim())).unwrap_or_default();
     assert!(stat.is_empty() || stat.contains(") Z "), "{stat}");
