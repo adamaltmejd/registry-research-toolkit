@@ -348,3 +348,57 @@ kind = "set"
 subject = "var:anlaggningens-namn"
 fields.identifier = true
 evidence = "Identifier: Anläggningens namn (ArbNamn) names a plant or power station (maintainer ruling 2026-11-28, #2677: energy and wood-fuel plant and power-station names are identifiers; flag-more only). Provider definition: \"Anläggningens namn\""
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: Anl @2015"
+fields = { "operational_definition" = "Anläggningens namn. Variabel hämtas från undersökningen Kvartalsvis bränslestatistik, året innan referensåret." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row is the other without 'Anläggningens namn'.\ncatalog:variable_text:53381:16071:16436\ncatalog:variable_text:53381:16436:16801\ncatalog:variable_text:53381:16801:17167\ncatalog:variable_text:53381:17167:17532\ncatalog:variable_text:53381:17532:17897\ncatalog:variable_text:53381:17897:18993\ncatalog:variable_text:53381:18993:20819"
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: Anl @2016"
+fields = { "operational_definition" = "Anläggningens namn, hämtas från undersökningen Kvartalsvis bränslestatistik." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in punctuation.\ncatalog:variable_text:53381:16071:16436\ncatalog:variable_text:53381:16436:16801\ncatalog:variable_text:53381:16801:17167\ncatalog:variable_text:53381:17167:17532\ncatalog:variable_text:53381:17532:17897\ncatalog:variable_text:53381:17897:18993\ncatalog:variable_text:53381:18993:20819"
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: Bransle @2014..2020"
+fields = { "operational_definition" = "Förbrukat bränsle per kvartal. Rapporteras i MWh. Kvantiteten ska anges före pannförluster." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. Both rows state the quantity before boiler losses; one names the period and one the unit, joined here.\ncatalog:variable_text:53385:16071:18628\ncatalog:variable_text:53385:18628:20819"
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: Inkopskostnad @2021"
+fields = { "operational_definition" = "Total kostnad för förbrukat bränsle per kvartal (fritt mottagarens anläggning, dvs. inkl. transport till förbrukaren, samt exkl. skatter och interna avgifter)" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in a space.\ncatalog:variable_text:53389:18628:18993\ncatalog:variable_text:53389:18993:19358\ncatalog:variable_text:53389:19723:20089\ncatalog:variable_text:53389:20089:20819"
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: Inkopskostnad @2025..2026"
+fields = { "operational_definition" = "Total kostnad för förbrukat bränsle (avfall) per kvartal (fritt mottagarens anläggning, dvs. inkl. transport till förbrukaren, samt exkl. skatter och interna avgifter)" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in a space.\ncatalog:variable_text:53389:18628:18993\ncatalog:variable_text:53389:18993:19358\ncatalog:variable_text:53389:19723:20089\ncatalog:variable_text:53389:20089:20819"
+
+[[statement]]
+kind = "set"
+subject = "tradbransle-torv-och-avfallspriser: kostnad @2014..2020,2022..2026"
+fields = { "operational_definition" = "Total kostnad för förbrukat bränsle per kvartal (fritt mottagarens anläggning, dvs. inkl. transport till förbrukaren, samt exkl. skatter och interna avgifter)" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in a space.\ncatalog:variable_text:53392:16071:18628\ncatalog:variable_text:53392:18628:18993\ncatalog:variable_text:53392:18993:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:anlaggningens-namn"
+fields = { "description" = "Anläggningens namn. Uppgiften hämtas från undersökningen Kvartalsvis bränslestatistik året före referensåret, 2018 både för industri och för värmeverk." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the row texts.\ncatalog:variable_text:53380:16071:16436\ncatalog:variable_text:53380:17167:17532\ncatalog:variable_text:53380:17532:17897"
+
+[[statement]]
+kind = "set"
+subject = "var:kommun"
+fields = { "description" = "Kommun. Uppgiften hämtas från undersökningen Kvartalsvis bränslestatistik året före referensåret, från 2018 både för industrier och för värmeverk." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the row texts.\ncatalog:variable_text:53391:16071:17532\ncatalog:variable_text:53391:17532:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:kostnad"
+fields = { "description" = "Total kostnad för förbrukat bränsle per kvartal, fritt mottagarens anläggning, det vill säga inklusive transport till förbrukaren och exklusive skatter och interna avgifter." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The row texts, which differ only in a space.\ncatalog:variable_text:53392:16071:18628\ncatalog:variable_text:53392:18628:18993\ncatalog:variable_text:53392:18993:20819"

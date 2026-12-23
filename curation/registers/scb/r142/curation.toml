@@ -941,3 +941,9 @@ kind = "set"
 subject = "var:abonnr"
 fields.identifier = true
 evidence = "Identifier: the subscriber number of a firm's or workplace's metering point. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Det utvalda företagets/arbetsställets abonnentnummer hos nätföretaget.\""
+
+[[statement]]
+kind = "set"
+subject = "var:redovisningsmanad"
+fields = { "description" = "Den månad som statistiken avser (referensmånad)." }
+evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The default added a note on the data source that only the later years state.\ncatalog:variable_text:46664:13149:19723\ncatalog:variable_text:46664:19723:20819"
