@@ -385,6 +385,13 @@ The following `binding.variable` suffixes under `scb/frida/` have been removed:
 | `avsattningar-for-pensioner-va23` | `VA23`, all provisions | `va23` | 2022–2024 |
 | `avsattningar-finansforetag` | `VG29`, the pensions part | `avsattningar-for-pensioner-mm` | 2022–2024 |
 
+Each replacement follows the column, so where two columns had exchanged their
+descriptions it holds another amount or date than the removed id named. A project that
+wanted what the old id named takes the other one: `va14` for all prepaid costs and
+accrued income, `va23` for all provisions, `avsattningar-for-pensioner-mm` for the
+pensions part, `rakenskapsarets-slut-v7016` for the end of the 2015 financial year and
+`rakenskapsarets-borjan` for its start.
+
 These retained ids lost the columns below, most of them in exchange for the other column
 of a pair. A project that wanted the amount an id names must request the column the id
 holds now.
