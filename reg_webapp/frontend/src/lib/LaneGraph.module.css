@@ -276,6 +276,7 @@ a.nameText {
   color: var(--text);
   font-family: var(--font-mono);
   font-size: var(--text-column);
+  font-weight: var(--column-weight);
   white-space: nowrap;
   pointer-events: none;
 }
