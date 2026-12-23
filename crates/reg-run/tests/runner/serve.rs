@@ -324,6 +324,7 @@ fn a_lost_jobs_tmp_is_removed_at_start() {
     assert!(tmp.join("part").exists());
     server.run();
     assert_eq!(server.settle(id).last().unwrap(), "interrupted");
+    assert_eq!(agent_status(&server, id)["job_started"], true);
     assert!(!tmp.exists());
     assert!(job.join("log").exists());
     assert!(cache.join("kept").exists());
@@ -372,7 +373,7 @@ fn submission_checks() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 6,
+            "status_version": 7,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "schema",
@@ -405,7 +406,7 @@ fn submission_checks() {
     assert_eq!(server.settle(id), ["gate_config_mismatch"]);
     assert_eq!(
         agent_status(&server, id),
-        serde_json::json!({ "status_version": 6, "status": "gate_config_mismatch" })
+        serde_json::json!({ "status_version": 7, "status": "gate_config_mismatch" })
     );
     git(&dir, &["reset", "-q", "--hard", "HEAD~1"]);
     // A job over the budget's 4 cpus, on a branch of its own.
@@ -462,7 +463,7 @@ fn a_project_behind_the_stock_policy_learns_both_versions() {
     assert_eq!(
         agent_status(&server, id),
         serde_json::json!({
-            "status_version": 6,
+            "status_version": 7,
             "status": "gate_config_mismatch",
             "mismatch": {
                 "file": "policy",
@@ -626,7 +627,7 @@ fn queued_runs_report_why_they_wait() {
     assert_eq!(
         status,
         serde_json::json!({
-            "status_version": 6,
+            "status_version": 7,
             "status": "queued",
             "wait_reason": {
                 "kind": "folder_overlap",
@@ -661,9 +662,9 @@ fn queued_runs_report_why_they_wait() {
         .spawn()
         .unwrap();
     let mut line = String::new();
-    std::io::BufReader::new(wait.stderr.take().unwrap())
-        .read_line(&mut line)
-        .unwrap();
+    // Held open: `wait` goes on writing its progress there.
+    let mut progress = std::io::BufReader::new(wait.stderr.take().unwrap());
+    progress.read_line(&mut line).unwrap();
     assert!(line.contains(&format!("run {producer}")), "{line:?}");
     assert!(line.contains("(w)"), "{line:?}");
     assert!(line.contains(&output_str), "{line:?}");
@@ -720,7 +721,7 @@ fn queued_runs_report_why_they_wait() {
     assert_eq!(
         wait_for_reason(&server, held_run),
         serde_json::json!({
-            "status_version": 6,
+            "status_version": 7,
             "status": "queued",
             "wait_reason": { "kind": "package_hold" },
         })

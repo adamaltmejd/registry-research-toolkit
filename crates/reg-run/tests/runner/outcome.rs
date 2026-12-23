@@ -35,13 +35,22 @@ fn the_server_config_names_what_a_jobs_exit_code_says() {
         let id = server.submit("p", "main").1["id"].as_u64().unwrap();
         (id, server.settle(id).pop().unwrap())
     };
-    let answer = |status: &str, message: &str| serde_json::json!({ "status_version": 6, "status": status, "message": message });
+    // Each run's store is the one the run before it had.
+    let store = |last: u64| {
+        let earlier = if last == 0 {
+            serde_json::json!({ "from": "no_run" })
+        } else {
+            serde_json::json!({ "from": "run", "branch": "main", "run": last })
+        };
+        serde_json::json!({ "name": "main", "set_at_submit": false, "earlier": earlier })
+    };
+    let answer = |status: &str, message: &str, last: u64| serde_json::json!({ "status_version": 7, "status": status, "message": message, "cache": store(last) });
 
     let (done, status) = run("10");
     assert_eq!(status, "awaiting_review");
     assert_eq!(
         agent_status(&server, done),
-        answer("awaiting_review", "promoted")
+        answer("awaiting_review", "promoted", 0)
     );
     assert_eq!(
         wait(&server, done),
@@ -57,14 +66,14 @@ fn the_server_config_names_what_a_jobs_exit_code_says() {
     assert!(!server.run_dir(stopped).join("gate-1").exists());
     assert_eq!(
         agent_status(&server, stopped),
-        answer("code_error", "input-missing")
+        answer("code_error", "input-missing", done)
     );
 
     let (unlisted, status) = run("11");
     assert_eq!(status, "code_error");
     assert_eq!(
         agent_status(&server, unlisted),
-        serde_json::json!({ "status_version": 6, "status": "code_error" })
+        serde_json::json!({ "status_version": 7, "status": "code_error", "cache": store(stopped) })
     );
     let auth = format!("Authorization: Bearer {}", server.token);
     let (_, page) = server.request(
@@ -76,7 +85,10 @@ fn the_server_config_names_what_a_jobs_exit_code_says() {
     assert!(page.contains("The job exited with code 11."), "{page}");
 
     assert_eq!(server.decide(&format!("/runs/{done}/reject"), "").0, 303);
-    assert_eq!(agent_status(&server, done), answer("rejected", "promoted"));
+    assert_eq!(
+        agent_status(&server, done),
+        answer("rejected", "promoted", 0)
+    );
 }
 
 /// The server's config is refused for a code outside 10-29 and for a message that

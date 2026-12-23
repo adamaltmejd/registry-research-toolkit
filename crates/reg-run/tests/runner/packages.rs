@@ -136,11 +136,10 @@ fn a_run_needs_its_environment_built() {
     assert_eq!(server.api("POST", "/hold", "").0, 200);
 }
 
-/// Retention's cleanup at its hardest edge: a deleted branch's cache and an
-/// expired environment nothing needs are removed, while main's cache stays, and so
-/// does the environment of a run waiting for start approval whose branch is gone
-/// too. Fails if retention removes an environment a waiting run needs or main's
-/// cache, or keeps a deleted branch's cache or an unused expired environment.
+/// Retention's cleanup at its hardest edge: an expired environment nothing needs is
+/// removed, while main's stays, and so does the environment of a run waiting for
+/// start approval whose branch is gone. Fails if retention removes an environment a
+/// waiting run or main needs, or keeps an unused expired one.
 #[test]
 fn retention_removes_only_what_nothing_needs() {
     const SYNC: &str = r#"
@@ -183,7 +182,7 @@ hosts = ["packages.invalid"]
         server.push(&dir, name);
         build(name)
     };
-    // A branch that ran, then went: its cache and environment are no one's.
+    // A branch that ran, then went: its environment is no one's.
     let gone_env = branch("agent/x", "b\n");
     let id = server.submit("p", "agent/x").1["id"].as_u64().unwrap();
     server.decide(&format!("/runs/{id}/start"), "");
@@ -200,17 +199,15 @@ hosts = ["packages.invalid"]
     // A restart cleans at its first pass.
     server.kill();
     server.run();
-    let caches = server.root.join("state/caches/p/main");
     let deadline = Instant::now() + Duration::from_secs(10);
     let envs = server.root.join("state/envs");
-    while caches.join("agent%2Fx").exists() || envs.join(&gone_env).exists() {
+    while envs.join(&gone_env).exists() {
         assert!(
             Instant::now() < deadline,
-            "a deleted branch's cache or an unused expired environment stayed"
+            "an unused expired environment stayed"
         );
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert!(caches.join("main").is_dir(), "main's cache went");
     assert!(envs.join(&main_env).is_dir(), "main's environment went");
     assert!(
         envs.join(&waiting_env).is_dir(),

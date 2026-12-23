@@ -16,7 +16,7 @@ use serde_json::Value;
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
 use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
-use crate::status::{Status, WaitReason, is_message};
+use crate::status::{CacheUse, Status, WaitReason, is_message};
 use crate::{fsx, gate, package};
 
 /// The largest package `wait` takes: above a package's files at the gate's
@@ -364,13 +364,21 @@ pub struct Placed {
 ///
 /// # Errors
 /// The refusal or the transport failure, for stderr.
-pub fn submit(project: &str, branch: &str, job: &str) -> Result<Placed, String> {
+pub fn submit(
+    project: &str,
+    branch: &str,
+    job: &str,
+    cache: Option<&str>,
+) -> Result<Placed, String> {
     let client = Client::from_env()?;
     // A small read-only request first (run 0 is never a run: its `unknown_run`
     // answer is stamped): a runner of another protocol never records a run this
     // client would then refuse to read.
     client.get("/runs/0")?;
-    let body = serde_json::json!({ "project": project, "ref": branch, "job": job });
+    let mut body = serde_json::json!({ "project": project, "ref": branch, "job": job });
+    if let Some(cache) = cache {
+        body["cache"] = cache.into();
+    }
     let (status, reply) = client.post("/runs", &body)?;
     let (200, Some(id)) = (status, reply["id"].as_u64()) else {
         return Err(format!(
@@ -613,7 +621,8 @@ impl Waited {
 /// What a status answer gives beside the status, each only where [`status_answer`]
 /// allows it: the message for the job's exit code, a refusal's gate findings, the declared files' sizes beside a
 /// `too_large`, on `gate_config_mismatch` the gate file that is not the pinned
-/// one, and on `queued` why the scheduler has not started it yet. Never a value.
+/// one, on `queued` why the scheduler has not started it yet, the job's store, and
+/// on `interrupted` whether the job had started. Never a value.
 #[derive(Debug, Default)]
 pub struct Details {
     pub message: Option<String>,
@@ -621,6 +630,8 @@ pub struct Details {
     pub files: Vec<FileSize>,
     pub mismatch: Option<Box<Mismatch>>,
     pub wait_reason: Option<Box<WaitReason>>,
+    pub cache: Option<Box<CacheUse>>,
+    pub job_started: Option<bool>,
 }
 
 /// How long `wait` goes on without an answer before it gives up.
@@ -635,8 +646,9 @@ const RETRY: Duration = Duration::from_secs(5);
 
 /// `reg-run wait <run>`: short held requests, again after a dropped forward or a
 /// laptop's sleep, until the run is final or awaits review: the job's message on
-/// stdout when an answer first carries it, and through start approval,
-/// with a line on stderr at first and every [`START_REMINDER`]. An approved package is checked and
+/// stdout when an answer first carries it; on stderr the status at first and at each
+/// change while the run is in progress or awaits its start (queued and that wait
+/// again every [`START_REMINDER`]), and the job's store. An approved package is checked and
 /// installed into `results/<run>/` of the project around the working directory,
 /// and recorded in `results/manifest.json`; a `finished` run leaves both alone.
 ///
@@ -655,7 +667,7 @@ pub fn wait(id: u64) -> Result<Waited, String> {
     let mut hold = 0;
     // Since the first `approved` answer: downloads that keep failing stop too.
     let mut approved_at: Option<Instant> = None;
-    let mut told: Option<(String, Instant)> = None;
+    let mut told = Told::default();
     let mut told_no_answer = false;
     let mut told_message = false;
     loop {
@@ -707,28 +719,15 @@ pub fn wait(id: u64) -> Result<Waited, String> {
             println!("message: {message}");
             told_message = true;
         }
+        if told.show(&client, id, status, &details) {
+            continue;
+        }
         if status == Status::Approved {
             let since = *approved_at.get_or_insert_with(Instant::now);
             if let Some(waited) = fetch_approved(&client, &results, id, since)? {
                 return Ok(waited);
             }
             std::thread::sleep(RETRY);
-            continue;
-        }
-        if status == Status::Queued {
-            if let Some(reason) = details.wait_reason.as_ref() {
-                remind(&mut told, reason.describe());
-            }
-            continue;
-        }
-        if status == Status::AwaitingStartApproval {
-            remind(
-                &mut told,
-                format!(
-                    "waiting for a human to approve the start at {}",
-                    client.page(id)
-                ),
-            );
             continue;
         }
         if status.needs_human() {
@@ -779,16 +778,51 @@ fn fetch_approved(
     }
 }
 
-/// Prints `text` on stderr when first seen, whenever it changes, and again every
-/// [`START_REMINDER`] so a long wait never reads as a hang.
-fn remind(last: &mut Option<(String, Instant)>, text: String) {
-    let show = match last {
-        Some((prev, at)) => *prev != text || at.elapsed() >= START_REMINDER,
-        None => true,
-    };
-    if show {
-        eprintln!("{text}");
-        *last = Some((text, Instant::now()));
+/// What `wait` has said on stderr.
+#[derive(Default)]
+struct Told {
+    status: Option<(String, Instant)>,
+    cache: Option<String>,
+}
+
+impl Told {
+    /// Says the status of a run in progress or awaiting its start, when first seen,
+    /// whenever it changes and, for a wait, again every [`START_REMINDER`] so a long
+    /// one never reads as a hang; then the job's store, when first seen and changed.
+    /// Whether to go on waiting.
+    fn show(&mut self, client: &Client, id: u64, status: Status, details: &Details) -> bool {
+        let text = match status {
+            Status::Queued => Some(
+                details
+                    .wait_reason
+                    .as_ref()
+                    .map_or_else(|| "queued".to_owned(), |reason| reason.describe()),
+            ),
+            Status::AwaitingStartApproval => Some(format!(
+                "waiting for a human to approve the start at {}",
+                client.page(id)
+            )),
+            Status::Running => Some("running".to_owned()),
+            _ => None,
+        };
+        let going = text.is_some();
+        if let Some(text) = text {
+            let waiting = status != Status::Running;
+            let again = self.status.as_ref().is_none_or(|(prev, at)| {
+                *prev != text || (waiting && at.elapsed() >= START_REMINDER)
+            });
+            if again {
+                eprintln!("{text}");
+                self.status = Some((text, Instant::now()));
+            }
+        }
+        if let Some(text) = details.cache.as_ref().map(|c| c.describe())
+            && self.cache.as_ref() != Some(&text)
+        {
+            eprintln!("{text}");
+            self.cache = Some(text);
+        }
+        going
     }
 }
 
@@ -982,6 +1016,10 @@ struct StatusAnswer {
     mismatch: Option<Value>,
     #[serde(default)]
     wait_reason: Option<Value>,
+    #[serde(default)]
+    cache: Option<Value>,
+    #[serde(default)]
+    job_started: Option<bool>,
 }
 
 /// Each entry a JSON object, read as `T`: serde would also read one from a
@@ -1001,8 +1039,10 @@ fn objects<T: serde::de::DeserializeOwned>(list: Vec<Value>) -> Result<Vec<T>, I
 /// ([`Status::may_carry_message`]); findings (none when absent) only on a
 /// `gate_refused:*`, each a closed JSON object, well-formed ([`gate::well_formed`]);
 /// file sizes only beside them ([`gate::sizes_well_formed`]); a mismatch only on
-/// `gate_config_mismatch`, well-formed ([`Mismatch::well_formed`]). Anything else
-/// is [`InvalidAnswer`], never the payload.
+/// `gate_config_mismatch`, well-formed ([`Mismatch::well_formed`]); a store only
+/// well-formed ([`CacheUse::well_formed`]), saying who had it only once the job can
+/// have it; `job_started` only on `interrupted`. Anything else is [`InvalidAnswer`],
+/// never the payload.
 fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
     let answer: StatusAnswer = serde_json::from_value(body).map_err(|_| InvalidAnswer)?;
     if answer.status_version != crate::status::STATUS_VERSION {
@@ -1055,9 +1095,27 @@ fn status_answer(body: Value) -> Result<(Status, Details), InvalidAnswer> {
             Some(Box::new(w))
         }
     };
+    let cache = match answer.cache {
+        None => None,
+        Some(c) => {
+            // serde would also read the tagged `earlier` from a positional array.
+            let tagged = c.get("earlier").is_none_or(Value::is_object);
+            let [c]: [CacheUse; 1] = objects(vec![c])?.try_into().map_err(|_| InvalidAnswer)?;
+            let early = c.earlier.is_some() && answer.status.before_the_job();
+            if !(tagged && c.well_formed() && !early) {
+                return Err(InvalidAnswer);
+            }
+            Some(Box::new(c))
+        }
+    };
+    if answer.job_started.is_some() && answer.status != Status::Interrupted {
+        return Err(InvalidAnswer);
+    }
     Ok((
         answer.status,
         Details {
+            cache,
+            job_started: answer.job_started,
             message,
             findings,
             files,

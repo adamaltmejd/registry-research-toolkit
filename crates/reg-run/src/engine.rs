@@ -22,7 +22,7 @@ use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
-use crate::status::{Status, WaitReason, is_message};
+use crate::status::{CacheUse, Earlier, Status, WaitReason, is_message};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
 use crate::store::{ENV_RECORD, EnvRecord};
 
@@ -39,10 +39,10 @@ const GATE_ATTEMPTS: u32 = 3;
 /// How much of a failed sync's log `reg-run packages` is shown: lines, and bytes.
 const SYNC_LOG_LINES: usize = 40;
 const SYNC_LOG_BYTES: u64 = 4096;
-/// The branch whose cache seeds a new branch's.
+/// The branch a review's baseline falls back to, and whose environment is kept.
 const MAIN: &str = "main";
-/// How often retention looks for caches and environments to remove: it asks git
-/// for each project's branches.
+/// How often retention looks for environments to remove: it asks git for each
+/// project's `main`.
 const CLEAN_EVERY: Duration = Duration::from_mins(1);
 /// The suffix of an environment set aside for removal.
 const GONE: &str = ".gone";
@@ -51,6 +51,8 @@ const GONE: &str = ".gone";
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refused {
     UnknownProject,
+    /// `--cache` is not a name `runner.toml` could give.
+    BadCache,
     OverBudget,
     /// The run could not be recorded (a full state volume, say).
     NotRecorded,
@@ -138,6 +140,12 @@ impl From<&'static str> for SyncFailed {
     }
 }
 
+/// What a held status request watches: a run's status; when `queued`, why the most
+/// recent scheduler pass ([`Engine::tick`]) did not start it (`None` until a tick
+/// observes a blocker); and its job's message and who had its store, each of which
+/// can come while the run is already `running`.
+pub type Watched = (Status, Option<WaitReason>, Option<String>, Option<Earlier>);
+
 pub struct Engine {
     pub store: Store,
     exe: PathBuf,
@@ -155,7 +163,7 @@ pub struct Engine {
     /// ([`Engine::tick`]), updated under the runs lock. Absent for runs that are
     /// not queued or have not yet been observed blocked by a tick.
     wait_reasons: Mutex<BTreeMap<u64, WaitReason>>,
-    /// When caches and environments were last cleaned ([`CLEAN_EVERY`]).
+    /// When environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
     /// Held while the gate renders a review: one render at a time, so several tabs
     /// or quick reloads at the ceiling do not each start a gate.
@@ -353,12 +361,9 @@ impl Engine {
         locked(&self.runs).get(&id).map(|r| r.status)
     }
 
-    /// What a held status request watches: run `id`'s status; when `queued`, why the
-    /// most recent scheduler pass ([`Engine::tick`]) did not start it (`None` until a
-    /// tick observes a blocker); and its job's message, which can come while the run
-    /// is still `running` (the gate).
+    /// What a held status request watches ([`Watched`]) of run `id`.
     #[must_use]
-    pub fn watched(&self, id: u64) -> Option<(Status, Option<WaitReason>, Option<String>)> {
+    pub fn watched(&self, id: u64) -> Option<Watched> {
         let runs = locked(&self.runs);
         let run = runs.get(&id)?;
         let status = run.status;
@@ -367,7 +372,7 @@ impl Engine {
         } else {
             None
         };
-        Some((status, reason, run.message.clone()))
+        Some((status, reason, run.message.clone(), run.earlier.clone()))
     }
 
     /// Run `id` and, when `queued`, why the most recent scheduler pass did not start
@@ -419,10 +424,14 @@ impl Engine {
         project: &str,
         branch: &str,
         job: &str,
+        cache: Option<&str>,
         submitter: Submitter,
     ) -> Result<(u64, Option<String>), Refused> {
         if !self.config().projects.contains_key(project) {
             return Err(Refused::UnknownProject);
+        }
+        if cache.is_some_and(|c| !reg_core::is_slug(c)) {
+            return Err(Refused::BadCache);
         }
         let repo = self.store.repo(project);
         // Resolved once: the gate checks the commit the run records.
@@ -447,37 +456,7 @@ impl Engine {
             .project_lock(project)
             .map_err(|_| Refused::NotRecorded)?;
         let id = runs.keys().next_back().map_or(1, |last| last + 1);
-        let mut run = Run {
-            id,
-            project: project.to_owned(),
-            job: job.to_owned(),
-            branch: branch.to_owned(),
-            commit: commit.clone(),
-            submitter,
-            status: Status::Queued,
-            history: Vec::new(),
-            cpus: 0,
-            memory: 0,
-            cancel_requested: false,
-            step: None,
-            gate_attempts: 0,
-            gate: None,
-            sealed: None,
-            approval: None,
-            note: None,
-            findings: None,
-            mismatch: None,
-            swept: false,
-            exit_code: None,
-            message: None,
-            key_epoch: None,
-            library: None,
-            env: None,
-            data: None,
-            output: None,
-            export: true,
-            cache: None,
-        };
+        let mut run = Run::new(id, (project, job, branch), commit.clone(), submitter);
         let status = match &commit {
             None => Status::RefNotFound,
             Some(commit) => match runner_toml(&repo, commit) {
@@ -489,7 +468,10 @@ impl Engine {
                     run.cpus = spec.cpus;
                     run.memory = spec.memory;
                     run.export = spec.export;
-                    run.cache = Some(spec.cache_name(job).to_owned());
+                    // The one place the name is chosen: `--cache` outlives the start.
+                    let own = spec.cache_name(job);
+                    run.cache_at_submit = cache.is_some_and(|c| c != own);
+                    run.cache = Some(cache.unwrap_or(own).to_owned());
                     if let Some(Err(mismatch)) =
                         spec.export.then(|| gate_files(&runner, server, &config))
                     {
@@ -641,10 +623,7 @@ impl Engine {
         let base = runs
             .values()
             .filter(|r| r.project == run.project && r.id != id)
-            .filter_map(|r| {
-                let started = r.history.iter().find(|c| c.status == Status::Running)?;
-                Some(((started.at, r.id), r.commit.clone()?))
-            })
+            .filter_map(|r| Some(((r.started_at()?, r.id), r.commit.clone()?)))
             .max()
             .map(|(_, commit)| commit);
         let failed = |_| "review_failed";
@@ -665,7 +644,16 @@ impl Engine {
         for path in &let_in {
             repo::append_file(&repo, &commit, path, &mut diff).map_err(failed)?;
         }
+        // Recorded once the job has the store; before that, who has it now.
+        let mut cache = run.cache_use();
+        if let Some(cache) = &mut cache
+            && cache.earlier.is_none()
+            && !run.status.is_final()
+        {
+            cache.earlier = Some(last_use(&runs, id));
+        }
         Ok(StartReview {
+            cache,
             branch_now: repo::resolve(&repo, &run.branch),
             diff,
             ignored,
@@ -982,20 +970,18 @@ impl Engine {
         }
     }
 
-    /// Retention of caches and environments (DESIGN.md, "Retention"), every
-    /// [`CLEAN_EVERY`], under the run list's lock as the sweep is, so no run starts
-    /// or fixes its environment meanwhile. It removes a branch's caches once the
-    /// branch is gone from the project's repository (never main's, and never one a
-    /// run in flight on that branch may still use), and a built environment that
-    /// no run keeping its folders uses, that no run waiting to start needs, that is
-    /// not the one main's commit needs, and that is older than the retention
-    /// window. A removal that fails is tried again at the next pass.
+    /// Retention of environments (DESIGN.md, "Retention"), every [`CLEAN_EVERY`],
+    /// under the run list's lock as the sweep is, so no run starts or fixes its
+    /// environment meanwhile. It removes a built environment that no run keeping its
+    /// folders uses, that no run waiting to start needs, that is not the one main's
+    /// commit needs, and that is older than the retention window. A removal that
+    /// fails is tried again at the next pass. Caches are never removed.
     ///
     /// `simplify:` a config reload or a push landing between the lookups and the
-    /// removals can still remove a cache or an environment that has just become
-    /// needed; the worst case is a rebuild (`env_missing`, then `reg-run packages`,
-    /// or a cold cache). Take the reload lock and the repository's refs as one
-    /// snapshot if the server gets several users or cleans more often.
+    /// removals can still remove an environment that has just become needed; the
+    /// worst case is a rebuild (`env_missing`, then `reg-run packages`). Take the
+    /// reload lock and the repository's refs as one snapshot if the server gets
+    /// several users or cleans more often.
     fn clean(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
         {
             let mut cleaned = locked(&self.cleaned);
@@ -1004,51 +990,7 @@ impl Engine {
             }
             *cleaned = Some(Instant::now());
         }
-        self.clean_caches(runs, config);
         self.clean_envs(runs, config);
-    }
-
-    /// A branch's caches, once the branch is gone from the project's repository:
-    /// never main's, nor one a run in flight on that branch may still use.
-    fn clean_caches(&self, runs: &BTreeMap<u64, Run>, config: &Config) {
-        let in_flight = |r: &&Run| {
-            matches!(
-                r.status,
-                Status::Queued | Status::Running | Status::AwaitingStartApproval
-            )
-        };
-        for project in config.projects.keys() {
-            let branches = match repo::branches(&self.store.repo(project)) {
-                Ok(branches) => branches,
-                Err(e) => {
-                    eprintln!("reg-run: retention: keeping {project}'s caches: its branches: {e}");
-                    continue;
-                }
-            };
-            let mut keep: BTreeSet<String> = branches
-                .iter()
-                .chain(
-                    runs.values()
-                        .filter(in_flight)
-                        .filter(|r| r.project == *project)
-                        .map(|r| &r.branch),
-                )
-                .map(|b| fsx::percent_encode(b))
-                .collect();
-            keep.insert(fsx::percent_encode(MAIN));
-            let caches = self.store.root.join("caches").join(project);
-            for cache in fs::read_dir(&caches).into_iter().flatten().flatten() {
-                for branch in fs::read_dir(cache.path()).into_iter().flatten().flatten() {
-                    if !branch
-                        .file_name()
-                        .to_str()
-                        .is_some_and(|b| keep.contains(b))
-                    {
-                        remove_logged(&branch.path());
-                    }
-                }
-            }
-        }
     }
 
     /// Built environments nothing needs any more ([`Engine::clean`]).
@@ -1597,7 +1539,7 @@ impl Engine {
     /// Kills what the stopped sync under the hold `id` names left outside its group
     /// ([`backend::kill_marked`]), keeping the slot while that takes.
     fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
-        while !backend::kill_marked(tmp, mark, first) {
+        while !backend::kill_marked(tmp, mark, first, true) {
             if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
                 h.until = h.until.max(Instant::now() + HOLD);
             }
@@ -1754,9 +1696,13 @@ impl Engine {
         let mut runs = locked(&self.runs);
         let config = self.config();
         let folders = locked(&self.folders).clone();
-        for run in runs.values_mut().filter(|r| r.status == Status::Running) {
+        for id in ids(&runs, Status::Running) {
+            let earlier = last_use(&runs, id);
+            let Some(run) = runs.get_mut(&id) else {
+                continue;
+            };
             let before = (run.status, run.step, run.gate_attempts);
-            self.advance(run, &config);
+            self.advance(run, &config, earlier);
             if before != (run.status, run.step, run.gate_attempts) {
                 self.save(run);
             }
@@ -1775,7 +1721,11 @@ impl Engine {
         let building = self.building_env();
         let mut reasons: BTreeMap<u64, WaitReason> = BTreeMap::new();
         let mut budget_blocked: Option<(u64, String, &'static str)> = None;
-        for run in runs.values_mut().filter(|r| r.status == Status::Queued) {
+        for id in ids(&runs, Status::Queued) {
+            let earlier = last_use(&runs, id);
+            let Some(run) = runs.get_mut(&id) else {
+                continue;
+            };
             if held {
                 reasons.insert(run.id, WaitReason::package_hold());
                 continue;
@@ -1816,7 +1766,7 @@ impl Engine {
                 reasons.insert(run.id, reason);
                 continue;
             }
-            self.start(run, &config);
+            self.start(run, &config, earlier);
             if run.status == Status::Running {
                 cpus += run.cpus;
                 memory += run.memory;
@@ -1867,14 +1817,17 @@ impl Engine {
         }
     }
 
-    fn advance(&self, run: &mut Run, config: &Config) {
+    fn advance(&self, run: &mut Run, config: &Config, earlier: Earlier) {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
         };
-        // What a lost, cancelled or timed-out step left is stopped first: the run
+        // What a step left is stopped first, for a job however it ended (the next run
+        // gets the same store), else for a lost, cancelled or timed-out step: the run
         // stays running, and so its project and budget taken, until nothing of it is
-        // left. The supervisor stops the job's process group; a process that left
-        // the group (`targets`' `callr` child) is found here.
+        // left. The supervisor waits for the job's process group; a process that left
+        // the group (`targets`' `callr` child) is found here. After a job that ended
+        // by itself, a process the runner cannot read holds nothing: the account may be
+        // a human's, with an `ssh-agent` of its own.
         let end = match backend::state(&dir) {
             State::Running => {
                 // A recorded cancel may not have reached the step (the runner died
@@ -1887,25 +1840,36 @@ impl Engine {
             State::Ended(end) => {
                 // A cancel can come just after the step's own end.
                 let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
-                if stopped && !backend::kill_left(&dir) {
+                if (stopped || run.step == Some(StepName::Job)) && !kill_left(&dir, stopped) {
                     return;
                 }
                 end
             }
             // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !backend::kill_left(&dir) => return,
+            State::Lost if !kill_left(&dir, true) => return,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
                 return self.start_gate(run, config);
             }
-            State::Lost => return Self::finish(run, Status::Interrupted),
+            State::Lost => {
+                let started = match run.step {
+                    Some(StepName::Validate) | None => false,
+                    Some(StepName::Job) => backend::launched(&dir),
+                    Some(StepName::Gate) => true,
+                };
+                run.job_started = Some(started);
+                if !started {
+                    run.earlier = None;
+                }
+                return Self::finish(run, Status::Interrupted);
+            }
         };
         match run.step {
             Some(StepName::Validate) => match end {
                 _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
-                End::Exited { code: 0 } => self.start_job(run, config),
+                End::Exited { code: 0 } => self.start_job(run, config, earlier),
                 End::Cancelled => Self::finish(run, Status::Cancelled),
                 _ => Self::finish(run, Status::PipelineInvalid),
             },
@@ -1971,7 +1935,7 @@ impl Engine {
     /// Queued to running: the gate pins again (the config may have been
     /// reloaded), the snapshot, the run's folders, the gate's config check on the
     /// run's pins, then `validate`, or the job straight away when it has none.
-    fn start(&self, run: &mut Run, config: &Config) {
+    fn start(&self, run: &mut Run, config: &Config, earlier: Earlier) {
         let repo = self.store.repo(&run.project);
         let commit = run.commit.clone().unwrap_or_default();
         let (Some(server), Some(runner)) = (
@@ -2003,7 +1967,6 @@ impl Engine {
         let library = self.library(config, &run.project, &runner, &repo, &commit);
         run.library = library.as_ref().map(|l| (l.var.clone(), l.path.clone()));
         run.env = library.as_ref().map(|l| l.key.clone());
-        run.cache = Some(job.cache_name(&run.job).to_owned());
         run.data = match utf8(&server.data) {
             Ok(data) => Some(data),
             Err(e) => return Self::fail(run, "the data folder", &e),
@@ -2046,7 +2009,7 @@ impl Engine {
             }
         }
         let Some(validate) = &job.validate else {
-            return self.start_job(run, config);
+            return self.start_job(run, config, earlier);
         };
         let step = (|| -> io::Result<Step> {
             fs::create_dir(dir.join("validate"))?;
@@ -2064,8 +2027,8 @@ impl Engine {
     }
 
     /// A starting run's folders: fresh scratch folders, the read-only snapshot with
-    /// its library, the cache and, for an exporting run, staging, the pins and the
-    /// cell keys' folder.
+    /// its library and, for an exporting run, staging, the pins and the cell keys'
+    /// folder.
     fn prepare(
         &self,
         run: &Run,
@@ -2101,7 +2064,6 @@ impl Engine {
             fsx::sync_tree(&dir.join("pins"))?;
         }
         fsx::sync_dir(dir);
-        self.cache(run)?;
         // Only an exporting run uses the cell keys.
         if run.export {
             let keys = self.store.keys(&run.project);
@@ -2110,47 +2072,20 @@ impl Engine {
         Ok(())
     }
 
-    /// The (project, cache name, branch) cache, made on first use: a new branch's
-    /// starts as a copy-on-write clone of main's cache of the same name, or empty if
-    /// the filesystem cannot clone (never a hard link: `targets` appends to its
-    /// metadata in place). Main is not running: real runs of a project are
-    /// serialized, and so are the jobs sharing a cache.
-    fn cache(&self, run: &Run) -> io::Result<PathBuf> {
+    /// The run's store, made if missing. One run at a time has it: real runs of a
+    /// project are serialized.
+    fn make_cache(&self, run: &Run) -> io::Result<PathBuf> {
         let name = run
             .cache
             .as_deref()
             .ok_or_else(|| io::Error::other("the run has no cache name"))?;
-        let cache = self.store.cache(&run.project, name, &run.branch);
-        if cache.exists() {
-            return Ok(cache);
-        }
-        fs::create_dir_all(cache.parent().expect("the cache's branches"))?;
-        let main = self.store.cache(&run.project, name, MAIN);
-        if run.branch != MAIN && main.is_dir() {
-            let flag = if cfg!(target_os = "macos") {
-                "-c"
-            } else {
-                "--reflink=always"
-            };
-            let cloned = Command::new("cp")
-                .args([flag, "-R"])
-                .arg(&main)
-                .arg(&cache)
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .status()
-                .is_ok_and(|s| s.success());
-            if cloned {
-                return Ok(cache);
-            }
-            fsx::remove(&cache)?;
-        }
-        fs::create_dir(&cache)?;
+        let cache = self.store.cache(&run.project, name);
+        fs::create_dir_all(&cache)?;
         Ok(cache)
     }
 
-    fn start_job(&self, run: &mut Run, config: &Config) {
+    /// `earlier`: who had the run's store before it ([`last_use`]).
+    fn start_job(&self, run: &mut Run, config: &Config, earlier: Earlier) {
         let dir = self.store.run_dir(run.id);
         // Held while the request is read and the job starts: `keys new-epoch` cannot
         // arm in between.
@@ -2158,6 +2093,8 @@ impl Engine {
             Ok(queue) => queue,
             Err(e) => return Self::fail(run, "the project's queue lock", &e),
         };
+        // In the record the launch saves, so a restart knows the job had the store.
+        run.earlier = Some(earlier);
         // A run that exports nothing uses no cell keys: an armed epoch waits for one that does.
         let new_epoch = run.export && self.store.epoch_requested(&run.project);
         let repo = self.store.repo(&run.project);
@@ -2176,7 +2113,7 @@ impl Engine {
             let mut env = base_env(config, &dir, run)?;
             env.extend([
                 ("REG_DATA".to_owned(), data),
-                ("REG_CACHE".to_owned(), utf8(&self.cache(run)?)?),
+                ("REG_CACHE".to_owned(), utf8(&self.make_cache(run)?)?),
             ]);
             if let Some(output) = &run.output {
                 env.push(("REG_OUTPUT".to_owned(), output.clone()));
@@ -2203,6 +2140,10 @@ impl Engine {
             })
         })();
         self.launch(run, StepName::Job, &dir.join("job"), step);
+        // A job that did not start had nothing of the store.
+        if run.status != Status::Running {
+            run.earlier = None;
+        }
         if new_epoch && run.step == Some(StepName::Job) {
             self.store.clear_epoch_request(&run.project);
         }
@@ -2488,6 +2429,8 @@ fn env_key(
 
 /// What the start-approval page shows ([`Engine::start_review`]).
 pub struct StartReview {
+    /// The run's store and who had it last.
+    pub cache: Option<CacheUse>,
     pub run: Run,
     /// The branch's commit now: `None` when it is gone.
     pub branch_now: Option<String>,
@@ -2606,13 +2549,55 @@ fn unresolved(line: &str) -> Option<String> {
     Some(format!("{} version {version}", lib.trim()))
 }
 
+/// [`backend::kill_left`], and once nothing is left, a line in the step's log on how
+/// many processes it stopped.
+fn kill_left(dir: &Path, unread_holds: bool) -> bool {
+    if !backend::kill_left(dir, unread_holds) {
+        return false;
+    }
+    let stopped = backend::take_stopped(dir);
+    if stopped > 0 {
+        use std::io::Write as _;
+        let said = fs::OpenOptions::new()
+            .append(true)
+            .open(dir.join("log"))
+            .and_then(|mut log| {
+                writeln!(log, "reg-run: stopped {stopped} process(es) left running")
+            });
+        if let Err(e) = said {
+            eprintln!("reg-run: step {}: its log: {e}", dir.display());
+        }
+    }
+    true
+}
+
+/// The ids of the runs in `status`, in order.
+fn ids(runs: &BTreeMap<u64, Run>, status: Status) -> Vec<u64> {
+    let with = runs.values().filter(|r| r.status == status);
+    with.map(|r| r.id).collect()
+}
+
+/// Who had the store of run `id` before it: of the other runs of its project that
+/// used a cache of that name, the last to start.
+fn last_use(runs: &BTreeMap<u64, Run>, id: u64) -> Earlier {
+    let last = runs.get(&id).and_then(|run| {
+        runs.values()
+            .filter(|r| r.id != id && r.earlier.is_some())
+            .filter(|r| r.project == run.project && r.cache == run.cache)
+            .max_by_key(|r| (r.started_at(), r.id))
+    });
+    last.map_or(Earlier::NoRun {}, |r| Earlier::Run {
+        branch: r.branch.clone(),
+        run: r.id,
+    })
+}
+
 /// One run ahead of a queued run in the scheduler's pass (either running, or an
 /// earlier queued run that is waiting).
 struct AheadEntry {
     id: u64,
     project: String,
     status: Status,
-    branch: String,
     cache: String,
     export: bool,
     folders: Option<Key>,
@@ -2624,7 +2609,6 @@ impl AheadEntry {
             id: run.id,
             project: run.project.clone(),
             status: Status::Running,
-            branch: run.branch.clone(),
             cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
             export: run.export,
             folders: run_folders(run),
@@ -2636,7 +2620,6 @@ impl AheadEntry {
             id: run.id,
             project: run.project.clone(),
             status: Status::Queued,
-            branch: run.branch.clone(),
             cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
             export: run.export,
             folders: Some(key),
@@ -2653,7 +2636,7 @@ fn blocker(run: &Run, key: &Key, ahead: &[AheadEntry], folders: &Folders) -> Opt
             let detail = if other.status == Status::Queued {
                 "earlier_run"
             } else {
-                let same_cache = other.branch == run.branch && other.cache == run_cache;
+                let same_cache = other.cache == run_cache;
                 let key_store = run.export && other.export;
                 match (same_cache, key_store) {
                     (true, true) => "cache_and_key_store",
