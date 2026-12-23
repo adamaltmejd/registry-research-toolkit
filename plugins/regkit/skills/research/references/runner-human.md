@@ -89,12 +89,26 @@ approved (`gate_changed`): resubmit it. The server's gate is pinned by
 `reg-run gate pin <binary>` on the server, never in its config; `reg-run gate` there
 prints the pin. A server human who installs a gate by hand uses the same command.
 
-## Moving to one store per cache name
+## Stores
 
 This applies once the server runs a release after 0.121.0. A job's `$REG_CACHE` is then
 `<state>/stores/<project>/<cache name>`, one folder for every branch, `main` included;
-`<state>` is the server config's `state`. Nothing there is deleted automatically, and the
-run page gives each run's path.
+`<state>` is the server config's `state`. The run page gives each run's path.
+
+The run list and each run page link to the project's stores page: each store's size
+(measured when a run ends), last run, branch and date, the free disk space, and Delete.
+Delete asks you to confirm, is refused while a queued, awaiting-start or running run
+names the store, and cannot be undone.
+
+A store that only runs submitted with `--cache` have used is removed on its own once none
+has used it for the server's `retention_days`; the page shows the date. Every other store
+stays until you delete it: one a job used through `runner.toml` or its own name, and one
+you copied or moved in. To keep a trial's results, name its store in the job
+(`cache = "<name>"` in `runner.toml`) and run the job before that date.
+
+## Moving to one store per cache name
+
+This applies once the server runs a release after 0.121.0 ("Stores").
 
 The old per-branch folders, `<state>/caches/<project>/<cache name>/<branch>/` (a `/` in a
 branch is written `%2F`), are no longer read. Move the one to keep: after

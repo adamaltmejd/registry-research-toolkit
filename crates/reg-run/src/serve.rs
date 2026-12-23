@@ -41,7 +41,7 @@ use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER}
 use crate::repo::ROLE_VAR;
 use crate::sessions::{REFUSED, Sessions, control_socket};
 use crate::status::{self, CacheUse, STATUS_VERSION, Status};
-use crate::store::{Role, Run, Store, Submitter};
+use crate::store::{Role, Run, Size, Store, Submitter};
 
 /// The longest socket path every platform takes (`sun_path` less its end).
 const MAX_SOCKET_PATH: usize = 103;
@@ -191,6 +191,8 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         warn_without_linger();
         let ticking = engine.clone();
         std::thread::spawn(move || ticking.run_forever());
+        let tending = engine.clone();
+        std::thread::spawn(move || tending.tend_stores_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
         tokio::spawn(answer_control(control, sessions.clone()));
         let app = |role| App {
@@ -305,6 +307,11 @@ fn human_router(app: App) -> Router {
         .route("/runs/{id}/log", get(logs))
         .route("/runs/{id}/note", get(note).post(set_note))
         .route("/projects/{project}/releases", get(releases))
+        .route("/projects/{project}/stores", get(page_stores))
+        .route(
+            "/projects/{project}/stores/{cache}/delete",
+            get(page_delete_store).post(delete_store),
+        )
         .route(
             "/projects/{project}/environment",
             get(environment).post(sync),
@@ -933,9 +940,10 @@ fn store_line(store: &Store, run: &Run) -> String {
     };
     let path = store.cache(&run.project, &cache.name);
     format!(
-        "{}<p>On the server: <code>{}</code>.</p>\n",
+        "{}<p>On the server: <code>{}</code>. <a href=\"/projects/{}/stores\">The project's stores</a>.</p>\n",
         cache_line(Some(&cache)),
-        escape(&path.display().to_string())
+        escape(&path.display().to_string()),
+        escape(&run.project)
     )
 }
 
@@ -1146,6 +1154,9 @@ fn refusal_text(code: &str) -> &'static str {
              or confirm that it is not one."
         }
         "stale_receipt" => "The export changed since the page was shown: reload the review.",
+        "store_in_use" => "A queued, awaiting-start or running run names this store.",
+        "store_changed" => "A run has used the store since the page was shown: reload it.",
+        "unknown_store" => "There is no such store now.",
         "not_a_reviewer" => "Your account is not a reviewer of this project.",
         "gate_changed" => {
             "The server's gate changed since this run was gated: it cannot be approved. \
@@ -1919,12 +1930,172 @@ async fn page_runs(State(app): State<App>) -> Response {
             id = run.id,
         );
     }
+    let stores: Vec<String> = app
+        .engine
+        .config()
+        .projects
+        .keys()
+        .map(|p| format!("<a href=\"/projects/{0}/stores\">{0}</a>", escape(p)))
+        .collect();
+    let stores = stores.join(" · ");
     let page = format!(
         "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>reg-run</title></head>\n\
-         <body><h1>Runs</h1>\n<table>\n<tr><th>Run</th><th>Project</th><th>Job</th><th>Branch</th>\
+         <body><h1>Runs</h1>\n<p>Stores: {stores}</p>\n<table>\n<tr><th>Run</th><th>Project</th><th>Job</th><th>Branch</th>\
          <th>Commit</th><th>Status</th><th>Submitted by</th><th></th></tr>\n{rows}</table></body></html>\n"
     );
     ([(header::CACHE_CONTROL, "no-store")], Html(page)).into_response()
+}
+
+/// A Unix time's day, `YYYY-MM-DD` (UTC).
+fn day(secs: u64) -> String {
+    utc(secs).chars().take(10).collect()
+}
+
+/// A store's size, and when it was measured.
+fn size_text(size: Option<Size>) -> String {
+    let Some(size) = size else {
+        return "not measured yet".to_owned();
+    };
+    let bytes = size
+        .bytes
+        .map_or_else(|| "could not be read".to_owned(), status::rounded_bytes);
+    format!("{bytes}, measured {}", day(size.at))
+}
+
+/// The stores page (DESIGN.md, "Caches"): each store of a project, for a human only.
+async fn page_stores(State(app): State<App>, UrlPath(project): UrlPath<String>) -> Response {
+    let stores = match app.engine.stores(&project) {
+        Ok(stores) => stores,
+        Err("unknown_project") => return refuse(StatusCode::NOT_FOUND, "unknown_project"),
+        Err(code) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, code),
+    };
+    let mut rows = String::new();
+    for row in &stores.rows {
+        let last = row.last.as_ref().map_or_else(
+            || "<td>none</td><td></td><td></td>".to_owned(),
+            |(run, branch, at)| {
+                format!(
+                    "<td><a href=\"/runs/{run}\">{run}</a></td><td>{}</td><td>{}</td>",
+                    escape(branch),
+                    day(*at)
+                )
+            },
+        );
+        let removal = row.removes_at.map_or_else(
+            || "only when you delete it".to_owned(),
+            |at| format!("automatically on {}, if unused", day(at)),
+        );
+        let action = row.in_use.map_or_else(
+            || {
+                format!(
+                    "<a href=\"/projects/{}/stores/{}/delete\">Delete</a>",
+                    escape(&project),
+                    escape(&row.name)
+                )
+            },
+            |run| format!("in use by <a href=\"/runs/{run}\">run {run}</a>"),
+        );
+        let _ = writeln!(
+            rows,
+            "<tr><td><code>{}</code></td><td>{}</td>{last}<td>{removal}</td><td>{action}</td></tr>",
+            escape(&row.name),
+            size_text(row.size),
+        );
+    }
+    let table = if stores.linked {
+        "<p>The stores folder is a link: nothing is listed or removed through it.</p>\n".to_owned()
+    } else if rows.is_empty() {
+        "<p>No stores.</p>\n".to_owned()
+    } else {
+        format!(
+            "<table>\n<tr><th>Cache</th><th>Size</th><th>Last run</th><th>Branch</th>\
+             <th>Date</th><th>Removal</th><th></th></tr>\n{rows}</table>\n"
+        )
+    };
+    let free = stores
+        .free
+        .map_or_else(|| "unknown".to_owned(), status::rounded_bytes);
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Stores of {name}</title>\n\
+         <style>td,th{{padding:.1em .6em;text-align:left;white-space:nowrap}}</style></head>\n\
+         <body><p><a href=\"/\">Runs</a></p>\n<h1>Stores of {name}</h1>\n\
+         <p>Free disk space: {free}. On the server: <code>{folder}</code>.</p>\n\
+         <p>A store is removed automatically when only runs submitted with <code>--cache</code> \
+         have used it and none has for {days} days. A store a job used through \
+         <code>runner.toml</code> or its own name, or one copied or moved in by hand, is removed only \
+         when you delete it.</p>\n{table}</body></html>\n",
+        name = escape(&project),
+        folder = escape(&stores.folder.display().to_string()),
+        days = app.engine.config().retention_days,
+    );
+    Html(page).into_response()
+}
+
+/// The confirmation a store's Delete asks for.
+async fn page_delete_store(
+    State(app): State<App>,
+    UrlPath((project, cache)): UrlPath<(String, String)>,
+) -> Response {
+    let stores = match app.engine.stores(&project) {
+        Ok(stores) => stores,
+        Err("unknown_project") => return refuse(StatusCode::NOT_FOUND, "unknown_project"),
+        Err(code) => return refuse(StatusCode::INTERNAL_SERVER_ERROR, code),
+    };
+    let Some(row) = stores.rows.iter().find(|r| r.name == cache) else {
+        return refuse(StatusCode::NOT_FOUND, "unknown_store");
+    };
+    // The list says which run has it.
+    if row.in_use.is_some() {
+        return Redirect::to(&format!("/projects/{project}/stores")).into_response();
+    }
+    let last = row.last.as_ref().map_or_else(
+        || "No run has used it.".to_owned(),
+        |(run, branch, at)| {
+            format!(
+                "Last used by run {run} of branch <code>{}</code>, {} UTC.",
+                escape(branch),
+                utc(*at)
+            )
+        },
+    );
+    let (name, project) = (escape(&row.name), escape(&project));
+    let page = format!(
+        "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><title>Delete store {name}</title></head>\n\
+         <body><p><a href=\"/projects/{project}/stores\">Stores of {project}</a></p>\n\
+         <h1>Delete store <code>{name}</code> of {project}?</h1>\n\
+         <p><code>{folder}</code></p>\n<p>Size: {size}. {last}</p>\n\
+         <p><strong>This cannot be undone.</strong> The next run with this cache name computes \
+         everything again. A store copied from this one computes again the files it still reads \
+         here.</p>\n\
+         <form method=\"post\"><input type=\"hidden\" name=\"last\" value=\"{seen}\">\
+         <button>Delete the store</button></form>\n\
+         <p><a href=\"/projects/{project}/stores\">Keep it</a></p></body></html>\n",
+        folder = escape(&stores.folder.join(&row.name).display().to_string()),
+        size = size_text(row.size),
+        seen = row.last.as_ref().map_or(0, |l| l.0),
+    );
+    Html(page).into_response()
+}
+
+#[derive(Deserialize)]
+struct DeleteStore {
+    /// The last run the confirmation named, 0 for none.
+    last: u64,
+}
+
+async fn delete_store(
+    _: FromBrowser,
+    State(app): State<App>,
+    ConnectInfo(peer): ConnectInfo<Peer>,
+    headers: HeaderMap,
+    UrlPath((project, cache)): UrlPath<(String, String)>,
+    Form(form): Form<DeleteStore>,
+) -> Response {
+    let by = account(&peer);
+    match app.engine.delete_store(&project, &cache, form.last, &by) {
+        Ok(()) => Redirect::to(&format!("/projects/{project}/stores")).into_response(),
+        refused => decided(refused, &headers),
+    }
 }
 
 /// `git http-backend` as CGI for `/git/<project>.git/...`, with the socket's role

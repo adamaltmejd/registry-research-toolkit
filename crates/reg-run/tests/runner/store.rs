@@ -181,3 +181,140 @@ while [ ! -e "$REG_CACHE/go" ]; do sleep 0.05; done; cp fixture/*.parquet "$REG_
         "{log}"
     );
 }
+
+/// Submits job `main` of `p` at `main`, with `--cache` when given.
+fn submit_with(server: &Server, cache: Option<&str>) -> u64 {
+    let mut body = serde_json::json!({ "project": "p", "ref": "main", "job": "main" });
+    if let Some(cache) = cache {
+        body["cache"] = cache.into();
+    }
+    let answer = server.api("POST", "/runs", &body.to_string()).1;
+    answer["id"].as_u64().unwrap()
+}
+
+/// [`submit_with`], its start approved, run to its end.
+fn run_with(server: &Server, cache: Option<&str>) {
+    let id = submit_with(server, cache);
+    server.decide(&format!("/runs/{id}/start"), "");
+    server.settle(id);
+}
+
+fn until(what: &str, done: impl Fn() -> bool) {
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while !done() {
+        assert!(Instant::now() < deadline, "{what}");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// Fails if retention removes a store a run has used by the job's own name or through
+/// `runner.toml`, one a human put in place (before its first run, or instead of the
+/// runner's), or one a run in flight names, or keeps a store only `--cache` runs used.
+#[test]
+fn only_a_trial_store_is_removed_unused() {
+    // Kept 0 days: a store is due as soon as its run ends.
+    let mut server = Server::start_full(0, "", true);
+    let dir = pushed(
+        &server,
+        &Job {
+            run: BUILD,
+            ..Job::default()
+        },
+    );
+    let stores = server.root.join("state/stores/p");
+    fs::create_dir_all(stores.join("moved")).unwrap();
+    for cache in ["trial", "moved", "swapped", "named", "held"] {
+        run_with(&server, Some(cache));
+    }
+    run_with(&server, None);
+    fs::remove_dir_all(stores.join("swapped")).unwrap();
+    fs::create_dir(stores.join("swapped")).unwrap();
+    // The trial is merged: main's runner.toml names it.
+    let toml = fs::read_to_string(dir.join("runner.toml")).unwrap();
+    let toml = toml.replace("[jobs.main]", "[jobs.main]\ncache = \"named\"");
+    fs::write(dir.join("runner.toml"), toml).unwrap();
+    git(&dir, &["commit", "-q", "-am", "keep the trial's results"]);
+    server.push(&dir, "main");
+    run_with(&server, None);
+    let waiting = submit_with(&server, Some("held"));
+    let left = || {
+        let names = fs::read_dir(&stores).unwrap();
+        let mut names: Vec<_> = names
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .filter(|n| !n.starts_with('.'))
+            .collect();
+        names.sort();
+        names
+    };
+    // Retention's first pass comes with a restart.
+    server.kill();
+    server.run();
+    until("the trial store stayed", || !stores.join("trial").exists());
+    assert_eq!(left(), ["held", "main", "moved", "named", "swapped"]);
+
+    server.decide(&format!("/runs/{waiting}/start/reject"), "");
+    server.kill();
+    server.run();
+    until("the store no run names stayed", || {
+        !stores.join("held").exists()
+    });
+    assert_eq!(left(), ["main", "moved", "named", "swapped"]);
+}
+
+/// Fails if Delete acts without a browser's confirmation, on the agent socket, while a
+/// run in flight names the store, or after a run the confirmation did not show, if it
+/// follows a link out of the stores, or if a deleted store's successor is said to come
+/// from the runs before it.
+#[test]
+fn a_store_is_deleted_only_as_a_human_confirmed_it() {
+    let server = Server::start_full(30, "", true);
+    pushed(
+        &server,
+        &Job {
+            run: BUILD,
+            ..Job::default()
+        },
+    );
+    run_with(&server, None);
+    let stores = server.root.join("state/stores/p");
+    let outside = server.root.join("outside");
+    fs::create_dir(&outside).unwrap();
+    fs::write(outside.join("kept"), "").unwrap();
+    std::os::unix::fs::symlink(&outside, stores.join("linked")).unwrap();
+    std::os::unix::fs::symlink(&outside, stores.join("main/out")).unwrap();
+    let auth = format!("Authorization: Bearer {}", server.token);
+    let page = |path: &str| {
+        server
+            .request("GET", path, &[&auth, "Accept: text/html"], "")
+            .1
+    };
+    let delete = "/projects/p/stores/main/delete";
+    until("the store was not measured", || {
+        page("/projects/p/stores").contains(", measured ")
+    });
+    assert!(page(delete).contains(r#"name="last" value="1""#));
+
+    assert_eq!(server.api("POST", delete, "last=1").0, 403);
+    assert_eq!(server.agent_request("POST", delete, &[], "last=1").0, 404);
+    let waiting = submit_with(&server, None);
+    assert_eq!(server.decide(delete, "last=1").0, 409);
+    server.decide(&format!("/runs/{waiting}/start"), "");
+    server.settle(waiting);
+    assert_eq!(server.decide(delete, "last=1").0, 409);
+    assert_eq!(
+        server
+            .decide("/projects/p/stores/linked/delete", "last=0")
+            .0,
+        409
+    );
+    assert!(stores.join("main/built").is_file());
+
+    assert_eq!(server.decide(delete, "last=2").0, 303);
+    until("the store was not deleted", || {
+        fs::read_dir(&stores).unwrap().count() == 1
+    });
+    assert!(outside.join("kept").is_file(), "a link was followed");
+    let next = submit_with(&server, None);
+    let start = page(&format!("/runs/{next}/start"));
+    assert!(start.contains("cache `main`, no earlier run"), "{start}");
+}

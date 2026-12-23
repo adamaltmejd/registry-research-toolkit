@@ -24,7 +24,10 @@ use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::{CacheUse, Earlier, Status, WaitReason, is_message};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
-use crate::store::{ENV_RECORD, EnvRecord};
+use crate::store::{CacheFolder, ENV_RECORD, EnvRecord};
+
+mod stores;
+pub use stores::{StoreRow, Stores};
 
 /// How often the runner looks at its runs.
 pub const TICK: Duration = Duration::from_millis(200);
@@ -650,7 +653,12 @@ impl Engine {
             && cache.earlier.is_none()
             && !run.status.is_final()
         {
-            cache.earlier = Some(last_use(&runs, id));
+            // A store that is not there will be made empty, whoever had the name.
+            cache.earlier = Some(if self.store.cache(&run.project, &cache.name).exists() {
+                last_use(&runs, id)
+            } else {
+                Earlier::NoRun {}
+            });
         }
         Ok(StartReview {
             cache,
@@ -970,12 +978,15 @@ impl Engine {
         }
     }
 
-    /// Retention of environments (DESIGN.md, "Retention"), every [`CLEAN_EVERY`],
-    /// under the run list's lock as the sweep is, so no run starts or fixes its
-    /// environment meanwhile. It removes a built environment that no run keeping its
+    /// Retention of stores and environments (DESIGN.md, "Retention"), every
+    /// [`CLEAN_EVERY`], under the run list's lock as the sweep is, so no run is
+    /// submitted, starts or fixes its environment meanwhile.
+    ///
+    /// Stores: see [`Engine::clean_stores`]. Environments: it removes a built
+    /// environment that no run keeping its
     /// folders uses, that no run waiting to start needs, that is not the one main's
     /// commit needs, and that is older than the retention window. A removal that
-    /// fails is tried again at the next pass. Caches are never removed.
+    /// fails is tried again at the next pass.
     ///
     /// `simplify:` a config reload or a push landing between the lookups and the
     /// removals can still remove an environment that has just become needed; the
@@ -990,6 +1001,7 @@ impl Engine {
             }
             *cleaned = Some(Instant::now());
         }
+        self.clean_stores(runs, config);
         self.clean_envs(runs, config);
     }
 
@@ -2072,16 +2084,28 @@ impl Engine {
         Ok(())
     }
 
-    /// The run's store, made if missing. One run at a time has it: real runs of a
-    /// project are serialized.
-    fn make_cache(&self, run: &Run) -> io::Result<PathBuf> {
+    /// The run's store, made if missing, and its folder as the record keeps it
+    /// (`None` for a link). One run at a time has it: real runs of a project are
+    /// serialized.
+    fn make_cache(&self, run: &Run) -> io::Result<(PathBuf, Option<CacheFolder>)> {
         let name = run
             .cache
             .as_deref()
             .ok_or_else(|| io::Error::other("the run has no cache name"))?;
         let cache = self.store.cache(&run.project, name);
-        fs::create_dir_all(&cache)?;
-        Ok(cache)
+        fs::create_dir_all(cache.parent().expect("the project's stores"))?;
+        // Whether the runner made it is the store's origin (DESIGN.md, "Caches").
+        let made = match fs::create_dir(&cache) {
+            Ok(()) => true,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists && cache.is_dir() => false,
+            Err(e) => return Err(e),
+        };
+        let folder = stores::folder_id(&cache)?.map(|id| CacheFolder {
+            id,
+            made,
+            size: None,
+        });
+        Ok((cache, folder))
     }
 
     /// `earlier`: who had the run's store before it ([`last_use`]).
@@ -2095,6 +2119,14 @@ impl Engine {
         };
         // In the record the launch saves, so a restart knows the job had the store.
         run.earlier = Some(earlier);
+        let cache = self.make_cache(run).map(|(path, folder)| {
+            // A folder made now is empty, whoever had the name before.
+            if folder.is_some_and(|f| f.made) {
+                run.earlier = Some(Earlier::NoRun {});
+            }
+            run.cache_folder = folder;
+            path
+        });
         // A run that exports nothing uses no cell keys: an armed epoch waits for one that does.
         let new_epoch = run.export && self.store.epoch_requested(&run.project);
         let repo = self.store.repo(&run.project);
@@ -2113,7 +2145,7 @@ impl Engine {
             let mut env = base_env(config, &dir, run)?;
             env.extend([
                 ("REG_DATA".to_owned(), data),
-                ("REG_CACHE".to_owned(), utf8(&self.make_cache(run)?)?),
+                ("REG_CACHE".to_owned(), utf8(&cache?)?),
             ]);
             if let Some(output) = &run.output {
                 env.push(("REG_OUTPUT".to_owned(), output.clone()));
