@@ -3574,7 +3574,7 @@ before F1, so a type change between an integer segment and a text or decimal nei
 an ordinary `F1:type-change` notice.
 
 A decimal column may hold amounts beside its codes (SCB types whole columns as float,
-codes and amounts alike), so a decimal segment has two more conditions (they replace D's
+codes and amounts alike), so a decimal segment has two more conditions (they replace the
 2026-10-28 ruling, which left integer/decimal switches to curation, for this pattern):
 
 - Each delivery's code list holds at least two codes that are not special. A special code
