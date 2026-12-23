@@ -149,6 +149,7 @@ pub fn read(
                     definition: field(&row, "definition"),
                     operational_definition: None,
                     unit: field(&row, "unit"),
+                    row_texts: Vec::new(),
                     dtype: field(&row, "data_type")
                         .map(|t| config.types.get(&t).cloned().unwrap_or(t)),
                     length: None,

@@ -1,0 +1,38 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/wording": [
+        "Refund amount.",
+        "Refund amount. Paid yearly.",
+        "Refund amount.\nRefund to farms.\nRefund to ships.",
+        "Refund amount.\nRefund to any vehicle or farm.",
+        "Refund amount.\nRefund rate."
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/evidence/texts/*/text": [
+        "Refund amount.",
+        "Refund amount. Paid yearly.",
+        "Refund to farms.",
+        "Refund to ships.",
+        "Refund rate."
+      ],
+      "/data/evidence/texts/2/sources/*/unit": ["kr", "kr"],
+      "/data/evidence/texts/3/sources/*/unit": ["percent", "percent"],
+      "/data/evidence/texts/4/sources/*/unit": ["kr", "percent"]
+    },
+    "keys": {
+      "/data": ["evidence", "fqid", "kind", "name", "period", "register"]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items/*/fqid": ["demo/descriptions/forms"]
+    }
+  }
+]

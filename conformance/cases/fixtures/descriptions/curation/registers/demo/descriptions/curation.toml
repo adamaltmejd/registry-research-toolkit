@@ -58,3 +58,9 @@ kind = "set"
 subject = "var:grouped"
 fields.sets = ["analysis"]
 evidence = "A group member whose wordings fold keeps no default description."
+
+[[statement]]
+kind = "set"
+subject = "main: Forms @2016"
+fields.operational_definition = "Refund to any vehicle or farm."
+evidence = "One text for the two forms; the provider's list stays as evidence."

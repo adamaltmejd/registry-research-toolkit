@@ -5,11 +5,12 @@
 //! provider wordings, one of which contains every other, takes that wording as its
 //! description. Curated > rule: this runs after curation, only where none applied.
 //! Group members are left alone (maintainer 2026-11-11): a group page would show the
-//! default on some lanes and not others. Provenance records the value as rule
-//! `description-default`.
+//! default on some lanes and not others. A variable with an occurrence that states
+//! several operational definitions gets none (#2431). Provenance records the value as
+//! rule `description-default`.
 
 use std::cmp::Reverse;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::Resolved;
 
@@ -20,6 +21,7 @@ pub fn apply(resolved: &mut Resolved) {
     // Per variable, each wording key with its raw text from the latest occurrence
     // (then the smallest text), so the displayed spelling is deterministic.
     let mut wordings = BTreeMap::<usize, BTreeMap<String, (&reg_core::Interval, String)>>::new();
+    let mut several = BTreeSet::new();
     for occurrence in &resolved.occurrences {
         let (Some(variable), Some(period), "used") =
             (occurrence.variable, &occurrence.period, occurrence.status)
@@ -29,9 +31,18 @@ pub fn apply(resolved: &mut Resolved) {
         // A classification-window part ranks as its whole occurrence.
         let period = occurrence.whole.as_ref().unwrap_or(period);
         let row = &occurrence.occurrence;
+        // Several texts for one column-year have no one wording to fold.
+        if row.operational_definition.is_none()
+            && row
+                .row_texts
+                .iter()
+                .any(|r| r.operational_definition.is_some())
+        {
+            several.insert(variable);
+        }
         let Some(text) = reg_core::provider_wording(
             row.definition.as_deref(),
-            row.operational_definition.as_deref(),
+            row.operational_definition.as_deref().as_slice(),
         ) else {
             continue;
         };
@@ -50,7 +61,11 @@ pub fn apply(resolved: &mut Resolved) {
     }
     for (variable, keys) in wordings {
         let target = &mut resolved.variables[variable];
-        if target.description.is_some() || !target.sets.is_empty() || keys.len() < 2 {
+        if target.description.is_some()
+            || !target.sets.is_empty()
+            || keys.len() < 2
+            || several.contains(&variable)
+        {
             continue;
         }
         // Only the longest key can contain every other.

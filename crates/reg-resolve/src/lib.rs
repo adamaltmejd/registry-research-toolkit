@@ -54,8 +54,8 @@ use reg_core::{
     prev_iso_day,
 };
 use reg_frame::{
-    Locator, OPEN_END, Occurrence, Record, Register, Release, Table, ValueSet, bounds, dtype_info,
-    widest_dtype,
+    Locator, OPEN_END, Occurrence, Record, Register, Release, RowText, Table, ValueSet, bounds,
+    dtype_info, widest_dtype,
 };
 use serde::Serialize;
 
@@ -313,6 +313,8 @@ pub struct TextRun {
     pub definition: Option<String>,
     pub operational_definition: Option<String>,
     pub unit: Option<String>,
+    /// The provider's row texts of the fields the run states no single value of.
+    pub row_texts: Vec<RowText>,
 }
 
 #[derive(Debug)]
@@ -1563,6 +1565,24 @@ fn resolve_pass(
                 own.clone()
                     .or_else(|| earlier.and_then(|t| prev(t).clone()))
             };
+            let operational_definition =
+                keep(&o.operational_definition, |t| &t.operational_definition);
+            let unit = keep(&o.unit, |t| &t.unit);
+            // The row texts follow their fields: inherited with them, and left to the
+            // occurrence's evidence where a curated value states the field.
+            let row_texts = earlier
+                .filter(|_| o.row_texts.is_empty())
+                .map_or(&o.row_texts, |t| &t.row_texts)
+                .iter()
+                .map(|row| RowText {
+                    operational_definition: row
+                        .operational_definition
+                        .clone()
+                        .filter(|_| operational_definition.is_none()),
+                    unit: row.unit.clone().filter(|_| unit.is_none()),
+                })
+                .filter(|row| row.operational_definition.is_some() || row.unit.is_some())
+                .collect();
             let run = TextRun {
                 period: piece,
                 label: o
@@ -1571,10 +1591,9 @@ fn resolve_pass(
                     .or_else(|| earlier.map(|t| t.label.clone()))
                     .unwrap_or_else(|| o.column.clone()),
                 definition: keep(&o.definition, |t| &t.definition),
-                operational_definition: keep(&o.operational_definition, |t| {
-                    &t.operational_definition
-                }),
-                unit: keep(&o.unit, |t| &t.unit),
+                operational_definition,
+                unit,
+                row_texts,
             };
             match texts.last_mut() {
                 Some(prev)
@@ -1584,11 +1603,13 @@ fn resolve_pass(
                             &prev.definition,
                             &prev.operational_definition,
                             &prev.unit,
+                            &prev.row_texts,
                         ) == (
                             &run.label,
                             &run.definition,
                             &run.operational_definition,
                             &run.unit,
+                            &run.row_texts,
                         ) =>
                 {
                     prev.period.1 = run.period.1;

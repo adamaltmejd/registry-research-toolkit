@@ -56,7 +56,6 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
                     | "label"
                     | "description"
                     | "definition"
-                    | "operational_definition"
                     | "special_values"
             )
         }))
@@ -709,11 +708,14 @@ impl PremiseSnapshots {
                 let fields = Arc::new(
                     fields
                         .iter()
-                        .map(|f| {
-                            (
-                                f.clone(),
-                                source.field(f).map_or(Value::Null, Cow::into_owned),
-                            )
+                        .filter_map(|f| {
+                            let value = source.field(f).map(Cow::into_owned);
+                            // `row_texts` joins only where the source has a list, so a
+                            // premise over a source without one is unchanged.
+                            if value.is_none() && f == "row_texts" {
+                                return None;
+                            }
+                            Some((f.clone(), value.unwrap_or(Value::Null)))
                         })
                         .collect(),
                 );
@@ -775,6 +777,10 @@ fn field_dependencies(fields: &mut BTreeSet<String>) {
     }
     if fields.contains("coverage") {
         fields.extend(["from", "to"].map(str::to_owned));
+    }
+    // A reviewed text stands against the provider's list of them.
+    if fields.contains("operational_definition") || fields.contains("unit") {
+        fields.insert("row_texts".to_owned());
     }
 }
 
