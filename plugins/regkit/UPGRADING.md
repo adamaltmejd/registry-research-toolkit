@@ -347,10 +347,11 @@ row: a deaths register, say, then holds a death for every mock resident every ye
 
 ## After 0.121.0: check ULF bindings of the 1980s work questions
 
-The columns that answer on three steps (often, sometimes, no) left the ids whose other
-columns answer yes or no. For every source using one of the ids below, compare its years
-and columns: a project that wants the listed years selects the destination id, keeping the
-source's tables and years.
+The columns that answer on three steps (constantly, sometimes, no) left the ids whose
+other columns answer yes or no. For every source using one of the ids below, compare its
+years and columns: a project that wants the listed years selects the destination id, keeping
+the source's tables and years. A project that wants other years too also keeps the retained
+id for them.
 
 | Retained id under `scb/ulf/` | Column moved | Destination id | Years |
 | --- | --- | --- | --- |
