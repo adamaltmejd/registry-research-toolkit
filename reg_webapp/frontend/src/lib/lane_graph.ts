@@ -5,7 +5,8 @@
  * input at the same width always lays out the same way.
  *
  * A span keeps its true years. Its name sits inside it, cut with an ellipsis
- * where the span is too narrow, so nothing is drawn outside a span's box.
+ * where the span is too narrow. A one-year box may name itself in free space
+ * immediately to its right.
  * Spans of one lane that would collide move to a further row of that lane.
  */
 
@@ -89,6 +90,8 @@ interface PlacedSegment {
   /** Relative to the span's own left edge. */
   x: number;
   width: number;
+  /** A one-year box's name, only when it fits in free track to its right. */
+  beside?: string;
 }
 
 export interface PlacedSpan {
@@ -263,6 +266,10 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
           glyph: false,
           x: segLeft,
           width: Math.max(x(segment.to) - left - segLeft, MIN_SPAN),
+          beside:
+            segment.to - segment.from === 1
+              ? (segment.name ?? span.name)
+              : undefined,
         };
       });
       // Every part carries its column name: the parts of one name are the
@@ -277,6 +284,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         // stub such as "a…" says nothing.
         segment.label =
           segment.cut && segment.width < labelWidth("xxx…") ? "" : name;
+        if (segment.label) segment.beside = undefined;
         segment.glyph =
           !!(segment.name ?? span.name) &&
           (segment.label !== "" || segment.width >= GLYPH_WIDTH);
@@ -335,6 +343,28 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       (laneTop.get(span.lane) ?? 0) +
       (spanTop.get(span.lane) ?? 0) +
       (rowOf.get(span.id) ?? 0) * ROW_STEP;
+  }
+
+  const boxes = [...placed.values()].flatMap((at) =>
+    at.segments.map((segment) => ({
+      segment,
+      x: at.x + segment.x,
+      y: at.y,
+    })),
+  );
+  for (const box of boxes) {
+    const name = box.segment.beside;
+    if (!name) continue;
+    // simplify: O(n^2) neighbour scan; index rows above a few thousand spans.
+    const end = Math.min(
+      input.width,
+      ...boxes
+        .filter((other) => other.y === box.y && other.x > box.x)
+        .map((other) => other.x - PACK_GAP),
+    );
+    if (box.x + box.segment.width + PACK_GAP + labelWidth(name) > end)
+      box.segment.beside = undefined;
+    else box.segment.cut = false;
   }
 
   const inWindow = (year: number) =>
