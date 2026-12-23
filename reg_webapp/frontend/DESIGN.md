@@ -1656,8 +1656,10 @@ grow new visual language meanwhile.
   the reader can retry or take the link. Steward sites show none of it.
 - **Source documents:** omit the panel until rows arrive, or when documentation is
   unavailable. Group only parsed sections by source URL; a shared group starts
-  collapsed, with its whole URL heading as the disclosure trigger, ellipsized with full
-  text on hover. Filtering holds matching groups open. Show kind and licence once per
+  collapsed, with the catalog's document title as the disclosure trigger, falling back
+  to the URL only where no title is recorded (maintainer ruling, design details,
+  2026-12-23). The heading is ellipsized with its full text on hover, and stays the same
+  while sections are filtered. Filtering holds matching groups open. Show kind and licence once per
   group, without section sizes or counters. PDFs stay individual links to the inline
   file endpoint, with their size. A source link reads "Source", sized to its text with
   the URL on hover; a missing URL adds no link or placeholder. Parsed sections expand on
