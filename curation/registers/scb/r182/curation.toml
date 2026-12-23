@@ -317,29 +317,29 @@ caveat = "In the deliveries reviewed, this column holds a single value in every 
 [[statement]]
 kind = "set"
 subject = "svenska-internationella-koncerner: scbid @2017"
-fields = { "variable" = "orgnr-12" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/fou.toml:15606\n\nComplete accepted native family, all own original fields/parent/edition/coding references and actual support/primary witnesses. Keep stable source-native quantity across disjoint physical representations; simultaneous fields remain separate unless source explicitly establishes the same measurement context. No inferred quarter/month, encoding, expansion, formula or statistical equivalence. Batch51-Investment-FoU48-complete-role-review.json; exact full-register physical-coordinate collision census Batch51-Investment-FoU-physical-coordinate-collision-census.json. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently."
+fields = { "variable" = "orgnr-12-moderbolag" }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet."
 caveat = "Retain the native12-digit organisation identifier with each literal’s own source facts. Detailed operation remains unavailable where absent; no suffix encoding is inferred. Only SCBID in Svenska internationella koncerner (four originals) explicitly identifies the mother-company organisation number but reports raw unit Procent. Preserve that contrary source unit as a warning, without percentage interpretation or conversion."
 
 [[statement]]
 kind = "set"
 subject = "svenska-internationella-koncerner: scbid @2019"
-fields = { "variable" = "orgnr-12" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/fou.toml:15616\n\nComplete accepted native family, all own original fields/parent/edition/coding references and actual support/primary witnesses. Keep stable source-native quantity across disjoint physical representations; simultaneous fields remain separate unless source explicitly establishes the same measurement context. No inferred quarter/month, encoding, expansion, formula or statistical equivalence. Batch51-Investment-FoU48-complete-role-review.json; exact full-register physical-coordinate collision census Batch51-Investment-FoU-physical-coordinate-collision-census.json. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently."
+fields = { "variable" = "orgnr-12-moderbolag" }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet."
 caveat = "Retain the native12-digit organisation identifier with each literal’s own source facts. Detailed operation remains unavailable where absent; no suffix encoding is inferred. Only SCBID in Svenska internationella koncerner (four originals) explicitly identifies the mother-company organisation number but reports raw unit Procent. Preserve that contrary source unit as a warning, without percentage interpretation or conversion."
 
 [[statement]]
 kind = "set"
 subject = "svenska-internationella-koncerner: scbid @2021"
-fields = { "variable" = "orgnr-12" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/fou.toml:15626\n\nComplete accepted native family, all own original fields/parent/edition/coding references and actual support/primary witnesses. Keep stable source-native quantity across disjoint physical representations; simultaneous fields remain separate unless source explicitly establishes the same measurement context. No inferred quarter/month, encoding, expansion, formula or statistical equivalence. Batch51-Investment-FoU48-complete-role-review.json; exact full-register physical-coordinate collision census Batch51-Investment-FoU-physical-coordinate-collision-census.json. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently."
+fields = { "variable" = "orgnr-12-moderbolag" }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet."
 caveat = "Retain the native12-digit organisation identifier with each literal’s own source facts. Detailed operation remains unavailable where absent; no suffix encoding is inferred. Only SCBID in Svenska internationella koncerner (four originals) explicitly identifies the mother-company organisation number but reports raw unit Procent. Preserve that contrary source unit as a warning, without percentage interpretation or conversion."
 
 [[statement]]
 kind = "set"
 subject = "svenska-internationella-koncerner: scbid @2023"
-fields = { "variable" = "orgnr-12" }
-evidence = "python-builder-pre-cutover:curation/registers/scb/fou.toml:15636\n\nComplete accepted native family, all own original fields/parent/edition/coding references and actual support/primary witnesses. Keep stable source-native quantity across disjoint physical representations; simultaneous fields remain separate unless source explicitly establishes the same measurement context. No inferred quarter/month, encoding, expansion, formula or statistical equivalence. Batch51-Investment-FoU48-complete-role-review.json; exact full-register physical-coordinate collision census Batch51-Investment-FoU-physical-coordinate-collision-census.json. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently. The exact SCBID source originals explicitly declare the same 12-digit CFAR organisation identifier for the mother-company population already named by its register variant; retain its own source attribution, operation and raw unit/type independently."
+fields = { "variable" = "orgnr-12-moderbolag" }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet."
 caveat = "Retain the native12-digit organisation identifier with each literal’s own source facts. Detailed operation remains unavailable where absent; no suffix encoding is inferred. Only SCBID in Svenska internationella koncerner (four originals) explicitly identifies the mother-company organisation number but reports raw unit Procent. Preserve that contrary source unit as a warning, without percentage interpretation or conversion."
 
 [[statement]]
@@ -17249,8 +17249,20 @@ evidence = "#2102 same-label cluster 'Organisationsnummer 12 siffror' (2 variabl
 [[statement]]
 kind = "set"
 subject = "var:orgnr-12"
-fields = { "label" = "Organisationsnummer 12 siffror (PeOrgNr, SCBID)" }
-evidence = "#2102 same-label cluster 'Organisationsnummer 12 siffror' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; PeOrgNr/SCBID occurrences all share the CFAR definition, but only SCBID (svenska-internationella-koncerner) has an opdef (moderbolag), so 'moderbolag' is not true of every occurrence; spellings are the qualifier. OrgNr 2003 has the same definition and no opdef."
+fields = { "label" = "Organisationsnummer 12 siffror (PeOrgNr)" }
+evidence = "#2102 same-label cluster 'Organisationsnummer 12 siffror' (2 variables): held in #2127 at low confidence; labels checked against every occurrence's opdef, code list and table, column code where no source text separates the members; PeOrgNr/SCBID occurrences all share the CFAR definition, but only SCBID (svenska-internationella-koncerner) has an opdef (moderbolag), so 'moderbolag' is not true of every occurrence; spellings are the qualifier. OrgNr 2003 has the same definition and no opdef. SCBID and its moderbolag opdef moved to orgnr-12-moderbolag 2026-12-23."
+
+[[statement]]
+kind = "set"
+subject = "var:orgnr-12-moderbolag"
+fields = { "label" = "Organisationsnummer 12 siffror för moderbolag (SCBID)" }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet.\ncatalog:occurrence:151200\ncatalog:occurrence:151213\ncatalog:occurrence:151226\ncatalog:occurrence:151239"
+
+[[statement]]
+kind = "set"
+subject = "var:orgnr-12-moderbolag"
+fields = { "description" = "Organisationsnummer (12 siffror) för moderbolaget till en svensk internationell koncern, enligt SCB:s företagsdatabas (CFAR)." }
+evidence = "Maintainer delegation 2026-12-23 (suspects in our own curation: two different quantities never share an id). SCB's export of 2026-12-07 documents SCBID in Svenska internationella koncerner 2017, 2019, 2021 and 2023 with the operational definition \"Organisationsnummer för moderbolag till svensk internationell koncern.\"; the PeOrgNr rows of the other tables give only the organisation number of the företagsenhet.\ncatalog:occurrence:151200\ncatalog:occurrence:151213\ncatalog:occurrence:151226\ncatalog:occurrence:151239"
 
 [[statement]]
 kind = "set"
@@ -17681,9 +17693,9 @@ evidence = "Row key: orgnr-12 is the table's only identifier and names its unit 
 
 [[statement]]
 kind = "set"
-subject = "svenska-internationella-koncerner: var:orgnr-12"
+subject = "svenska-internationella-koncerner: var:orgnr-12-moderbolag"
 fields.row_key = true
-evidence = "Row key: orgnr-12 is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+evidence = "Row key: orgnr-12-moderbolag is the table's only identifier and names its unit, the group by its parent company (K1 exact-name list; maintainer ruling 2026-11-14; split from orgnr-12 2026-12-23)."
 
 [[statement]]
 kind = "set"
