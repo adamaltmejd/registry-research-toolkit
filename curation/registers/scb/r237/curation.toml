@@ -93660,8 +93660,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:individvikt"
-fields = { "description" = "Individvikt som används för att väga upp urvalet till befolkningsnivå, angiven med en decimal. 2006–2009 innebär det att värdet ska divideras med 10 vid användning." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nFem varianter. Meningarna 1980–1986 om uppräknat antal hushåll och hushållstablån är i SCB:s export samma text som hushållsvikten har och tas inte med. Divisionen med 10 anges bara 2006–2009 och står med år; hänvisningen till andra variabler tas inte med.\ncatalog:variable_text:56288:1826:3652\ncatalog:variable_text:56288:3652:6209\ncatalog:variable_text:56288:6209:6574\ncatalog:variable_text:56288:13149:13514\ncatalog:variable_text:56288:13879:14610"
+fields = { "description" = "Individvikt som används för att väga upp urvalet till befolkningsnivå, angiven med en decimal. 1994–1995 och 2002–2009 innebär det att värdet ska divideras med 10 vid användning." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.121.0.\n\nDivisionen med 10 anges i operationaliseringen 1994–1995 och 2002–2009, inte bara 2006–2009. 1996–2001 saknar operationalisering. Meningarna om uppräknat antal hushåll 1980–1985 är hushållsviktens text och tas inte med.\ncatalog:variable_text:57054:3652:5844\ncatalog:variable_text:57054:8766:9496\ncatalog:variable_text:57054:9496:11688\ncatalog:variable_text:57054:11688:13879\ncatalog:variable_text:57054:13879:14610"
 
 [[statement]]
 kind = "set"
@@ -94872,8 +94872,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:antal-ar-i-sverige"
-fields = { "description" = "Antal år i Sverige, härledd. 2002 beräknad som intervjuår minus första invandringsår. Från 2021 avser den hur länge personen har bott eller varit i Sverige, för den som har bott utomlands: invandrare och i Sverige födda som har bott utomlands en tid." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\n2002 anger beräkningen, 2021–2025 vad variabeln avser och vilka den gäller; samma mått.\ncatalog:variable_text:53169:11688:12053\ncatalog:variable_text:53169:18628:20454\nAudit (#2322, rounds 1–3): reworded so that facts stated for some years carry those years."
+fields = { "description" = "Antal år i Sverige, härledd: hur länge personen har bott eller varit i Sverige. Gäller dem som har bott utomlands: invandrare och i Sverige födda som har bott utomlands en tid." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.121.0.\n\nVariabeln täcker 2021–2025; meningen om beräkningen 2002 gällde år som den inte har.\ncatalog:variable_text:53912:18628:20454"
 
 [[statement]]
 kind = "set"
@@ -97534,8 +97534,8 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 [[statement]]
 kind = "set"
 subject = "var:hushallets-disponibla-inkomst"
-fields = { "description" = "Hushållets disponibla inkomst, 1980–1989 i hundratal kronor och från 2014 i kronor. Från 2014 är den summan av alla hushållsmedlemmars disponibla inkomster." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nEnheten är 100-tal kronor 1980–1989 och kronor från 2014; summeringen över medlemmarna står först från 2014; båda ges med år.\ncatalog:variable_text:56416:3652:6574\ncatalog:variable_text:56416:6940:7305\ncatalog:variable_text:56416:16071:18628\ncatalog:variable_text:56416:18628:20454"
+fields = { "description" = "Hushållets disponibla inkomst i kronor, summan av alla hushållsmedlemmars disponibla inkomster." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.121.0.\n\nVariabeln täcker 2014–2020; uppgiften om 1980–1989 i hundratal kronor gällde år som den inte har.\ncatalog:variable_text:56933:16071:18628"
 
 [[statement]]
 kind = "set"
@@ -97564,8 +97564,8 @@ evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at 
 [[statement]]
 kind = "set"
 subject = "var:snusar-dagligen"
-fields = { "description" = "Om urvalspersonen snusar dagligen. 2006–2013 räknas nikotinfritt snus inte med." }
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the SILC transition merge when the question text and the substantive code scale agree. COS 2026-12-02: a merge must not leave a variable without the description it had; curated description written for the merged variable.\n\nUndantaget för nikotinfritt snus står bara 2006–2013 och ges med de åren.\ncatalog:variable_text:58793:6940:7305\ncatalog:variable_text:58793:9496:10227\ncatalog:variable_text:58793:12418:12784\ncatalog:variable_text:58793:13149:13514\ncatalog:variable_text:58793:13879:16071\ncatalog:variable_text:58793:16071:20454"
+fields = { "description" = "Om urvalspersonen snusar dagligen. 2004–2013 räknas nikotinfritt snus inte med." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Texts cited from catalog v0.121.0.\n\nOperationaliseringen ”Nikotinfritt snus ska inte räknas med.” står 2004–2013.\ncatalog:variable_text:59192:9496:10227\ncatalog:variable_text:59192:12418:16071\ncatalog:variable_text:59192:16071:20454"
 
 [[statement]]
 kind = "set"
