@@ -196,7 +196,9 @@ the gate refuses a bad file: the gate's own cases cover it.
 
 A real run can take hours, and a human starts each one. Spend them with care:
 
-- The real run's cache stays on the server, so a run rebuilds only what changed.
+- The real run's cache stays on the server, so a run rebuilds only what differs from what
+  is there. On a runner server every branch shares it: submit a trial of an expensive step
+  with `--cache trial` ([runner.md](references/runner.md), "The cache").
   Changing a function reruns every target that calls it and everything after them, and
   changing `SOURCES` reruns the reads, so an edit to an early, expensive step (reading,
   matching, a cohort) reruns the whole pipeline. Batch such edits together, and check

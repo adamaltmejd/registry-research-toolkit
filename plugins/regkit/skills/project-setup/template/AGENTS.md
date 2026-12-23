@@ -70,7 +70,11 @@ results/           approved exports: MONA by date; runner results/<run>/ (ignore
 3. `reg-run submit <project> agent/<name> pipeline` prints the run id;
    `reg-run wait <id>` waits. A human approves the start and later the release. On
    `approved` the package is in `results/<id>/` and the run in `results/manifest.json`
-   (written by `wait`, never by hand): commit the manifest.
+   (written by `wait`, never by hand): commit the manifest. Every branch shares the
+   cache: before trying a change to an expensive step, add `--cache trial` to `submit`,
+   or the shared result is overwritten. When the lockfile changes or a step reads a file
+   `targets` does not track, use a cache name not used before: `targets` does not notice
+   a package update (`research` skill, `references/runner.md`, "The cache").
 4. A status other than `approved` is all there is: a code, perhaps the server's message
    for the job's exit code, and perhaps a human's note.
    Reproduce it on mock data. Never ask for the log, and never open the review UI.
