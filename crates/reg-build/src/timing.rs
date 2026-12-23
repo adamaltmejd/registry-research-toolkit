@@ -4,7 +4,7 @@
 //! time only: sample the process from outside, e.g. `/usr/bin/time -l`.
 
 use std::sync::OnceLock;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 static START: OnceLock<Instant> = OnceLock::new();
 
@@ -22,6 +22,54 @@ pub(crate) fn done(phase: &str, since: Instant) {
         since.elapsed().as_secs_f64(),
         memory().unwrap_or_default()
     );
+}
+
+/// Splits a span into named parts: each `lap` charges the time since the previous one (or
+/// since `new`) to `name`, so the parts add up to the span (#2920).
+pub(crate) struct Laps {
+    last: Instant,
+    parts: Vec<(&'static str, Duration)>,
+}
+
+impl Laps {
+    pub(crate) fn new() -> Self {
+        Self {
+            last: Instant::now(),
+            parts: Vec::new(),
+        }
+    }
+
+    pub(crate) fn lap(&mut self, name: &'static str) {
+        let now = Instant::now();
+        let spent = now - self.last;
+        self.last = now;
+        match self.parts.iter_mut().find(|(n, _)| *n == name) {
+            Some((_, total)) => *total += spent,
+            None => self.parts.push((name, spent)),
+        }
+    }
+
+    pub(crate) fn get(&self, name: &str) -> Duration {
+        self.parts
+            .iter()
+            .find(|(n, _)| *n == name)
+            .map_or(Duration::ZERO, |(_, total)| *total)
+    }
+
+    /// Prints `reg-build: timing <phase> <seconds>s<note>: <part> <seconds>s, ...`.
+    pub(crate) fn report(&self, phase: &str, note: &str) {
+        let total: Duration = self.parts.iter().map(|(_, d)| *d).sum();
+        let parts = self
+            .parts
+            .iter()
+            .map(|(name, d)| format!("{name} {:.1}s", d.as_secs_f64()))
+            .collect::<Vec<_>>();
+        eprintln!(
+            "reg-build: timing {phase} {:.1}s{note}: {}",
+            total.as_secs_f64(),
+            parts.join(", ")
+        );
+    }
 }
 
 fn memory() -> Option<String> {
