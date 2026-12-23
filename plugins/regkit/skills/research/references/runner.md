@@ -48,14 +48,21 @@ The agent route's address is `$REG_RUN_URL`; the project's repository on the run
 from it alone. In a sandbox its route sets it. On a researcher's laptop it is the agent
 address of `reg-run connect <server>`, `http://127.0.0.1:7651` unless `--agent <address>`
 changes it (the researcher keeps `connect` running), and each collaborator sets it on their
-own machine, never in the committed `.claude/settings.json`. When `printenv REG_RUN_URL` is
-empty, merge `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into
-`.claude/settings.local.json`, which must be in `.gitignore`. Codex: tell the user to put
-`[shell_environment_policy]` with `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in
-their own Codex config (`~/.codex/config.toml`). Either way have the user restart the
-agent before `git remote add` or `reg-run submit`, `wait` or `cancel`: the running session
-does not have a newly set variable. Keep an address already set, and never read reg-run's
-folder for it. The agent address needs no token.
+own machine, never in the committed `.claude/settings.json`. Keep an address already set, and
+never read reg-run's folder for it. The agent address needs no token.
+
+When `printenv REG_RUN_URL` is empty:
+
+- **Claude Code:** ask the user, then merge
+  `{"env": {"REG_RUN_URL": "http://127.0.0.1:7651"}}` into their own
+  `~/.claude/settings.json`: the address belongs to the machine, so every project there
+  finds it. For this project alone, merge it into `.claude/settings.local.json` instead
+  (ask the same way), which must be in `.gitignore`. The running session takes up an added
+  variable: run `printenv REG_RUN_URL` again, and have the user restart the agent only if
+  it is still empty.
+- **Codex:** tell the user to put `[shell_environment_policy]` with
+  `set = { REG_RUN_URL = "http://127.0.0.1:7651" }` in their own Codex config
+  (`~/.codex/config.toml`) and restart Codex.
 Never use the human address, `http://127.0.0.1:7650`, or a remote pointed at it: it asks
 for a password. Once per project folder:
 
