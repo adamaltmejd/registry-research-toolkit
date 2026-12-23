@@ -480,3 +480,15 @@ kind = "set"
 subject = "konkurser-offentliga-ackord: var:referensmanad"
 fields.row_key = true
 evidence = "Row key: referensmanad (beslutstid) is the date of the event a row records; one unit can have several events in the table, so the key is the unit id plus the event date (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "konkurser-offentliga-ackord: fform @1996..2021"
+fields = { "operational_definition" = "variabeln hämtas från Bolagsverket" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. A spelling error and letter case; this is the wording of 2022-2024.\ncatalog:variable_text:42179:9496:18993\ncatalog:variable_text:42179:18993:20089"
+
+[[statement]]
+kind = "set"
+subject = "konkurser-offentliga-ackord: lan @1996..2021"
+fields = { "operational_definition" = "hämtas från Bolagsverket" }
+evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row adds only 'Uppgiften'; this is the wording of 2022-2024.\ncatalog:variable_text:42181:9496:18993\ncatalog:variable_text:42181:18993:20089"
