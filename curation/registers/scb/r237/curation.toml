@@ -149757,3 +149757,39 @@ kind = "set"
 subject = "var:syn-3"
 fields = { "description" = "Om urvalspersonen har mer än ledsyn, endast ledsyn eller mindre än ledsyn, med eller utan glasögon. 2007 är frågan markerad som tilläggsfråga och svarslistan saknar svaret ingen synnedsättning." }
 evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw SCB export of 2026-12-07. The export's rows of 2007 are marked \"Tilläggsfråga 2007\" and their list has no 0, no visual impairment (COS condition 2026-12-23).\ncatalog:occurrence:522891\ncatalog:variable_text:59481:3652:4383\ncatalog:variable_text:59481:9496:10227\ncatalog:variable_text:59481:11688:13149\ncatalog:variable_text:59481:13514:13879"
+
+[[statement]]
+kind = "set"
+subject = "var:avstand-narmaste-granne"
+fields = { "description" = "Avståndet från bostaden till närmaste granne i avståndsklasser, från under 100 meter till 3 kilometer eller mer. Frågan gäller dem som bor i friliggande enfamiljshus." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nThe definition only repeats the label. The detached-house routing is in the export's 2002-2003 note and in SCB's questionnaires of 1983, 1992, 1995 and 1997-2003.\ncatalog:variable_text:54577:4383:5844\ncatalog:variable_text:54577:7305:8035\ncatalog:variable_text:54577:8401:9496\ncatalog:variable_text:54577:9496:11688\ncatalog:variable_text:54577:11688:12418"
+
+[[statement]]
+kind = "set"
+subject = "var:ft0060"
+fields = { "description" = "Om urvalspersonen har hemförsäkring för sitt fritidshus. Ja är kod 3 och nej kod 4." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nThe export gives the question and, for 1984-1985, the codes.\ncatalog:variable_text:56112:5113:5844"
+
+[[statement]]
+kind = "set"
+subject = "var:kritiska-synpunkter"
+fields = { "description" = "Om urvalspersonen drar sig för att på arbetsplatsen framföra kritiska synpunkter på sina arbetsförhållanden: ja (alltid eller för det mesta) eller nej (aldrig eller för det mesta inte). Frågan ställs till dem vars huvudsakliga sysselsättning är arbete." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nDefinition, code list and population are the export's; SCB's 2010 questionnaire asks the same of the main job.\ncatalog:variable_text:57579:14610:15340"
+
+[[statement]]
+kind = "set"
+subject = "var:last-veckotidningar"
+fields = { "description" = "Hur ofta urvalspersonen har läst veckotidningar på fritiden under de senaste 12 månaderna: i stort sett varje vecka, då och då eller aldrig. Före 2006 nämner frågan familjetidningar, damtidningar, herrtidningar och serietidningar." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nQuestion, code list and the wording before 2006 are the export's.\ncatalog:variable_text:57782:4383:5113\ncatalog:variable_text:57782:7305:8035\ncatalog:variable_text:57782:9496:10957\ncatalog:variable_text:57782:13514:13879"
+
+[[statement]]
+kind = "set"
+subject = "var:nojd-med-arbetet"
+fields = { "description" = "Hur nöjd urvalspersonen på det hela taget är med sitt nuvarande arbete, på en skala från 0 (inte alls nöjd) till 10 (helt och hållet nöjd). Frågan ställs vid direkt intervju till dem vars huvudsakliga sysselsättning är arbete." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nDefinition and population are the export's; the question and the scale are in SCB's questionnaires of 2021-2024.\ncatalog:variable_text:58291:18628:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:restaurangbesok"
+fields = { "description" = "Hur ofta urvalspersonen har gått på restaurang, pub eller kafé under de senaste 12 månaderna, från ingen gång till varje vecka eller oftare. 1982–1983, 1990–1991 och 1996–1999 gäller frågan besök för nöjes skull, 2007 besök på fritiden." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nThe export's note of 2007 gives the two wordings.\ncatalog:variable_text:58905:4383:5113\ncatalog:variable_text:58905:7305:8035\ncatalog:variable_text:58905:9496:10957\ncatalog:variable_text:58905:13514:13879"
