@@ -187,9 +187,9 @@ fn a_package_calibrates_to_the_expected_draft() {
     assert_eq!(json!(found), read(&fixture("expected_notes.json")));
     // The code the person has to add to the project is named.
     assert!(
-        notes
-            .iter()
-            .any(|n| n["message"].as_str().is_some_and(|m| m.contains("Y7"))),
+        notes.iter().any(|n| n["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("manual.codes") && m.contains("Y7"))),
         "{notes:?}"
     );
 
