@@ -40,7 +40,9 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
   (without one, `fetch` refuses as `access_required` or `access_credentials`). The
   credential is the user's secret: never read the file that holds it, ask for its value or
   write it yourself.
-- The project must validate first (`project-data` skill).
+- The project must validate first (`project-data` skill): `reg-mock order --catalog
+  <catalog-mcp-url> --project project_data.json --operation validate` checks the file
+  itself, and `data.ok` must be `true`.
 
 ## 1. Save the answers
 

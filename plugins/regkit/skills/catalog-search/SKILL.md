@@ -46,6 +46,18 @@ Each tool's parameters are in its MCP schema; this is what each one is for.
   | `docs`     | `operation`: `docs_search`, `docs_get` (one documentation entry) or `docs_related` (the documents of a register, table or variable).                                                                   |
   | `order`    | `operation`: `validate`, `order` or (steward catalogs only) `materialize_order` a `project_data.json` (`project` argument); see `project-data`.                                                    |
 
+**A project file on disk** is validated and ordered without retyping it:
+`reg-mock order --catalog <catalog-mcp-url> --project project_data.json --operation
+validate|order|materialize_order` makes the same `order` call and prints its
+`{data, meta}` answer. The URL is the catalog the project's `catalog` names
+(`https://regkit.se/mcp` for `global`, `https://<steward-host>/mcp` for a steward, which
+may need a credential: [data-stewards.md](references/data-stewards.md), "Stewards behind
+a sign-in"). `validate` exits 0 with errors too, so read `data.ok`; a blocked `order` is
+a refusal on stderr, exit 2. A large project's answer is long: redirect it to a scratch
+file and read that. The `materialize_order` answer is not the order file (`project-data`
+skill, step 9). When `reg-mock` cannot make the call (not installed, no network, no
+credential), pass the document to the tool.
+
 ## Conventions
 
 - **Refs.** A `ref` is an FQID (`scb/lisa`, `scb/lisa/kon`) or a bare name: a register,

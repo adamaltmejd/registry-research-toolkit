@@ -172,12 +172,14 @@ A run is a mock run unless the server says otherwise, so every local run is one.
   read-only copy of the working tree's tracked and untracked files that `.gitignore`
   does not ignore, committed or not (`export-ignore` applies only on the server, and
   `git push` sends only commits), with `.regkit/mock-data/` as
-  `REG_DATA`, fresh staging and cache folders (`--keep-cache` keeps the cache between
-  mock runs, [runner.md](references/runner.md)), the mock keys in `.regkit/keys/`, then
+  `REG_DATA`, fresh staging and cache folders, the mock keys in `.regkit/keys/`, then
   the gate (`reg-export-gate` on the path, with the project's pinned schema and policy).
   Both tools run at the latest release (`project-setup` skill, `references/local-tools.md`).
   Its last line is the status the server would give: `awaiting_review` is a pass.
   Everything is shown on the terminal; the gate folder's path is on stderr.
+  While iterating, add `--keep-cache`: the run reuses the last such run's cache and skips
+  unchanged steps ([runner.md](references/runner.md)). Before a submit, run once without
+  it: a skipped step is not run again, so what would now fail in it does not show.
 
 A step that warns stops a mock run, which shows the warnings: fix the cause. Fix a
 refusal in the analysis or the disclosure stage. Never change the policy to make a run
@@ -185,8 +187,9 @@ pass. The project's first mock run is also its first check of the tooling: a fai
 before the pipeline starts (packages, pins, the mock folder) is a setup fault, fixed
 there.
 
-An analysis is ready for a real run when a mock run from the clean commit passes the
-gate and the ticket states the population, the estimand and the assumptions.
+An analysis is ready for a real run when a mock run from the clean commit (on a runner
+server, one without `--keep-cache`) passes the gate and the ticket states the population,
+the estimand and the assumptions.
 
 Tests in `tests/` run locally only, on small hand-written fixtures, never on mock data
 or real data. Add one for a named failure an assertion cannot catch. Do not test that
@@ -234,9 +237,9 @@ A batch is one commit, run as one job. [runner.md](references/runner.md) has the
 commands, the status codes and what each asks of the agent.
 
 1. `air format .` and `jarl check .` (where installed), then commit. Run the tests and
-   `reg-run local <job>` (the job the batch runs, usually `pipeline`) until it ends
-   `awaiting_review`, or `finished` for a job with `export = false`, which exports
-   nothing.
+   `reg-run local <job>` (the job the batch runs, usually `pipeline`), without
+   `--keep-cache`, until it ends `awaiting_review`, or `finished` for a job with
+   `export = false`, which exports nothing.
 2. Push the commit to the runner's repository, on a branch of your own:
    `git push runner HEAD:agent/<name>`. Only `agent/*` branches take an agent's push.
    A push that adds or changes `rv.lock` needs a human's `reg-run packages` first, or the
