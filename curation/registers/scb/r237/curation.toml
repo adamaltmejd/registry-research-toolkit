@@ -120369,7 +120369,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:semesterresa"
-fields = { "description" = "Om urvalspersonen har gjort en semester- eller nöjesresa på minst en vecka eller en kortare resa, och hur länge resorna varade sammanlagt i veckor. De flesta frågorna avser de senaste 12 månaderna. Två frågor 2002–2003 ställs bara till personer som är 55 år eller äldre." }
+fields = { "description" = "Om urvalspersonen har gjort en semester- eller nöjesresa på minst en vecka eller en kortare resa, och hur länge resorna varade sammanlagt i nätter eller veckor. De flesta frågorna avser de senaste 12 månaderna. Två frågor 2002–2003 ställs bara till personer som är 55 år eller äldre." }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n13 members read; the cited texts carry the statement.\ncatalog:variable_text:58673:2557:2922\ncatalog:variable_text:58673:2922:5844\ncatalog:variable_text:58673:7305:8035\ncatalog:variable_text:58673:8401:8766\ncatalog:variable_text:58673:8766:9496\ncatalog:variable_text:58673:9496:11688\ncatalog:variable_text:58674:13879:16801\ncatalog:variable_text:58674:17532:18262\ncatalog:variable_text:58679:13879:15706\ncatalog:variable_text:58679:15706:16801\ncatalog:variable_text:58679:17532:18262\ncatalog:variable_text:58677:3287:3652\ncatalog:variable_text:58649:3287:3652\ncatalog:variable_text:58649:4383:5113\ncatalog:variable_text:58649:7305:8035\ncatalog:variable_text:58670:10592:10957\ncatalog:variable_text:58678:11688:12418\ncatalog:variable_text:56016:11688:12418"
 
 [[statement]]
@@ -149886,7 +149886,7 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 kind = "set"
 subject = "var:kiropraktor-homeopat"
 fields = { "description" = "Om urvalspersonen under de senaste 3 månaderna har behandlats av kiropraktor, homeopat eller liknande. Endast direkt intervjuade." }
-evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition is the one of HA0471. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:variable_text:57362:1826:2191\ncatalog:variable_text:57362:3652:4383"
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition is the one of HA0471; its definition of HA0050 for 1975, 1977 and 1980-1981 says treatment by a chiropractor or the like in the last three months. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately.\ncatalog:variable_text:57362:1826:2191\ncatalog:variable_text:57362:3652:4383"
 
 [[statement]]
 kind = "set"
@@ -149995,6 +149995,7 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 kind = "set"
 subject = "var:sammanlagd-semester"
 fields = { "description" = "Hur många veckor urvalspersonen sammanlagt har varit hemifrån för semester- eller nöjesresor under de senaste 12 månaderna, i klasserna 1 vecka, 2–3 veckor, 4–5 veckor och 6 veckor eller mer." }
+caveat = "SCB:s definition anger antalet nätter, medan kodlistan anger klasser av veckor."
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition says nights; its codes and ulf19834.pdf (fråga 121 c) say weeks.\ncatalog:variable_text:58977:3287:3652\ncatalog:variable_text:58977:4383:5113"
 
 [[statement]]
