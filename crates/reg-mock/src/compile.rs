@@ -2843,6 +2843,12 @@ fn apply_rules(
         let file_at = file.display_stem();
         for (column, meta) in file.columns.iter_mut().zip(column_meta.iter()) {
             let at = format!("{file_at}/{}", column.name);
+            // Text holds a code that spells an empty cell as written; no other type can.
+            if Kind::of(column, file_format).is_ok_and(|kind| kind != Kind::Text) {
+                for code in &mut column.codes {
+                    code.sentinel |= spells_empty_cell(&code.code);
+                }
+            }
             if let Err(refusal) =
                 dates::settle_special_values(column, file_format, meta.stated_special, &at)
             {
@@ -3343,16 +3349,39 @@ pub(crate) fn pool_attribute_order(
     (order, errors)
 }
 
-/// Whether `attr`'s drawn values fit `column` in `format` without loss of precision.
-fn pool_attribute_fits(
-    column: &SpecColumn,
-    attr: &SpecPoolAttribute,
-    format: ExtractFormat,
-) -> bool {
-    let Ok(kind) = Kind::of(column, format) else {
-        return true;
+/// Whether a documented code is how its source spells an empty cell (`.` for SAS's
+/// missing value, `blank` for a question not asked, `NULL`).
+fn spells_empty_cell(code: &str) -> bool {
+    [
+        "", ".", "*", "**", "blank", "blankt", "[blank]", "null", "[null]",
+    ]
+    .iter()
+    .any(|empty| code.trim().eq_ignore_ascii_case(empty))
+}
+
+/// The codes as a refusal names them: the first ten, and how many more.
+fn named_codes(codes: &[&str]) -> String {
+    let named: Vec<String> = codes.iter().take(10).map(|c| format!("{c:?}")).collect();
+    let more = codes.len() - named.len();
+    let tail = if more > 0 {
+        format!(" and {more} more")
+    } else {
+        String::new()
     };
-    match attr {
+    format!("{}{tail}", named.join(", "))
+}
+
+/// Whether `attr`'s drawn values fit `column` in `format` without loss of precision:
+/// `None` when they do, else the codes that do not (none for a date).
+fn pool_attribute_misfits<'a>(
+    column: &SpecColumn,
+    attr: &'a SpecPoolAttribute,
+    format: ExtractFormat,
+) -> Option<Vec<&'a str>> {
+    let Ok(kind) = Kind::of(column, format) else {
+        return None;
+    };
+    let fits = match attr {
         SpecPoolAttribute::Date { .. } => match kind {
             Kind::Date | Kind::DateTime => true,
             Kind::Float32 | Kind::Float64 | Kind::Bool => false,
@@ -3364,15 +3393,16 @@ fn pool_attribute_fits(
             }
         },
         SpecPoolAttribute::Code { codes } => {
-            if codes.is_empty() {
-                return true;
-            }
-            crate::spec::drawable_codes(codes).all(|code| {
-                let value = column.map.get(code).map_or(code, String::as_str);
-                crate::generate::holds_exact(column, format, value)
-            })
+            let misfits: Vec<&str> = crate::spec::drawable_codes(codes)
+                .filter(|&code| {
+                    let value = column.map.get(code).map_or(code, String::as_str);
+                    !crate::generate::holds_exact(column, format, value)
+                })
+                .collect();
+            return (!misfits.is_empty()).then_some(misfits);
         }
-    }
+    };
+    (!fits).then(Vec::new)
 }
 
 /// The checks compile makes on its output, for a spec read back from a file.
@@ -4367,13 +4397,21 @@ fn check_files(
                                     }
                                     SpecPoolAttribute::Date { .. } => {}
                                 }
-                                if !blocked && !pool_attribute_fits(column, attr, file_format) {
+                                if !blocked
+                                    && let Some(codes) =
+                                        pool_attribute_misfits(column, attr, file_format)
+                                {
+                                    let named = if codes.is_empty() {
+                                        String::new()
+                                    } else {
+                                        format!(": {}", named_codes(&codes))
+                                    };
                                     refusals.push(Refusal::new(
                                         "key_attribute_type",
                                         at.clone(),
                                         format!(
                                             "key pool attribute {reference:?} does not fit this \
-                                             column's type or storage precision"
+                                             column's type or storage precision{named}"
                                         ),
                                     ));
                                 }
@@ -4403,6 +4441,21 @@ fn check_files(
                 ));
             }
             check_draws(file, column, file_format, runner_file, refusals);
+            let unwritable =
+                crate::generate::unwritable_codes(file, column, file_format, null_rate);
+            if !unwritable.is_empty() {
+                refusals.push(Refusal::new(
+                    "code_invalid",
+                    at.clone(),
+                    format!(
+                        "the column's type or storage cannot hold the code(s) {}: if they are \
+                         categories, set the binding's `type` to `text` in project_data.json \
+                         and fetch again; else correct them where they are declared (the rules' \
+                         `codes`, `codes_from` or `map`, or `manual.codes`)",
+                        named_codes(&unwritable)
+                    ),
+                ));
+            }
             if !column.special_values.is_empty()
                 && let Err(refusal) =
                     dates::settle_special_values(&mut column.clone(), file_format, true, &at)

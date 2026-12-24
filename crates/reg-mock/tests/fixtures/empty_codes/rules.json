@@ -1,0 +1,5 @@
+{
+  "version": 3,
+  "null_rate": 0.5,
+  "sources": { "enkat": { "rows_per_unit": { "mean": 1, "reason": "one answer" } } }
+}

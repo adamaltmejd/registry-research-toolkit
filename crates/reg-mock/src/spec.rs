@@ -340,7 +340,8 @@ pub struct Code {
     pub code: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    /// A missing-value code (`okänd`, `uppgift saknas`), drawn as a missing value.
+    /// A missing-value code (`okänd`, `uppgift saknas`), drawn as a missing value. One that
+    /// is no value of the column's type (`.` in a numeric column) is never written.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub sentinel: bool,
 }

@@ -1,0 +1,11 @@
+{
+  "drawn": {
+    "Numbered": ["", "1", "2"],
+    "Written": ["", ".", "A"]
+  },
+  "numbers_or_empty": ["Amount"],
+  "refusals": [
+    { "code": "code_invalid", "at": "enkat_2020/Hustyp", "codes": ["\"F\""] },
+    { "code": "code_invalid", "at": "enkat_2020/Bransch", "codes": ["\"G01\""] }
+  ]
+}
