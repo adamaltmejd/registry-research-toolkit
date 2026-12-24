@@ -43,6 +43,8 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/innovation-foretag/` in `project_data.json`         | After 0.123.0: CIS cooperation bindings  |
 | dotted diagnosis codes in a `filter` or in `mock_rules.json`           | After 0.123.0: dotted diagnosis filters  |
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
+| `"prefixes"` in a binding's `filter`                                    | After 0.124.0: mock codes under a prefix |
+| `"quantiles"` in `mock_rules.json`                                      | After 0.124.0: quantiles stop at 0       |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -1284,3 +1286,19 @@ type:
 Nothing to edit where a code became a missing-value code, which the mock now draws as an empty
 cell: `scb/arbetsorsakade-besvar/kontaktl`, `scb/gyst/insamlingsmetod`,
 `scb/intradet-pa-arbetsmarknaden/utlandsk-bakgrund`.
+
+## After 0.124.0: mock codes under a prefix
+
+A mock column under a `filter` prefix, with no codes of its own, now draws the linked
+classification's codes under the prefix (`F320`, `F321`) instead of the prefix itself
+(`F32`). Run `reg-mock fetch`, `compile` and `generate` again. `weights` in
+`mock_rules.json` that name a prefix are refused (`weights_code_unknown`): name the codes
+now drawn (`mock_spec.json` lists them), or state `codes`. Analysis code that matched the
+prefix exactly (`code == "F32"`) now matches nothing on the mock, as on real data: match
+the start of the code.
+
+## After 0.124.0: quantiles stop at 0
+
+A numeric column whose `quantiles` are all 0 or more no longer draws negative values. Run
+`reg-mock compile` and `generate` again. For a variable that does go below 0, add `"min"`
+to its column rule, no greater than `p10`.

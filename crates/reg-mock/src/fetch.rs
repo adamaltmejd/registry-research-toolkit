@@ -552,8 +552,10 @@ pub struct Fetched {
 
 /// Save every answer `compile` reads into `out`: the order answer, every page of
 /// `segments` per table (its variables in batches) and per variable without a binding
-/// (a row key may be another register's), and every page of each value set those
-/// segments use, and the project they were asked for. Pages are named
+/// (a row key may be another register's), every page of each value set those
+/// segments use, for a variable filtered by prefix the classification codes under each
+/// prefix where its segments give no value set, and the project they were asked for.
+/// Pages are named
 /// `<answer>-0001.json`, ... A value set saved by a fetch from the same catalog is not
 /// asked again. Replaces the answers saved before only once all are fetched, then checks
 /// them as `compile` will.
@@ -608,10 +610,15 @@ fn fetch_answers(
         "order",
         &json!({ "operation": mode.operation(), "project": project }),
     )?;
-    let (tables, unbound) = match mode {
+    let Refs {
+        tables,
+        unbound,
+        bound,
+    } = match mode {
         Mode::Order => logical_refs(&parse::<LogicalOrder>(&order, mode.file())?),
         Mode::Materialize => delivery_refs(&parse::<Manifest>(&order, mode.file())?),
     };
+    let filtered = prefix_queries(project, &bound);
     // The order file the runner reads is the answer's `data`, unwrapped.
     let bare = order_file.map(|path| (path, format!("{:#}\n", order["data"])));
     let meta = order["meta"].clone();
@@ -630,15 +637,20 @@ fn fetch_answers(
         calls.push(("variable", args([("ref", json!(variable))])));
     }
     let mut hashes = BTreeSet::new();
+    let mut searches = BTreeSet::new();
     for (i, (kind, arguments)) in calls.into_iter().enumerate() {
         let name = format!("segments/{:04}-{kind}", i + 1);
         for (path, page) in pages(catalog, "segments", &arguments, &name, &mut saved)? {
             let page: SegmentPage = parse(&page, &path)?;
-            hashes.extend(
-                page.items
-                    .into_iter()
-                    .filter_map(|s| Some(s.value_set?.hash)),
-            );
+            for segment in page.items {
+                if let Some(set) = segment.value_set {
+                    hashes.insert(set.hash);
+                } else if let Some(classification) = segment.classification
+                    && let Some(queries) = filtered.get(&segment.variable)
+                {
+                    searches.extend(queries.iter().map(|q| (classification.clone(), q.clone())));
+                }
+            }
         }
     }
     let mut kept = 0;
@@ -656,6 +668,12 @@ fn fetch_answers(
             &format!("values/{hash}"),
             &mut saved,
         )?;
+    }
+
+    for (i, (classification, q)) in searches.into_iter().enumerate() {
+        let arguments = args([("classification", json!(classification)), ("q", json!(q))]);
+        let name = format!("prefixes/{:04}", i + 1);
+        pages(catalog, "values", &arguments, &name, &mut saved)?;
     }
 
     // The order file is no answer: inside `out` it could replace one (the saved
@@ -698,6 +716,7 @@ fn replace_answers(out: &Path, saved: Vec<(PathBuf, Value)>) -> Result<(), Vec<R
         "manifest.json",
         "segments",
         "values",
+        "prefixes",
         FETCHED_PROJECT,
     ];
     for stale in stale {
@@ -717,6 +736,9 @@ fn replace_answers(out: &Path, saved: Vec<(PathBuf, Value)>) -> Result<(), Vec<R
     }
     for (path, document) in saved {
         let path = out.join(path);
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir).map_err(|e| io(dir, &e))?;
+        }
         let text = format!("{document:#}\n");
         std::fs::write(&path, text).map_err(|e| io(&path, &e))?;
     }
@@ -755,14 +777,52 @@ fn args<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, Value> {
     pairs.into_iter().map(|(k, v)| (k.to_owned(), v)).collect()
 }
 
-/// Each (table, variable) the order reads, as table → variables, and the variables of
-/// its row keys, which may have no segment in their table.
-type Refs = (BTreeMap<String, Vec<String>>, BTreeSet<String>);
+/// What the order reads.
+struct Refs {
+    /// Table → its variables.
+    tables: BTreeMap<String, Vec<String>>,
+    /// The variables of its row keys, which may have no segment in their table.
+    unbound: BTreeSet<String>,
+    /// Each (source, binding index, variable) the order places for a binding.
+    bound: Vec<(String, usize, String)>,
+}
+
+/// Variable → the `values` searches for the prefixes the project filters it by. A search
+/// asks for a prefix's first two characters, since a classification can write a dot
+/// after them that the prefix leaves out (`F32.0` for `F320`); compile matches the rest.
+/// simplify: a one- or two-character prefix, or a letter, can page through many codes;
+/// ask the catalog for a prefix search if a fetch is slow on it.
+fn prefix_queries(
+    project: &Value,
+    bound: &[(String, usize, String)],
+) -> BTreeMap<String, BTreeSet<String>> {
+    let mut queries: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+    for (source, binding, variable) in bound {
+        let Some(prefixes) = project["sources"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .find(|s| s["name"] == source.as_str())
+            .and_then(|s| s["bindings"][binding]["filter"]["prefixes"].as_array())
+        else {
+            continue;
+        };
+        queries.entry(variable.clone()).or_default().extend(
+            prefixes
+                .iter()
+                .filter_map(Value::as_str)
+                .map(|p| p.chars().take(2).collect()),
+        );
+    }
+    queries
+}
 
 fn logical_refs(order: &LogicalOrder) -> Refs {
     let mut tables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut unbound = BTreeSet::new();
+    let mut bound = Vec::new();
     for entry in &order.entries {
+        bound.push((entry.source.clone(), entry.binding, entry.variable.clone()));
         tables
             .entry(entry.table.clone())
             .or_default()
@@ -777,12 +837,17 @@ fn logical_refs(order: &LogicalOrder) -> Refs {
             unbound.insert(column.variable.clone());
         }
     }
-    (into_lists(tables), unbound)
+    Refs {
+        tables: into_lists(tables),
+        unbound,
+        bound,
+    }
 }
 
 fn delivery_refs(manifest: &Manifest) -> Refs {
     let mut tables: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
     let mut unbound = BTreeSet::new();
+    let mut bound = Vec::new();
     // A manual column's references place no variable: the project states its facts.
     for (r, variable) in manifest
         .files
@@ -795,11 +860,18 @@ fn delivery_refs(manifest: &Manifest) -> Refs {
             .entry(r.table.clone())
             .or_default()
             .insert(variable.clone());
-        if r.binding.is_none() {
-            unbound.insert(variable.clone());
+        match r.binding {
+            Some(binding) => bound.push((r.source.clone(), binding, variable.clone())),
+            None => {
+                unbound.insert(variable.clone());
+            }
         }
     }
-    (into_lists(tables), unbound)
+    Refs {
+        tables: into_lists(tables),
+        unbound,
+        bound,
+    }
 }
 
 fn into_lists(tables: BTreeMap<String, BTreeSet<String>>) -> BTreeMap<String, Vec<String>> {

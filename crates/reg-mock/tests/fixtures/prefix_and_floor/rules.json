@@ -1,0 +1,19 @@
+{
+  "version": 3,
+  "sources": {
+    "par": {
+      "rows_per_unit": { "mean": 1, "reason": "one visit a year" },
+      "columns": {
+        "DAYS": {
+          "null_rate": 0,
+          "quantiles": { "p10": 3, "p25": 10, "p50": 30, "p75": 90, "p90": 200 }
+        },
+        "BALANCE": {
+          "null_rate": 0,
+          "min": -100,
+          "quantiles": { "p10": 3, "p25": 10, "p50": 30, "p75": 90, "p90": 200 }
+        }
+      }
+    }
+  }
+}
