@@ -21,6 +21,13 @@ attempted, and its structural issues are listed in full under the verdict. Openi
 replacement or discarding the working copy asks first. Download remains available if
 browser persistence fails.
 
+Every tab of a site works on that one copy and every edit writes it whole, so a tab takes
+the stored copy whenever another tab writes it (the `storage` event), without writing it
+back. It then drops what was asked or staged about its old copy: an open removal or
+discard question, a refused table edit, and a variable page's staged columns and years.
+Nothing announces the change. A tab whose own write failed keeps its copy, the only one,
+and a file chosen before another tab made a project does not replace it.
+
 The banner and project page share one catalog check (`createProjectCheck`): `order`,
 through the shared abortable `createResource`, 350 ms after the last accepted edit, with no
 manual trigger. `order` answers everything the page shows, so the SPA does not call

@@ -728,7 +728,7 @@ pub(crate) fn load_schema(path: Option<&Path>) -> Result<Schema, Refusal> {
     }
     let invalid = || setup("schema_invalid", file);
     let mut schema: Schema = typed(&bytes).ok_or_else(invalid)?;
-    schema.sha256 = reg_core::sha256_hex(&bytes);
+    schema.sha256 = reg_base::sha256_hex(&bytes);
     let mut file_names = HashSet::new();
     let ok = is_slug(&schema.name)
         && schema.version >= 1
@@ -770,7 +770,7 @@ pub(crate) fn edited_shipped_policy(policy: &Policy) -> Option<String> {
             let stock: Policy = typed(bytes).expect("a stock policy parses");
             policy.name == stock.name
                 && policy.version == stock.version
-                && policy.sha256 != reg_core::sha256_hex(bytes)
+                && policy.sha256 != reg_base::sha256_hex(bytes)
         });
     edited.then(|| {
         format!(
@@ -821,7 +821,7 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     )?;
     let invalid = || setup("policy_invalid", file);
     let mut policy: Policy = typed(&bytes).ok_or_else(invalid)?;
-    policy.sha256 = reg_core::sha256_hex(&bytes);
+    policy.sha256 = reg_base::sha256_hex(&bytes);
     let ok = is_slug(&policy.name)
         && policy.version >= 1
         && policy.schema.version >= 1

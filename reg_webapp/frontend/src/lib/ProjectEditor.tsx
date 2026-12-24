@@ -45,6 +45,7 @@ import {
   createCatalogNames,
   createCatalogRead,
   createProject,
+  createReloadReset,
   distinct,
 } from "./reactive";
 import { SourceCard } from "./SourceCard";
@@ -64,6 +65,8 @@ export function ProjectEditor(props: {
 }) {
   const project = createProject();
   const [discarding, setDiscarding] = createSignal(false);
+  // Asked about the project as it was, not as another tab has made it since.
+  createReloadReset(() => setDiscarding(false));
   const nameId = createUniqueId();
   const raw = () => project().raw;
   const draft = () => project().draft;

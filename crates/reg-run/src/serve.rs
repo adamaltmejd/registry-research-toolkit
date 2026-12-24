@@ -1580,6 +1580,21 @@ fn render_row(row: &serde_json::Value, columns: &[serde_json::Value]) -> String 
     html
 }
 
+/// What the export gate does not stop, listed on the review page for the approver.
+const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
+     <ul>\n\
+     <li>Watch for figures that pin a group's exact N, especially across repeated exports \
+     and partitions (a Total row beside all group means).</li>\n\
+     <li>Read the text columns for ids and personal names; in a describe run they hold the \
+     delivery's file and column names.</li>\n\
+     <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \
+     small share or an exact count given as a statistic.</li>\n\
+     <li>A weighted quantile can be one person's value where a few persons carry much of the \
+     weight.</li>\n\
+     <li>A Total row whose shown groups leave one out gives that group back by \
+     subtraction.</li>\n\
+     </ul>\n";
+
 /// The review page (DESIGN.md, "Review"): the gate's rewritten tables as the
 /// package would release them, the change against the baseline current now, the
 /// gate's suppressions and the pipeline's flags, and the approval. A render the
@@ -1641,10 +1656,7 @@ async fn page_review(
             };
             let mut html = format!(
                 "<p>{baseline}</p>\n\
-                 <p>Review check: watch for figures that pin a group's exact N, especially across \
-                 repeated exports and partitions (a Total row beside all group means). Before \
-                 approving, read the text columns for ids and personal names; in a describe run \
-                 they hold the delivery's file and column names.</p>\n\
+                 {REVIEW_CHECKS}\
                  {restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );

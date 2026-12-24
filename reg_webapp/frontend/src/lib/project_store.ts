@@ -14,9 +14,9 @@ import { defaultStudyWindow, windowBounds } from "./window_bounds";
 
 type Issue = components["schemas"]["Issue"];
 const STORAGE_KEY = "reg_webapp:project_data";
-/** The exact bytes last downloaded or opened. A reload treats the stored draft as
- * saved only when it is byte-identical to them: another tab on this storage may
- * have written newer, undownloaded edits after this tab's download. */
+/** The exact bytes last downloaded or opened. A draft read from storage is saved
+ * only when it is byte-identical to them: it may hold undownloaded edits made
+ * after the download. */
 const SAVED_KEY = "reg_webapp:project_data_saved";
 
 export interface ProjectSnapshot {
@@ -32,6 +32,7 @@ export interface ProjectSnapshot {
 }
 
 const changes = listeners();
+const reloads = listeners();
 let snapshot: ProjectSnapshot = {
   draft: null,
   raw: null,
@@ -42,6 +43,8 @@ let snapshot: ProjectSnapshot = {
 };
 
 let lastDownloaded: string | null = null;
+/** The last write of the draft failed, so this tab holds its only copy. */
+let unwritten = false;
 
 function publish(next: ProjectSnapshot): void {
   snapshot = next;
@@ -53,9 +56,11 @@ function replace(raw: string | null, persist: boolean): void {
   const dirty = raw !== null && raw !== lastDownloaded;
   let storageError: string | null = null;
   if (persist) {
+    unwritten = true;
     try {
       if (raw === null) localStorage.removeItem(STORAGE_KEY);
       else localStorage.setItem(STORAGE_KEY, raw);
+      unwritten = false;
       if (lastDownloaded === null) localStorage.removeItem(SAVED_KEY);
       else localStorage.setItem(SAVED_KEY, lastDownloaded);
     } catch {
@@ -73,8 +78,47 @@ function replace(raw: string | null, persist: boolean): void {
   });
 }
 
+/** Take the stored draft, without writing it: at start, and after another tab
+ * wrote it. */
+function load(): void {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const saved = localStorage.getItem(SAVED_KEY);
+  const replaced = raw !== snapshot.raw;
+  if (!replaced && saved === lastDownloaded) return;
+  lastDownloaded = saved;
+  replace(raw, false);
+  if (replaced) reloads.notify();
+}
+
+/** Another tab wrote to storage. Every edit writes the whole draft, so a tab
+ * that kept an old copy would write it over that tab's edits. */
+function follow(event: StorageEvent): void {
+  if (event.storageArea !== localStorage) return;
+  if (event.key === SAVED_KEY) {
+    lastDownloaded = event.newValue;
+    const dirty = snapshot.raw !== null && snapshot.raw !== lastDownloaded;
+    publish({ ...snapshot, dirty });
+    return;
+  }
+  // A null key is `localStorage.clear()`.
+  if (event.key !== STORAGE_KEY && event.key !== null) return;
+  if (unwritten) return;
+  try {
+    load();
+  } catch {
+    publish({
+      ...snapshot,
+      storageError:
+        "The browser could not read its saved draft, so this tab may be out of date. Reload the page.",
+    });
+  }
+}
+
 export const projectStore = {
   subscribe: changes.subscribe,
+  /** Called when the draft was replaced by the stored one: what a page asked or
+   * staged about the old one no longer holds. */
+  onReload: reloads.subscribe,
   getSnapshot(): ProjectSnapshot {
     return snapshot;
   },
@@ -158,6 +202,14 @@ export async function openProjectFile(
     );
     return;
   }
+  // Offered only without a project, but another tab can make one while the file
+  // picker is open.
+  if (projectStore.raw !== null) {
+    projectStore.setOpenError(
+      "The file was not opened: another tab has since created or opened a project. Discard that project first.",
+    );
+    return;
+  }
   projectStore.open(text);
   const bounds = windowBounds(context);
   const draft = projectStore.draft;
@@ -172,9 +224,8 @@ export async function openProjectFile(
  * document: the same check and rejection path applies to storage and uploads. */
 export function startDraftLifecycle(): void {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    lastDownloaded = localStorage.getItem(SAVED_KEY);
-    replace(raw, false);
+    load();
+    window.addEventListener("storage", follow);
   } catch {
     publish({
       ...snapshot,

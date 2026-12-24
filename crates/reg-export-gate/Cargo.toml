@@ -13,7 +13,7 @@ arrow-schema = "60.1.0"
 arrow-select = "60.1.0"
 bytes = "1.12.1"
 parquet = { version = "60.1.0", default-features = false, features = ["arrow", "snap", "zstd", "flate2-zlib-rs", "lz4"] }
-reg-core = { path = "../reg-core" }
+reg-base = { path = "../reg-base" }
 serde = { version = "1.0.229", features = ["derive"] }
 # raw_value: a p-table bound is parsed from its JSON text, correctly rounded
 # (serde_json's own float parsing is best-effort without float_roundtrip, a
