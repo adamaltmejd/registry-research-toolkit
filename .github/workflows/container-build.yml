@@ -415,7 +415,7 @@ jobs:
         with:
           bun-version: "1.4.5"
       - run: rustup toolchain install
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c # v2.91.2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           tool: wasm-bindgen@0.2.130
       # The SPA's regkit build, the worker's assets directory (reg_webapp/frontend/dist,
@@ -440,7 +440,7 @@ jobs:
             { echo "::error::reg_webapp/edge/wrangler.jsonc at $TAG does not route regkit.se"; exit 1; }
           grep -q '"directory": "../frontend/dist"' reg_webapp/edge/wrangler.jsonc ||
             { echo "::error::reg_webapp/edge/wrangler.jsonc at $TAG does not serve the SPA build"; exit 1; }
-          bunx wrangler@4.173.1 deploy --dry-run --outdir "$RUNNER_TEMP/worker" \
+          bunx wrangler@4.175.0 deploy --dry-run --outdir "$RUNNER_TEMP/worker" \
             --config reg_webapp/edge/wrangler.jsonc
       # The worker's route lives in zone regkit.se, which the token must list under its
       # Zone Resources; wrangler's own refusal names neither the zone nor the fix.
@@ -453,7 +453,7 @@ jobs:
           [ "$count" = 1 ] || { echo "::error::CLOUDFLARE_API_TOKEN cannot see zone regkit.se: add regkit.se to the token's Zone Resources" >&2; exit 1; }
       - uses: superfly/flyctl-actions/setup-flyctl@ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1 # 1.6
         with:
-          version: "0.5.35"
+          version: "0.5.36"
       # Two gates guard a bad image on Fly as well: the container entrypoint probes
       # `context`, `search`, docs search and `/mcp` before `reg-meta serve` takes traffic (a
       # bad image exits non-zero), and fly.toml's /healthz HTTP check must
@@ -470,7 +470,7 @@ jobs:
       # wrangler release lands unreviewed. A fresh DEPLOY_VERSION per run makes the
       # previous deploy's `/api` cache entries unreachable (edge/src/index.ts).
       - run: >-
-          bunx wrangler@4.173.1 deploy --config reg_webapp/edge/wrangler.jsonc
+          bunx wrangler@4.175.0 deploy --config reg_webapp/edge/wrangler.jsonc
           --var "DEPLOY_VERSION:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
