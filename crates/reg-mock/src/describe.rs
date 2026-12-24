@@ -21,7 +21,7 @@ use crate::spec::{Attribute, Layout, SpecProject};
 use crate::{Refusal, Warning, distinct};
 
 /// Baked spec schema version embedded inside `describe_data.R`.
-pub const DESCRIBE_SPEC_VERSION: u32 = 2;
+pub const DESCRIBE_SPEC_VERSION: u32 = 3;
 
 const TEMPLATE: &str = include_str!("describe_data.R");
 const SPEC_PLACEHOLDER: &str = "\"__REG_DESCRIBE_SPEC_JSON__\"";
@@ -131,6 +131,12 @@ pub struct DescribeTextLayout {
     pub missing: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub quote: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub separator: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub decimal: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub encoding: Option<String>,
 }
 
 /// One expected delivered file.
@@ -411,10 +417,16 @@ pub fn describe(
                 .collect();
             let missing = layouts.iter().find_map(|l| l.missing);
             let quote = layouts.iter().find_map(|l| l.quote);
+            let separator = layouts.iter().find_map(|l| l.separator);
+            let decimal = layouts.iter().find_map(|l| l.decimal);
+            let encoding = layouts.iter().find_map(|l| l.encoding);
             DescribeTextLayout {
                 header: layouts.iter().find_map(|l| l.header),
                 missing: missing.map(|m| m.as_str().to_owned()),
                 quote: quote.map(|q| q.as_str().to_owned()),
+                separator: separator.map(|s| s.as_str().to_owned()),
+                decimal: decimal.map(|d| d.as_str().to_owned()),
+                encoding: encoding.map(|e| e.as_str().to_owned()),
             }
         });
 

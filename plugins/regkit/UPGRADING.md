@@ -49,6 +49,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `char` columns delivered by a steward's MONA extract                    | After 0.124.0: `char` values             |
 | no `integer64` handling in `src/inputs.R`                               | After 0.124.0: whole numbers             |
 | a binding `filter`, on a steward's catalog                              | After 0.124.0: partial filter columns    |
+| a `describe_data.R`, or a package one made                             | After 0.124.0: describe values           |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1376,6 +1377,23 @@ filtered variable over only some of the years it delivers: it dropped every row 
 other years, in all columns. Run `order` again. Where it blocks, either narrow the
 source's `period` to the years the message leaves, or remove the `filter` and select the
 rows in the analysis. A file extracted before this has no rows for those years.
+
+## After 0.124.0: describe values
+
+A `describe_data.R` from 0.124.0 or older can get delivered data wrong in three ways. Run
+`reg-mock describe` again, and run the new script where a package is still to be used:
+
+- Person ids written both with and without leading zeros or a trailing `.0` (`00000001`,
+  `1.0` and `1`) counted one person twice, so a group under the floor could be published.
+  If a delivery may spell its ids in two ways, do not use or pass on the figures of the
+  earlier package, and tell the user. The new script withholds such a source
+  (`unit_key_spellings`).
+- Text that reads as no number, a decimal comma the script had not detected among it,
+  counted as `missing` in `describe_present`, so `null_rate` in `mock_rules.json` can be
+  too high and quantiles too low. It is now counted as `unread`.
+- `delivery.layout`'s `separator`, `decimal` and `encoding` did not reach the script. It
+  now holds a text file to each, so a value that does not fit the delivered file leaves it
+  `undetermined`. Check them against the files; take out what nobody has confirmed.
 
 ## Smaller plugin install (optional)
 

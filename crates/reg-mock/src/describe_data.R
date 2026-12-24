@@ -1141,11 +1141,17 @@ detect_text_layout <- function(
   path,
   declared_missing = NULL,
   declared_quote = NULL,
-  declared_header = NULL
+  declared_header = NULL,
+  declared_separator = NULL,
+  declared_decimal = NULL,
+  declared_encoding = NULL
 ) {
   enc <- detect_text_encoding(path)
   if (is.null(enc)) {
     return(NULL)
+  }
+  if (!is.null(declared_encoding)) {
+    enc <- declared_encoding
   }
   first_line <- read_first_line(path, enc)
   if (is.null(first_line)) {
@@ -1153,7 +1159,9 @@ detect_text_layout <- function(
   }
   fread_enc <- if (enc == "utf-8") "UTF-8" else "Latin-1"
   na_str <- if (!is.null(declared_missing)) declared_missing else ""
-  read <- function(quote = chosen_quote, header = "auto", sep = "auto", dec = ".") {
+  first_sep <- if (!is.null(declared_separator)) declared_separator else "auto"
+  first_dec <- if (!is.null(declared_decimal)) declared_decimal else "."
+  read <- function(quote = chosen_quote, header = "auto", sep = first_sep, dec = first_dec) {
     fread_strict(
       file = path,
       nrows = 50L,
@@ -1232,8 +1240,8 @@ detect_text_layout <- function(
 
   # Identify the exact separator fread chose from the standard candidates.
   candidates <- if (ncol(dt_auto) == 1L) c(",", ";", "\t", "|") else c("\t", ";", "|", ",")
-  sep <- NULL
-  for (cand in candidates) {
+  sep <- declared_separator
+  for (cand in if (is.null(sep)) candidates) {
     dt_s <- read(header = header, sep = cand)
     if (identical(dt_s, dt_auto)) {
       sep <- cand
@@ -1245,8 +1253,8 @@ detect_text_layout <- function(
   }
 
   # Detect decimal separator: comma is possible only when separator is not comma.
-  dec <- "."
-  if (sep != "," && nrow(dt_auto) > 0L) {
+  dec <- first_dec
+  if (is.null(declared_decimal) && sep != "," && nrow(dt_auto) > 0L) {
     comma_like <- FALSE
     for (col_v in dt_auto) {
       if (is.character(col_v)) {
@@ -1291,6 +1299,33 @@ layout_sep_label <- function(sep) {
 
 layout_quote_label <- function(q) {
   if (identical(q, "")) "none" else q
+}
+
+# A view over a text file with its column types and date formats stated, so that a query
+# reads the file once. One look at the whole file finds them: a view that detects them
+# does so again in every query. No line end is stated: DuckDB 1.5 then reads no rows of a
+# CRLF file.
+create_csv_view <- function(con, name, path_sql, options, types_arg) {
+  found <- DBI::dbGetQuery(
+    con,
+    paste0("SELECT * FROM sniff_csv(", path_sql, ", ", options, ", sample_size = -1", types_arg, ")")
+  )
+  columns <- found$Columns[[1L]]
+  # What the look found beyond the options: a comment sign it takes lines by, too.
+  stated <- function(option, value) {
+    if (length(value) == 1L && !is.na(value) && !(value %in% c("", "(empty)"))) {
+      paste0(", ", option, " = ", sql_str(value))
+    }
+  }
+  DBI::dbExecute(con, paste0(
+    "CREATE VIEW ", name, " AS SELECT * FROM read_csv(", path_sql, ", ", options,
+    ", auto_detect = false, columns = {",
+    paste0(sql_str(columns$name), ": ", sql_str(columns$type), collapse = ", "), "}",
+    stated("dateformat", found$DateFormat),
+    stated("timestampformat", found$TimestampFormat),
+    stated("comment", found$Comment),
+    ")"
+  ))
 }
 
 # ---- Fact SQL builders (DuckDB) -------------------------------------------------
@@ -1431,8 +1466,9 @@ date_value_sql <- function(col_sql, duck_type, period_encoding, values) {
   paste0("CASE WHEN ", special, " THEN NULL ELSE ", day, " END")
 }
 
-# Numeric value expression as finite DOUBLE (non-finite / non-numeric -> NULL).
-number_val_sql <- function(col_sql, duck_type) {
+# Numeric value expression as finite DOUBLE (non-finite / non-numeric -> NULL). `decimal`
+# is the mark of the text file the column is in: one odd value leaves its numbers as text.
+number_val_sql <- function(col_sql, duck_type, decimal = ".") {
   cls <- storage_class(duck_type, dialect = "duckdb")
   if (is.na(cls)) {
     return("CAST(NULL AS DOUBLE)")
@@ -1448,12 +1484,33 @@ number_val_sql <- function(col_sql, duck_type) {
   }
   if (cls %in% c("text", "padded_text")) {
     tr <- paste0("NULLIF(TRIM(", col_sql, ", ' '), '')")
+    if (decimal == ",") {
+      tr <- paste0("REPLACE(", tr, ", ',', '.')")
+    }
     return(paste0(
       "(CASE WHEN TRY_CAST(", tr, " AS DOUBLE) IS NOT NULL AND ISFINITE(TRY_CAST(", tr,
       " AS DOUBLE)) THEN TRY_CAST(", tr, " AS DOUBLE) END)"
     ))
   }
   "CAST(NULL AS DOUBLE)"
+}
+
+# describe_present's group of a number column's value. "missing" is NULL, blank text or a
+# non-finite float; "unread" is anything else that reads as no number.
+number_group_sql <- function(col_sql, duck_type, decimal) {
+  cls <- storage_class(duck_type, dialect = "duckdb")
+  value <- number_val_sql(col_sql, duck_type, decimal)
+  missing <- if (identical(cls, "text")) {
+    paste0("NULLIF(TRIM(", col_sql, ", ' '), '') IS NULL")
+  } else if (identical(cls, "float")) {
+    paste0("(", value, ") IS NULL")
+  } else {
+    paste0(col_sql, " IS NULL")
+  }
+  paste0(
+    "CASE WHEN ", missing, " THEN 'missing' WHEN (", value, ") IS NULL THEN 'unread' ",
+    "WHEN (", value, ") = 0 THEN 'zero' ELSE 'value' END"
+  )
 }
 
 # Year expression for a period column (uses period_encoding when known, else detects).
@@ -2101,11 +2158,7 @@ describe_source <- function(
             pool(pres_occ, select = function(o) {
               c_sql <- q_id(o$actual)
               if (identical(o$cs$statistics, "number")) {
-                val_sql <- number_val_sql(c_sql, o$dtype)
-                paste0(
-                  "CASE WHEN (", val_sql, ") IS NULL THEN 'missing' ",
-                  "WHEN (", val_sql, ") = 0 THEN 'zero' ELSE 'value' END AS grp"
-                )
+                paste0(number_group_sql(c_sql, o$dtype, o$e$rec$decimal), " AS grp")
               } else {
                 paste0("CASE WHEN ", c_sql, " IS NULL THEN 'missing' ELSE 'value' END AS grp")
               }
@@ -2331,7 +2384,7 @@ describe_source <- function(
             select = function(o) {
               c_sql <- q_id(o$actual)
               v_sql <- if (identical(stat_class, "number")) {
-                number_val_sql(c_sql, o$dtype)
+                number_val_sql(c_sql, o$dtype, o$e$rec$decimal)
               } else {
                 paste0(
                   "CAST(",
@@ -2479,8 +2532,8 @@ add_unit_ids <- function(con, table, e, ctx, among = NULL) {
 
 # The sources whose text ids would count one person as two, by name: the failure that
 # withholds each. An id either kept a quote mark ("1" beside 1), or two ids differ only by
-# the spaces or quote marks around them. The export gate keys ids as stored, so none is
-# changed here.
+# the spaces or quote marks around them, or, as numbers, by leading zeros or a trailing .0
+# (00000001, 1.0 and 1). The export gate keys ids as stored, so none is changed here.
 # `_unit_ids` holds every source's ids once each. Only where some are doubtful are the
 # sources' ids read again, to see whose they are (two sources may each pad theirs in their own
 # way), and only a source with bad ids has its files read for their names.
@@ -2489,7 +2542,8 @@ doubled_persons <- function(con, sources) {
     con,
     paste0(
       "CREATE OR REPLACE TEMP TABLE _doubtful_ids AS WITH ids AS (SELECT unit_id, ",
-      "REGEXP_REPLACE(unit_id, '^[", ID_SPACE, "=\"'']+|[", ID_SPACE, "\"'']+$', '', 'g') AS bare ",
+      "REGEXP_REPLACE(REGEXP_REPLACE(unit_id, '^[", ID_SPACE, "=\"'']+|[", ID_SPACE, "\"'']+$', '', 'g'), ",
+      "'^(-?)0*([0-9]+)(\\.0+)?$', '\\1\\2') AS bare ",
       "FROM _unit_ids) SELECT unit_id, bare, ",
       "REGEXP_MATCHES(unit_id, '^[", ID_SPACE, "]*=?[", ID_SPACE, "]*\"') AS quoted FROM ids WHERE quoted ",
       "OR bare IN (SELECT bare FROM ids GROUP BY bare HAVING COUNT(*) > 1)"
@@ -2540,7 +2594,7 @@ doubled_persons <- function(con, sources) {
         if (quoted) {
           "person ids start with a quote mark in"
         } else {
-          "person ids differ only by the spaces or quote marks around them, which are in"
+          "person ids are written in more than one way (spaces or quote marks around them, leading zeros or a trailing .0), in"
         },
         paste(files, collapse = ", ")
       ),
@@ -2866,6 +2920,7 @@ run_describe <- function() {
       readable = FALSE,
       duck_types = character(),
       has_header = TRUE,
+      decimal = ".",
       # Why the file itself gives no figures, whatever the project says of its sources.
       status = NA_character_
     )
@@ -3051,6 +3106,12 @@ run_describe <- function() {
       } else {
         NULL
       }
+      declared_separator <- sf$layout$separator
+      declared_decimal <- sf$layout$decimal
+      # DuckDB has no code page 1252 without an extension; latin-1 reads its letters.
+      declared_encoding <- if (!is.null(sf$layout$encoding)) {
+        if (identical(sf$layout$encoding, "utf-8")) "utf-8" else "latin-1"
+      }
       lay <- if (identical(declared_quote, NA_character_)) {
         NULL
       } else {
@@ -3058,7 +3119,10 @@ run_describe <- function() {
           full_path,
           declared_missing = declared_missing,
           declared_quote = declared_quote,
-          declared_header = declared_header
+          declared_header = declared_header,
+          declared_separator = declared_separator,
+          declared_decimal = declared_decimal,
+          declared_encoding = declared_encoding
         )
       }
       if (!is.null(lay) && !is.null(declared_header) && !identical(isTRUE(lay$header), declared_header)) {
@@ -3109,10 +3173,8 @@ run_describe <- function() {
         q_sql <- sql_str(lay$quote)
         sep_sql <- if (identical(lay$separator, "\t")) "'\t'" else sql_str(lay$separator)
         nullstr_val <- if (!is.null(declared_missing)) declared_missing else ""
-        csv_sql <- paste0(
-          "CREATE VIEW ", tbl_name, " AS SELECT * FROM read_csv(",
-          sql_str(full_path),
-          ", delim = ", sep_sql,
+        csv_options <- paste0(
+          "delim = ", sep_sql,
           ", header = ", if (isTRUE(lay$header)) "true" else "false",
           ", quote = ", q_sql,
           ", escape = ", q_sql,
@@ -3121,13 +3183,9 @@ run_describe <- function() {
           ", nullstr = ", sql_str(nullstr_val),
           ", allow_quoted_nulls = false",
           ", skip = 0",
-          ", sample_size = -1",
           ", strict_mode = true",
           ", null_padding = false",
-          ", ignore_errors = false",
-          ", auto_detect = true",
-          types_arg,
-          ")"
+          ", ignore_errors = false"
         )
         head_ok <- !quote_marks &&
           (!lay$header || identical(trimws(parsed_first), trimws(as.character(lay$names))))
@@ -3135,7 +3193,7 @@ run_describe <- function() {
           withCallingHandlers(
             {
               if (quote_marks) stop("quote_marks")
-              DBI::dbExecute(con, csv_sql)
+              create_csv_view(con, tbl_name, sql_str(full_path), csv_options, types_arg)
               desc <- DBI::dbGetQuery(con, paste0("DESCRIBE ", tbl_name))
               if (nrow(desc) == 0L) {
                 stop("empty_schema")
@@ -3174,6 +3232,7 @@ run_describe <- function() {
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
               rec$has_header <- isTRUE(lay$header)
+              rec$decimal <- lay$decimal
               TRUE
             },
             warning = function(w) {
@@ -3198,6 +3257,11 @@ run_describe <- function() {
           "file:", rel, "status: undetermined",
           if (quote_marks) {
             "(a field starts with a quote mark: delivery.layout.quote in project_data.json says whether fields are quoted)"
+          } else if (length(sf$layout)) {
+            paste0(
+              "(read as delivery.layout in project_data.json states it: check ",
+              paste(names(sf$layout), collapse = ", "), " against the file)"
+            )
           }
         )
         rec$status <- "read_failed"

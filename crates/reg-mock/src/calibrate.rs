@@ -101,7 +101,7 @@ fn add<K: Ord>(counts: &mut BTreeMap<K, Count>, key: K, n: Count) {
 /// One column's figures in one source, its years summed.
 #[derive(Clone, Default, PartialEq)]
 struct Figures {
-    /// `describe_present`: rows `missing`, `zero` and `value`.
+    /// `describe_present`: rows `missing`, `zero`, `value` and, in a number column, `unread`.
     present: BTreeMap<String, Count>,
     /// `describe_codes`: rows by code, the rest as `(other)`.
     codes: BTreeMap<String, Count>,
@@ -874,12 +874,34 @@ impl Carry<'_> {
         (counts.len(), counts.into_iter().sum())
     }
 
+    /// Say how much of a number column `describe_present` could not read.
+    fn unread_values(&mut self) {
+        if let Some(&rows) = self.figures.present.get("unread") {
+            // A share of a total with a suppressed cell in it would be overstated.
+            let total: Option<i64> = self.figures.present.values().copied().sum();
+            let share = rows
+                .zip(total)
+                .map_or_else(|| "some".to_owned(), |(rows, total)| percent(rows, total));
+            self.note(
+                "number_values",
+                format!(
+                    "{share} of its rows hold text that reads as no number. The mock takes them \
+                     for neither missing nor 0, and the quantiles leave them out. Where a text \
+                     file writes a decimal comma, state delivery.layout.decimal (and separator) \
+                     in project_data.json and describe again; else ask the data holder what the \
+                     text is"
+                ),
+            );
+        }
+    }
+
     /// `null_rate` and `zero_rate` from `describe_present`, whose `missing` is SQL NULL
     /// alone: missing-value codes and special dates are missing too.
     fn rates(&mut self, rule: &mut ColumnRules, sentinels: &Missing) {
         if self.figures.present.is_empty() {
             return;
         }
+        self.unread_values();
         let Some(counts) = self
             .figures
             .present
@@ -889,7 +911,7 @@ impl Carry<'_> {
         else {
             self.note(
                 "not_carried",
-                "a missing or zero count is suppressed: null_rate and zero_rate are kept",
+                "a missing, zero or unread count is suppressed: null_rate and zero_rate are kept",
             );
             return;
         };
