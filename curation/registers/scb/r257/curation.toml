@@ -12013,56 +12013,110 @@ evidence = "#2102 same-label cluster 'Typ av avtal' (3 variables): held in #2127
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona1"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA1)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona1"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för andra företag inom koncernen i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona2"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA2)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona2"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för leverantörer av utrustning, material, komponenter eller programvara i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona31"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA31)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona31"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för kunder eller klienter från privata sektorn i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona32"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA32)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona32"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för kunder eller klienter från offentliga sektorn i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona4"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA4)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona4"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för konkurrenter eller andra företag i branschen i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona5"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA5)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona5"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för konsulter eller privata laboratorier i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona6"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA6)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona6"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för universitet eller högskolor i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona7"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA7)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona7"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för privata FoU-institut i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
 subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona8"
-fields = { "label" = "Typ av samarbetspartner geografiskt fördelat (CONA8)" }
-evidence = "#2102 same-label cluster 'Typ av samarbetspartner geografiskt fördelat' (54 variables): held in #2127 for occurrence-level label overrides; labels checked against every occurrence's opdef, code list and table; Definition and geography code list are identical for all 54; partner type and place slot come from the SCB-titled pid names (cis2002-samarbete-..., platskolumn-N). CO31x, CO32x and CO8x have no title text, so the 'plats N' decoding is replaced by the full column code."
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, inte aktuell" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:typ-av-samarbetspartner-geografiskt-fordelat-cona8"
+fields = { "description" = "Anger om företaget markerade ”Inte aktuell” för offentliga forskningsinstitut i frågan om var samarbetspartnerna var lokaliserade." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
 kind = "set"
@@ -15121,3 +15175,903 @@ subject = "innovation-i-foretagssektorn: CO85 @2012..2014 where release = 'r7293
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-kina-indien"
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-sverige"
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-usa"
+fields = { "label" = "Innovationssamarbete: andra företag inom koncernen, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-koncernforetag-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-kina-indien"
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-sverige"
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-usa"
+fields = { "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konkurrenter-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-kina-indien"
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-sverige"
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-usa"
+fields = { "label" = "Innovationssamarbete: konsulter eller privata laboratorier, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-konsulter-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-kina-indien"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Kina eller Indien. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-sverige"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-usa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-kunder-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-kina-indien"
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-sverige"
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-usa"
+fields = { "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-leverantorer-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-kina-indien"
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-sverige"
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-usa"
+fields = { "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-forskningsinstitut-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-kina-indien"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Kina eller Indien. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga Europa. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-sverige"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Sverige. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-usa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i USA. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-offentliga-kunder-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-kina-indien"
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Kina eller Indien. Dit hör till exempel industriforskningsinstitut." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga Europa. Dit hör till exempel industriforskningsinstitut. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder. Dit hör till exempel industriforskningsinstitut. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-sverige"
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Sverige. Dit hör till exempel industriforskningsinstitut." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-usa"
+fields = { "label" = "Innovationssamarbete: privata FoU-institut, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i USA. Dit hör till exempel industriforskningsinstitut." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-fou-institut-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-kina-indien"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-sverige"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-usa"
+fields = { "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-privata-kunder-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-kina-indien"
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, Kina eller Indien" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-kina-indien"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-kina-indien"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-europa"
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-europa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa. Till övriga Europa räknas en angiven landlista med främst EU-, Efta- och kandidatländer. Makedonien räknas dit från 2008–2010 och övriga länder på västra Balkan från 2010–2012." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-europa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-lander"
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-lander"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-ovriga-lander"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-sverige"
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, Sverige" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-sverige"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-sverige"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-usa"
+fields = { "label" = "Innovationssamarbete: universitet eller högskolor, USA" }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-usa"
+fields = { "description" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA." }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
+
+[[statement]]
+kind = "set"
+subject = "var:samarbete-universitet-usa"
+fields = { "tags" = ["research"] }
+evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
