@@ -1,8 +1,5 @@
 # Design: `reg-run`, the runner for private research servers
 
-Item 1 of "Scope and order" is built. "Settled while building" records what the build
-decided.
-
 `reg-run` (working name) runs a toolkit project's pipeline on a private research server:
 a server reached over ssh that holds register data and has little or no internet. It
 replaces the shell scripts each project writes for itself today (rsync up, a tmux window
@@ -81,7 +78,7 @@ One narrow interface: start, state, exit status, cancel.
   status to a file in the run's folder through a temporary file and a rename. Each
   process id (supervisor and job) is recorded with its start time, since ids are reused.
   On the server, the end of a job, a cancel or a timeout then also kills what left the
-  group, by the step's `REG_RUN_STEP` entry ("Settled with `reg-run serve`").
+  group, by the step's `REG_RUN_STEP` entry ("What a step leaves running").
 - **Apple Container backend, later.** Each job in a throwaway Linux VM: `--network
   none`, `--read-only`, data and snapshot mounted read-only, hard `--cpus` and
   `--memory` limits. For a future multi-user Mac server. Only this backend reports
@@ -131,11 +128,15 @@ after the gate is detected, not released.
   endpoint through a local TCP address: on the laptop, `reg-run
   connect`'s port; in the box, the agent route's address. The same address carries the
   agent API.
+- Git requests and responses are held in memory, capped at 256 MiB
+  (`simplify:`; stream them if a project's repository nears the cap).
 
 ### A run
 
 A run is `(project, ref, job)`. At submission the runner resolves the ref to a commit
 and records both. Cache, baseline and start approval bind to that record.
+A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
+records the branch for the UI, the review's baseline and "last used by".
 
 - **Runs are bound to the commit, not the branch.** The runner keeps a hidden ref per
   run (hidden from fetch with `uploadpack.hideRefs`), so a force-push or deleted branch
@@ -166,7 +167,24 @@ kept.
   stays toolchain-blind (maintainer, 2026-12-11).
 - Container backend: an image built from the project's Containerfile on a machine with
   no data, copied over and pinned by digest.
-- A run whose commit has no environment ends `env_missing` before any data is read.
+- A run whose commit's environment is not built ends `env_missing` before any data is
+  read, at submission and again at the start (a project the server config gives no
+  `environment` needs none). The environment's key is the SHA-256 of the project, the
+  platform, the
+  `toolchain` label, the sync command, the library path (`runner.toml`'s) and the
+  lockfile's SHA-256. A built environment is `<state>/envs/<key>/`: the commit's
+  snapshot as the sync left it, made read-only, and `env.json` (written last). A sync
+  whose snapshot has no library folder builds nothing. A run fixes its library when
+  it starts, links it at the project's library path in its snapshot before
+  `validate`, and gives `validate` and the job `library_var` set to it. The server
+  config refuses a `library_var` that is a job variable, `PATH`, `HOME`, `TMPDIR` or
+  `REG_RUN_STEP`, which it would replace; `runner.toml` refuses a `lockfile` or
+  `library` that is not plain names joined by `/`. A project never commits its
+  library: before the sync, and before a run links the built one, anything the
+  commit holds at the library's path, or a symlink on the way to it, is refused (`library_committed` for the sync), so neither the
+  sync, the build nor the link reaches outside its snapshot or replaces the commit's
+  files; after the sync the path must be a real folder. The sync's output goes to
+  `<state>/envs/<key>.log`.
 
 Settled with the trial project (2026-12-09): `runner.toml`'s `[environment]` table
 names the lockfile (`lockfile = "rv.lock"` for an `rv` project) and the library
@@ -350,8 +368,8 @@ never leave the server.
   is empty, which is how to compute everything again without a commit.
   `reg-run local` has no `--cache`.
 - **Runs that share a cache are serialized:** in v1 every real run of a project is
-  ("Cell keys"). What a job left running is stopped before its run ends ("Settled while
-  building", which has the exception), so it cannot write into the next run's cache.
+  ("Cell keys"). What a job left running is stopped before its run ends ("What a step
+  leaves running", which has the exception), so it cannot write into the next run's cache.
   `simplify:` per-project serialization is now also what protects the cache; running
   branches of one project in parallel would need separate caches again.
 - **One cache across branches costs computing, not results**, as far as the job checks
@@ -441,15 +459,19 @@ the published count. The job never perturbs a count, and the runner never reads 
   "keys were made" marker one folder up (`<project store>/cell_keys.made`) still lives
   in the runner's store and a lost key file still stops the run. The epoch stays inside
   the key file, where the helper writes it.
-- **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human, no real run
-  of the project in flight) arms the project's next exporting real run to start a new
-  epoch (a run with `export = false` neither reads nor clears it): the
-  runner starts that run with `REG_NEW_EPOCH=1`, which makes the helper call its
-  new-epoch path (`ck_keys_create(..., new_epoch = TRUE)`), and disarms it once the run starts. Who
-  may do so and when follows the gate's rules for key epochs: a table released under
-  two epochs loses its protection. The run records the epoch the helper used, which the
-  helper reports in a file `epoch` beside `$REG_KEYS` (`<project store>/keys/epoch`)
-  that the runner reads and never releases. The template change adopts both names.
+- **Epochs.** `reg-run keys new-epoch <project>` (on the server, a human) arms the
+  project's next exporting real run to start a new epoch. It writes
+  `<state>/keys/<project>/new-epoch`, beside the key store, not in it, under the project's
+  queue lock (`queue.lock` beside it), which the runner also holds while a run of the
+  project becomes queued or starts its job; it is refused while a run of the project is
+  queued or running. The next exporting run to start its job takes the request: the runner
+  starts it with `REG_NEW_EPOCH=1`, which makes the helper call its new-epoch path
+  (`ck_keys_create(..., new_epoch = TRUE)`), and removes the request once the job has
+  started. A run with `export = false` neither reads nor removes it. Who may do so and when
+  follows the gate's rules for key epochs: a table released under two epochs loses its
+  protection. Every exporting run records the first line of the file `epoch` beside
+  `$REG_KEYS` (`<project store>/keys/epoch`), which the helper writes, after its job as
+  `key_epoch`; the runner never releases it. The template change adopts both names.
 - Mock runs use separate mock keys (`reg-run local`).
 - Later: cell keys stored with the input data, one key store per data source, shared
   by the projects that read it and backed up with the data, so one cell gets the same
@@ -530,6 +552,10 @@ macOS and would still need a wrapper.
   lies inside an output folder is not listed, since the runner never lists an output;
   it is paired with every project that has an output folder. The process backend enforces the timeout only; `cpus` and `memory` are budget
   bookkeeping, since it has no hard limits.
+  - A run held back by its project's running run does not hold back other projects. A run
+    that does not fit the budget holds back every later run. A reload is refused when a
+    queued run needs more than the new budget, since that run would hold back the queue
+    forever.
   - **Why a queued run waits** (maintainer ruling, 2026-12-21): for every `queued` run,
     the runner exposes the exact reason the scheduler computed — folder overlap with run N
     (project and configured folder path; paths are config, not data), an earlier run of
@@ -552,10 +578,16 @@ macOS and would still need a wrapper.
    server's files and the pinned gate loads them, for an exporting job
    (`gate_config_mismatch`, "The gate");
    an environment exists for the commit (`env_missing`).
+   A submission is acknowledged only once its record is written.
 2. **Start approval.** Where the project asks, every run on an unisolated backend waits
    for a human, `awaiting_start_approval`, approved for its commit and job, whoever
    submitted it and through whichever socket. A per-project server setting, on by
    default for unisolated backends; approval is given only in the web app.
+   Turn it off when nobody reads the code before a start: an approval nobody reads guards
+   nothing. What stays without it is the gate, the human review of the export before
+   anything leaves, logs that are never released and, on the next server, a VM per run.
+   Keep it on for a server shared with others, or a project whose code a steward checks
+   (trial round 4).
    Rejected: `start_rejected`. `validate` runs after this step, because it is the
    agent's code running on the server.
 3. **Queue.** `queued` until the scheduler starts it. The gate pins are checked again
@@ -572,6 +604,13 @@ macOS and would still need a wrapper.
    `awaiting_review`.
 7. **Review.** `approved`, `rejected`, or `expired` past the retention window.
 
+The start-approval page diffs the run's commit against the commit of the project's run
+that started last (the whole tree for a project's first run), up to 2 MiB. It lists the
+paths `export-ignore` leaves out, folders included, read with `git check-attr --source`,
+which needs git 2.40 or later on the server. A file that an `export-ignore` change lets in
+since that base is shown whole, since the diff would show only the attribute change. When
+git cannot give the diff or the list, there is no page and so no start.
+
 The status is written by the runner from exit statuses and its own state only, never by
 reading a log.
 
@@ -584,6 +623,13 @@ is `interrupted`, and the run says whether its job had started and that it must 
 submitted again. A gate step cut short is run again into a fresh gate folder: the gate
 is deterministic.
 
+Every step (`validate`, the job and the gate) runs under a supervisor, and a restart
+watches each one the same way; a lost gate step runs again into a fresh `gate-<n>` folder,
+at most three times in all. A run's record names each step before the step's supervisor
+starts, so a restart in between finds the step lost, never a supervisor that no record
+watches. One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`,
+since a second runner on the same state would schedule from its own copy of the runs.
+
 State writes are durable: a record is written to a temporary file, flushed, renamed and
 its folder flushed, and the sealed export, its receipt and a built environment are on
 disk before anything records them, so a power loss leaves the old state or the new. A
@@ -594,6 +640,49 @@ a JSON object, or a record with a
 bad id, a missing or bad digest or a creation time in the future) stops the runner
 with the file named; removing it ends every laptop session, and each laptop runs `connect`
 again.
+
+### What a step leaves running
+
+Every step the runner launches (`validate`, the job, each gate attempt) carries
+`REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
+The step's `spec.json` records the entry as launched and the boot's id
+(`/proc/sys/kernel/random/boot_id`). The runner stops what a job step left, however it
+ended, since the next run of the project gets the same cache, and what a lost, cancelled
+or timed-out step of another kind left. It is found by that entry, not by process group,
+since a job's background worker outlives its shell. On Linux the runner reads the
+environment of each of its own account's processes (never another account's) and kills
+those holding the entry. The step's log then says how many it stopped, and nothing else
+about them.
+- A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
+  an ssh login's `sshd` session do) is named in the log. After a job that ended by
+  itself it holds nothing; after a cancel, a timeout or a loss it counts as left
+  (ruled 2026-12-23: the runner's account may be a human's, whose `ssh-agent`, started
+  during a long job, must not hold the run). Two are neither named nor counted: one
+  that started before the step, or whose parent is another account's process other
+  than pid 1, as a login's session under the root `sshd` is. A step's processes have
+  the step's own, pid 1 or the account's subreaper as parent.
+- A step launched in another boot left nothing; a missing boot id proves nothing.
+  With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
+  written before the supervisor starts. A spec that cannot be read or parsed, or a
+  `/proc` listing that fails, counts as left, named with the error. A process whose
+  owner, `stat` or environment cannot be read for another reason than its exit is one
+  the runner cannot read (above).
+- "Nothing left" takes one full pass that finds no marked process and sees none
+  vanish before it is classified (a marked process may fork and exit between the
+  listing and the read). An environment read without the marker counts only if
+  the process is still there afterwards, alive with the same start time: one read
+  as it exits can come back empty. Passes repeat while processes vanish, up to ten
+  a tick.
+- A job step, and any cancelled or timed-out step, is scanned the same way after its
+  supervisor wrote its end. The supervisor waits for the step's process group, so what
+  is left by then has left the group (`targets`' `callr` child does). So a job
+  cannot leave a process running, on purpose or not, one it made unreadable apart.
+- The run stays `running`, so its project and budget stay taken, until then, also for
+  a job that exited 0, which then goes on as usual. A cancelled or timed-out run then
+  ends as such. A lost gate attempt runs again and anything else lost is `interrupted`.
+- A job that clears its environment for a child escapes this; the container backend
+  is the stronger guard. Elsewhere, where no server runs, the job's process group
+  is killed if its leader still runs.
 
 ## Status codes
 
@@ -925,9 +1014,18 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   baseline another approval moved during a review is compared afresh.
 - **Approval:** reviewers are set per project in the server config. A submitter may
   approve their own run; no four-eyes rule. The whole package or nothing. The approval
-  record holds who, when and the receipt SHA-256. Every approved package is kept (each
+  record holds who, when and the receipt SHA-256, and an approval names the receipt
+  SHA-256 the page showed; another one is refused (`stale_receipt`). The sealed files are
+  checked before it is recorded. Approvals are numbered in the order they are made, which
+  gives the baseline and the release index. Every approved package is kept (each
   file is at most the gate's ceiling, 64 MiB).
 - **Rejection** may carry a note.
+- **The page** is `/runs/<id>/review`, rendered by `reg-export-gate review` each time it
+  is shown. `?flagged=1` shows flagged rows only. It links the commit and diff (the start
+  page) and the logs (`/runs/<id>/log`, `no-store`): `validate`'s stderr and the steps it
+  listed (`validate/steps.txt`), the job's and each gate attempt's. A run with none says
+  why in one line: retention removed them, it ended at its status before a step ran, or it
+  has not reached one yet.
 - **Rule in the docs:** never point a browser-driving agent at the review UI.
 - **Later:** the full review UI (the Solid app) on the same table list and open table,
   with the keyboard (`n`: the next item) (maintainer, 2026-12-11).
@@ -969,13 +1067,27 @@ commits them. In a project the installed packages, `results/<run>/`, are git-ign
 `results/manifest.json`, the record of which runs they are, is committed
 (`reg-run wait`).
 
+`GET /runs/<id>/release` answers `not_approved` (409) before approval, and
+`package_mismatch` (500) when the sealed bytes are not the approved ones. Otherwise it
+serves `application/x-tar`, with the approved receipt's SHA-256 in
+`Reg-Run-Receipt-Sha256` and the run's job and commit in `Reg-Run-Job` and
+`Reg-Run-Commit` (what the release index already lists). The package is ustar, entries in
+receipt order then `receipt.json`, mode 0444, owner 0, time 0, written by the runner
+itself (no tar dependency). Sealing refuses a receipt listing a name the package cannot
+hold.
+
 ## Agents
 
 **Their own socket.** The role comes from the socket. The agent route forwards only to
 it. Per-agent tokens come with a server several people's agents share.
+The agent socket has no page or approval. It refuses any request that carries an Origin
+or a Host that is not loopback, so the agent route must present a loopback address.
 
 **The agent API** is a committed contract, like `reg-meta`'s OpenAPI snapshot
-(`openapi.json` in the crate, a snapshot test):
+(`openapi.json` in the crate, a snapshot test). Its types and OpenAPI document are
+`src/api.rs` (`scripts/gate.sh regen` blesses the file); request → answer goldens are
+`tests/runner/agent_api.json`. A malformed run id or `wait` answers a fixed code, never
+the framework's text:
 
 | Request                                | Answer                                                                                             |
 | -------------------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -986,6 +1098,9 @@ it. Per-agent tokens come with a server several people's agents share.
 | `GET /runs/<id>/release`               | the package archive, only once `approved`; the approved receipt SHA-256, job and commit in headers |
 | `GET /runs/<id>/note`                  | the human's note on a failed or rejected run, if there is one                                      |
 | `GET /projects/<p>/releases`           | approved releases of the project: run, job, commit, receipt SHA-256, in approval order             |
+
+`?wait=` is answered as soon as the status changes, checked every 200 ms (`simplify:` a
+notification if many agents wait).
 
 Before approval `/release` serves no package: a fixed refusal. Errors are fixed codes,
 never text from a run.
@@ -1017,6 +1132,11 @@ would bring its Parquet stack for one pure function); the function lives in `reg
 which the gate depends on, so both use the one implementation.
 Later: a small local model also checks a note for personal data, beside
 `identifier_shape` (maintainer, 2026-12-11).
+A note can be written on any final run but an approved one, and on a rejection. The human
+writes it on the run page, `/runs/<id>`. It must be confirmed ("no values"), is at most
+2000 characters, and an empty note removes it. A note holding a number shaped like a
+personal identity number is refused (`note_identifier_shape`) unless a second box
+confirms the number is not one.
 
 ## Humans
 
@@ -1043,6 +1163,7 @@ git and CLI ("Sessions" below; maintainer ruling 2026-12-18). There is no runner
   `403 browser_session_required` and the git token `403 git_only`. An accident guard, not a wall: whoever holds the human
   token can log a browser in. Cancel grants nothing, it only stops work: a browser
   session or the human token (and, per #2955, an agent for its own run).
+- Every human decision (start, reject, cancel) is answered only once recorded.
 - **401 and 403 stay apart.** `401 unauthorized` means no live session and stops
   `connect`; a live credential outside its scope is `403` with a fixed code, which does
   not.
@@ -1088,6 +1209,33 @@ an invalid file leaves the running config in place). It holds projects, data pat
 gate files, budgets, reviewers, job messages, the hint and start-approval
 settings, the retention window and the package repository's hosts. The gate binary's
 pin is not in it ("The gate pin").
+
+The config, in the shape it is validated against:
+
+```toml
+state = "<data-root>/reg-run"       # absolute; fixed while the runner runs
+path = "/usr/local/bin:/usr/bin:/bin"
+retention_days = 90
+
+[budget]
+cpus = 32
+memory = "200G"
+
+[projects.<name>]
+schema = "aggregates"                # a stock name, or an absolute path to the admin's file;
+policy = "aggregates-min10"          #   both or neither (neither: no job exports)
+data = "<data-root>/<name>"         # the one data folder, $REG_DATA
+output = "<data-root>/<name>-output" # optional: the output folder, $REG_OUTPUT where
+                                    #   runner.toml declares output = true
+start_approval = true               # the default
+reviewers = ["<account>"]
+
+[projects.<name>.environment]       # where the project has one
+toolchain = "R 4.4.2"
+sync = ["rv", "sync", "--locked"]
+library_var = "R_LIBS"
+hosts = ["p3m.dev", "rspm-sync.rstudio.com"]  # and every host it redirects to
+```
 
 ### Sessions
 
@@ -1166,7 +1314,9 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   laptop: `revoke --all`; end that account's other ssh sessions (OpenSSH 9.8 and later
   name them `sshd-session`; keep your own); have the institution revoke the laptop's ssh
   key, which is the real credential. No per-id revoke: one human revokes everything
-  when a laptop is lost, and a new `connect` covers the rest.
+  when a laptop is lost, and a new `connect` covers the rest. Both commands ask the running
+  runner over its control socket; with no runner they say so. `revoke --all` says how
+  many it ended.
 - **Browser login: a one-time code.** `connect` at its first answer, and `reg-run open
   <server>` (a second browser, a `connect --no-open`, a browser that lost its cookie;
   it needs `connect` running), ask `POST /login/code` with the human token for a
@@ -1227,6 +1377,9 @@ config, `server.toml` in it; the path `update` reads over ssh), on every OS (mai
 - Windows, should the crate ever build there (it is Unix-only through `nix` and Unix
   sockets): `%LOCALAPPDATA%\reg-run`, not `%APPDATA%`, since the folder holds secrets
   that must not roam with a domain profile. No code.
+
+Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else `server.toml` in the
+config folder.
 
 `reg-run config-dir` prints the absolute folder, and on a second line its real path
 when a symlinked ancestor makes that differ (the deepest existing ancestor canonical,
@@ -1293,6 +1446,31 @@ else at `connect`'s default port, since the box has no route to the page. A `$RE
 query or fragment is refused.
 `supervise`, `credential` (git's) and the git hook are internal subcommands.
 
+`reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
+box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it
+sends only while that `connect` listens at `$REG_RUN_URL`).
+Unset, they fail saying what to set: on the laptop `connect`'s agent address,
+`http://127.0.0.1:7651` by default (`--agent` changes it). The address belongs to a
+machine, so each one sets it for its agent in the user's own `~/.claude/settings.json`, or
+for one project in its git-ignored `.claude/settings.local.json`, never in the committed
+settings (maintainer, 2026-12-21; the user's own file first, 2026-12-23). No file in the config folder is read: it
+holds the session's tokens, which the agent's deny rule keeps it out of, and the agent
+address needs no token (maintainer, 2026-12-21; supersedes 2026-12-18, #2938). The
+session's tokens (`.token`)
+are for the web app, the human git remote (`remote`, `credential`) and `packages`
+(`/projects/<p>/environment`) alone; only `packages` opens reg-run's own connection when
+`connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
+so. It prints one line when it starts retrying.
+
+`submit` reports a run that is final at submission (exit 10, as `wait`): for
+`gate_config_mismatch`, the same `Mismatch::explain` text as the run page and `wait`
+(which file, where the server takes it from, both SHA-256s or both versions, which side is
+behind and what to do: re-pin `runner.toml` `[gate]`, or `reg-run update <server>`); for `env_missing`, that the lockfile
+changed or no environment is built yet, and `reg-run packages <server> <project> <ref>`
+then a new submission (#2953). One function, `project::explain`, gives both texts to all
+three, each printed as a `<status>:` line (`wait` has no project or ref in the status
+answer, so it prints them as placeholders).
+
 **`reg-run connect <server>`** reads the ssh host from the laptop's own config, never
 from a file the box's shells load. It relays one local TCP port to the human socket for
 the browser, the CLI and the human git remote, and the address the agent route
@@ -1300,7 +1478,20 @@ forwards into the box to the agent socket, both over its tunnel ("The tunnel"). 
 restores the tunnel after sleep, and when a run needs a human it says so in the
 terminal and rings its bell when stdout is a terminal (osascript notifications open
 Script Editor on click, and no native macOS notification works without an `.app`
-bundle).
+bundle). The ports are `127.0.0.1:7650` (human) and `127.0.0.1:7651` (agent) unless
+`--port <number>` and `--agent <address>` change them, and it refuses addresses already
+taken. It keeps the session's tokens in `<server>.token` in the config folder (0600,
+folder 0700) and the address in `<server>.url` beside it, which the laptop commands and
+`reg-run remote` read; a token file it cannot write stops `connect`, its tunnel with it.
+It says it is connected only once the runner answers through the tunnel: the UI's address
+(`http://reg-run.localhost:<port>`), opened logged in (else `reg-run open <server>`
+named), the `reg-run remote` command while the working folder has no remote named after
+the server, and the agent route (trial round 4: four lines became two or three). Every 30
+seconds it reads the human socket's `GET /runs` (the runs that need a human) and says so
+once per run and status. It stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or
+a logout signals `connect` alone, not the terminal's group): no wait of it is longer than a
+few seconds, and it stops its ssh children whenever it exits, on a signal, an error or a
+panic.
 
 **A connection that stays up** (trial item U2, maintainer 2026-12-17; the measurements
 and options are in the private-server notes, `connection-plan.md`). Before, a network
@@ -1563,12 +1754,19 @@ or laptop sleep. Exit codes:
 A runner of another protocol ("Versions") stops it at once with exit 2, never after
 ten minutes of retries.
 
+`reg-run wait` holds its requests only while a run is in progress, prints a
+final run's note, and reinstalls an install that no longer verifies.
+`reg-run wait` waits through `awaiting_start_approval`, with a stderr line that names the
+run page at first and again every 5 minutes, so a long wait never reads as a hang
+(maintainer, 2026-12-18) (trial round 4: an agent stopped there and could not go
+on). Its ten minutes without an answer are the runner's, not the run's. The agent
+tells the human to approve the start before it calls `wait`.
+
 On `approved` it downloads the package, checks each file against `receipt.json` and the
 receipt against the approved SHA-256, then installs it atomically into `results/<run>/`
 (a temporary folder and a rename). Rerunning it installs anything missed; an installed
 package that verifies is left alone. The installed receipt carries the gate's
-suppression record, by which the research skill reports the gate's nulls as suppressed
-("Docs this changes").
+suppression record, by which the research skill reports the gate's nulls as suppressed.
 
 It then records the run in `results/manifest.json`, which the project commits: the
 record of which approved runs its results come from, holding no value (maintainer,
@@ -1934,6 +2132,62 @@ on the laptop:
    and its connections, and the server answers `closed`; the slot is released only after
    that answer (with none it is not released, and the listener ends with the tunnel).
 
+### The install slot and the laptop's proxy
+
+`reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
+host, as for `connect`, over whose port and session it runs the preview, then a tunnel
+of its own, "Preview first" below). It shows the lockfile's change
+since the project's last built environment (as `name version` lines) and asks; it then
+takes the server's install slot (`POST /hold`, with `mode`: `if_idle` when interactive
+so an idle server takes the queue hold at once and a busy one lists its running runs
+without holding, `now` when the human chooses to continue beside live runs with no queue
+hold, or `wait` when waiting or non-interactive, answering once idle or after 55
+seconds, renewed by id until idle, expiring after 30 minutes unrenewed; another
+install's slot is refused `held` with the account that holds it and the seconds it lasts
+unrenewed, which `packages` prints; `GET /hold` lets `packages` check for live runs over
+`connect` before opening its own tunnel so choosing stop costs no extra login). The slot
+records the `(project, key)` being built so a run needing it waits instead of ending
+`env_missing`. It starts the
+`CONNECT`-only proxy on the laptop behind the tunnel's listener on the server's
+`127.0.0.1:7652`, and the runner
+runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
+key the human saw; a key that is no longer the commit's is `stale_preview`) with
+`HTTPS_PROXY` at that port. The laptop's proxy reaches each allowed host straight,
+or, when the laptop sets `https_proxy` or `HTTPS_PROXY` to an `http://[user:password@]host:port`
+proxy and the host is not in `no_proxy` or `NO_PROXY`, through that proxy with
+`CONNECT` (credentials as `Proxy-Authorization: Basic`): many company laptops have
+no other way out. The allowlist is checked first, so the upstream proxy is a route,
+never a widening. A host it cannot reach, or the upstream proxy's refusal, is
+printed on the laptop with the host and the status code (the reason phrase with
+the credential redacted; a malformed answer is not shown), and the sync gets a 502.
+The proxy tries a host twice, 2 seconds apart (a first lookup or connect fails now and
+then); a second failure ends the install: `packages` releases the hold, which stops
+the sync, and says the laptop could not reach a package host (trial, 2026-12-14: on a
+phone's connection the sync went on without an end). Ctrl-C does the same: a hold
+released while its sync runs stops the sync (`sync_cancelled`), so the next
+`packages` is not refused `held` by the one stopped. A sync stopped this way, or at its
+time limit, may have left a process outside its group: the sync carries
+`REG_RUN_STEP=<its temporary folder>`, what holds that entry is killed as for a run's
+step, and only then are the folder removed and the hold given up. A
+proxy URL with a path, a bad port or an unencoded `/` in its password is refused
+before the approval, never echoed.
+A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,
+read from the file the runner created for that sync, never what the path holds
+after it, and `packages` prints them: package-install text from a snapshot with no data in
+it. The hold lasts through the sync and until the laptop,
+its listener closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
+minutes after the sync. A git dependency's repository
+is a human's: the agent socket does not serve it.
+
+**A restart during an install.** The install slot lives in the runner's memory, so a
+runner restarted during an install (by `reg-run update`, a crash or a human) has none.
+With no slot in memory, the package listener itself holds the queue: no run starts while
+its port (7652) listens on the server's loopback (127.0.0.1 or 0.0.0.0), and the queue
+goes on once it closes. When a continue-mode install is in memory (`hold_queue =
+false`), its open listener does not hold the queue. On Linux the runner reads the IPv4
+socket table, and an unreadable table counts as open (logged once on entering that
+state); elsewhere it probes the port by binding it.
+
 **Accepted risk of installing beside live runs** (maintainer ruling, 2026-12-21).
 Environments are per key, read-only and kept, so an install cannot disturb a running
 job's environment; the only risk of continuing while runs are live is that the loopback
@@ -1993,8 +2247,7 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
 
 - The runner runs under the researcher's account. On the trial server it is kept up
   by a `systemd --user` unit with linger on, or an `@reboot` crontab entry as the
-  fallback ("Open questions", 1); otherwise it is restarted by hand, and the state
-  survives.
+  fallback; otherwise it is restarted by hand, and the state survives.
 - It listens on Unix sockets in a 0700 folder, since other users share the machine.
   Socket paths stay under about 108 bytes. Stale sockets are unlinked at start.
 - It is reached over the tunnel that `reg-run connect` owns ("The tunnel"): no sshd
@@ -2039,6 +2292,10 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
   (an approved run keeps its sealed package and its sealed gate-time review, and a run
   with a refusal's findings its `pins/`, small, which the findings are checked against
   at each start). A run awaiting review past N days becomes `expired`.
+- **Run records:** retention keeps `run.json` for every run, plus `sealed/`,
+  `gate-review.json` and the pinned schema the render needs for an approved one;
+  everything else in a run's folder goes, and a removal that fails is tried again. The
+  window counts from the run's last status change.
 - **A run's `tmp`** (its `TMPDIR`) does not wait for N days: it goes once `validate` and
   the job can no longer be running, however they ended, since what a killed job leaves
   there may be row-level (`describe_data.R` writes Parquet there). Nothing after the job
@@ -2066,23 +2323,6 @@ State is plain files under the runner's state folder: one JSON record per run, w
 through a temporary file and a rename, and the approvals beside them. The run list
 is read by scanning at start (`simplify:` an index, SQLite say, once a server holds
 thousands of runs).
-
-## Scope and order
-
-1. **Built for the trial,** in parallel with the gate change: the core, the process
-   backend, the git endpoint, the agent API, the plain HTML review, `connect`, `wait`,
-   `local`, `submit`, `log`, `keys new-epoch` and `packages`. The gate change
-   must land first or with it: gate 0.9.0 applying the disclosure control, `aggregates`
-   version 3 and `aggregates-min10`, review flags, the `review` renderer, gate binaries
-   for every platform the runner ships for, and server mode deleted (the gate's note).
-   The template's key-sum helper, in its own PR, lands before the trial.
-2. **The trial:** one regression-discontinuity project moves onto the toolkit's setup:
-   `aggregates` version 3, truths and cell keys from the runner's key store with the
-   gate's noise, staging as a target, `runner.toml`, its git dependency pushed to the
-   runner, no committed results.
-3. **After the trial:** the Solid review UI, hints, the multi-user scheduler features,
-   the archive action, and the container backend once a Mac server
-   exists.
 
 ## Decisions
 
@@ -2115,336 +2355,17 @@ Settled with the trial project: which file is the lockfile and how the toolchain
 version is read ("Projects declare environment and jobs"), and how a git dependency's
 URL resolves in the box and on the server ("Package installs").
 
-## Settled while building
-
-Accepted by the Operator with the build plan (2026-12-09), each stated where it applies:
-
-- `reg-run local` takes the gate from `PATH` and the pinned schema and policy from
-  `src/<name>.schema.json` and `src/<name>.policy.json`, checked against `[gate]`.
-- The CLI shares the browser's TCP port; there is no Unix socket on the laptop.
-- The `env_missing` check lands with `reg-run packages`, once the trial names the
-  lockfile; until then a run needs no environment.
-- The new-epoch variable is `REG_NEW_EPOCH=1` and the epoch file is `epoch` beside
-  `$REG_KEYS`.
-- Output folders (`$REG_OUTPUT`) and `export = false` replace the deferred upstream
-  producers and `published` (STEER 2, 2026-12-18; "Output folders"). The staging
-  variable is `$REG_EXPORT`, and `$REG_OUTPUT` is unset without an `output` (maintainer
-  naming ruling, 2026-12-18) and, server or mock, without `output = true` in
-  `runner.toml`, so an old branch's staging code, which empties the folder it is given,
-  never reaches a product (review round 1).
-- The job's working directory is the read-only snapshot, not a scratch folder.
-
-Settled with `reg-run serve` (human socket, queue, gate, sealing):
-
-- Every step runs under a supervisor: `validate`, the job and the gate. A restart
-  watches each one the same way, and a lost gate step runs again into a fresh
-  `gate-<n>` folder.
-- The gate pin names the binary's `version` beside its path and
-  SHA-256 (`reg-export-gate --version` prints it), and sealing checks every receipt
-  against the pinned version.
-- A submission's `ref` is a branch name, resolved as `refs/heads/<ref>`. The run
-  records the branch for the UI, the review's baseline and "last used by".
-- The queue: a run held back by its project's running run does not hold back other
-  projects. A run that does not fit the budget holds back every later run.
-- Server commands take `--config FILE`, else `$REG_RUN_CONFIG`, else `server.toml` in
-  the config folder ("The config folder"). The browser logs in with a one-time code
-  ("Sessions").
-- One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`.
-  A second runner on the same state would schedule from its own copy of the runs.
-- A run's record names each step before the step's supervisor starts. A restart
-  in between finds the step lost, never a supervisor that no record watches. A
-  lost gate step runs again at most three times in all.
-- Every step the runner launches (`validate`, the job, each gate attempt) carries
-  `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
-  The step's `spec.json` records the entry as launched and the boot's id
-  (`/proc/sys/kernel/random/boot_id`). The runner stops what a job step left, however it
-  ended, since the next run of the project gets the same cache, and what a lost, cancelled
-  or timed-out step of another kind left. It is found by that entry, not by process group,
-  since a job's background worker outlives its shell. On Linux the runner reads the
-  environment of each of its own account's processes (never another account's) and kills
-  those holding the entry. The step's log then says how many it stopped, and nothing else
-  about them.
-  - A process it cannot read (one that made itself non-dumpable, as `ssh-agent` and
-    an ssh login's `sshd` session do) is named in the log. After a job that ended by
-    itself it holds nothing; after a cancel, a timeout or a loss it counts as left
-    (ruled 2026-12-23: the runner's account may be a human's, whose `ssh-agent`, started
-    during a long job, must not hold the run). Two are neither named nor counted: one
-    that started before the step, or whose parent is another account's process other
-    than pid 1, as a login's session under the root `sshd` is. A step's processes have
-    the step's own, pid 1 or the account's subreaper as parent.
-  - A step launched in another boot left nothing; a missing boot id proves nothing.
-    With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
-    written before the supervisor starts. A spec that cannot be read or parsed, or a
-    `/proc` listing that fails, counts as left, named with the error. A process whose
-    owner, `stat` or environment cannot be read for another reason than its exit is one
-    the runner cannot read (above).
-  - "Nothing left" takes one full pass that finds no marked process and sees none
-    vanish before it is classified (a marked process may fork and exit between the
-    listing and the read). An environment read without the marker counts only if
-    the process is still there afterwards, alive with the same start time: one read
-    as it exits can come back empty. Passes repeat while processes vanish, up to ten
-    a tick.
-  - A job step, and any cancelled or timed-out step, is scanned the same way after its
-    supervisor wrote its end. The supervisor waits for the step's process group, so what
-    is left by then has left the group (`targets`' `callr` child does). So a job
-    cannot leave a process running, on purpose or not, one it made unreadable apart.
-  - The run stays `running`, so its project and budget stay taken, until then, also for
-    a job that exited 0, which then goes on as usual. A cancelled or timed-out run then
-    ends as such. A lost gate attempt runs again and anything else lost is `interrupted`.
-  - A job that clears its environment for a child escapes this; the container backend
-    is the stronger guard. Elsewhere, where no server runs, the job's process group
-    is killed if its leader still runs.
-- A submission is acknowledged only once its record is written.
-- A reload is refused when a queued run needs more than the new budget, since that
-  run would hold back the queue forever.
-- Git requests and responses are held in memory, capped at 256 MiB
-  (`simplify:`; stream them if a project's repository nears the cap).
-
-The server config, in the shape it is validated against:
-
-```toml
-state = "<data-root>/reg-run"       # absolute; fixed while the runner runs
-path = "/usr/local/bin:/usr/bin:/bin"
-retention_days = 90
-
-[budget]
-cpus = 32
-memory = "200G"
-
-[projects.<name>]
-schema = "aggregates"                # a stock name, or an absolute path to the admin's file;
-policy = "aggregates-min10"          #   both or neither (neither: no job exports)
-data = "<data-root>/<name>"         # the one data folder, $REG_DATA
-output = "<data-root>/<name>-output" # optional: the output folder, $REG_OUTPUT where
-                                    #   runner.toml declares output = true
-start_approval = true               # the default
-reviewers = ["<account>"]
-
-[projects.<name>.environment]       # where the project has one
-toolchain = "R 4.4.2"
-sync = ["rv", "sync", "--locked"]
-library_var = "R_LIBS"
-hosts = ["p3m.dev", "rspm-sync.rstudio.com"]  # and every host it redirects to
-```
-
-Settled with the agent socket and start approval:
-
-- The agent socket serves `POST /runs`, `GET /runs/<id>`, `POST /runs/<id>/cancel` (its
-  own run, before `awaiting_review`; "Cancel") and git. It has no page or approval.
-  It refuses any request that carries an Origin or a Host that is not loopback, so
-  the agent route must present a loopback address.
-- `start_approval` is set per project in the server config and is on unless the
-  config turns it off. Turn it off when nobody reads the code before a start: an
-  approval nobody reads guards nothing. What stays without it is the gate, the human
-  review of the export before anything leaves, logs that are never released and, on
-  the next server, a VM per run. Keep it on for a server shared with others, or a
-  project whose code a steward checks (trial round 4).
-- The start-approval page diffs the run's commit against the commit of the
-  project's run that started last (the whole tree for a project's first run), up to
-  2 MiB. It lists the paths `export-ignore` leaves out, folders included, read with
-  `git check-attr --source`, which needs git 2.40 or later on the server. A file that
-  an `export-ignore` change lets in since that base is shown whole, since the diff
-  would show only the attribute change. When git cannot give the diff or the list,
-  there is no page and so no start.
-- `reg-run submit` and `reg-run wait` read the runner's address from `$REG_RUN_URL` (the
-  box, or an agent on the laptop; `$REG_RUN_TOKEN_FILE` beside it names `connect`'s token file, whose human token it
-  sends only while that `connect` listens at `$REG_RUN_URL`).
-  Unset, they fail saying what to set: on the laptop `connect`'s agent address,
-  `http://127.0.0.1:7651` by default (`--agent` changes it). The address belongs to a
-  machine, so each one sets it for its agent in the user's own `~/.claude/settings.json`, or
-  for one project in its git-ignored `.claude/settings.local.json`, never in the committed
-  settings (maintainer, 2026-12-21; the user's own file first, 2026-12-23). No file in the config folder is read: it
-  holds the session's tokens, which the agent's deny rule keeps it out of, and the agent
-  address needs no token (maintainer, 2026-12-21; supersedes 2026-12-18, #2938). The
-  session's tokens (`.token`)
-  are for the web app, the human git remote (`remote`, `credential`) and `packages`
-  (`/projects/<p>/environment`) alone; only `packages` opens reg-run's own connection when
-  `connect` is not running. A 401 or 403 (the human address) stops `wait` at once, saying
-  so. It prints one line when it starts retrying.
-- `submit` reports a run that is final at submission (exit 10, as `wait`): for
-  `gate_config_mismatch`, the same `Mismatch::explain` text as the run page and `wait`
-  (which file, where the server takes it from, both SHA-256s or both versions, which side is
-  behind and what to do: re-pin `runner.toml` `[gate]`, or `reg-run update <server>`); for `env_missing`, that the lockfile
-  changed or no environment is built yet, and `reg-run packages <server> <project> <ref>`
-  then a new submission (#2953). One function, `project::explain`, gives both texts to all
-  three, each printed as a `<status>:` line (`wait` has no project or ref in the status
-  answer, so it prints them as placeholders).
-- Every human decision (start, reject, cancel) is answered only once recorded.
-
-Settled with review, approval and release:
-
-- The server config names each project's `reviewers` (accounts) and a top-level
-  `retention_days`.
-- The review page is `/runs/<id>/review`, rendered by `reg-export-gate review` each
-  time it is shown. `?flagged=1` shows flagged rows only. The page links the commit
-  and diff (the start page) and the logs (`/runs/<id>/log`, `no-store`): `validate`'s
-  stderr and the steps it listed (`validate/steps.txt`), the job's and each gate
-  attempt's. A run with none says why in one line: retention removed them, it ended at
-  its status before a step ran, or it has not reached one yet.
-- An approval names the receipt SHA-256 the page showed; another one is refused
-  (`stale_receipt`). The sealed files are checked before it is recorded. Approvals
-  are numbered in the order they are made, which gives the baseline and the release
-  index.
-- `GET /runs/<id>/release` answers `not_approved` (409) before approval, and
-  `package_mismatch` (500) when the sealed bytes are not the approved ones. Otherwise
-  it serves `application/x-tar`, with the approved receipt's SHA-256 in
-  `Reg-Run-Receipt-Sha256` and the run's job and commit in `Reg-Run-Job` and
-  `Reg-Run-Commit` (what the release index already lists). The package is ustar,
-  entries in receipt order then `receipt.json`, mode 0444, owner 0, time 0, written by
-  the runner itself (no tar dependency). Sealing refuses a receipt listing a name the
-  package cannot hold.
-- Retention keeps `run.json` for every run, plus `sealed/`, `gate-review.json` and
-  the pinned schema the render needs for an approved one; everything else in a run's
-  folder goes, and a removal that fails is tried again. The window counts from the
-  run's last status change.
-- A rejection may carry a note for the agent (below).
-
-Settled with the agent API and `wait`:
-
-- The agent API's types and its OpenAPI document are `src/api.rs`, committed as
-  `openapi.json` (`scripts/gate.sh regen` blesses it). Request → answer goldens are
-  `tests/runner/agent_api.json`. A malformed run id or `wait` answers a fixed code,
-  never the framework's text.
-- `?wait=` is answered as soon as the status changes, checked every 200 ms
-  (`simplify:` a notification if many agents wait).
-- A note can be written on any final run but an approved one, and on a rejection.
-  It must be confirmed ("no values"), is at most 2000 characters, and an empty note
-  removes it. The human writes it on the run page, `/runs/<id>`. A note holding a
-  number shaped like a personal identity number (`reg_core::identifier_shape`, the
-  gate's own scan) is refused (`note_identifier_shape`) unless a second box
-  confirms the number is not one.
-- `reg-run wait` holds its requests only while a run is in progress, prints a
-  final run's note, and reinstalls an install that no longer verifies.
-- `reg-run wait` waits through `awaiting_start_approval`, with a stderr line that names the
-  run page at first and again every 5 minutes, so a long wait never reads as a hang
-  (maintainer, 2026-12-18) (trial round 4: an agent stopped there and could not go
-  on). Its ten minutes without an answer are the runner's, not the run's. The agent
-  tells the human to approve the start before it calls `wait`.
-
-Settled with `keys new-epoch` and `connect`:
-
-- `reg-run keys new-epoch <project>` writes `<state>/keys/<project>/new-epoch` under the
-  project's queue lock (`queue.lock` beside it), which the runner also holds while a
-  run of the project becomes queued or starts its job. That
-  file sits beside the key store, not in it. The command is refused while a run of
-  the project is queued or running. The next exporting run to start its job takes the request
-  (`REG_NEW_EPOCH=1`) and removes it once the job has started; a run with
-  `export = false` neither reads nor removes it. Every exporting run records the first
-  line of `epoch` beside `$REG_KEYS` after its job as `key_epoch`.
-- `reg-run session list` and `reg-run session revoke --all` ask the running runner over
-  its control socket ("Sessions"); with no runner they say so. `revoke --all` says how
-  many it ended.
-- `reg-run connect <server>` relays `127.0.0.1:7650` to the human socket and
-  `127.0.0.1:7651` to the agent socket (`--port <number>` and `--agent <address>`
-  change them), both over its own tunnel. It mints its session at the first login and
-  keeps its tokens in `<server>.token` in the config folder (0600, folder 0700) and the
-  address in `<server>.url` beside it, which the laptop commands and `reg-run remote`
-  read. It refuses addresses already taken (the human port on `127.0.0.1` and `::1`), says it is connected only once the runner
-  answers through the tunnel: the UI's address (`http://reg-run.localhost:<port>`),
-  opened logged in (else `reg-run open <server>` named), the `reg-run remote` command
-  while the working folder has no remote named after the server, and the agent route
-  (trial round 4: four lines became two or three), and opens the connection again
-  after it closes ("A connection that stays up": at once, then backoff only while the
-  laptop has a network; a stop on a refused login or host key, a wait for a human on a
-  key that did not sign). Every 30 seconds it reads the human socket's `GET /runs` (the
-  runs that need a human) and says so in the terminal (and rings its bell) once per
-  run and status. A 401 there stops it:
-  the session ended ("Sessions"). A token file it cannot write stops `connect`, its
-  tunnel with it.
-- `connect` stops promptly on SIGINT, SIGTERM or SIGHUP (a launchd stop or a logout
-  signals `connect` alone, not the terminal's group): no wait of it is longer than
-  a few seconds, and it stops its ssh children whenever it exits, on a signal, an
-  error or a panic.
-- A run whose commit's environment is not built ends `env_missing`, at submission
-  and again at the start (a project the server config gives no `environment` needs
-  none). The environment's key is the SHA-256 of the project, the platform, the
-  `toolchain` label, the sync command, the library path (`runner.toml`'s) and the
-  lockfile's SHA-256. A built environment is `<state>/envs/<key>/`: the commit's
-  snapshot as the sync left it, made read-only, and `env.json` (written last). A sync
-  whose snapshot has no library folder builds nothing. A run fixes its library when
-  it starts, links it at the project's library path in its snapshot before
-  `validate`, and gives `validate` and the job `library_var` set to it. The server
-  config refuses a `library_var` that is a job variable, `PATH`, `HOME`, `TMPDIR` or
-  `REG_RUN_STEP`, which it would replace; `runner.toml` refuses a `lockfile` or
-  `library` that is not plain names joined by `/`. A project never commits its
-  library: before the sync, and before a run links the built one, anything the
-  commit holds at the library's path, or a symlink on the way to it, is refused (`library_committed` for the sync), so neither the
-  sync, the build nor the link reaches outside its snapshot or replaces the commit's
-  files; after the sync the path must be a real folder. The sync's output goes to
-  `<state>/envs/<key>.log`.
-- `reg-run packages <server> <project> <ref>` (the server name is the laptop's ssh
-  host, as for `connect`, over whose port and session it runs the preview, then a tunnel
-  of its own, "Package installs"). It shows the lockfile's change
-  since the project's last built environment (as `name version` lines) and asks; it then
-  takes the server's install slot (`POST /hold`, with `mode`: `if_idle` when interactive
-  so an idle server takes the queue hold at once and a busy one lists its running runs
-  without holding, `now` when the human chooses to continue beside live runs with no queue
-  hold, or `wait` when waiting or non-interactive, answering once idle or after 55
-  seconds, renewed by id until idle, expiring after 30 minutes unrenewed; another
-  install's slot is refused `held` with the account that holds it and the seconds it lasts
-  unrenewed, which `packages` prints; `GET /hold` lets `packages` check for live runs over
-  `connect` before opening its own tunnel so choosing stop costs no extra login). The slot
-  records the `(project, key)` being built so a run needing it waits instead of ending
-  `env_missing`. It starts the
-  `CONNECT`-only proxy on the laptop behind the tunnel's listener on the server's
-  `127.0.0.1:7652`, and the runner
-  runs the sync (`POST /projects/<p>/environment`, naming the hold and the commit and
-  key the human saw; a key that is no longer the commit's is `stale_preview`) with
-  `HTTPS_PROXY` at that port. The laptop's proxy reaches each allowed host straight,
-  or, when the laptop sets `https_proxy` or `HTTPS_PROXY` to an `http://[user:password@]host:port`
-  proxy and the host is not in `no_proxy` or `NO_PROXY`, through that proxy with
-  `CONNECT` (credentials as `Proxy-Authorization: Basic`): many company laptops have
-  no other way out. The allowlist is checked first, so the upstream proxy is a route,
-  never a widening. A host it cannot reach, or the upstream proxy's refusal, is
-  printed on the laptop with the host and the status code (the reason phrase with
-  the credential redacted; a malformed answer is not shown), and the sync gets a 502.
-  The proxy tries a host twice, 2 seconds apart (a first lookup or connect fails now and
-  then); a second failure ends the install: `packages` releases the hold, which stops
-  the sync, and says the laptop could not reach a package host (trial, 2026-12-14: on a
-  phone's connection the sync went on without an end). Ctrl-C does the same: a hold
-  released while its sync runs stops the sync (`sync_cancelled`), so the next
-  `packages` is not refused `held` by the one stopped. A sync stopped this way, or at its
-  time limit, may have left a process outside its group: the sync carries
-  `REG_RUN_STEP=<its temporary folder>`, what holds that entry is killed as for a run's
-  step, and only then are the folder removed and the hold given up. A
-  proxy URL with a path, a bad port or an unencoded `/` in its password is refused
-  before the approval, never echoed.
-  A `sync_failed` answer carries the last 40 lines (at most 4 KiB) of the sync's log,
-  read from the file the runner created for that sync, never what the path holds
-  after it, and `packages` prints them: package-install text from a snapshot with no data in
-  it. The hold lasts through the sync and until the laptop,
-  its listener closed, releases it (`DELETE /hold/<id>`, also on a failure), or two
-  minutes after the sync. A git dependency's repository
-  is a human's: the agent socket does not serve it.
-- **A restart during an install.** The install slot lives in the runner's memory, so a
-  runner restarted during an install (by `reg-run update`, a crash or a human) has none.
-  With no slot in memory, the package listener itself holds the queue: no run starts while
-  its port (7652) listens on the server's loopback (127.0.0.1 or 0.0.0.0), and the queue
-  goes on once it closes. When a continue-mode install is in memory (`hold_queue =
-  false`), its open listener does not hold the queue. On Linux the runner reads the IPv4
-  socket table, and an unreadable table counts as open (logged once on entering that
-  state); elsewhere it probes the port by binding it (#2864 review, round 2).
-
 ## Open questions
 
 Open until answered on a real server; the design does not assume an answer.
 
-1. **Lingering services on the trial server.** Answered (2026-12-09).
-   `loginctl enable-linger` ran without error (the maintainer is confirming
-   `Linger=yes`), so a `systemd --user` unit is the expected way to keep the runner up;
-   a user crontab is usable, so `@reboot` is the fallback. Its Unix-socket
-   forwarding question is closed as no longer needed: the tunnel needs no sshd
-   forwarding ("The tunnel").
-2. **Whether the agent route passes long-held responses and large or chunked POST
+1. **Whether the agent route passes long-held responses and large or chunked POST
    bodies.** `?wait=` long polls depend on the first; if it does not, `reg-run wait`
    uses `wait=0` and polls. `git push` depends on the second; git's `http.postBuffer`
    avoids chunked bodies up to its size. Proved with a synthetic push before relying on
    it.
-3. **The trial server's glibc against the release builds.** Answered (2026-12-09):
-   glibc 2.39, so the Ubuntu 24.04 builds fit, and the server is x86_64: the existing
-   Linux x86_64 builds of the gate and the runner.
-4. **Interactive sessions for co-authors.** Out of v1; nothing here provides them.
-5. **Policy for agent-started runs, phone review and push notifications on a future
+2. **Interactive sessions for co-authors.** Out of v1; nothing here provides them.
+3. **Policy for agent-started runs, phone review and push notifications on a future
    server.** It belongs to whoever governs that server's data. It decides the defaults
    of start approval beyond the trial and whether review stays laptop-only; in v1
    `connect` only says so in the terminal and rings its bell.
@@ -2467,53 +2388,6 @@ Open until answered on a real server; the design does not assume an answer.
   POST (`null` is what `/login` takes); a `file://` page's script running in Safari's
   defaults; Safari resolving `reg-run.localhost` and keeping its cookie
   (`BROWSER_HOST`).
-
-## Docs this changes
-
-- **ARCHITECTURE.md** (this change): the runner is stateful and the stateless rule
-  covers `reg-meta serve`; a runner release is a second path by which results reach an
-  agent, beside MONA's manual export, both through the gate; the runner boundary in
-  "Boundaries and oracles" and its tier.
-- **Skill and template text** (described here, changed with the code):
-  - `project-setup` writes `runner.toml` for a project on a runner-managed server, with
-    the `[gate]` pins (`aggregates` version 3, `aggregates-min10`). Runner and skill text
-    for `aggregates` cites its floor of 10, not 5. `aggregates` is the only pair it
-    offers: the gate deletes `trial` and `mock-stats` (the gate's note, "One method").
-  - The template: staging becomes the pipeline's last target, writing to
-    `$REG_EXPORT`; the store is `$REG_CACHE`; a few lines exit non-zero if any
-    target failed; the hint file is written from the store's metadata. A run is mock
-    unless `REG_MODE=real`, which only the runner sets (on MONA, where a batch sets
-    no variable, `run.R` is real when its data folder exists), never from `.Rprofile`
-    (project-setup stops writing that line); the inputs are read from `$REG_DATA`,
-    one folder, in both modes (maintainer, 2026-12-11). `run.R` stays MONA's entry
-    point. The cell-key helper takes its epoch from the runner. `ck_perturb()` becomes
-    the key-sum helper (each cell's true count and cell key); the p-table lookup
-    moves to the gate and its policy. Staging writes truths, keys and an optional
-    `review_flag`, and the minimal set: no degrees of freedom, adjusted R², model F or
-    standard p-values and intervals.
-  - `research`: the mock run becomes `reg-run local`; the batch on a runner server
-    becomes push to `agent/<name>`, `reg-run submit`, `reg-run wait`; results arrive
-    in `results/<run>/`, git-ignored, and the runner's approval records replace
-    `src/approved.txt` as the baseline. A `code_error` is debugged on mock data or from
-    a human's note. A `gate_refused:*` other than `setup` is the pipeline's bug, which
-    the mock run shows too (a backstop finding on a real value aside), never a cell
-    size; `gate_refused:setup` is a human's to look at. A null in an approved package
-    that the receipt records is "suppressed by the gate", the pipeline's own nulls
-    "not applicable". Standard p-values, intervals, degrees of freedom, adjusted R²
-    and model F are derived after install by the skill's reporting helper, from the
-    perturbed N and labelled so, and a clustered model's few-cluster t reference from
-    its published `clusters`. The skill says what the agent may do (push, submit, read
-    codes, a refusal's gate findings and notes, fetch released packages) and must
-    never do (ask for logs, error text, screenshots or unapproved output, or drive a
-    browser to the review UI). A `gate_config_mismatch` is handled by its reason:
-    `project_behind` re-pins per "What changed"; `server_behind` tells the human to run
-    `reg-run update <server>`; `name`, `sha256` and `unreadable` are the human's (the
-    server config), never a pin edited to match.
-  - Its "Other servers" text (rsync, the gate's server mode) is replaced by the runner.
-  - The template's `AGENTS.md` gets a runner section beside the MONA one.
-  - MONA's flow is unchanged, but its skill and template text takes the same gate
-    changes: the floor of 10, suppression, the key-sum helper, the minimal set and the
-    reporting helper on imported packages.
 
 ## Tests
 

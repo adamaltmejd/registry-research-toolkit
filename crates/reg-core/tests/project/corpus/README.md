@@ -60,7 +60,6 @@ The `ValidationResult` the structural validator must produce for the paired
 - `code` is a namespaced, stable identifier. Tests pin codes. New codes are additive.
 - `path` is an RFC 6901 JSON pointer into the paired `input.json` root; empty string for
   whole-document issues.
-- `message` is English in v1; safe to localize later.
 
 `ValidationResult.ok` is derived (no error-level issues), so it is not serialized. The
 issues are compared in emission order.

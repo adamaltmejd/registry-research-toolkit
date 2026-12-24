@@ -1,4 +1,4 @@
-//! `reg-meta`: the server, no query CLI (`crates/DESIGN.md`, "Agent and web interface").
+//! `reg-meta`: the catalog server.
 //!
 //! ```text
 //! reg-meta serve --db DIR --port N [--host ADDR] [--public-host HOST]
@@ -12,18 +12,16 @@
 //! `/mcp` on `--host` (default 127.0.0.1); `/mcp` admits the `Host` header
 //! `--public-host` besides the loopback names. With `REG_META_EDGE_TOKEN` set, every
 //! route but `GET /healthz` refuses a request whose `x-edge-token` header does not
-//! carry it (`limit.rs`). `/mcp` and every POST share one rate limit per client
-//! address, keyed with the edge token (`limit.rs`): `--write-limit` tokens (default
-//! 60), refilled one a second. `--mmap-size` sets each SQLite connection's
+//! carry it. `/mcp` and every POST share one rate limit per client address:
+//! `--write-limit` tokens (default 200), refilled one a second. `--mmap-size` sets each SQLite connection's
 //! `PRAGMA mmap_size` (default 2 GiB, `reg_catalog::DEFAULT_MMAP_SIZE`; 0 disables
 //! memory-mapping). Once bound, `serve` prints `listening on ADDR:PORT` on stderr,
 //! the port the kernel chose under `--port 0`. A refusal prints the error document on
 //! stderr and exits with the code's status. `REG_META_CATALOG_SHA256`, when set, is
 //! the base catalog's digest that pair admission checks the partner's pin against
 //! instead of hashing the file. `--feedback`, or `REG_META_FEEDBACK=1`, adds the MCP
-//! tool `feedback` and the web form's `POST /api/feedback` (`feedback.rs`), and
-//! `context` then answers `feedback: true`; `REG_META_FEEDBACK` is otherwise unset or `0`.
-//! Concurrent operations are bounded (`lanes.rs`).
+//! tool `feedback` and the web form's `POST /api/feedback`, and `context` then answers
+//! `feedback: true`; `REG_META_FEEDBACK` is otherwise unset or `0`.
 
 mod feedback;
 mod lanes;

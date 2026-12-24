@@ -146,8 +146,9 @@ step runs; CI calls its steps. There are no git hooks: CI is the gate.
   (run by `scripts/release-build.sh`; a steward pair in `steward-build.yml`).
 - A change to prose alone needs no gate step: run `cargo test -p xtask` (the
   repo-policy lints) and check its links.
-- Local prerequisites: `cargo install cargo-machete --locked`, shellcheck, bun, and
-  for the `r` step R and `rv` at the versions `scripts/gate.sh` pins.
+- Local prerequisites: `cargo install cargo-machete --locked`, shellcheck, bun,
+  `wasm-bindgen-cli` (the version in `Cargo.lock`), and for the `r` step R and `rv` at
+  the versions `scripts/gate.sh` pins.
 - A new worktree needs no setup step: the gate and `dev.sh` install the SPA's packages
   on demand.
 - The LISA register markdown (`catalog/docs/markdown/lisa/*.md` in the private inputs
