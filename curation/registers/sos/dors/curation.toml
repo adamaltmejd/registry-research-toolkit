@@ -49,19 +49,6 @@ evidence = "python-builder-pre-cutover:curation/registers/sos/dors.toml:974\n\nT
 
 [[statement]]
 kind = "set"
-subject = "dors: diabetes"
-fields = { "value_set" = "3e70eaa03e414c5881e02fef816391f1111633af2beeaae7bc8c23dda8a91a05" }
-evidence = "python-builder-pre-cutover:curation/registers/sos/dors.toml:848\n\nThe source sheet supplies the period at the first coded row of this complete physical block; subsequent blank period cells belong to that block until the next explicitly dated row. Preserve all original periods, memberships and associations. No scope is borrowed across blocks."
-
-[[statement]]
-kind = "set"
-subject = "dors: alkohol"
-fields = { "value_set" = "cc32b3c099259c97853c2c6466b952e3e5a8e2b89b7f1527724ac339135d19a9" }
-evidence = "python-builder-pre-cutover:curation/registers/sos/dors.toml:826\n\nThe source sheet supplies the period at the first coded row of this complete physical block; subsequent blank period cells belong to that block until the next explicitly dated row. Preserve all original periods, memberships and associations. No scope is borrowed across blocks."
-
-
-[[statement]]
-kind = "set"
 subject = "dors-cov: {alder,ar,dbgrund,distrikt,dodsdat,dodsdatn,dodspl,dodsplatskommun,foddat,foddatn,icdkoder,kap19,kon,lk,opdat,opdatn,oporsak,pnr,pnrq,pseudo,skada_beskr,skada_forgiftning,skada_forgiftning_dat,skapad_datum,ulorsak,uppdat_datum}"
 fields = { "table" = "cov-dors-hermes" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx#Metadata - Variabelnivå!220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245. DORS-COV is the covid-19 death-cause subset declared as COV_DORS_HERMES in deldatamängder och datavyer!4 (2020 start). Both describe deaths with covid-19 as cause; retain source occurrence dates."
