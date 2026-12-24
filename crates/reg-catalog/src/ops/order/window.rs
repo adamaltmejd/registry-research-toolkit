@@ -48,6 +48,9 @@ pub(super) struct Outcome {
     pub missing: Vec<super::absent::Missing>,
     /// The requested days the binding's clip reports.
     pub removed: Vec<Interval>,
+    /// The requested days only a class version the binding's pin leaves out has. Each
+    /// is reported, with no year tolerance: the researcher loses data the catalog has.
+    pub pinned: Vec<Interval>,
     /// What a code filter on the binding is checked against: one per served piece.
     pub coding: Vec<Coding>,
 }
@@ -376,11 +379,15 @@ fn materialize(
     }
     // A blocked day (`release_ambiguous`, at the source) is neither served nor clipped.
     let wanted = gaps(scope.requested, blocked);
+    // The pieces the pin leaves out.
+    let mut dropped = Vec::new();
     if let Some(version) = &variable.classification
         && !orderable.is_empty()
     {
         // Ambiguous windows must still block: their unresolved version is not a clip.
-        pieces.retain(|p| p.state == "ambiguous" || p.class_version.as_ref() == Some(version));
+        (pieces, dropped) = pieces
+            .into_iter()
+            .partition(|p| p.state == "ambiguous" || p.class_version.as_ref() == Some(version));
         let mut compatible = !pieces.is_empty();
         for &table in scope.chain {
             if compatible {
@@ -420,18 +427,34 @@ fn materialize(
         outcome.findings.extend(replaced(&at)?);
         return Ok(outcome);
     }
+    outcome.pinned = gaps(
+        &merge(dropped.iter().map(|p| p.days.clone()).collect()),
+        ordered.clone(),
+    );
     if ordered.is_empty() && !orderable.is_empty() {
         let requested = hull(&orderable);
+        let mut message = format!(
+            "{} is not available for {}.",
+            variable.pid,
+            words::plain_none(&[period(scope.server, &requested)])
+        );
+        if let Some(pin) = &binding.classification
+            && !outcome.pinned.is_empty()
+        {
+            write!(
+                message,
+                " Its data for {} has no codes from {pin}, the classification pinned on \
+                 this column; remove the pin to order it.",
+                words::plain(&periods(scope.server, &outcome.pinned))
+            )
+            .expect("a String write");
+        }
         outcome.findings.push(at.issue(
             IssueLevel::Error,
             "outside_availability",
             scope.table,
             Some(&requested),
-            format!(
-                "{} is not available for {}.",
-                variable.pid,
-                words::plain_none(&[period(scope.server, &requested)])
-            ),
+            message,
         ));
         outcome.findings.extend(replaced(&at)?);
         // A hop's files are named even when it delivers nothing: its days block, and
@@ -442,16 +465,21 @@ fn materialize(
         }
         return Ok(outcome);
     }
-    let removed = reported_intervals(&gaps(&wanted, ordered.clone()), &wanted, &ordered);
+    // The days the catalog has the variable on, under any version: a day without data
+    // is judged as if there were no pin, and the pin's own days are reported beside it.
+    let had = merge([ordered.as_slice(), outcome.pinned.as_slice()].concat());
+    let absent = reported_intervals(&gaps(&wanted, had.clone()), &wanted, &had);
+    let removed = merge([absent.as_slice(), outcome.pinned.as_slice()].concat());
     if !removed.is_empty() {
-        outcome.clip = Some(OrderClip {
-            source: scope.source.name.clone(),
-            variable: variable.pid.clone(),
-            variable_name: String::new(),
-            requested: periods(scope.server, scope.requested),
-            ordered: clip_ordered(scope.server, &days(scope.requested), &days(&ordered)),
-        });
-        for days in &removed {
+        outcome.clip = Some(clip(scope, b, &variable.pid, &ordered, &outcome.pinned));
+        if let Some(pin) = &binding.classification {
+            for days in &outcome.pinned {
+                outcome
+                    .findings
+                    .push(pin_clipped(scope, b, &variable.pid, pin, None, days));
+            }
+        }
+        for days in &absent {
             let message = format!(
                 "There is no data on {} in {} for {}. That part of the period will not be delivered.",
                 variable.pid,
@@ -478,14 +506,27 @@ fn materialize(
     // Coverage per named release: a shared day another release serves would hide this
     // one's gap in the union above (days none serves are clipped there already).
     for (name, days) in &lanes {
-        let own = merge(
-            pieces
-                .iter()
-                .filter(|p| p.lane.as_ref() == Some(name))
-                .map(|p| p.days.clone())
-                .collect(),
-        );
-        let missing = overlap(&gaps(std::slice::from_ref(days), own), &ordered);
+        let in_lane = |pieces: &[Piece]| {
+            merge(
+                pieces
+                    .iter()
+                    .filter(|p| p.lane.as_ref() == Some(name))
+                    .map(|p| p.days.clone())
+                    .collect(),
+            )
+        };
+        let own = in_lane(&pieces);
+        // This release has these days only under a version the pin leaves out.
+        let unpinned = gaps(&in_lane(&dropped), own.clone());
+        if let Some(pin) = &binding.classification {
+            for days in overlap(&overlap(std::slice::from_ref(days), &unpinned), &ordered) {
+                outcome
+                    .findings
+                    .push(pin_clipped(scope, b, &variable.pid, pin, Some(name), &days));
+            }
+        }
+        let had = merge([own, unpinned].concat());
+        let missing = overlap(&gaps(std::slice::from_ref(days), had), &ordered);
         for days in &missing {
             let message = format!(
                 "There is no data on {} in the release \"{name}\" of {} for {}. Only the \
@@ -572,6 +613,64 @@ fn materialize(
     outcome.entries = entries;
     outcome.findings.extend(change);
     Ok(outcome)
+}
+
+/// The clip of binding `b`: its requested days, and those `ordered` less the reported
+/// ones ([`clip_ordered`]).
+pub(super) fn clip(
+    scope: &Scope,
+    b: usize,
+    variable: &str,
+    ordered: &[Interval],
+    pinned: &[Interval],
+) -> OrderClip {
+    OrderClip {
+        source: scope.source.name.clone(),
+        variable: variable.to_owned(),
+        variable_name: String::new(),
+        requested: periods(scope.server, scope.requested),
+        ordered: clip_ordered(
+            scope.server,
+            &days(scope.requested),
+            &days(ordered),
+            &days(pinned),
+        ),
+        binding: b,
+        pinned: days(pinned),
+    }
+}
+
+/// The `period_clipped` for `days` that `pin`, binding `b`'s classification, removes from
+/// `variable`, from the named release `release` when only that file loses them.
+pub(super) fn pin_clipped(
+    scope: &Scope,
+    b: usize,
+    variable: &str,
+    pin: &str,
+    release: Option<&str>,
+    days: &Interval,
+) -> Issue {
+    let table = release.map_or_else(
+        || scope.table.to_owned(),
+        |name| format!("the release \"{name}\" of {}", scope.table),
+    );
+    Issue {
+        source: Some(scope.source.name.clone()),
+        variable: Some(variable.to_owned()),
+        table: Some(scope.table.to_owned()),
+        period: Some(period(scope.server, days)),
+        ..Issue::new(
+            IssueLevel::Info,
+            "period_clipped",
+            format!("/sources/{}/bindings/{b}", scope.index),
+            format!(
+                "{variable} has data in {table} for {} without codes from {pin}, the \
+                 classification pinned on this column. That part of the period will not be \
+                 delivered; remove the pin to order it.",
+                span(scope.server, days)
+            ),
+        )
+    }
 }
 
 /// `binding_type_differs`: one per entry whose catalog type is known and is not the

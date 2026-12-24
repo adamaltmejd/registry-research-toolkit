@@ -1,0 +1,106 @@
+{
+  "catalog": {
+    "catalog_version": "dev",
+    "schema_version": "21"
+  },
+  "clips": [
+    {
+      "ordered": [
+        {
+          "end": "2024-07-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "requested": [
+        {
+          "end": "2025-01-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "source": "s",
+      "variable": "demo/pins/kod",
+      "variable_name": "Code"
+    }
+  ],
+  "entries": [
+    {
+      "binding": 0,
+      "classification": "class/kind/v1",
+      "delivered_table": "Halves",
+      "display_name": null,
+      "length": null,
+      "period": {
+        "end": "2024-07-01",
+        "start": "2024-01-01"
+      },
+      "provider": "demo",
+      "register": "demo/pins",
+      "release": null,
+      "source": "s",
+      "spelling": "Kod",
+      "table": "demo/pins/h",
+      "table_name": "Halves",
+      "type": "integer",
+      "value_set": {
+        "hash": "a59303823d8dcad4eadf3098f87d0adfb752dfcb097fba316d51f989508f053e",
+        "n_items": 2
+      },
+      "variable": "demo/pins/kod",
+      "variable_name": "Code"
+    }
+  ],
+  "findings": [
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "demo/pins/kod has data in demo/pins/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period will not be delivered; remove the pin to order it.",
+      "path": "/sources/0/bindings/0",
+      "period": {
+        "end": "2025-01-01",
+        "start": "2024-07-01"
+      },
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/pins/h",
+      "table_name": "Halves",
+      "variable": "demo/pins/kod",
+      "variable_name": "Code"
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/pins/h has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/0",
+      "period": null,
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/pins/h",
+      "table_name": "Halves",
+      "variable": null,
+      "variable_name": null
+    },
+    {
+      "code": "sensitive_variables",
+      "level": "info",
+      "message": "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is incomplete, so check every ordered variable; it marks none of them. Research on sensitive personal data needs approval from the Swedish Ethical Review Authority (Etikprövningsmyndigheten).",
+      "path": "",
+      "period": null,
+      "source": null,
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": null,
+      "table_name": null,
+      "variable": null,
+      "variable_name": null
+    }
+  ],
+  "manual": [],
+  "project": {
+    "name": "Order case",
+    "regkit_version": "0.64.0",
+    "schema_version": "10.1.0"
+  },
+  "row_keys": []
+}

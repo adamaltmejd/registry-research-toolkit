@@ -321,6 +321,11 @@ fn delivered(
         .clips
         .into_iter()
         .map(|c| {
+            let pinned = order
+                .clips
+                .iter()
+                .find(|l| l.source == c.source && l.binding == c.binding)
+                .map_or_else(Vec::new, |l| l.pinned.clone());
             Ok(OrderClip {
                 variable_name: names.of(Named::Variable, &c.variable)?,
                 source: c.source,
@@ -332,8 +337,11 @@ fn delivered(
                         .map(|p| p.days(server.open))
                         .collect::<Vec<_>>(),
                     &reg_core::days::merge(c.ordered.iter().map(|p| p.days(server.open)).collect()),
+                    &pinned,
                 ),
                 requested: c.requested,
+                binding: c.binding,
+                pinned,
             })
         })
         .collect::<Result<_, Error>>()?;
@@ -739,6 +747,13 @@ pub struct OrderClip {
     /// The requested days less the years with no delivery: a requested year delivered on
     /// some day reads as ordered whole.
     ordered: Vec<Period>,
+    /// The variable's position in the source.
+    #[serde(skip)]
+    binding: usize,
+    /// The requested days the binding's classification pin removes, as day numbers. A
+    /// steward's clips, cut again to its files, still leave them out.
+    #[serde(skip)]
+    pinned: Vec<(i64, i64)>,
 }
 
 /// A resolved table with what the check reads of it.
@@ -1528,16 +1543,20 @@ pub(super) fn entry_days(server: &Server, entries: &[OrderEntry]) -> Vec<Interva
 /// An [`OrderClip`]'s `ordered`: the requested days (half-open day numbers) less the gaps an
 /// order reports ([`reported_gaps`]). A requested year `delivered` reaches on some day,
 /// such as a 31 December snapshot, reads as ordered whole, so `requested` less `ordered`
-/// names only the years with no delivery (#2392).
+/// names only the years with no delivery (#2392). The days a classification pin removes
+/// (`pinned`) count as data for that rule and are then left out, however few.
 pub(super) fn clip_ordered(
     server: &Server,
     requested: &[(i64, i64)],
     delivered: &[(i64, i64)],
+    pinned: &[(i64, i64)],
 ) -> Vec<Period> {
     use reg_core::days::{merge, minus};
     let requested = merge(requested.to_vec());
-    let missing = minus(&requested, delivered);
-    minus(&requested, &reported_gaps(&missing, &requested, delivered))
+    let had = merge([delivered, pinned].concat());
+    let missing = minus(&requested, &had);
+    let left = minus(&requested, &reported_gaps(&missing, &requested, &had));
+    minus(&left, pinned)
         .into_iter()
         .map(|(lo, hi)| server.period(lo, hi))
         .collect()

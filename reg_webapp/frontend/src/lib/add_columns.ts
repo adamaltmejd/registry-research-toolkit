@@ -9,7 +9,6 @@ import { coveragePeriod, periodCoverageUnion } from "./period";
 import {
   isCatalogBinding,
   isCatalogSource,
-  type ProjectCatalogBinding,
   type ProjectCatalogSource,
   type ProjectData,
   type ProjectSource,
@@ -431,24 +430,18 @@ const calendarYears = ([start, end]: Interval): Interval => [
 function columnWindowOverlap(
   column: VariableColumn,
   window: ProjectStudyWindow,
-): { segments: CatalogSegment[]; intervals: Interval[] } {
+): Interval[] {
   const requested = studyWindowInterval(window);
-  const segments: CatalogSegment[] = [];
+  if (requested === null) return [];
   const intervals: Interval[] = [];
-  if (requested === null) return { segments, intervals };
   for (const segment of column.segments) {
     const [start, end] = segmentDays(segment);
     if (start > end) continue;
-    const overlap = overlapIntervals(
-      [calendarYears([start, end])],
-      [requested],
+    intervals.push(
+      ...overlapIntervals([calendarYears([start, end])], [requested]),
     );
-    if (overlap.length > 0) {
-      segments.push(segment);
-      intervals.push(...overlap);
-    }
   }
-  return { segments, intervals: mergeIntervals(intervals) };
+  return mergeIntervals(intervals);
 }
 
 /** Whether the column is delivered in a year of the add window. Timeless tables
@@ -457,29 +450,7 @@ export function deliveredInWindow(
   column: VariableColumn,
   window: ProjectStudyWindow,
 ): boolean {
-  return columnWindowOverlap(column, window).intervals.length > 0;
-}
-
-/** An added binding: no `type`, so the order reads the catalog's (#2071); the
- * classification is pinned when every coded segment states the same one. */
-function defaultBinding(
-  variable: string,
-  segments: readonly CatalogSegment[],
-): ProjectCatalogBinding {
-  const classification = segments[0]?.classification;
-  return {
-    variable,
-    follow_successor: false,
-    ...(classification &&
-    segments.every(
-      (segment) =>
-        segment.coded === "yes" &&
-        segment.identifier !== true &&
-        segment.classification === classification,
-    )
-      ? { classification }
-      : {}),
-  };
+  return columnWindowOverlap(column, window).length > 0;
 }
 
 function sourceName(sources: readonly ProjectSource[], table: string): string {
@@ -633,7 +604,7 @@ export function addColumns(
   };
   const byTable = new Map<
     string,
-    { segments: CatalogSegment[]; intervals: Interval[]; timeless: boolean }
+    { intervals: Interval[]; timeless: boolean }
   >();
   for (const column of columns) {
     const table = tables.find((entry) => entry.fqid === column.table);
@@ -641,20 +612,16 @@ export function addColumns(
       throw new Error(
         "Table availability is not loaded. Reload the page and try again.",
       );
-    const overlap = table.timeless
-      ? { segments: column.segments, intervals: [] }
-      : columnWindowOverlap(column, window);
-    if (!table.timeless && overlap.intervals.length === 0)
+    const overlap = table.timeless ? [] : columnWindowOverlap(column, window);
+    if (!table.timeless && overlap.length === 0)
       throw new Error(
         `${column.spelling} has no delivery in the years to add. Change the years.`,
       );
     const requested = byTable.get(column.table) ?? {
-      segments: [],
       intervals: [],
       timeless: table.timeless,
     };
-    requested.segments.push(...overlap.segments);
-    requested.intervals.push(...overlap.intervals);
+    requested.intervals.push(...overlap);
     byTable.set(column.table, requested);
   }
   for (const [table, requested] of byTable) {
@@ -699,7 +666,9 @@ export function addColumns(
     }
     for (const source of takers)
       if (!binds(source))
-        source.bindings.push(defaultBinding(variable, requested.segments));
+        // No `type`, so the order reads the catalog's (#2071), and no
+        // `classification`: a pin drops the years on any other version.
+        source.bindings.push({ variable, follow_successor: false });
     const [first] = takers;
     if (requested.timeless) first.period = "_default";
     else {

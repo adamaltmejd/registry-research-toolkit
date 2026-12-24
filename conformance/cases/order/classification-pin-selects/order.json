@@ -80,7 +80,7 @@
       "level": "info",
       "code": "period_clipped",
       "path": "/sources/0/bindings/0",
-      "message": "There is no data on demo/pins/kod in demo/pins for 2019. That part of the period will not be delivered.",
+      "message": "demo/pins/kod has data in demo/pins for 2019 without codes from class/kind/v1, the classification pinned on this column. That part of the period will not be delivered; remove the pin to order it.",
       "source": "s",
       "variable": "demo/pins/kod",
       "variable_name": "Code",
