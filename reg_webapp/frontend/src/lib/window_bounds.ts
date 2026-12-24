@@ -10,26 +10,28 @@ const FALLBACK_WINDOW_FLOOR_YEAR = 1960;
 
 export interface WindowBounds {
   min: number;
+  /** The catalog vintage; wall-clock is the pre-context fallback only. */
   max: number;
   /** The catalog's own span, which a stale window is clamped into. */
   enforced: boolean;
-  /** The catalog vintage: the ceiling an open-ended coverage projects to.
-   * Wall-clock is the pre-context fallback only. */
-  vintageYear: number;
 }
 
 export function windowBounds(context: Context | null): WindowBounds {
   const span = context?.period_span ?? null;
   const end = span ? catalogLastDate(span) : null;
-  const vintageYear = end ? Number(end.slice(0, 4)) : new Date().getFullYear();
   return {
     min: span?.start
       ? Number(span.start.slice(0, 4))
       : FALLBACK_WINDOW_FLOOR_YEAR,
-    max: vintageYear,
+    max: end ? Number(end.slice(0, 4)) : new Date().getFullYear(),
     enforced: span !== null,
-    vintageYear,
   };
+}
+
+/** `windowBounds` as a drawing's year span. */
+export function boundsSpan(context: Context | null): [number, number] {
+  const { min, max } = windowBounds(context);
+  return [min, max];
 }
 
 /** The first year of a new project's study window (DESIGN.md → Time). */

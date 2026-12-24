@@ -4,6 +4,7 @@ import { catalogHref } from "./catalog";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
 import { createCatalogName, createCatalogNames } from "./reactive";
+import { rise } from "./ui/rise";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import {
@@ -60,13 +61,7 @@ function FindingTitle(props: { title: string; code: string | null }) {
             >
               {props.title}
             </TooltipTrigger>
-            <TooltipContent
-              sideOffset={6}
-              class={(state) => [
-                styles.tooltip,
-                state.open ? "motion-rise-in" : "motion-rise-out",
-              ]}
-            >
+            <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
               <code class={styles.code}>{code()}</code>
               <span class={styles.copyHint}>
                 {copied() ? "Copied" : "Press to copy"}

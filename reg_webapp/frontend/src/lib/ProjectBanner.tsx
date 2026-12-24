@@ -19,13 +19,13 @@ import {
   type Verdict,
 } from "./project_check";
 import type { ProjectStudyWindow } from "./project_data";
-import { projectStore } from "./project_store";
+import { openProjectFile, projectStore, startProject } from "./project_store";
 import { createProject, createRoute } from "./reactive";
 import { router } from "./router";
 import { Button, buttonClass } from "./ui/Button";
 import { FileButton } from "./ui/FileButton";
+import { rise } from "./ui/rise";
 import band from "./ui/WindowBand.module.css";
-import { openProjectFile, createProject as startProject } from "./window";
 import { type WindowBounds, windowBounds } from "./window_bounds";
 
 type ShownVerdict = Exclude<Verdict, "ready">;
@@ -224,10 +224,7 @@ function OpenProject(props: {
                   side="bottom"
                   align="end"
                   sideOffset={8}
-                  class={(state) => [
-                    styles.popover,
-                    state.open ? "motion-rise-in" : "motion-rise-out",
-                  ]}
+                  class={rise(styles.popover)}
                 >
                   <StudyWindow
                     active={current().window ?? null}
@@ -281,10 +278,9 @@ function StudyWindow(props: {
       onValueCommit={([from, to]) => {
         const { min, max } = props.bounds;
         setDragging(null);
-        projectStore.updateField(
-          "window",
-          clampYearWindow({ from, to }, min, max),
-        );
+        projectStore.updateField({
+          window: clampYearWindow({ from, to }, min, max),
+        });
       }}
     >
       <div class={styles.windowHead}>
@@ -302,7 +298,7 @@ function StudyWindow(props: {
             inert={!clearable()}
             onPress={() => {
               setDragging(null);
-              projectStore.updateField("window", undefined);
+              projectStore.updateField({ window: undefined });
               track.querySelector("input")?.focus();
             }}
           >

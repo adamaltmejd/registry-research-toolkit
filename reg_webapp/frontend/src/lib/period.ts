@@ -1,8 +1,5 @@
 /**
- * Pure period/query helpers for the binding-leaf resolution state (unit-testable in isolation; `period.test.ts`). The resolution state lives in
- * the URL query (`?period`/`?variant`/`?value_set_version`; see
- * reg_webapp/DESIGN.md → Catalog router structure); these helpers shape the wire
- * period for UI/project behavior and build the query string the router navigates to.
+ * Pure period helpers for what the SPA draws and writes (`period.test.ts`).
  *
  * The SPA never parses period grammar or bounds a project period: every period
  * answer here comes from reg-core through `reg_core.ts` (WASM) — token bounds,
@@ -40,7 +37,7 @@ function datedIntervals(period: unknown): Interval[] | null {
 /** The period that requests exactly `days`: merged, rendered, shaped back from
  * the rendered wire (each interval its coarsest token, else a range with year
  * endpoints where they fall on a year's first or last day). */
-function coveragePeriod(days: readonly Interval[]): ProjectSourcePeriod {
+export function coveragePeriod(days: readonly Interval[]): ProjectSourcePeriod {
   return sourcePeriodFromWire(renderIntervals(mergeIntervals(days)));
 }
 
@@ -130,51 +127,8 @@ export function periodCoverageUnion(
   return segments.length === 1 ? segments[0] : segments;
 }
 
-// ── Year-window slider (#615 availability-aware local period) ────────────────
-// The default subject-page period control is a year-grain dual-thumb slider over
-// the project WINDOW + the subject's data COVERAGE (#611 → Period model). It is
-// year-granular by design (mirrors the header's `ProjectStudyWindow`); the rich
-// sub-annual grammar (term/quarter/month/day, segment lists, `_default`, text)
-// stays behind the picker's "more" expander. These pure helpers do the
-// year-int ↔ wire shaping so the slider can be a presentation-only component
-// (props in / `onchange` out, unit-testable) and the picker stays the wire seam.
-
-/** Seed a year-grain `{from, to}` from a wire `?period`, or null when the value
- * isn't a pure YEAR token / uniform year range (a sub-annual token, `_default`,
- * a segment list, or junk — those belong to the "more" expander, never silently
- * snapped onto the year slider). Endpoints must be bare grammar years. */
-export function yearWindowFromWire(
-  wire: string | null | undefined,
-): ProjectStudyWindow | null {
-  const windows = yearSegmentsFromWire(wire);
-  return windows?.length === 1 ? windows[0] : null;
-}
-
-/** Every segment of a wire `?period` as a year window, in STORED order — the
- * Y-101 list editor's one-row-per-segment seed, generalising `yearWindowFromWire`
- * to the #307 comma list (a single segment is the one-row case). `null` when the
- * wire is blank or ANY segment is not a bare year / ordered year range — a token
- * segment (`HT2018`) makes the WHOLE period unrepresentable by year rows. Each
- * segment is judged on its own (reg-core's year spans of that segment), so the
- * rows keep the order and grouping they were written in. */
-export function yearSegmentsFromWire(
-  wire: string | null | undefined,
-): ProjectStudyWindow[] | null {
-  const period = sourcePeriodFromWire(wire ?? null);
-  const windows: ProjectStudyWindow[] = [];
-  for (const segment of Array.isArray(period) ? period : [period]) {
-    const years = sourcePeriodYears(segment);
-    if (years?.length !== 1) {
-      return null;
-    }
-    windows.push({ from: years[0][0], to: years[0][1] });
-  }
-  return windows;
-}
-
-/** Clamp a year window to `[min, max]` (and keep `from <= to`) — the slider's
- * bounds guard for a seed that falls outside the rendered track (an older
- * `?period` predating the current bounds). */
+/** Clamp a year window to `[min, max]` (and keep `from <= to`): the bounds
+ * guard for a window that falls outside the rendered track. */
 export function clampYearWindow(
   window: ProjectStudyWindow,
   min: number,
@@ -184,8 +138,6 @@ export function clampYearWindow(
   const to = Math.min(Math.max(window.to, min), max);
   return { from: Math.min(from, to), to: Math.max(from, to) };
 }
-
-/** The years an axis rounds out to (DESIGN.md → Time). */
 
 /** A page's time axis (DESIGN.md → Time): from the first to the last of
  * `years` (what the page draws, and on a page of one register that register's
@@ -208,44 +160,6 @@ export function dataAxis(
   const to = Math.max(...all);
   if (to > from) return [from, to];
   return to >= catalog[1] ? [from - 1, to] : [from, to + 1];
-}
-
-/** The subject's data-availability span with INDEPENDENTLY-bounded sides (#615):
- * a `null` side is UNBOUNDED (the start/end is unknown — the `0001`/`9999`
- * sentinels of `coverageFromStates`). Distinct from `ProjectStudyWindow` (a hard int
- * pair — the wire shape for the window/selection), since a coverage span can be
- * open on one side while finite on the other (`0001..2008` → `{from:null,
- * to:2008}`); a gap fires only against a FINITE side. */
-export interface Coverage {
-  from: number | null;
-  to: number | null;
-}
-
-/** The COVERAGE BAND of an availability track: the inclusive year span the
- * subject actually delivers, resolved against the track edges (an open START
- * runs to `min`) and the catalog vintage (an open END stops at `vintageYear` —
- * the catalog only knows delivery up to its own vintage, #631; falls back to
- * `max` for callers that don't cap). `null` when there is no coverage, or when
- * the resolved band INVERTS (`from > to` — e.g. a register first delivered 2025
- * on a 2024-vintage catalog): an inverted band is no band at all, so the track
- * draws nothing and clamps nothing rather than emitting a negative-width cell.
- *
- * This span is the SELECTABLE year range of the period control: the
- * Timeline clamps its handles to it (#671 hard clamp) and the year entries
- * validate against it, so a typed year and a dragged handle reach exactly the
- * same years. */
-export function coverageBandEdges(
-  coverage: Coverage | null,
-  min: number,
-  max: number,
-  vintageYear?: number,
-): ProjectStudyWindow | null {
-  if (coverage === null) {
-    return null;
-  }
-  const from = coverage.from ?? min;
-  const to = coverage.to ?? vintageYear ?? max;
-  return from > to ? null : { from, to };
 }
 
 /** What a coverage drawing marks (DESIGN.md → Time): the delivered runs inside
@@ -317,69 +231,11 @@ export function uncoveredYears(
   return out.filter((r) => r.from <= r.to);
 }
 
-/** The seed window for the availability slider when there is no explicit
- * `?period` to honour (#671): the part of the data COVERAGE the project window
- * actually frames, so a variable's true coverage shows UP FRONT rather than the
- * catalog's whole span reading as available. Pure — unit-tested in
- * `period.test.ts`.
- *
- * The coverage side is `coverageBandEdges` above, resolved against the supplied
- * fallbacks — which the caller passes as the EFFECTIVE coverage edges (open
- * coverage end → the vintage; open coverage start → the slider floor), so an
- * open-sided coverage still yields a finite seed. Then:
- *   - WITH a `window`: the intersection `[max(covStart, window.from),
- *     min(covEnd, window.to)]` — the window narrowed to where data exists. When
- *     the window lies WHOLLY outside coverage the intersection inverts; we clamp
- *     it to the nearest coverage edge (an empty single-year seed there, never an
- *     inverted span) so the thumbs still land on a covered year, and the
- *     window-vs-data deviation hint speaks for the mismatch.
- *   - WITHOUT a window (`null`): the effective coverage span itself.
- *   - NO coverage (`null`): a SET window still seeds at the window (a stateless
- *     variable with a project window honours it, never widening to full history —
- *     that would regress the seed and Apply to `fallbackMin..vintage`); only
- *     no-window + no-coverage falls to the full `[fallbackMin, fallbackMax]`
- *     bounds (nothing to narrow to).
- *   - INVERTED effective coverage (e.g. open-ended coverage `{from:2025,
- *     to:null}` on a 2024-vintage catalog → 2025 > 2024): `coverageBandEdges`
- *     nulls it (Fix D — no band, no clamp), so the seed is the window (else the
- *     full bounds) rather than a manufactured span over no-data years. Reading
- *     the same function is what keeps the seed and the slider agreed on "no
- *     selectable no-data span". */
-export function intersectCoverageWindow(
-  coverage: Coverage | null,
-  window: ProjectStudyWindow | null,
-  fallbackMin: number,
-  fallbackMax: number,
-): ProjectStudyWindow {
-  // No coverage — or an INVERTED one, which is no band at all — seeds from the
-  // window, else the full bounds: never a manufactured span over no-data years.
-  const band = coverageBandEdges(coverage, fallbackMin, fallbackMax);
-  if (band === null) {
-    return window ?? { from: fallbackMin, to: fallbackMax };
-  }
-  if (window === null) {
-    return band;
-  }
-  const from = Math.max(band.from, window.from);
-  const to = Math.min(band.to, window.to);
-  // A window wholly outside coverage inverts (from > to): snap to the nearest
-  // coverage edge so the seed is a covered year, never an inverted/empty span.
-  if (from > to) {
-    const edge = window.to < band.from ? band.from : band.to;
-    return { from: edge, to: edge };
-  }
-  return { from, to };
-}
-
-/** Whether two year windows describe the SAME span (the user-deviation test:
- * `?period` ≠ the project window). Null-safe — two nulls are equal. */
+/** Whether two year windows describe the same span. */
 export function sameYearWindow(
-  a: ProjectStudyWindow | null,
-  b: ProjectStudyWindow | null,
+  a: ProjectStudyWindow,
+  b: ProjectStudyWindow,
 ): boolean {
-  if (a === null || b === null) {
-    return a === b;
-  }
   return a.from === b.from && a.to === b.to;
 }
 

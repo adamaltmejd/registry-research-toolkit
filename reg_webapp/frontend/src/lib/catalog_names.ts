@@ -15,7 +15,8 @@ import {
   type ShowNode,
   type TableShow,
 } from "./api";
-import { registerOfPath } from "./catalog";
+import { registerOf, registerOfPath } from "./catalog";
+import { listeners } from "./listeners";
 
 /** One cached catalog read. `value` is null until it lands and STAYS null when it
  * failed; `loading` tells those two apart (the caller's `aria-busy`, and a settled
@@ -35,19 +36,10 @@ export interface Read<T> {
  * cheap, they are all lookups. */
 let reads: Record<string, Read<unknown>> = {};
 
-const listeners = new Set<() => void>();
+const changes = listeners();
 
-/** Call `listener` whenever a read settles. */
-export function subscribeCatalogNames(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
-
-function notify(): void {
-  for (const listener of listeners) listener();
-}
+/** Call a listener whenever a read settles. */
+export const subscribeCatalogNames = changes.subscribe;
 
 /** The shared in-flight entry: a read that has not landed says the same thing
  * whatever it is reading. */
@@ -73,7 +65,7 @@ function settleReads(settled: readonly (readonly [string, unknown])[]): void {
   }
   if (Object.keys(next).length === 0) return;
   reads = { ...reads, ...next };
-  notify();
+  changes.notify();
 }
 
 /** The cached read for `key`, STARTING it on first ask. Repeat asks (a re-render,
@@ -85,7 +77,7 @@ function read<T>(key: string, fetcher: () => Promise<T>): Read<T> {
   }
   reads[key] = PENDING;
   const settle = (value: T | null) => settleRead(key, value);
-  // A failed name read is not an error surface — see the module comment.
+  // A failed read is not an error surface: it settles as a null value.
   fetcher().then(settle, () => settle(null));
   return PENDING;
 }
@@ -222,8 +214,7 @@ function refusedVariable(
   batch: readonly string[],
 ): string | null {
   if (!(error instanceof ApiError) || error.status >= 500) return null;
-  const body = error.body as { error?: { fields?: { ref?: unknown } } } | null;
-  const ref = body?.error?.fields?.ref;
+  const ref = error.fields?.ref;
   return typeof ref === "string" && batch.includes(ref) ? ref : null;
 }
 
@@ -250,8 +241,8 @@ export function tableSegmentsReads(
         ),
       (error: unknown) => {
         const refused = refusedVariable(error, batch);
-        // A failed read is not an error surface — see the module comment. A
-        // variable the server refuses by name has no rows here, which is an
+        // A failed read is not an error surface. A variable the server
+        // refuses by name has no rows here, which is an
         // answer, not a failure: the project's check names why, and the
         // card's other columns keep their years.
         settleReads(
@@ -334,7 +325,7 @@ function forgetFailed(key: string): void {
   if (!current || current.loading || current.value) return;
   const { [key]: _, ...rest } = reads;
   reads = rest;
-  notify();
+  changes.notify();
 }
 
 const graphKey = (ref: string) => `graph:${ref}`;
@@ -376,7 +367,6 @@ export function groupGraphReads(
           graph && memberGraph(graph, member),
         ]),
       );
-    // A failed read is not an error surface — see the module comment.
     getGraph(group, { kind: "continues" }).then(settle, () => settle(null));
   }
   return Object.fromEntries(
@@ -430,7 +420,7 @@ export function catalogNames(
       names.set(ref, classificationLabel(ref));
       continue;
     }
-    registers.add(ref.split("/").slice(0, 2).join("/"));
+    registers.add(registerOf(ref));
   }
   for (const ref of registers) {
     const register = registerRead(ref).value;
@@ -450,7 +440,7 @@ export function catalogTablePeriods(
 ): Record<string, CatalogPeriod> {
   return Object.fromEntries(
     tables.flatMap((ref) => {
-      const register = registerRead(ref.split("/").slice(0, 2).join("/"));
+      const register = registerRead(registerOf(ref));
       const table = register.value?.tables.find((t) => t.fqid === ref);
       return table ? [[ref, table.period] as const] : [];
     }),
@@ -463,7 +453,7 @@ export function catalogNameRead(ref: string | null): Read<string> {
   if (ref.startsWith("class/")) {
     return { value: classificationLabel(ref), loading: false };
   }
-  const state = registerRead(ref.split("/").slice(0, 2).join("/"));
+  const state = registerRead(registerOf(ref));
   return {
     value: registerSubjectNames(state.value).get(ref) ?? null,
     loading: state.loading,

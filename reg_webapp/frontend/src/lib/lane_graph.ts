@@ -116,6 +116,8 @@ export interface LaneGeometry {
   /** Where the track begins and how wide it is. */
   trackX: number;
   trackWidth: number;
+  /** A year's place across the graph, in px. */
+  x: (year: number) => number;
   height: number;
   axisY: number;
   /** The coverage row's top, when one is reserved. */
@@ -468,6 +470,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     nameWidth,
     trackX,
     trackWidth,
+    x,
     height: y,
     axisY: AXIS_HEIGHT,
     coverageY,

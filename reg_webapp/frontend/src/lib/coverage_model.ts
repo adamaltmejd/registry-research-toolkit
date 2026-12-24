@@ -1,8 +1,8 @@
 import {
   addColumns,
   bindingSources,
-  columnWindowPeriod,
   type Deliveries,
+  deliveredInWindow,
   type FileOf,
   releaseFiles,
   releasesToName,
@@ -16,7 +16,7 @@ import {
 } from "./add_columns";
 import type { CatalogSegment, Context, Graph, OrderCheck } from "./api";
 
-import { svCollator } from "./catalog";
+import { count, svCollator } from "./catalog";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import {
   chosenDatabase,
@@ -28,7 +28,6 @@ import type { LaneEdgeModel, LaneModel, LaneSpanModel } from "./lane_model";
 import {
   clampYearWindow,
   dataAxis,
-  intersectCoverageWindow,
   sameYearWindow,
   uncoveredYears,
 } from "./period";
@@ -45,7 +44,6 @@ import {
   columnYearRuns,
   datedYearRuns,
   displayedPeriods,
-  studyWindow,
 } from "./study_window";
 import { windowBounds } from "./window_bounds";
 
@@ -109,7 +107,7 @@ export function coverageModel({
   const live = allowAdd && draft !== null;
   const bounds = windowBounds(context);
   const catalogBounds: [number, number] = [bounds.min, bounds.max];
-  const study = studyWindow(draft);
+  const study = draft?.window ?? null;
   const databases = stewardDatabases(context);
   const database = chosenDatabase(context, draft);
   // What the add flow reads of a column: its rows in the project's database.
@@ -144,8 +142,8 @@ export function coverageModel({
     binding: (typeof bindings)[number],
     window: ProjectStudyWindow,
   ) =>
-    binding.columns.filter(
-      (column) => columnWindowPeriod(offered(column), window) !== null,
+    binding.columns.filter((column) =>
+      deliveredInWindow(offered(column), window),
     );
   // What every lane, row and the axis draw a segment over, the page's and its
   // neighbours' alike, from each table's cadence; the years to add stay on
@@ -175,12 +173,14 @@ export function coverageModel({
   const available = runs.length
     ? { from: runs[0].from, to: runs[runs.length - 1].to }
     : null;
-  const seed = intersectCoverageWindow(
-    available,
-    study,
-    bounds.min,
-    bounds.max,
-  );
+  // The years to add before a thumb moves: the study window cut to the years
+  // the data has (to their nearest end where it lies wholly outside them), or
+  // without one all of them.
+  const seed = available
+    ? study
+      ? clampYearWindow(study, available.from, available.to)
+      : available
+    : (study ?? { from: bounds.min, to: bounds.max });
   // A period dragged before the project closed no longer applies.
   const active =
     live && available
@@ -274,7 +274,7 @@ export function coverageModel({
           return file ? files.includes(file) : binding.sources.length === 0;
         }),
       };
-      return columnWindowPeriod(taken, window) ? [taken] : [];
+      return deliveredInWindow(taken, window) ? [taken] : [];
     });
   // A variable is added to a table it is not yet bound in, or a parallel file's
   // releases to one it is.
@@ -332,13 +332,9 @@ export function coverageModel({
       }),
     ),
   );
-  const years = [
-    ...new Set(
-      runs.flatMap((run) =>
-        Array.from({ length: run.to - run.from + 1 }, (_, i) => run.from + i),
-      ),
-    ),
-  ];
+  const years = runs.flatMap((run) =>
+    Array.from({ length: run.to - run.from + 1 }, (_, i) => run.from + i),
+  );
   const outside = study ? uncoveredYears(study, available) : [];
   // A source whose every variable is staged to go leaves the project with
   // them; the bar says so before the press (Operator, #2408).
@@ -423,7 +419,7 @@ export function coverageModel({
                   .map((source) => sourcePeriodLabel(source.period))
                   .filter(Boolean)
                   .join(", ");
-                return `${going.length} ${going.length === 1 ? "source" : "sources"} of ${tableName(table)}${years ? ` (${years})` : ""}`;
+                return `${count(going.length, "source")} of ${tableName(table)}${years ? ` (${years})` : ""}`;
               }),
             )} from the project${grouped ? " and from its panels" : ""}.`,
           ]
@@ -770,11 +766,8 @@ const namedDeliveries = (files: readonly string[]) =>
   `the ${files.length === 1 ? "delivery" : "deliveries"} ${listNames(files.map((file) => `"${file}"`))}`;
 
 /** "A", "A and B", "A, B and C". */
-function listNames(items: readonly string[]): string {
-  return items.length < 2
-    ? (items[0] ?? "")
-    : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`;
-}
+const listNames = (items: readonly string[]) =>
+  new Intl.ListFormat("en-GB").format(items);
 
 /** One page's succession merged over its variables' graphs: a neighbour two
  * members share is one lane, and a relation between two members, which both

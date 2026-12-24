@@ -36,6 +36,7 @@ import {
 import { coverageMarks } from "./period";
 import type { ProjectStudyWindow } from "./project_data";
 import { EntityPill } from "./ui/EntityPill";
+import { rise } from "./ui/rise";
 
 type Axis = [number, number];
 
@@ -62,8 +63,8 @@ interface Props {
   focus?: string | null;
   /** The selectable span that takes focus the same way. */
   focusSpan?: string | null;
-  /** Under the graph while any span is selectable; null for none. */
-  hint?: string | null;
+  /** Under the graph while any span is selectable. */
+  hint?: string;
   /** One span is picked at a time: the spans are one radio group, a single tab
    * stop with arrow keys between them. */
   single?: boolean;
@@ -181,11 +182,6 @@ export function LaneGraph(props: Props) {
   const pickable = () =>
     !!props.onToggle && props.spans.some((span) => span.selectable);
   const breaks = createMemo(() => breakMarks(props.breaks ?? [], props.axis));
-  const at = (g: LaneGeometry, year: number) =>
-    g.trackX +
-    ((year - props.axis[0]) / (props.axis[1] + 1 - props.axis[0])) *
-      g.trackWidth;
-
   const lanes = (g: Accessor<LaneGeometry>) => (
     <ol
       class={styles.lanes}
@@ -337,7 +333,7 @@ export function LaneGraph(props: Props) {
                 {(mark) => (
                   <BreakMark
                     labels={mark().labels}
-                    left={at(g(), mark().at)}
+                    left={g().x(mark().at)}
                     top={g().axisY}
                   />
                 )}
@@ -375,7 +371,7 @@ export function LaneGraph(props: Props) {
           )}
         </Show>
       </div>
-      <Show when={props.hint !== null && pickable()}>
+      <Show when={pickable()}>
         <p class={styles.hint}>
           {props.hint ?? "Click a column to add or remove its variable."}
         </p>
@@ -403,10 +399,7 @@ function Marks(props: {
       props.geometry.axisY,
       ...props.geometry.lanes.map((lane) => lane.y + lane.height),
     );
-  const x = (year: number) =>
-    props.geometry.trackX +
-    ((year - props.axis[0]) / (props.axis[1] + 1 - props.axis[0])) *
-      props.geometry.trackWidth;
+  const x = (year: number) => props.geometry.x(year);
   const run = (r: ProjectStudyWindow) => ({
     x: x(r.from),
     width: x(r.to + 1) - x(r.from),
@@ -589,10 +582,7 @@ function Tip(props: { side?: "top" | "bottom"; children: JSX.Element }) {
     <TooltipContent
       side={props.side ?? "top"}
       sideOffset={6}
-      class={(state) => [
-        findingStyles.tooltip,
-        state.open ? "motion-rise-in" : "motion-rise-out",
-      ]}
+      class={rise(findingStyles.tooltip)}
     >
       {props.children}
     </TooltipContent>
@@ -807,16 +797,6 @@ function LaneText(props: {
       </Show>
       <Show when={props.lane.note}>
         {(note) => <span class={styles.sub}>{note()}</span>}
-      </Show>
-      <Show when={props.lane.undelivered?.length}>
-        <span class={styles.undelivered}>
-          <For each={props.lane.undelivered}>
-            {(column) => (
-              <EntityPill entity="column" name={column} state="out" />
-            )}
-          </For>
-          <span class={styles.sub}>never delivered</span>
-        </span>
       </Show>
       <Show when={props.lane.description}>
         {(text) => <Description text={text()} />}

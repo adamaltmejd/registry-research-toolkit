@@ -10,10 +10,7 @@
       "src/**",
       "scripts/**",
       "*.ts",
-      "*.js",
       "*.json",
-      "!!**/dist",
-      "!!**/node_modules",
       "!src/lib/api-types-rust.ts"
     ]
   },

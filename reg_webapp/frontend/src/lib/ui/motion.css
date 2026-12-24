@@ -4,15 +4,15 @@
 
    Motion explains where things come from; state changes are near-instant. So the
    library has two halves: ENTER/LEAVE for layers that arrive (popover, dialog,
-   drawer, status row) and STATE for things that change in place (selection bar,
-   crossfade). Hover and colour changes are plain `transition` declarations in each
-   component at --duration-quick, not keyframes.
+   status row) and STATE for things that change in place (a disclosure). Hover and
+   colour changes are plain `transition` declarations in each component at
+   --duration-quick, not keyframes.
 
    Reduced motion: every keyframe here collapses to an opacity fade at
    --duration-quick (the @media block at the end), so a component never needs its
    own reduced-motion branch for an animation it took from this file.
 
-   Imported once in main.ts after utilities.css. Plain global rules, no :global(). */
+   Imported once in main.tsx after utilities.css. Plain global rules, no :global(). */
 
 /* ── Enter / leave ──────────────────────────────────────────────────────── */
 
@@ -53,7 +53,7 @@
   }
 }
 
-/* The scrim behind a dialog or the drawer: a plain fade at the layer's duration. */
+/* The scrim behind a dialog: a plain fade at the layer's duration. */
 .motion-fade-in {
   animation: motion-fade-in var(--duration-base) var(--ease-out) both;
 }
@@ -66,25 +66,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-
-/* The narrow-canvas drawer: translate in from the leading edge, --duration-slow.
-   `--motion-from` lets a drawer anchored to the other edge reuse it. */
-.motion-slide-in {
-  --motion-from: -100%;
-  animation: motion-slide-in var(--duration-slow) var(--ease-out) both;
-}
-.motion-slide-out {
-  --motion-from: -100%;
-  animation: motion-slide-in var(--duration-slow) var(--ease-in) reverse both;
-}
-@keyframes motion-slide-in {
-  from {
-    transform: translateX(var(--motion-from));
-  }
-  to {
-    transform: translateX(0);
   }
 }
 
@@ -108,17 +89,6 @@
   transition-timing-function: var(--ease-in);
 }
 
-/* The in-place colour/position transitions a control makes on hover, toggle or
-   selection, so the quick timing is declared once. */
-.motion-quick {
-  transition:
-    background-color var(--duration-quick) var(--ease-standard),
-    border-color var(--duration-quick) var(--ease-standard),
-    color var(--duration-quick) var(--ease-standard),
-    box-shadow var(--duration-quick) var(--ease-standard),
-    transform var(--duration-quick) var(--ease-standard);
-}
-
 /* ── Reduced motion ─────────────────────────────────────────────────────── */
 
 /* Nothing moves; everything that entered or left still fades, at the quick
@@ -129,14 +99,11 @@
   .motion-dialog-in,
   .motion-dialog-out,
   .motion-fade-in,
-  .motion-fade-out,
-  .motion-slide-in,
-  .motion-slide-out {
+  .motion-fade-out {
     animation-name: motion-fade-in;
     animation-duration: var(--duration-quick);
   }
-  .motion-disclose,
-  .motion-quick {
+  .motion-disclose {
     transition-duration: 0s;
   }
 }

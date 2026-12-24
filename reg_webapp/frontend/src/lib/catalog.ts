@@ -17,6 +17,28 @@ export const svCollator = new Intl.Collator("sv", { sensitivity: "base" });
  * (maintainer, 2026-11-10, #2320). */
 export const SMALL_VALUE_SET = 20;
 
+/** "1 code", "3 codes". */
+export const count = (n: number, word: string) =>
+  `${n} ${word}${n === 1 ? "" : "s"}`;
+
+/** The register part of a table's or variable's FQID. Not for a route path,
+ * which may name a classification or a provider: that is `registerOfPath`. */
+export const registerOf = (fqid: string) =>
+  fqid.split("/").slice(0, 2).join("/");
+
+/** Classifications by name in Swedish collation: their page and their column. */
+export function sortedFamilies<F extends { name: string }>(
+  families: readonly F[],
+): F[] {
+  return [...families].sort((a, b) => svCollator.compare(a.name, b.name));
+}
+
+/** A classification's versions by part, the parts in the order each is first
+ * met, the versions of a part in their given order. */
+export const byPart = <V extends { part?: string | null }>(
+  versions: readonly V[],
+) => Map.groupBy(versions, (version) => version.part ?? "");
+
 /** A provider's registers in the one order every list of them uses: the
  * provider column, the provider page and its variables column (maintainer
  * 2026-11-05), by name in Swedish collation. The server lists them by FQID. */

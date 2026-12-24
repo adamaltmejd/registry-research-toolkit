@@ -229,10 +229,6 @@ const EXEMPT: Record<string, string> = {
 const PROPERTY_OF: Record<string, string> = {
   "rounded.sm": "--radius-sm",
   "rounded.md": "--radius",
-  "spacing.1": "--space-1",
-  "spacing.2": "--space-2",
-  "spacing.3": "--space-3",
-  "spacing.4": "--space-4",
   "typography.display.fontSize": "--text-display",
   "typography.h1.fontSize": "--text-h1",
   "typography.h2.fontSize": "--text-h2",
@@ -243,16 +239,6 @@ const PROPERTY_OF: Record<string, string> = {
   "typography.mono.fontSize": "--text-mono",
   "typography.column.fontSize": "--text-column",
   "typography.axis.fontSize": "--text-axis",
-  "spacing.5": "--space-5",
-  "spacing.6": "--space-6",
-  "spacing.col-browse": "--col-browse",
-  "spacing.col-browse-max": "--col-browse-max",
-  "spacing.col-list": "--col-list",
-  "spacing.col-list-max": "--col-list-max",
-  "spacing.lane-height": "--lane-height",
-  "spacing.lane-heading-height": "--lane-heading-height",
-  "spacing.lane-row-height": "--lane-row-height",
-  "spacing.content-max": "--content-max",
   "typography.display.fontWeight": "--display-weight",
   "typography.h1.fontWeight": "--display-weight",
   "typography.h2.fontWeight": "--heading-weight",
@@ -265,10 +251,12 @@ const PROPERTY_OF: Record<string, string> = {
   "typography.axis.fontWeight": "--body-weight",
 };
 
-/** A color role is `--<role>` by rule; every other token is named above. */
+/** By rule, a color role is `--<role>`, a numbered spacing step `--space-<n>`
+ * and a named one `--<name>`; every other token is named above. */
 function propertyOf(token: string): string | undefined {
-  const color = token.match(/^colors\.(.+)$/);
-  return PROPERTY_OF[token] ?? (color ? `--${color[1]}` : undefined);
+  const [, group, name] = token.match(/^(colors|spacing)\.(.+)$/) ?? [];
+  if (group === "spacing" && /^\d+$/.test(name)) return `--space-${name}`;
+  return PROPERTY_OF[token] ?? (group ? `--${name}` : undefined);
 }
 
 if (SPEC.size <= 50) {

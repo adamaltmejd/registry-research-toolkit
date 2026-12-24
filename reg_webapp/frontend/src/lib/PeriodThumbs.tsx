@@ -21,7 +21,6 @@ export function PeriodThumbs(props: {
   bounds: Years;
   /** Names the slider group, and each thumb after its own name. */
   label: string;
-  disabled?: boolean;
   /** Each move, live. */
   onMove: (at: Years) => void;
   /** The thumbs came to rest. */
@@ -50,7 +49,6 @@ export function PeriodThumbs(props: {
       value={[props.selection.from, props.selection.to]}
       largeStep={Math.max(1, Math.round(years() / 10))}
       format={{ useGrouping: false }}
-      disabled={props.disabled}
       style={{
         left: inset(),
         right: inset(),

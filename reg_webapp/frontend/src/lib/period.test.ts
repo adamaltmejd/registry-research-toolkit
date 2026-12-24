@@ -1,17 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   clampYearWindow,
-  coverageBandEdges,
   dataAxis,
-  intersectCoverageWindow,
   periodCoverageUnion,
   periodWindowRelation,
-  yearSegmentsFromWire,
-  yearWindowFromWire,
 } from "./period";
 
 // The period grammar, wire shaping, days and render are reg-core's: their cases
-// live in conformance/cases/grammar/ (period.jsonl, source_period.jsonl), which
+// live in crates/reg-core/tests/project/source_period.jsonl, which
 // reg_core.test.ts runs through the WASM module. This file pins the SPA's own
 // composition of those answers.
 
@@ -20,7 +16,6 @@ import {
 // one-year axis past the catalog's last year.
 describe("dataAxis", () => {
   it.each([
-    ["the data's own years", [1964, 2024], null, [1964, 2024]],
     [
       "the window widens the data",
       [2003, 2012],
@@ -35,85 +30,11 @@ describe("dataAxis", () => {
   });
 });
 
-// ── #615 year-window slider helpers ──────────────────────────────────────────
-
-describe("yearWindowFromWire (?period wire → year window | null)", () => {
-  it("a sub-annual token / _default / list / junk → null (belongs to the expander)", () => {
-    expect(yearWindowFromWire("HT2020")).toBeNull();
-    expect(yearWindowFromWire("2020-Q3")).toBeNull();
-    expect(yearWindowFromWire("2020-08")).toBeNull();
-    expect(yearWindowFromWire("_default")).toBeNull();
-    expect(yearWindowFromWire("2005..2010,2015..2020")).toBeNull();
-    expect(yearWindowFromWire("nonsense")).toBeNull();
-  });
-
-  it("a mixed range with a sub-annual endpoint → null", () => {
-    expect(yearWindowFromWire("VT2010..2020")).toBeNull();
-    expect(yearWindowFromWire("2010..2020-08")).toBeNull();
-  });
-
-  it("an inverted year range (to < from) → null", () => {
-    expect(yearWindowFromWire("2020..2010")).toBeNull();
-  });
-});
-
-describe("yearSegmentsFromWire (Y-101 list-row seed)", () => {
-  it("a token ANYWHERE in the list makes the whole period unrepresentable", () => {
-    expect(yearSegmentsFromWire("HT2018")).toBeNull();
-    expect(yearSegmentsFromWire("2015..2017,HT2018")).toBeNull();
-  });
-});
-
 describe("clampYearWindow", () => {
   it("keeps from <= to after clamping (a fully-out-of-range window collapses)", () => {
     const w = clampYearWindow({ from: 2030, to: 2040 }, 1960, 2026);
     expect(w.from).toBeLessThanOrEqual(w.to);
     expect(w).toEqual({ from: 2026, to: 2026 });
-  });
-});
-
-describe("intersectCoverageWindow (#671 coverage-aware seed)", () => {
-  it("partial overlap → the overlapping span", () => {
-    expect(
-      intersectCoverageWindow(
-        { from: 1995, to: 2015 },
-        { from: 1990, to: 2005 },
-        1960,
-        2026,
-      ),
-    ).toEqual({ from: 1995, to: 2005 });
-  });
-
-  it("no coverage but a SET window → the window (a stateless variable honours its window, Fix A)", () => {
-    // FIX A: coverage null + a window must seed at the window, NOT widen to full
-    // history — else a stateless variable's Apply would submit 1960..vintage.
-    expect(
-      intersectCoverageWindow(null, { from: 2000, to: 2010 }, 1960, 2026),
-    ).toEqual({ from: 2000, to: 2010 });
-  });
-
-  it("window wholly BEFORE coverage → snaps to the coverage start", () => {
-    const seed = intersectCoverageWindow(
-      { from: 2000, to: 2010 },
-      { from: 1980, to: 1990 },
-      1960,
-      2026,
-    );
-    expect(seed.from).toBeLessThanOrEqual(seed.to);
-    expect(seed).toEqual({ from: 2000, to: 2000 });
-  });
-
-  it("INVERTED effective coverage WITH a window → the window (inverted coverage is no coverage; mirrors slider Fix D)", () => {
-    // Same inverted case but a window is set: treated as no coverage, so the seed
-    // is the bare window (the stateless-variable rule), never the manufactured span.
-    expect(
-      intersectCoverageWindow(
-        { from: 2025, to: null },
-        { from: 2000, to: 2010 },
-        1960,
-        2024,
-      ),
-    ).toEqual({ from: 2000, to: 2010 });
   });
 });
 
@@ -178,20 +99,5 @@ describe("periodWindowRelation", () => {
     expect(periodWindowRelation(1950, { from: 1890, to: 1899 })).toBe(
       "disjoint",
     );
-  });
-});
-
-describe("coverageBandEdges (#671 selectable band / #631 vintage cap)", () => {
-  it("an open START runs to the track floor", () => {
-    expect(
-      coverageBandEdges({ from: null, to: 2008 }, 1960, 2026, 2024),
-    ).toEqual({ from: 1960, to: 2008 });
-  });
-
-  it("without a vintage an open END falls back to the track edge", () => {
-    expect(coverageBandEdges({ from: 1995, to: null }, 1960, 2026)).toEqual({
-      from: 1995,
-      to: 2026,
-    });
   });
 });

@@ -2,7 +2,7 @@
  * `reg-core` in the browser: the ONLY importer of the `reg-core-wasm` module
  * (`crates/reg-core-wasm`, built into `./reg-core-wasm/` by `bun run gen:wasm`).
  *
- * The module loads once, before the app mounts (`main.ts` awaits `initRegCore`;
+ * The module loads once, before the app mounts (`main.tsx` awaits `initRegCore`;
  * the test setups initialise it too). No top-level await: the wrappers below are
  * synchronous and throw when called before `initRegCore` settles, so a missed
  * initialisation fails loudly instead of skipping a check. JSON text crosses the

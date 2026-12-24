@@ -49,11 +49,6 @@
   outline: none;
   box-shadow: var(--focus-ring);
 }
-@media (max-width: 60rem) {
-  .field input {
-    font-size: 1rem;
-  }
-}
 /* "Generate order", last on the page at its right edge, with any refusal above it. */
 .order {
   display: flex;

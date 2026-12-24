@@ -1,3 +1,4 @@
+import { count } from "./catalog";
 import {
   isManualBinding,
   type ProjectBinding,
@@ -19,6 +20,6 @@ export function manualColumns(
 
 /** "3 codes", or null for a column that states none. */
 export function codeCount(binding: ProjectManualBinding): string | null {
-  const count = binding.manual.codes?.length ?? 0;
-  return count === 0 ? null : `${count} ${count === 1 ? "code" : "codes"}`;
+  const codes = binding.manual.codes?.length ?? 0;
+  return codes === 0 ? null : count(codes, "code");
 }

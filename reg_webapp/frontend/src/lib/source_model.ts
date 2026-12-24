@@ -269,7 +269,6 @@ export function sourceModel({
     /** By variable, as the lanes. */
     columns,
     covered,
-    timeless,
     /** The stored years as one span, which a thumb at rest is compared with. */
     hull,
     /** Where the thumbs are; null draws none. */

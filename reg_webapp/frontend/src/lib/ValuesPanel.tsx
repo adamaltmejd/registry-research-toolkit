@@ -7,7 +7,7 @@ import {
   type ValueFamily,
 } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
-import { SMALL_VALUE_SET } from "./catalog";
+import { count, SMALL_VALUE_SET } from "./catalog";
 import {
   catalogLastDate,
   catalogPeriodRuns,
@@ -566,8 +566,7 @@ function OnlyFamily(props: FamilyProps & { everywhere: boolean }) {
   );
 }
 
-const codeCount = (family: ValueFamily) =>
-  `${family.codes} ${family.codes === 1 ? "code" : "codes"}`;
+const codeCount = (family: ValueFamily) => count(family.codes, "code");
 
 /** The columns and years of some uses, muted; a run never wraps inside. */
 function Scope(props: { uses: readonly Use[]; exactDates?: boolean }) {

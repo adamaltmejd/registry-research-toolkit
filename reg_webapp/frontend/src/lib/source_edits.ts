@@ -21,25 +21,18 @@ export function commitSourceEdit(candidate: ProjectData): void {
   });
 }
 
-function editBinding(
+/** The project with the source at `sourceIndex` replaced by `edit` of it. */
+export function mapSource(
   project: ProjectData,
   sourceIndex: number,
-  bindingIndex: number,
-  edit: (binding: ProjectBinding) => ProjectBinding,
+  edit: (source: ProjectSource) => ProjectSource,
 ): ProjectData {
   return {
     ...project,
     sources: project.sources.map((source, index) =>
-      index === sourceIndex
-        ? {
-            ...source,
-            bindings: source.bindings.map((binding, index) =>
-              index === bindingIndex ? edit(binding) : binding,
-            ),
-          }
-        : source,
+      index === sourceIndex ? edit(source) : source,
     ),
-  } as ProjectData;
+  };
 }
 
 export function pinClassification(
@@ -48,13 +41,24 @@ export function pinClassification(
   bindingIndex: number,
   classification: string | null,
 ): ProjectData {
-  return editBinding(project, sourceIndex, bindingIndex, (binding) => {
+  const pin = (binding: ProjectBinding) => {
     if (!isCatalogBinding(binding)) return binding;
     const next = { ...binding };
     if (classification) next.classification = classification;
     else delete next.classification;
     return next;
-  });
+  };
+  return mapSource(
+    project,
+    sourceIndex,
+    (source) =>
+      ({
+        ...source,
+        bindings: source.bindings.map((binding, index) =>
+          index === bindingIndex ? pin(binding) : binding,
+        ),
+      }) as ProjectSource,
+  );
 }
 
 /** Whether removing this column takes the whole source with it: its last
@@ -80,19 +84,15 @@ export function removeBinding(
   const removed = project.sources[sourceIndex];
   if (removed && removalRemovesSource(removed, bindingIndex))
     return removeSource(project, sourceIndex);
-  return {
-    ...project,
-    sources: project.sources.map((source, index) =>
-      index === sourceIndex
-        ? {
-            ...source,
-            bindings: source.bindings.filter(
-              (_, index) => index !== bindingIndex,
-            ),
-          }
-        : source,
-    ),
-  } as ProjectData;
+  return mapSource(
+    project,
+    sourceIndex,
+    (source) =>
+      ({
+        ...source,
+        bindings: source.bindings.filter((_, index) => index !== bindingIndex),
+      }) as ProjectSource,
+  );
 }
 
 export function removeSource(
@@ -119,12 +119,7 @@ export function setSourcePeriod(
   sourceIndex: number,
   period: ProjectSourcePeriod,
 ): ProjectData {
-  return {
-    ...project,
-    sources: project.sources.map((source, index) =>
-      index === sourceIndex ? { ...source, period } : source,
-    ),
-  };
+  return mapSource(project, sourceIndex, (source) => ({ ...source, period }));
 }
 
 /** The releases a catalog source names for the days two of its table's
@@ -134,12 +129,9 @@ export function setSourceReleases(
   sourceIndex: number,
   releases: readonly string[],
 ): ProjectData {
-  return {
-    ...project,
-    sources: project.sources.map((source, index) => {
-      if (index !== sourceIndex || !isCatalogSource(source)) return source;
-      const { releases: _, ...rest } = source;
-      return releases.length ? { ...rest, releases: [...releases] } : rest;
-    }),
-  };
+  return mapSource(project, sourceIndex, (source) => {
+    if (!isCatalogSource(source)) return source;
+    const { releases: _, ...rest } = source;
+    return releases.length ? { ...rest, releases: [...releases] } : rest;
+  });
 }

@@ -36,13 +36,7 @@ function failure(e: unknown): Failure {
       text: "Too many reports have come in. Try again later, or open a GitHub issue.",
     };
   }
-  const body = e.body as {
-    error?: { code?: unknown; fields?: { parameter?: unknown } };
-  } | null;
-  if (
-    body?.error?.code === "invalid_parameter" &&
-    body.error.fields?.parameter === "reply_to"
-  ) {
+  if (e.code === "invalid_parameter" && e.fields?.parameter === "reply_to") {
     return {
       text: "A reply cannot go to that email address. Check it, or leave it empty.",
       replyTo: true,
@@ -61,8 +55,8 @@ function failure(e: unknown): Failure {
  * A GitHub issue with the same text is the public alternative. */
 export function ReportProblem(props: {
   catalogVersion: string;
-  /** `page`: the row under the routed page; `footer`: the button alone. */
-  at?: "page" | "footer";
+  /** The button alone; without it, the row under the routed page. */
+  at?: "footer";
 }) {
   const [open, setOpen] = createSignal(false);
   // The page is the one the dialog was opened on.

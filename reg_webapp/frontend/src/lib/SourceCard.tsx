@@ -1,6 +1,6 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { type CatalogSegment, errMessage, type TableShow } from "./api";
-import { catalogHref } from "./catalog";
+import type { CatalogSegment, TableShow } from "./api";
+import { catalogHref, registerOf } from "./catalog";
 import { CardFindings } from "./Finding";
 import { focusAfterRemoval } from "./focus_after_removal";
 import { LaneGraph, LaneList } from "./LaneGraph";
@@ -14,12 +14,9 @@ import type {
   ProjectStudyWindow,
 } from "./project_data";
 import styles from "./SourceCard.module.css";
-import { type Removal, SourceRemoval } from "./SourceRemoval";
+import { createSourceEdit, type Removal, SourceRemoval } from "./SourceRemoval";
 import {
-  commitSourceEdit,
   pinClassification,
-  removeBinding,
-  removeSource,
   setSourcePeriod,
   setSourceReleases,
 } from "./source_edits";
@@ -28,6 +25,7 @@ import {
   type SourceTable,
   sourceModel,
 } from "./source_model";
+import { yearSpan } from "./study_window";
 import { Button } from "./ui/Button";
 import { EntityPill } from "./ui/EntityPill";
 import { Panel } from "./ui/Panel";
@@ -67,15 +65,14 @@ export function SourceCard(props: {
   let heading: HTMLSpanElement | undefined;
   // The card is headed by its register and names its table in every label,
   // as the page's findings do: the source's own name is the file's join key.
-  const register = () =>
-    props.names.get(props.source.table.split("/").slice(0, 2).join("/"));
+  const register = () => props.names.get(registerOf(props.source.table));
   const tableName = () =>
     props.names.get(props.source.table) ?? props.source.name;
   // While the card's reads are in flight a missing name is a placeholder, not
   // the join key it would otherwise flash.
   const naming = () => props.loading && !props.names.has(props.source.table);
   const TableNameLoading = () => <NameSkeleton label="Loading table name" />;
-  const [error, setError] = createSignal<string | null>(null);
+  const { error, edit } = createSourceEdit();
   const [removing, setRemoving] = createSignal<Removal | null>(null);
   const [dragging, setDragging] = createSignal<ProjectStudyWindow | null>(null);
   const sourcePath = () => `/sources/${props.sourceIndex}`;
@@ -96,17 +93,6 @@ export function SourceCard(props: {
     }),
   );
   const manual = createMemo(() => manualColumns(props.source.bindings));
-
-  function edit(candidate: ProjectData): boolean {
-    try {
-      commitSourceEdit(candidate);
-      setError(null);
-      return true;
-    } catch (cause) {
-      setError(`The table was not changed. ${errMessage(cause)}`);
-      return false;
-    }
-  }
 
   const RemoveColumn = (own: { lane: string }) => (
     <Show when={model().columns.get(own.lane)}>
@@ -325,7 +311,7 @@ export function SourceCard(props: {
           spans={model().spans}
           edges={[]}
           axis={props.axis}
-          window={years(model().selection)}
+          window={yearSpan(model().selection)}
           coverage={{
             covered: model().covered,
             years: null,
@@ -395,25 +381,14 @@ export function SourceCard(props: {
             : "This is the table's last column. Removing it also removes the table from this project."
         }
         onCancel={() => setRemoving(null)}
-        onRemove={({ binding }, removesSource) => {
-          const { draft, sourceIndex, onRemoved } = props;
-          setRemoving(null);
-          const removed = edit(
-            binding === null
-              ? removeSource(draft, sourceIndex)
-              : removeBinding(draft, sourceIndex, binding),
-          );
-          if (!removed) return;
-          if (removesSource) onRemoved();
-          else focusAfterRemoval([() => heading]);
-        }}
+        sourceIndex={props.sourceIndex}
+        edit={edit}
+        heading={() => heading}
+        onRemoved={props.onRemoved}
       />
     </Panel>
   );
 }
-
-const years = (window: ProjectStudyWindow | null): [number, number] | null =>
-  window ? [window.from, window.to] : null;
 
 const outside = ({
   selection,

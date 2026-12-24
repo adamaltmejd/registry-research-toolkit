@@ -140,17 +140,12 @@
 /* What the export gate checks, at the panes' body size. It scrolls where the
    window is shorter than it. */
 .popover {
-  z-index: var(--z-popover);
+  composes: float from global;
   box-sizing: border-box;
   width: min(28rem, calc(100vw - 2 * var(--space-4)));
   max-height: var(--available-height);
   padding: var(--space-4);
   overflow-y: auto;
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  box-shadow: var(--elevation-float);
   font-size: 0.9375rem;
   line-height: 1.55;
 }

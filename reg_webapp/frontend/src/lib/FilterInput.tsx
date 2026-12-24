@@ -17,24 +17,22 @@ export function FilterInput(props: {
 }) {
   return (
     <div class={styles.filter}>
-      <div class={styles.field}>
-        <input
-          type="search"
-          class={styles.input}
-          aria-label={props.label}
-          placeholder={props.placeholder}
-          autocomplete="off"
-          value={props.value}
-          onFocus={() => props.onFocus?.()}
-          onInput={(event) => props.onChange(event.currentTarget.value)}
-          onKeyDown={(event) => {
-            if (event.key !== "Escape" || props.value === "") return;
-            event.preventDefault();
-            event.stopPropagation();
-            props.onChange("");
-          }}
-        />
-      </div>
+      <input
+        type="search"
+        class={styles.input}
+        aria-label={props.label}
+        placeholder={props.placeholder}
+        autocomplete="off"
+        value={props.value}
+        onFocus={() => props.onFocus?.()}
+        onInput={(event) => props.onChange(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || props.value === "") return;
+          event.preventDefault();
+          event.stopPropagation();
+          props.onChange("");
+        }}
+      />
       <span class={styles.count} aria-live="polite">
         {props.value.trim() !== "" && props.shown !== null
           ? `${props.shown} of ${props.total}`

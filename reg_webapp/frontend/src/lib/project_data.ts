@@ -59,11 +59,9 @@ export function newProjectData(seed: ProjectSeed): ProjectData {
   };
 }
 
-/** This accessor also serves the no-project study-window store. */
-export function safeStudyWindow(value: unknown): ProjectStudyWindow | null {
-  if (value === null || typeof value !== "object") return null;
-  const window = value as { from?: unknown; to?: unknown };
-  return Number.isInteger(window.from) && Number.isInteger(window.to)
-    ? (value as ProjectStudyWindow)
-    : null;
+/** The catalog variables the draft's sources bind. */
+export function boundVariables(draft: ProjectData | null): string[] {
+  return (draft?.sources ?? []).flatMap((source) =>
+    catalogBindings(source).map((binding) => binding.variable),
+  );
 }

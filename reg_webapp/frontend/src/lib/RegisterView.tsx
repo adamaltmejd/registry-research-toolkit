@@ -12,13 +12,12 @@ import type { CatalogPeriod, Context, Coverage, RegisterShow } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
 import { coverageRead, registerSubjectNames } from "./catalog_names";
-import { segmentYears } from "./catalog_period";
 import { type BrowseRow, foldRows, matchRows } from "./column_items";
 import { type Space, stewardDatabases } from "./databases";
 import { FilterInput } from "./FilterInput";
 import { Highlight, Matched } from "./Highlight";
 import { dataAxis } from "./period";
-import { catalogBindings } from "./project_data";
+import { boundVariables } from "./project_data";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
 import {
   createCatalogRead,
@@ -29,7 +28,12 @@ import { lensKeyId, lensTables, publishRegisterLens } from "./register_lens";
 import { router } from "./router";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { type PlacedBreak, placeBreaks } from "./series_breaks";
-import { datedYearRuns, studyWindow, variablePeriods } from "./study_window";
+import {
+  datedYearRuns,
+  periodBar,
+  variablePeriods,
+  yearSpan,
+} from "./study_window";
 import { Definitions } from "./ui/Definitions";
 import { EmptyState } from "./ui/EmptyState";
 import { EntityPill } from "./ui/EntityPill";
@@ -38,7 +42,7 @@ import { Panel } from "./ui/Panel";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import { VariableRow, VariableRowList } from "./ui/VariableRow";
-import { windowBounds } from "./window_bounds";
+import { boundsSpan } from "./window_bounds";
 
 type Table = RegisterShow["tables"][number];
 type Variable = RegisterShow["variables"][number];
@@ -75,15 +79,6 @@ function tableRows(
     });
 }
 
-/** A row's bar and its years in words, from its periods. */
-function bar(
-  periods: readonly CatalogPeriod[],
-  bounds: readonly [number, number],
-) {
-  const rows = periods.map((period) => ({ period }));
-  return { coverage: datedYearRuns(rows, bounds), years: segmentYears(rows) };
-}
-
 /** A register's page. A table's address renders it too, with that table's
  * filter on (`focus`): a table has no page of its own (maintainer, #2316). */
 export function RegisterView(props: {
@@ -94,19 +89,9 @@ export function RegisterView(props: {
   context: Context | null;
 }) {
   const project = createProject();
-  const bound = createMemo(
-    () =>
-      new Set(
-        project().draft?.sources.flatMap((source) =>
-          catalogBindings(source).map((binding) => binding.variable),
-        ) ?? [],
-      ),
-  );
-  const study = createMemo(() => studyWindow(project().draft));
-  const bounds = createMemo((): readonly [number, number] => {
-    const { min, max } = windowBounds(props.context);
-    return [min, max];
-  });
+  const bound = createMemo(() => new Set(boundVariables(project().draft)));
+  const study = createMemo(() => project().draft?.window ?? null);
+  const bounds = createMemo(() => boundsSpan(props.context));
   const axis = createMemo(() =>
     dataAxis(
       datedYearRuns(props.node.tables, bounds()).flatMap((run) => [
@@ -117,10 +102,7 @@ export function RegisterView(props: {
       bounds(),
     ),
   );
-  const studyBlock = (): [number, number] | null => {
-    const years = study();
-    return years ? [years.from, years.to] : null;
-  };
+  const studyBlock = () => yearSpan(study());
   // The table filter (the archived variant lens, maintainer 2026-11-03; table
   // timelines, #2110, maintainer 2026-11-11): OR within the selection, a lens
   // on the lists only. A row per table that delivers a variable, so no filter
@@ -212,7 +194,7 @@ export function RegisterView(props: {
    * years (#2110, maintainer 2026-11-11). A group's draws its variables'. */
   const rowBar = (row: BrowseRow<Variable>) => {
     const at = lens();
-    return bar(
+    return periodBar(
       variablesOf(row).flatMap((variable) =>
         at.state === "on"
           ? (at.years.get(variable.fqid) ?? [])
@@ -344,7 +326,7 @@ export function RegisterView(props: {
                                   </Show>
                                 </span>
                               }
-                              {...bar(row().spans, bounds())}
+                              {...periodBar(row().spans, bounds())}
                               axis={axis()}
                               window={studyBlock()}
                             />
@@ -376,7 +358,7 @@ export function RegisterView(props: {
                                         </Chip>
                                       </span>
                                     }
-                                    {...bar(held().spans, bounds())}
+                                    {...periodBar(held().spans, bounds())}
                                     axis={axis()}
                                     window={studyBlock()}
                                   />

@@ -37,9 +37,9 @@ links from the verdict that focus them. The banner retains the project name, tab
 column counts, verdict and download save state across routes. A restored local draft is
 recovery, so it remains unsaved until downloaded. The study window is a window-band
 picker in a popover from the banner's "Study years" button, bounded by the catalog's
-half-open period span. A new project carries
-over the browsing window or starts at 2015 through the catalog's last year. Moving the
-study window never rewrites source periods.
+half-open period span. A new project starts
+at 2015 through the catalog's last year. Moving the study window never rewrites source
+periods.
 
 Variable pages project their segments into a single coverage LaneGraph. A column is the
 exact table and spelling pair; selection and its availability-bounded add window are

@@ -309,7 +309,7 @@
   --content-max: 68rem; /* the detail pane's measure, inside its padding */
 
   /* ── Elevation ───────────────────────────────────────────────────────── */
-  /* Depth is tonal. Only a FLOATING layer (dialog, popover, drawer, the command
+  /* Depth is tonal. Only a FLOATING layer (dialog, popover, the command
      palette) casts this; panes and banners are separated by hairlines. */
   --elevation-float:
     0 1px 2px rgba(18, 20, 18, 0.06), 0 4px 14px rgba(18, 20, 18, 0.1);
@@ -325,11 +325,8 @@
 
   /* ── Opacity ─────────────────────────────────────────────────────────── */
   --opacity-disabled: 0.5; /* a disabled control */
-  --opacity-out-of-window: 0.45; /* a segment outside the study window */
 
   /* ── Stacking (bottom-up; in-page positioned bits use 1-4) ───────────── */
-  --z-drawer-scrim: 55;
-  --z-drawer: 60;
   --z-popover: 65; /* popovers and the command palette */
   --z-dialog-scrim: 70;
   --z-dialog: 71;
@@ -372,8 +369,8 @@ body {
 /* iOS Safari zooms the page into any text field under 16px it focuses, and
    stays zoomed: the page then reads as cut off on the left and scrolls sideways
    (the SWECOV report, 2026-10-24). Below the narrow breakpoint every text entry
-   is set at 1rem. The `:not()`s outrank a component's `font: inherit`. The SPA
-   has no textarea or select; one would need the same rule. */
+   is set at 1rem. The `:not()`s outrank a component's `font: inherit`. A
+   textarea or select needs the same rule in its component's sheet. */
 @media (max-width: 60rem) {
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]) {
     font-size: 1rem;

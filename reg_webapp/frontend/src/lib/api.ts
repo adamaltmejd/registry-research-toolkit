@@ -27,12 +27,20 @@ const API_BASE = "/api";
 export class ApiError extends Error {
   readonly status: number;
   readonly body: unknown;
+  /** The error document's `code` and `fields`, where the body is one. */
+  readonly code: unknown;
+  readonly fields: Record<string, unknown> | undefined;
 
   constructor(status: number, body: unknown, message: string) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.body = body;
+    const { error } = (body ?? {}) as {
+      error?: { code?: unknown; fields?: Record<string, unknown> } | null;
+    };
+    this.code = error?.code;
+    this.fields = error?.fields;
   }
 }
 
@@ -57,22 +65,15 @@ export function errMessage(e: unknown): string {
 }
 
 /**
- * GET `path` (relative to `/api`) and return the parsed JSON typed as `T`.
+ * Fetch `path` (relative to `/api`) and return the parsed JSON typed as `T`.
  * Throws `ApiError` on any non-2xx response, parsing a JSON error body when it
  * can. `path` must already be URL-safe (segments are slug-validated server-side;
- * callers building catalog paths encode each segment). An optional `signal`
- * cancels the in-flight request (the omnibox passes the asyncResource teardown
- * signal so a superseded query aborts server-side); a `fetch` abort throws an
- * `AbortError`/`TimeoutError`, NOT an `ApiError` — callers map it as they see fit.
+ * callers building catalog paths encode each segment). An `init.signal` cancels
+ * the in-flight request; a `fetch` abort throws an `AbortError`/`TimeoutError`,
+ * NOT an `ApiError` — callers map it as they see fit.
  */
-async function apiGet<T>(
-  path: string,
-  options?: { signal?: AbortSignal },
-): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
-    signal: options?.signal,
-    headers: { Accept: "application/json" },
-  });
+async function apiFetch<T>(path: string, init: RequestInit): Promise<T> {
+  const resp = await fetch(`${API_BASE}${path}`, init);
   if (!resp.ok) {
     let body: unknown = null;
     try {
@@ -84,6 +85,27 @@ async function apiGet<T>(
   }
   return (await resp.json()) as T;
 }
+
+/** GET `path`. */
+const apiGet = <T>(path: string, options?: { signal?: AbortSignal }) =>
+  apiFetch<T>(path, {
+    signal: options?.signal,
+    headers: { Accept: "application/json" },
+  });
+
+/** POST `body` as JSON to `path`; `checkProjectOrder` reads a blocked order out
+ * of the `ApiError` a refusal throws. */
+const apiPostJson = <T>(
+  path: string,
+  body: unknown,
+  options?: { signal?: AbortSignal },
+) =>
+  apiFetch<T>(path, {
+    method: "POST",
+    signal: options?.signal,
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(body),
+  });
 
 /**
  * Report the variables one add put in the project: the usage statistics' pick beacon,
@@ -106,38 +128,6 @@ export function reportPicks(fqids: string[]): void {
   }
 }
 
-/**
- * POST `body` as JSON to `path` (relative to `/api`) and return the parsed JSON
- * typed as `T`. Throws `ApiError` on any NON-2xx response (parsing a JSON error
- * body when present); `checkProjectOrder` reads a blocked order out of it.
- */
-async function apiPostJson<T>(
-  path: string,
-  body: unknown,
-  options?: { signal?: AbortSignal },
-): Promise<T> {
-  const resp = await fetch(`${API_BASE}${path}`, {
-    method: "POST",
-    signal: options?.signal,
-    headers: { "Content-Type": "application/json", Accept: "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!resp.ok) {
-    let errBody: unknown = null;
-    try {
-      errBody = await resp.json();
-    } catch {
-      // Non-JSON error body — leave null.
-    }
-    throw new ApiError(
-      resp.status,
-      errBody,
-      messageFromBody(resp.status, errBody),
-    );
-  }
-  return (await resp.json()) as T;
-}
-
 /** Save `blob` to the user's filesystem under `filename` via a transient
  * `<a download>` + an object URL (revoked after the click). */
 export function triggerDownload(blob: Blob, filename: string): void {
@@ -153,8 +143,7 @@ export function triggerDownload(blob: Blob, filename: string): void {
 
 // ── Catalog surface (the Rust server) ──────────────────────────────────────────
 // Every catalog read answers `{data, meta}`; the helpers below return `data`.
-// `show` summarizes any ref (no ref is the catalog root). Entity facets return
-// with their routed pages in W2–W5.
+// `show` summarizes any ref (no ref is the catalog root).
 
 /** The Rust server's `context`: the period span, server version and steward
  * presentation the shell shows, with the answer's `meta.catalog_version`, which
@@ -323,17 +312,14 @@ const isIssue = (issue: unknown): issue is Issue => {
  * ever disagree with the browser's. Null for any other refusal, or a body that
  * does not hold well-formed issues. */
 function refusedIssues(error: unknown): Issue[] | null {
-  if (!(error instanceof ApiError) || !error.body) return null;
-  const body = error.body as {
-    error?: { code?: unknown; fields?: Record<string, unknown> };
-  };
+  if (!(error instanceof ApiError)) return null;
   const field =
-    body.error?.code === "order_blocked"
+    error.code === "order_blocked"
       ? "findings"
-      : body.error?.code === "project_invalid"
+      : error.code === "project_invalid"
         ? "issues"
         : null;
-  const issues = field ? body.error?.fields?.[field] : null;
+  const issues = field ? error.fields?.[field] : null;
   return Array.isArray(issues) && issues.every(isIssue) ? issues : null;
 }
 
@@ -410,70 +396,31 @@ export type SearchType = NonNullable<
  * `AbortError`). */
 const SEARCH_TIMEOUT_MS = 12_000;
 
-/** GET a search endpoint (`path` relative to `/api`) with the shared query +
- * abort plumbing every search surface uses: `q` is encoded, an explicit `limit`
- * appended (server default otherwise), an optional `type` and `register` filter
- * appended (the for-variable hook scopes by register; `search` passes none), and
- * the request aborts on EITHER the caller's `signal` (a supersede/unmount
- * teardown, which stays silent) OR a ~12s timeout (surfaced as a `TimeoutError`) — `AbortSignal.any` fires on
- * whichever wins. */
-function searchGet<T>(
-  path: string,
-  q: string,
-  options?: {
-    signal?: AbortSignal;
-    limit?: number;
-    type?: SearchType;
-    register?: string;
-    provider?: string;
-    cursor?: string;
-  },
-): Promise<T> {
-  const params = new URLSearchParams({ q });
-  if (options?.limit !== undefined) {
-    params.set("limit", String(options.limit));
-  }
-  if (options?.type !== undefined) {
-    params.set("type", options.type);
-  }
-  if (options?.register !== undefined) {
-    params.set("register", options.register);
-  }
-  if (options?.provider !== undefined) {
-    params.set("provider", options.provider);
-  }
-  if (options?.cursor !== undefined) {
-    params.set("cursor", options.cursor);
-  }
-  const signals = [AbortSignal.timeout(SEARCH_TIMEOUT_MS)];
-  if (options?.signal) {
-    signals.push(options.signal);
-  }
-  return apiGet<T>(`${path}?${params}`, {
-    signal: AbortSignal.any(signals),
-  });
-}
-
 /** The minimum query length that's worth a GET /api/search round-trip: a single
  * char is the most expensive query server-side (the codes/value sub-query) and
  * the least useful. The single source of truth for this threshold — the
  * command palette gates its fetch on it. */
 export const SEARCH_MIN_QUERY_LENGTH = 2;
 
-/** Search the catalog: one page of the ranked list. `q` is the raw user query
- * (encoded); `limit` is the page size (the server's default is 50); `type` keeps
- * one arm (omit it for the ranked list across arms); `cursor` is a previous page's
- * `next_cursor`. A query with no letter or digit returns no items, not an error. */
+/** Search the catalog: the first page of one arm's ranked list. `q` is the raw
+ * user query (encoded). A query with no letter or digit returns no items, not an
+ * error. The request aborts on EITHER the caller's `signal` (a supersede or
+ * unmount teardown, which stays silent) OR the timeout (a `TimeoutError`). */
 export async function search(
   q: string,
-  options?: {
-    signal?: AbortSignal;
-    limit?: number;
-    type?: SearchType;
-    cursor?: string;
-  },
+  options: { signal: AbortSignal; limit: number; type: SearchType },
 ): Promise<SearchPage> {
-  return (await searchGet<{ data: SearchPage }>("/search", q, options)).data;
+  const params = new URLSearchParams({
+    q,
+    limit: String(options.limit),
+    type: options.type,
+  });
+  return rustGet<SearchPage>("/search", params, {
+    signal: AbortSignal.any([
+      AbortSignal.timeout(SEARCH_TIMEOUT_MS),
+      options.signal,
+    ]),
+  });
 }
 
 /** A provider of the catalog root, with its registers. */
@@ -584,10 +531,8 @@ export async function getRelatedDocuments(
       options,
     );
   } catch (error) {
-    if (error instanceof ApiError) {
-      const body = error.body as { error?: { code?: unknown } } | null;
-      if (body?.error?.code === "docs_unavailable") return [];
-    }
+    if (error instanceof ApiError && error.code === "docs_unavailable")
+      return [];
     throw error;
   }
 }

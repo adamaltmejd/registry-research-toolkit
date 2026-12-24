@@ -5,6 +5,7 @@ import type {
   TableShow,
 } from "./api";
 import { type Read, tableSegmentsReads, tableShowRead } from "./catalog_names";
+import { listeners } from "./listeners";
 
 /** A variable's years in one table: in all, and per database on a steward with
  * several (by database id). */
@@ -40,14 +41,9 @@ function lensKey(id: string): LensKey {
 
 const NONE: ReadonlySet<string> = new Set();
 let lens: { register: string; keys: ReadonlySet<string> } | null = null;
-const listeners = new Set<() => void>();
+const changes = listeners();
 
-export function subscribeRegisterLens(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribeRegisterLens = changes.subscribe;
 
 /** Publish the register page's selection; null when the page leaves. */
 export function publishRegisterLens(
@@ -57,7 +53,7 @@ export function publishRegisterLens(
   const next = register === null || keys.size === 0 ? null : { register, keys };
   if (next?.register === lens?.register && next?.keys === lens?.keys) return;
   lens = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
 
 /** The register page's selection while it shows `register`; empty otherwise. */

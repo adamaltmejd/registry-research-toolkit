@@ -257,13 +257,6 @@ a.nameText {
   font-family: var(--font-mono);
 }
 
-.undelivered {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1);
-}
-
 .slot {
   position: absolute;
 }
@@ -299,10 +292,7 @@ a.nameText {
   background: none;
   font: inherit;
   cursor: pointer;
-}
-
-/* Keep a focused checkbox clear of the sticky add bar. */
-.pick {
+  /* Keep a focused checkbox clear of the sticky add bar. */
   scroll-margin-bottom: 7rem;
 }
 
@@ -431,7 +421,7 @@ a.nameText {
 }
 
 .edition {
-  stroke: var(--surface);
+  stroke: var(--viz-edition);
 }
 
 .hint {

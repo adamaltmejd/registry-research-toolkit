@@ -2,7 +2,7 @@ import { For, Show } from "solid-js";
 import type { ClassFamiliesShow, ClassFamilyRef } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import listStyles from "./ClassificationsView.module.css";
-import { catalogHref, svCollator } from "./catalog";
+import { byPart, catalogHref, sortedFamilies } from "./catalog";
 import { CLASSIFICATIONS_LABEL } from "./catalog_names";
 import { catalogPeriodLabel } from "./catalog_period";
 import { Definitions } from "./ui/Definitions";
@@ -13,8 +13,7 @@ import { Panel } from "./ui/Panel";
  * collation, its description, and its versions with their years, under
  * their parts where it has more than one. */
 export function ClassificationsView(props: { node: ClassFamiliesShow }) {
-  const families = () =>
-    [...props.node.families].sort((a, b) => svCollator.compare(a.name, b.name));
+  const families = () => sortedFamilies(props.node.families);
   return (
     <article class={styles.page}>
       <Definitions title={CLASSIFICATIONS_LABEL} />
@@ -50,9 +49,7 @@ export function ClassificationsView(props: { node: ClassFamiliesShow }) {
  * the order each part first starts) when it has more than one; a lone version is only its years. */
 function Versions(props: { family: ClassFamilyRef }) {
   const versions = () => props.family.versions;
-  const parts = () => [
-    ...new Set(versions().map((version) => version.part ?? "")),
-  ];
+  const parts = () => byPart(versions());
   return (
     <Show
       when={versions().length !== 1}
@@ -65,14 +62,14 @@ function Versions(props: { family: ClassFamilyRef }) {
       }
     >
       <Show
-        when={parts().length > 1}
+        when={parts().size > 1}
         fallback={
           <VersionList name={props.family.name} part="" versions={versions()} />
         }
       >
         <div class={listStyles.parts}>
-          <For each={parts()}>
-            {(part) => (
+          <For each={[...parts()]}>
+            {([part, ofPart]) => (
               <section>
                 <Show when={part}>
                   <h4 class={listStyles.part}>{part}</h4>
@@ -80,9 +77,7 @@ function Versions(props: { family: ClassFamilyRef }) {
                 <VersionList
                   name={props.family.name}
                   part={part}
-                  versions={versions().filter(
-                    (version) => (version.part ?? "") === part,
-                  )}
+                  versions={ofPart}
                 />
               </section>
             )}
