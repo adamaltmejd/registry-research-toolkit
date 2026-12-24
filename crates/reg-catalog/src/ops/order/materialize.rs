@@ -22,7 +22,7 @@ use reg_core::manifest::{
 };
 use reg_core::placement::{LANE, Placement};
 use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, ProjectData};
-use rusqlite::{Connection, named_params};
+use rusqlite::{Connection, Row, named_params};
 use serde_json::Value;
 
 use super::{Issue, LogicalOrder, OrderEntry, check, project, reported_gaps, words};
@@ -902,36 +902,39 @@ fn filtered_binding(
     })
 }
 
+/// The `holding_column` fields [`stored_row`] reads, in its order.
+const STORED: &str = "name, ordinal, storage_type, length, precision, scale, slot_family,
+    slot_kind, slot_index, lopnr, packed, CASE WHEN disposition = 'unmap' THEN reason END";
+
+fn stored_row(r: &Row) -> rusqlite::Result<Stored> {
+    Ok(Stored {
+        name: r.get(0)?,
+        ordinal: r.get(1)?,
+        storage: Storage {
+            dtype: r.get(2)?,
+            length: r.get(3)?,
+            precision: r.get(4)?,
+            scale: r.get(5)?,
+        },
+        slot: match (r.get::<_, Option<String>>(7)?, r.get(8)?) {
+            (Some(kind), Some(index)) => Some(Slot {
+                family: r.get(6)?,
+                kind,
+                index,
+            }),
+            _ => None,
+        },
+        lopnr: r.get(9)?,
+        packed: r.get(10)?,
+        declined: r.get(11)?,
+    })
+}
+
 fn stored(held: &Connection, column: i64) -> Result<Stored, Error> {
     Ok(held.query_row(
-        "SELECT name, ordinal, storage_type, length, precision, scale, slot_family, slot_kind,
-                slot_index, lopnr, packed,
-                CASE WHEN disposition = 'unmap' THEN reason END
-         FROM holding_column WHERE id = ?",
+        &format!("SELECT {STORED} FROM holding_column WHERE id = ?"),
         [column],
-        |r| {
-            Ok(Stored {
-                name: r.get(0)?,
-                ordinal: r.get(1)?,
-                storage: Storage {
-                    dtype: r.get(2)?,
-                    length: r.get(3)?,
-                    precision: r.get(4)?,
-                    scale: r.get(5)?,
-                },
-                slot: match (r.get::<_, Option<String>>(7)?, r.get(8)?) {
-                    (Some(kind), Some(index)) => Some(Slot {
-                        family: r.get(6)?,
-                        kind,
-                        index,
-                    }),
-                    _ => None,
-                },
-                lopnr: r.get(9)?,
-                packed: r.get(10)?,
-                declined: r.get(11)?,
-            })
-        },
+        stored_row,
     )?)
 }
 
@@ -1418,13 +1421,10 @@ fn manual_columns(
     }
     let columns = rows(
         held,
-        "SELECT id FROM holding_column WHERE holding_id = ? ORDER BY ordinal",
+        &format!("SELECT {STORED}, id FROM holding_column WHERE holding_id = ? ORDER BY ordinal"),
         [holding_id],
-        |r| r.get(0),
-    )?
-    .into_iter()
-    .map(|id| Ok((id, stored(held, id)?)))
-    .collect::<Result<Vec<_>, Error>>()?;
+        |r| Ok((r.get(12)?, stored_row(r)?)),
+    )?;
     for (s, source, b, manual) in wanted {
         let days = draft.days[&s].clone();
         let issue = |level, code: &str, message: String| Issue {
