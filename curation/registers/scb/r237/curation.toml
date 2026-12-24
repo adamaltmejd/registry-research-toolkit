@@ -97936,8 +97936,8 @@ subject = "var:ha1089"
 relation = "continues"
 object = "scb/ulf/stiga-upp"
 at = "2008-01-01.."
-evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept: asked if help needed with all of HA1069/1009/1029/1049, but in 2002, 2003 and Q3-4 2004 with at least 1 of the 4; moved 2008+: all five incl. shower/bath on the widened HA1069 selection. Sweep caveat's 'oftast' made precise.\nMaintainer delegation 2026-12-23 (night curation): the rule of at least one of the four holds through 2007, not only to 2004 (export operational text of 2005 and 2007, 'ändrad fr.o.m. 2005'; ulf-2005-1-2.pdf, ulf-2006-3-4.pdf)."
-caveat = "Från 2008 ställs frågan till den som får frågan om hjälp med städning och behöver hjälp med alla fem sysslorna städning, matinköp, matlagning, tvätt och dusch eller bad; tidigare krävdes hjälp med alla fyra av städning, matinköp, matlagning och tvätt, utom 2002, 2003 och från andra halvåret 2004 till 2007 då det räckte med en av dem."
+evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP220 (COS 2026-12-02, review of the merges: the population or definition changes at the boundary, so continues rather than merge): Kept: asked if help needed with all of HA1069/1009/1029/1049, but in 2002, 2003 and Q3-4 2004 with at least 1 of the 4; moved 2008+: all five incl. shower/bath on the widened HA1069 selection. Sweep caveat's 'oftast' made precise.\nMaintainer delegation 2026-12-23 (night curation): P220's years for 'at least 1 of the 4' are wrong. All four were required through 2004 and one was enough 2005–2007 (export operational text of 2002–2004 and of 2005 and 2007, 'ändrad fr.o.m. 2005'; skip instructions of ulf0234.pdf, ulf_2004.pdf and ulf-2005-1-2.pdf)."
+caveat = "Från 2008 ställs frågan till den som får frågan om hjälp med städning och behöver hjälp med alla fem sysslorna städning, matinköp, matlagning, tvätt och dusch eller bad; tidigare krävdes hjälp med alla fyra av städning, matinköp, matlagning och tvätt, till och med 2004, medan det 2005–2007 räckte med en av dem."
 
 [[statement]]
 kind = "link"
@@ -120369,7 +120369,7 @@ evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in cr
 [[statement]]
 kind = "set"
 subject = "set:semesterresa"
-fields = { "description" = "Om urvalspersonen har gjort en semester- eller nöjesresa på minst en vecka eller en kortare resa, och hur länge resorna varade sammanlagt i nätter eller veckor. De flesta frågorna avser de senaste 12 månaderna. Två frågor 2002–2003 ställs bara till personer som är 55 år eller äldre." }
+fields = { "description" = "Om urvalspersonen har gjort en semester- eller nöjesresa på minst en vecka eller en kortare resa, och hur länge resorna varade sammanlagt i veckor. De flesta frågorna avser de senaste 12 månaderna. Två frågor 2002–2003 ställs bara till personer som är 55 år eller äldre." }
 evidence = "Variable groups for ULF: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n13 members read; the cited texts carry the statement.\ncatalog:variable_text:58673:2557:2922\ncatalog:variable_text:58673:2922:5844\ncatalog:variable_text:58673:7305:8035\ncatalog:variable_text:58673:8401:8766\ncatalog:variable_text:58673:8766:9496\ncatalog:variable_text:58673:9496:11688\ncatalog:variable_text:58674:13879:16801\ncatalog:variable_text:58674:17532:18262\ncatalog:variable_text:58679:13879:15706\ncatalog:variable_text:58679:15706:16801\ncatalog:variable_text:58679:17532:18262\ncatalog:variable_text:58677:3287:3652\ncatalog:variable_text:58649:3287:3652\ncatalog:variable_text:58649:4383:5113\ncatalog:variable_text:58649:7305:8035\ncatalog:variable_text:58670:10592:10957\ncatalog:variable_text:58678:11688:12418\ncatalog:variable_text:56016:11688:12418"
 
 [[statement]]
@@ -149837,7 +149837,7 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 [[statement]]
 kind = "set"
 subject = "var:veckor-fritidsbostad"
-fields = { "description" = "Om urvalspersonen har tillbringat någon eller några veckor i en fritidsstuga eller annan fritidsbostad; från 1983 gäller frågan de senaste 12 månaderna. Den ställs till den som inte äger, brukar hyra eller på annat sätt har tillgång till en fritidsbostad." }
+fields = { "label" = "Veckor i fritidsbostad", "description" = "Om urvalspersonen har tillbringat någon eller några veckor i en fritidsstuga eller annan fritidsbostad; från 1983 gäller frågan de senaste 12 månaderna. Den ställs till den som inte äger, brukar hyra eller på annat sätt har tillgång till en fritidsbostad." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition says three years, which the questionnaires from 1983 contradict. Questionnaires ulf19804.pdf and ulf19814.pdf ask FT0080 about the last three years; ulf19834.pdf, ulf19844.pdf, ulf9734.pdf, ulf0234.pdf, ulf_2004.pdf, ulf-2006-3-4.pdf and le0101_do_2007.pdf ask FT0081 about the last 12 months, only of persons without access to a holiday home.\ncatalog:variable_text:60785:3652:4383\ncatalog:variable_text:60785:9496:11688"
 
 [[statement]]
@@ -149867,12 +149867,14 @@ kind = "set"
 subject = "individer-16-74-ar-ulf: HA0470 @1975,1977 where key = 'v11499'"
 fields = { "variable" = "kiropraktor-homeopat" }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two questions. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495513\ncatalog:occurrence:500388\ncatalog:occurrence:510124"
+caveat = "SCB:s export anger för HA0470 definitionen av HA0471, med de senaste 12 månaderna och kiropraktorn för sig. HA0470 gäller de senaste 3 månaderna och omfattar kiropraktor, homeopat eller liknande."
 
 [[statement]]
 kind = "set"
 subject = "individer-16-84-ar-ulf: HA0470 @1980..1981 where key = 'v11499'"
 fields = { "variable" = "kiropraktor-homeopat" }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Two questions. ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months; ulf9734.pdf (fråga 79), ulf_2004.pdf and ulf-2005-1-2.pdf (fråga 69) ask HA0471 about naprapath, acupuncturist, zone therapist, homeopath and the like in the last 12 months, with the chiropractor asked separately. Checked against the raw SCB export of 2026-12-07.\ncatalog:occurrence:495513\ncatalog:occurrence:500388\ncatalog:occurrence:510124"
+caveat = "SCB:s export anger för HA0470 definitionen av HA0471, med de senaste 12 månaderna och kiropraktorn för sig. HA0470 gäller de senaste 3 månaderna och omfattar kiropraktor, homeopat eller liknande."
 
 [[statement]]
 kind = "set"
