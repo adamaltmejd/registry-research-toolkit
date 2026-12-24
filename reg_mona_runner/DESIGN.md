@@ -110,8 +110,13 @@ complete, renames it to `<project>_<YYYY-MM-DD>/`, which must not exist yet:
    storage exactly: type, length, precision and scale, a null being SQL `NULL` and -1
    `max`. A drifted column is refused, naming the file, the column and both storages,
    never a value: the order was made against other holdings, and a drift is not
-   permission to coerce. The row-filter column has no expected storage; its type is
-   checked against the encoding (below). A column the format cannot hold is refused here
+   permission to coerce. A view is also held against what it returns ("Stale view
+   metadata", below, the census's query): the order was made from its declared types,
+   so a stale view passes the storage check, and the casts to those types would cut
+   grown text or round numbers that now have decimals. A different column count, or a
+   difference in an ordered or filter column, is refused; the storage export then has
+   to be pinned again and the order made anew. The row-filter column has no expected
+   storage; its type is checked against the encoding (below). A column the format cannot hold is refused here
    too, before any row is read: for `.dta` and `.parquet` a SQL type outside the mapping
    below, for `.dta` a name it is written under that is not a Stata variable name (the
    order gives every such column a `stata_name`, so this is a backstop) or a full name
@@ -345,7 +350,10 @@ Header row of the manifest's column names. Numbers in fixed notation to 15 signi
 digits (a float id never prints as `1e+15`); `bigint` is read as text and `decimal` and
 `numeric` are fetched as text, so an 18-digit key never passes through a double. `char`,
 `varchar` and `text` are fetched as `nvarchar`, so they arrive as UTF-8 whatever the
-client code page; text that is still not UTF-8 fails the order. `bit` is 0/1, days
+client code page. In every format `char` and `nchar` are fetched with `RTRIM`, without
+the blanks SQL Server pads them with: code that compares or merges `0180` would
+otherwise miss `0180 ` without an error (the mock writes no padding). A value of blanks
+only is `""`; text that is still not UTF-8 fails the order. `bit` is 0/1, days
 `YYYY-MM-DD`, date-times `YYYY-MM-DD HH:MM:SS` and every fractional digit SQL Server
 holds, trailing zeros dropped (legacy `datetime` at its displayed milliseconds), NULL an
 empty field. A text field is quoted only when it must be: when empty (so it differs from
@@ -390,8 +398,8 @@ Choices behind the table:
   `123.0`) breaks a join silently. The value is read in its storage type and converted
   in R: an integer as it is; a `decimal` or a `float` only when whole (a `float` below
   2^53, above which it may have rounded in storage); text only when digits with an
-  optional minus, a `char` or `nchar` column's trailing spaces trimmed (no other
-  whitespace). Leading zeros are dropped. Any
+  optional minus (a `char` or `nchar` column arrives without its padding, as above;
+  no other whitespace is removed). Leading zeros are dropped. Any
   other value, or one beyond int64, fails the order (exit 8) naming the file, the column
   and how many such values the fetched chunk holds, never a value. `.dta` follows the
   `bigint` rule below: Stata has no 64-bit integer, and a double holds every
@@ -522,7 +530,7 @@ Stable; the process exits with the code of the first order, in name order, that 
   | 4    | `version` is not 9                                                                                                                              |
   | 5    | `provenance.mode` is not `steward_holdings`, or another steward's order                                                                         |
   | 6    | malformed manifest: unknown or missing field, bad value, unsafe file name, a null storage type                                                  |
-  | 7    | a table not in its schema, a missing column, storage drift, a wrong period type, a column the format cannot hold (SQL type, `.dta` name, label) |
+  | 7    | a table not in its schema, a missing column, storage drift, a stale or undescribable view, a wrong period type, a column the format cannot hold (SQL type, `.dta` name, label) |
   | 8    | a query or a file write failed, or a value the format cannot hold exactly                                                                       |
 
 ## Census
@@ -731,7 +739,9 @@ platform side.
   server-side from its `object_id` (no name passes through R), joined to its
   `sys.columns` by ordinal. A column whose name, type, length, precision or scale
   differs fails the object with `view metadata stale: <column> declared <type>, returns
-  <type>; the holder runs sp_refreshview` and no scan. This needs ODBC Driver 18 ("Shape"):
+  <type>; the holder runs sp_refreshview` and no scan. The query is `shared.R`'s, which
+  `extract.R` runs on each view it reads ("Run", step 3); a view whose shifted columns
+  keep their names and types describes as sound. This needs ODBC Driver 18 ("Shape"):
   under the legacy driver the described types were down-level (`date` as
   `nvarchar(10)`), which would fail hundreds of sound views.
 - **The delivery label forces the rescan** (COS, 2026-12-01; it replaces the
