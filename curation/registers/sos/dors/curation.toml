@@ -3035,3 +3035,9 @@ subject = "cov-dors-hermes: {ulorsak,icdkoder} @2020..2026"
 fields = { classification = "class/icd/icd-10-se" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Dödsorsaksregistret (DORS)_webb.xlsx: 'Metadata - Variabelnivå' rows 230, 231 (in subject order)\nThe covid-19 subset starts 2020. ULORSAK is a code string in the international ICD of each year and links WHO's ICD-10 browser; ICDKODER holds all classified causes of death in one ICD string. The subset declares no ICD-11 column, so its years from 2027 stay unbound; DORS declares ICD-11 from 2027 (row 18).\nSocialstyrelsen, Dödsorsaker 2008 (art.nr 2010-4-31, https://www.socialstyrelsen.se/contentassets/f9e7f32bb38b448280a3259028b563f9/2010-4-31.pdf): DORS is coded centrally, and the national switch years are ICD-8 1969, ICD-9 1987 and ICD-10 1997 (#1908, #1914), with no regional exception.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence; the years before 1969 (ICD-6 and ICD-7, row 15) have no catalogued edition and stay unbound."
 caveat = "DORS codes follow WHO's international ICD of each year without Swedish extension codes (row 16); the bound edition is Socialstyrelsen's Swedish version of the same revision."
+
+[[statement]]
+kind = "set"
+subject = "var:underliggande-dodsorsak"
+fields = { "code_spelling" = "undotted" }
+evidence = "A gated export from a trial project writes this column's ICD-10 codes of four or more characters without the dot. The evidence covers ICD-10 deliveries; check at the first delivery with data from 2027, coded in ICD-11, whose codes also have dots."

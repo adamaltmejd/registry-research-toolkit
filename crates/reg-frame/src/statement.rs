@@ -1,7 +1,7 @@
 //! Curation statements: typed content only, without matching, precedence or locks.
 
 use reg_core::SpecialValue;
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{CodeSpelling, Encoding};
 use serde::{Deserialize, Serialize};
 
 use crate::address::{Address, PeriodSet};
@@ -137,6 +137,10 @@ pub struct SetFields {
     /// A date variable's special values (crates/DESIGN.md, "Date encodings").
     #[serde(skip_serializing_if = "Option::is_none")]
     pub special_values: Option<Vec<SpecialValue>>,
+    /// How a delivery writes a variable's codes (crates/DESIGN.md, "Row filters by
+    /// code").
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code_spelling: Option<CodeSpelling>,
 }
 
 /// A curated series break: the provider's text and, when the text states one, the break
@@ -414,6 +418,9 @@ impl SetFields {
         }
         if let Some(values) = &self.special_values {
             validate_special_values(values, subject)?;
+        }
+        if self.code_spelling.is_some() && !matches!(subject, Address::Variable(_)) {
+            return Err("set-code-spelling-subject: code_spelling requires a var: subject".into());
         }
         if self.description.is_some() && matches!(subject, Address::Occurrence { .. }) {
             return Err("description-subject: set description requires a var:, set:, table: or release: subject; occurrence descriptions are not supported".into());

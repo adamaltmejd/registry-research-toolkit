@@ -282,6 +282,31 @@ fn whole_number(value: &str) -> Option<i64> {
     })
 }
 
+/// How a delivery writes a variable's codes, where curation states it (crates/DESIGN.md,
+/// "Row filters by code"). Absent means unknown.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum CodeSpelling {
+    /// Without the dots a classification writes (`I219` for `I21.9`).
+    Undotted,
+}
+
+impl CodeSpelling {
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Undotted => "undotted",
+        }
+    }
+
+    /// The spelling the artifact's `code_spelling` column holds.
+    #[must_use]
+    pub fn parse(s: &str) -> Option<Self> {
+        (s == Self::Undotted.as_str()).then_some(Self::Undotted)
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(rename_all = "lowercase")]

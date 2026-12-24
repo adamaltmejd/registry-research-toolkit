@@ -41,3 +41,16 @@ kind = "set"
 subject = "w: Kod where release = 'w2'"
 fields.classification = "class/kind/v2"
 evidence = "The 2022 - 2023 release uses v2."
+
+# A second such column, stated to be delivered without dots.
+[[statement]]
+kind = "set"
+subject = "pins: Dia2 @2018"
+fields.classification = "class/dotted/v1"
+evidence = "Synthetic fixture: the column holds the dotted list's codes."
+
+[[statement]]
+kind = "set"
+subject = "var:dia2"
+fields.code_spelling = "undotted"
+evidence = "Synthetic fixture: the delivery writes this column's codes without dots."

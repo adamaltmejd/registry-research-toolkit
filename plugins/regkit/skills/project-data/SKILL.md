@@ -139,9 +139,11 @@ way to keep an extract small.
 - A prefix on an integer variable is refused, as is a filter on a variable that is not
   coded or is an identifier.
 - `values` lists ICD-10 codes with a dot (`I21.9`), and a delivery may write them
-  without (`I219`), where a filter on the dotted form selects no rows. Write both
-  spellings (`"codes": ["I21.9", "I219"]`) wherever `filter_spelling_unstated`
-  appears; a prefix that stops before the dot (`I21`) selects both.
+  without (`I219`), where a filter on the dotted form selects no rows. Where
+  `segments` states `code_spelling: "undotted"`, write them without the dot (`I219`): a
+  dotted entry is refused (`filter_code_spelling`). Elsewhere write both spellings
+  (`"codes": ["I21.9", "I219"]`) wherever `filter_spelling_unstated` appears. A prefix
+  that stops before the dot (`I21`) selects both.
 - In analysis code, remove the dot from a diagnosis column before comparing
   (`gsub(".", "", x, fixed = TRUE)`) and compare with codes written without it, instead
   of trusting one spelling.

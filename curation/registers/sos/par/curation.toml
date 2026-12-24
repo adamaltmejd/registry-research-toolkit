@@ -2011,3 +2011,9 @@ kind = "set"
 subject = "par-sv: utdatum"
 fields = { "type" = "date" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Patientregistret (PAR)_webb.xlsx labels UTDATUM \"Utskrivningsdatum, SAS-datum\" and types it as a date in PAR_TV and as Heltal in PAR_SV. A SAS date is a date, and the PAR_SV column is delivered as one (private evidence)."
+
+[[statement]]
+kind = "set"
+subject = "var:huvuddiagnoskod"
+fields = { "code_spelling" = "undotted" }
+evidence = "A gated export from a trial project writes this column's ICD-10 codes of four or more characters without the dot."

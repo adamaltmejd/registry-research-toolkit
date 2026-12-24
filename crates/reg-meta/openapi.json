@@ -1645,6 +1645,13 @@
           }
         }
       },
+      "CodeSpelling": {
+        "type": "string",
+        "description": "How a delivery writes a variable's codes, where curation states it (crates/DESIGN.md,\n\"Row filters by code\"). Absent means unknown.",
+        "enum": [
+          "undotted"
+        ]
+      },
       "ColumnRef": {
         "type": "object",
         "description": "A requested variable this column delivers.",
@@ -4918,6 +4925,10 @@
             "type": "string",
             "description": "The classification version's name."
           },
+          "code_spelling": {
+            "$ref": "#/components/schemas/CodeSpelling",
+            "description": "How the delivery writes the variable's codes, the same on every row of the\nvariable: `undotted`, without the dots its classification writes. Absent when\nunknown."
+          },
           "coded": {
             "type": "string",
             "description": "`yes` or `no`."
@@ -5388,6 +5399,10 @@
               "kind"
             ],
             "properties": {
+              "code_spelling": {
+                "$ref": "#/components/schemas/CodeSpelling",
+                "description": "How the delivery writes its codes, as its `segments` rows have it."
+              },
               "description": {
                 "type": "string",
                 "description": "The curated description."

@@ -1,0 +1,9 @@
+{
+  "note": "Fails if a variable's stated code spelling is missing from its `segments` rows or from `show`, or appears on a variable that states none. Oracle: the classification-pins fixture's `code_spelling` statement on `demo/pins/dia2`; `demo/pins/diag` has none.",
+  "fixture": "classification-pins",
+  "requests": [
+    {"operation": "segments", "path": "/api/segments/demo/pins/dia2"},
+    {"operation": "segments", "path": "/api/segments/demo/pins/diag"},
+    {"operation": "show", "path": "/api/catalog/demo/pins/dia2"}
+  ]
+}

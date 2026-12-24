@@ -158,6 +158,7 @@ CREATE TABLE variable (
   label_text      INTEGER NOT NULL REFERENCES text(id),
   definition_text INTEGER REFERENCES text(id),
   description_text INTEGER REFERENCES text(id),       -- one curated variable description
+  code_spelling   TEXT CHECK (code_spelling = 'undotted'), -- curated; NULL: unknown
   start           INTEGER NOT NULL,       -- hull of its segments
   end             INTEGER NOT NULL,
   CHECK (start < end)

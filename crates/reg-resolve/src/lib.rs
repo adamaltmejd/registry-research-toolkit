@@ -48,7 +48,7 @@ mod owners;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{CodeSpelling, Encoding};
 use reg_core::{
     Form, Interval, SpecialValue, fold_identity, intersect, label_key, merge, next_iso_day,
     prev_iso_day,
@@ -275,6 +275,8 @@ pub struct Variable {
     pub default_description: bool,
     /// Curated; empty when none is stated.
     pub special_values: Vec<SpecialValue>,
+    /// Curated; unstated means unknown.
+    pub code_spelling: Option<CodeSpelling>,
     pub pinned: bool,
     pub source_key: String,
     pub fold: String,
@@ -1625,6 +1627,7 @@ fn resolve_pass(
             description: None,
             default_description: false,
             special_values: Vec::new(),
+            code_spelling: None,
             slug: if *assigned {
                 key.clone()
             } else {

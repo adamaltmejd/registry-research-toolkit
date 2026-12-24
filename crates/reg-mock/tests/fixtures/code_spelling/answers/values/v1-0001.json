@@ -1,0 +1,8 @@
+{
+  "data": {
+    "items": [{ "code": "I21.9", "label": "Akut hjärtinfarkt", "sentinel": false }],
+    "value_set": { "hash": "v1", "n_items": 1 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

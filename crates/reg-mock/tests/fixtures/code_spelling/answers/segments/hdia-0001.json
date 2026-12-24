@@ -1,0 +1,39 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "sos/par/huvuddiagnoskod",
+        "table": "sos/par/par-ov",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "code_spelling": "undotted",
+        "value_set": { "hash": "v1" }
+      },
+      {
+        "variable": "sos/par/pooled",
+        "table": "sos/par/par-ov",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "code_spelling": "undotted",
+        "value_set": { "hash": "v1" }
+      },
+      {
+        "variable": "sos/par/stated",
+        "table": "sos/par/par-ov",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "code_spelling": "undotted",
+        "value_set": { "hash": "v1" }
+      },
+      {
+        "variable": "sos/par/unstated",
+        "table": "sos/par/par-ov",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "type": "text",
+        "value_set": { "hash": "v2" }
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

@@ -2,8 +2,9 @@
 //! the variable must be coded and not an identifier, its type must hold the entries, and
 //! each entry must name a code of the value sets and classifications its served pieces
 //! carry, in either spelling where a classification writes it with a mark. An entry whose
-//! other spelling the filter leaves out is warned of. The structural layer has already
-//! checked the filter's shape.
+//! other spelling the filter leaves out is warned of; a variable stated `undotted` has one
+//! spelling, and a dotted entry is refused. The structural layer has already checked the
+//! filter's shape.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::ops::Bound;
@@ -90,7 +91,14 @@ pub(super) fn check(
             }
         }
     }
-    let (listed, classified) = known(conn, composed, coding)?;
+    let (mut listed, mut classified) = known(conn, composed, coding)?;
+    // Refused only where every served piece says so: a successor may not.
+    let undotted = coding.iter().all(|c| c.undotted);
+    if undotted {
+        for codes in [&mut listed, &mut classified] {
+            *codes = codes.iter().map(|c| c.replace('.', "")).collect();
+        }
+    }
     if listed.is_empty() {
         found.push(issue(
             IssueLevel::Warning,
@@ -108,23 +116,42 @@ pub(super) fn check(
         variable,
         &base,
         !types.contains("integer"),
+        undotted,
         issue,
     ));
     Ok(found)
 }
 
-/// The findings of each entry: unknown to the lists, or with another spelling the
-/// filter leaves out, which only `text` has.
+/// The findings of each entry: dotted where the variable is written without dots, unknown
+/// to the lists, or with another spelling the filter leaves out, which only `text` has.
 fn entries(
     lists: &Lists,
     variable: &str,
     base: &str,
     text: bool,
+    undotted: bool,
     issue: impl Fn(IssueLevel, &str, String, String) -> Issue,
 ) -> Vec<Issue> {
     let mut found = Vec::new();
+    let dotted = |entry: &str, path: &str| {
+        (undotted && entry.contains('.')).then(|| {
+            issue(
+                IssueLevel::Error,
+                "filter_code_spelling",
+                path.to_owned(),
+                format!(
+                    "{variable} is written without dots: write {:?}, not {entry:?}.",
+                    entry.replace('.', "")
+                ),
+            )
+        })
+    };
     for (k, code) in lists.filter.codes.iter().enumerate() {
         let path = format!("{base}/codes/{k}");
+        if let Some(refusal) = dotted(code, &path) {
+            found.push(refusal);
+            continue;
+        }
         match lists.code(code) {
             Err(Unlisted) => found.push(issue(
                 IssueLevel::Error,
@@ -146,6 +173,10 @@ fn entries(
     }
     for (k, prefix) in lists.filter.prefixes.iter().enumerate() {
         let path = format!("{base}/prefixes/{k}");
+        if let Some(refusal) = dotted(prefix, &path) {
+            found.push(refusal);
+            continue;
+        }
         match lists.prefix(prefix) {
             Err(Unlisted) => found.push(issue(
                 IssueLevel::Error,

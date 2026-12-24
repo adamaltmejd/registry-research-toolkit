@@ -57,6 +57,7 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
                     | "description"
                     | "definition"
                     | "special_values"
+                    | "code_spelling"
             )
         }))
     .then_some(variable)
@@ -2094,6 +2095,7 @@ pub fn resolve(
 /// Different descriptions or special values reaching one final variable, naming both
 /// authoring locations; a curated date encoding its column cannot hold; a special value
 /// no date column of its variable can hold.
+#[allow(clippy::too_many_lines)]
 pub fn apply_metadata(
     resolved: &mut crate::Resolved,
     metadata: &[apply::Metadata],
@@ -2176,6 +2178,11 @@ pub fn apply_metadata(
                                 "variable-special-values-conflict",
                                 "special values",
                             )?;
+                        }
+                    }
+                    apply::MetadataValue::CodeSpelling(spelling) => {
+                        if let Some(variable) = occurrence.variable {
+                            resolved.variables[variable].code_spelling = Some(*spelling);
                         }
                     }
                     apply::MetadataValue::Notice(message) => notice = Some((*message).clone()),
