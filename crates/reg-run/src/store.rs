@@ -84,7 +84,8 @@ pub struct GateRecord {
     pub schema_sha256: String,
     pub policy_sha256: String,
     /// Where each file came from, with its name and version; absent in a record from
-    /// before sources.
+    /// through 0.114.0. Make them required once no `runs/*/run.json` on a server
+    /// lacks them: retention keeps every record.
     pub schema: Option<FileUsed>,
     pub policy: Option<FileUsed>,
 }
@@ -217,12 +218,18 @@ pub struct Run {
     pub output: Option<String>,
     /// Whether the job exports through the gate (`runner.toml`'s `export`), fixed
     /// at submission; on by default, as in `runner.toml`.
+    // The default reads records from through 0.115.0, without which the runner would
+    // not start. Remove it once no `runs/*/run.json` on a server lacks the field:
+    // retention keeps every record.
     #[serde(default = "on")]
     pub export: bool,
     /// The cache the job uses (`submit --cache`, else `runner.toml`'s `cache`, else
     /// the job's name), fixed at submission.
     pub cache: Option<String>,
     /// Whether `submit --cache` named it.
+    // The default reads records from through 0.121.0, without which the runner would
+    // not start. Remove it once no `runs/*/run.json` on a server lacks the field:
+    // retention keeps every record.
     #[serde(default)]
     pub cache_at_submit: bool,
     /// The store's folder, set as the job gets it.

@@ -75,8 +75,8 @@ struct Side {
     config_sha256: String,
     /// The pin in the config's state folder; `None` before the first.
     gate: Option<GateBinary>,
-    /// The pin's stock list; `None` for a pin written before stock lists, or by
-    /// hand with an older reg-run. Compared again after the question.
+    /// The pin's stock list; `None` before the first pin. Compared again after the
+    /// question.
     stock: Option<Vec<StockFile>>,
     /// Whether `serve` takes the pin with this config: a stock list that ships
     /// every stock file a project names. Else `update` pins again even when the gate
@@ -346,7 +346,6 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
         format!("{config} on {server} is not a config reg-run serve takes ({e}): fix it, then update again")
     })?;
     let (gate, stock) = gate_pin(c, server, &parsed.state, stopped)?.unzip();
-    let stock = stock.flatten();
     let stock_complete = gate.as_ref().zip(stock.as_ref()).is_some_and(|(g, list)| {
         crate::config::unshipped(&parsed.projects, list, &g.version).is_ok()
     });
@@ -516,12 +515,11 @@ fn runners(out: &str, server: &str) -> Result<Vec<RemoteRunner>, String> {
     Ok(found)
 }
 
-/// A server's gate pin and its stock list, if it has one.
-type ServerPin = (GateBinary, Option<Vec<StockFile>>);
+/// A server's gate pin and its stock list.
+type ServerPin = (GateBinary, Vec<StockFile>);
 
-/// The gate pin in the config's state folder, and whether it lists its stock files;
-/// `None` before the first. A malformed stock list, an empty or `null` one included,
-/// stops `update` before any switch.
+/// The gate pin in the config's state folder and its stock list; `None` before the
+/// first. A missing or malformed stock list stops `update` before any switch.
 fn gate_pin(
     c: &mut Shell,
     server: &str,
@@ -1080,8 +1078,8 @@ pub fn update(server: &str) -> Result<(), String> {
         sha256: reg_core::sha256_hex(&gate_bytes),
         version: gate_version,
     };
-    // A pin `serve` would not take with this config (no stock list, or one without
-    // a stock file a project names) is pinned again, which writes the release's list.
+    // A pin `serve` would not take with this config (one without a stock file a
+    // project names) is pinned again, which writes the release's list.
     let gate_moves =
         !(side.stock_complete && side.gate.as_ref().is_some_and(|g| same(g, &new_gate)));
     let change = Change {

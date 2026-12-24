@@ -202,8 +202,10 @@ pub struct Mismatch {
     pub file: String,
     /// `stock` (a file the server's pinned gate ships) or `path` (a file the
     /// server's admin wrote).
-    // Defaulted, empty, only in a run record from before sources: not well-formed,
-    // so the runner drops it at start rather than refusing to load the record.
+    // Defaulted, empty, only in a run record from through 0.114.0: not well-formed,
+    // so the runner drops it at start rather than refusing to load the record and so
+    // to start. Remove the default once no `runs/*/run.json` on a server has a
+    // mismatch without it: retention keeps every record.
     #[serde(default)]
     #[schema(required = true)]
     pub source: String,

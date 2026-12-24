@@ -872,8 +872,7 @@ version its `--version` prints (`reg-export-gate <version>`; anything else is re
 `reg-run gate` prints the pin. `serve` reads it with the config, at start and on reload,
 and does not start without one. The state folder holds it because it is the runner's own
 state, which the config already names: `serve`, `gate pin` and `update` find it with no
-second path, and two runners on one account never share a pin. A config that still has
-a `[gate]` table is refused: "the gate is managed by `reg-run gate pin`; remove [gate]".
+second path, and two runners on one account never share a pin.
 
 The pin also installs the gate's **stock files**. `gate pin` runs `<binary> stock --out`
 into a scratch folder of the system's temporary folder (the scrubbed environment, 10 s,

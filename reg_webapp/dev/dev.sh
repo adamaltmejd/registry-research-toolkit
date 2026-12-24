@@ -5,7 +5,7 @@
 # usage() below lists the catalogs and modes; .agents/skills/run-reg-webapp/SKILL.md has
 # the prerequisites and gotchas. `preview` is the preview_start entry point
 # (.claude/launch.json): interactive serve with the frontend on the MCP-assigned $PORT,
-# not meant to be run by hand. RUST_PORT / FRONTEND_PORT pin the ports. smoke/shot
+# not meant to be run by hand. RUST_PORT / FRONTEND_PORT pin the ports. shot
 # screenshots land in a unique directory under /tmp, printed on startup and kept, unless
 # REG_WEBAPP_SHOTS names one.
 set -uo pipefail
@@ -22,7 +22,6 @@ usage (from the repo root, no env-var prefix):
 CATALOG, one of:
   --fixture-db | --paired-fixture | --db DIR [--catalog NAME]
 MODE (none: interactive, Ctrl-C stops):
-  smoke
   shot [--mobile|--tablet|--desktop|--wide|--all|--viewport WxH]... ROUTE...
   flows OUT_DIR [JOURNEY...]
 Drive a page an interactive run serves (no CATALOG; one browser per checkout):
@@ -74,10 +73,6 @@ esac
 
 mode=serve
 case "${1:-}" in
-smoke)
-	mode=smoke
-	shift
-	;;
 shot)
 	mode=shot
 	shift
@@ -216,7 +211,7 @@ fi
 # The per-invocation shots directory (see the header). Deliberately NOT removed
 # by cleanup() — the pictures outliving the servers is the point.
 shots_dir=""
-if [ "$mode" = smoke ] || [ "$mode" = shot ]; then
+if [ "$mode" = shot ]; then
 	shots_dir=${REG_WEBAPP_SHOTS:-$(mktemp -d "${TMPDIR:-/tmp}/reg-webapp-shots.XXXXXX")} || exit 1
 	mkdir -p "$shots_dir" || exit 1
 	# ABSOLUTE from here on: a relative REG_WEBAPP_SHOTS resolves against the repo
@@ -249,7 +244,7 @@ fi
 # The idle timeout reaps the daemon even if this script is SIGKILLed.
 ab_session=""
 ab_socket_dir=""
-if [ "$mode" = smoke ] || [ "$mode" = shot ] || [ "$mode" = flows ]; then
+if [ "$mode" = shot ] || [ "$mode" = flows ]; then
 	ab_session="reg-webapp-dev-$$"
 	# The daemon's sockets and pid/target files default to ~/.agent-browser. A private temp
 	# dir keeps the run off $HOME and leaves nothing behind. Short on purpose: it holds a
@@ -278,8 +273,8 @@ cleanup() {
 	if [ -n "$fixture_db_dir" ]; then rm -rf "$fixture_db_dir"; fi
 	if [ -n "$ab_socket_dir" ]; then rm -rf "$ab_socket_dir"; fi
 }
-# Tear every server down on ANY exit — including the one-shot smoke/shot paths, so
-# they never leak a dev server (the failure mode that motivated this mode). INT/TERM
+# Tear every server down on ANY exit — including the one-shot shot/flows paths, so
+# they never leak a dev server (the failure mode that motivated these modes). INT/TERM
 # exit so the run stops (a bare cleanup trap would return and carry on driving the
 # browser against dead servers); the EXIT trap then cleans up.
 trap cleanup EXIT
@@ -385,24 +380,10 @@ capture() {
 	ab console --clear >/dev/null && ab errors --clear >/dev/null
 }
 
-# The restored shell only. Entity-page smoke steps return in W2–W5.
-smoke() {
-	ab set viewport 1280 900 >/dev/null &&
-		ab open "$dev_url/" >/dev/null && settled && capture 01-home || return 1
-	echo "smoke: OK"
-}
-
 case "$mode" in
-smoke)
-	# One-shot: drive the smoke flow against OUR frontend, then the EXIT trap tears
-	# every server down (no leak).
-	echo "dev: smoke on $dev_url (auto-teardown on exit)" >&2
-	smoke
-	exit $?
-	;;
 flows)
-	# One-shot, like smoke: journeys.sh owns the journeys and their assertions, and the
-	# EXIT trap tears every server (and their process groups) down either way.
+	# One-shot: journeys.sh owns the journeys and their assertions, and the EXIT trap
+	# tears every server (and their process groups) down either way.
 	echo "dev: flows ${*:-(all journeys)} on $dev_url → $out_dir (auto-teardown on exit)" >&2
 	# shellcheck disable=SC1091 # linted on its own by gate.sh lint
 	. "$root/reg_webapp/dev/journeys.sh" || exit 1
