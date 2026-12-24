@@ -134,7 +134,12 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
    where the catalog lists values for it.
 2. **Run it on the data server** (a local mock run first: `reg-run local describe` on a
    runner project, or `Rscript describe_data.R` locally on a MONA project with mock
-   data). Tell the user to read the file and column names in the package for ids and
+   data). `describe_data.R` needs DuckDB, which setup leaves out of a project whose data
+   was not delivered. If `rproject.toml` lacks it, run `MAKEFLAGS=-j8 rv add duckdb`
+   first, in the background (it may compile for 20 minutes or more), and on MONA add
+   `"duckdb"` to `PACKAGES` in `run.R`, or the next mock run stops. On a runner server,
+   commit `rproject.toml` and `rv.lock`: the human runs `reg-run packages` before the
+   submit. Tell the user to read the file and column names in the package for ids and
    personal names before they approve it or send it out: a file can be named after a
    person, and a file pivoted wide by id has ids as column names. On mock data a failing
    read or query also prints the DuckDB or R error; on delivered data only a code naming

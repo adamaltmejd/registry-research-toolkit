@@ -2657,7 +2657,10 @@ run_describe <- function() {
   ]
   if (length(missing_pkgs)) {
     if (file.exists("rproject.toml") || is_regrun) {
-      stop("not installed: ", paste(missing_pkgs, collapse = ", "), ". Run: rv sync")
+      stop(
+        "not installed: ", paste(missing_pkgs, collapse = ", "),
+        ". Add what rproject.toml does not list (rv add), then run: rv sync"
+      )
     }
     say("installing packages:", paste(missing_pkgs, collapse = ", "))
     install.packages(missing_pkgs)
