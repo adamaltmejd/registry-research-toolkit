@@ -174,8 +174,8 @@ against the new base with that release's `reg-build`
   it.
 - Put an older release back on regkit.se:
   `gh workflow run container-build.yml --ref main -f tag=vX.Y.Z` (server, SPA and edge
-  worker from that tag's commit, its catalog baked). Releases from v0.110.0 on; an
-  older tag's site layout fails the deploy's checks before anything changes.
+  worker from that tag's commit, its catalog baked). Releases from v0.113.0 on; don't
+  dispatch an older one.
 - `publish` failed before publication: a draft may exist (a failure before
   `Create the draft` leaves none). Retry first with `gh run rerun <run> --failed`: it
   reuses the run's artifacts, so every digest matches. A fresh dispatch rebuilds the

@@ -239,7 +239,7 @@ existing pure-TS unit tests (AGENTS.md → "Testing policy").
 
    `dev.sh` prints its output directory on the first line. **Open** each PNG and read
    its `.snapshot.txt` (accessibility tree) and `.a11y.txt` (axe). Fix console errors
-   and Solid (`[CODE]`) or UI SDK dev warnings. `smoke` is the desktop catalog flow only. Use
+   and Solid (`[CODE]`) or UI SDK dev warnings. Use
    `--db <db_dir>` instead of `--fixture-db` when content matters.
 
 3. Run `bash reg_webapp/dev/dev.sh --fixture-db flows <out-dir>`; every journey must

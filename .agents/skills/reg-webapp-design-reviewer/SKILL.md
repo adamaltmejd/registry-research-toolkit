@@ -139,11 +139,10 @@ everything down on exit:
 ```sh
 bash reg_webapp/dev/dev.sh --fixture-db shot --all <route>
 bash reg_webapp/dev/dev.sh --db "$db_dir" shot --all <route>
-bash reg_webapp/dev/dev.sh --fixture-db smoke
 ```
 
 `--all` captures the four DESIGN.md widths for every rendered change; there is no
-desktop-only exception, and `smoke` (desktop only) does not stand in for them. CI's
+desktop-only exception. CI's
 flows job runs only phone (375 px) and desktop, so this review is the only check at 768
 px and 1920 px: do not rely on a green CI for those widths. The [run-reg-webapp
 skill](../run-reg-webapp/SKILL.md) owns the rest: prerequisites, what each capture

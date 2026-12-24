@@ -506,7 +506,7 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
         .load_runs()
         .map_err(|e| format!("{}: {e}", config.state.display()))?;
     reg_run::folders::Folders::scan(&config, reg_run::folders::running_folders(&runs))?;
-    // A pin from before the stock list has none to compare.
+    // A pin that does not read has nothing to compare.
     let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
     let pin = staged.install(&store.root)?;
     print_pin(&pin, old.as_ref());

@@ -9,7 +9,7 @@ description: Run, screenshot, and drive the reg_webapp dev setup (Rust server + 
 The tooling lives in `reg_webapp/dev/`: `dev.sh` starts the Rust server
 (`reg-meta serve`) and Vite (whose `/api` proxy, in
 `reg_webapp/frontend/vite.config.ts`, sends every route to the Rust server) on FREE
-ports. `smoke`, `shot` and `flows` drive the page with
+ports. `shot` and `flows` drive the page with
 [agent-browser](https://github.com/vercel-labs/agent-browser) (a frontend devDep, pinned
 exactly in `reg_webapp/frontend/package.json`); `flows` runs the user journeys in
 `journeys.sh`. `dev.sh` serves the checkout it lives in.
@@ -29,7 +29,7 @@ You need:
 - `bun` and `cargo`; for `gen:wasm`, `rustup target add wasm32-unknown-unknown` and
   `cargo install wasm-bindgen-cli --version <v> --locked`, with `<v>` the `=` pin in
   `crates/reg-core-wasm/Cargo.toml`.
-- For `smoke`, `shot` and `flows`: a Chrome for agent-browser. It finds an installed
+- For `shot` and `flows`: a Chrome for agent-browser. It finds an installed
   Google Chrome; with none, run
   `bash reg_webapp/dev/dev.sh ab install` once
   (Chrome for Testing into `~/.agent-browser`); the same command with `doctor` says
@@ -42,7 +42,6 @@ You need:
 ## Modes
 
 ```sh
-bash reg_webapp/dev/dev.sh --fixture-db smoke
 bash reg_webapp/dev/dev.sh --fixture-db shot [--mobile|--tablet|--desktop|--wide|--all|--viewport WxH]... <route>...
 bash reg_webapp/dev/dev.sh --fixture-db flows <out-dir> [journey...]
 bash reg_webapp/dev/dev.sh --fixture-db          # interactive, Ctrl-C stops
@@ -62,18 +61,16 @@ pair into a temp directory (`target/debug/reg-fixture --paired`) and exports
 `REG_WEBAPP_FIXTURE=paired`. The SPA is steward-only, so the pair is the state to render
 for steward pages (e.g. `/catalog/demo/held`).
 
-`smoke`, `shot` and `flows` are one-shot: free ports, then **every server (and the
+`shot` and `flows` are one-shot: free ports, then **every server (and the
 agent-browser session) is torn down on exit**, and the exit status is the run's.
 
-Every `smoke` / `shot` capture is three files under one name: `<name>.png`,
+Every `shot` capture is three files under one name: `<name>.png`,
 `<name>.snapshot.txt` (the accessibility tree, `agent-browser snapshot -c`) and
 `<name>.a11y.txt` (an axe-core audit, `agent-browser a11y`). Each capture prints its axe
 summary line, then the page's console errors (`[error] …`) and uncaught exceptions
 (`[pageerror] …`). Axe violations do not fail the run; judging them is the reviewer's
 job.
 
-- **`smoke`** captures `/` as `01-home`, desktop only; not a substitute for the
-  four widths.
 - **`shot`** captures `_<route>` per route × viewport; non-desktop captures get a
   `-<label>` suffix. `--all` is the four widths (375 / 768 / 1280 / 1920) the
   design-reviewer skill judges.
@@ -109,7 +106,7 @@ bash reg_webapp/dev/dev.sh --db "$db_dir" shot <route>
 
 ## Parallel instances (concurrent worktrees)
 
-- **`dev.sh smoke` / `shot`**: free ports, per-run shots directory, guaranteed teardown.
+- **`dev.sh shot`**: free ports, per-run shots directory, guaranteed teardown.
   The path to reach for.
 
 - **Driving a state `shot` cannot reach** (a dialog, a filled form): start
@@ -161,5 +158,5 @@ vitest): `(cd reg_webapp/frontend && bun run test)`.
   placeholder that never clears and lacks `aria-busy="true"` is the defect.
 - The Rust server exits at boot about the DB/schema → an inadmissible schema. Use
   `--fixture-db` or a current release asset.
-- Chrome aborts at launch (`smoke` / `shot` / `flows`) → `dev.sh ab doctor` names the
+- Chrome aborts at launch (`shot` / `flows`) → `dev.sh ab doctor` names the
   browser agent-browser resolved. Do not work around it with Chrome flags.

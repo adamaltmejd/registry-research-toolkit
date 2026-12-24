@@ -234,14 +234,6 @@ impl Config {
     /// # Errors
     /// Why it is not a valid config.
     pub fn from_text(text: &str) -> Result<Config, String> {
-        // A config from before the pin file: named, since `deny_unknown_fields`
-        // alone would not say what replaced it.
-        if text
-            .parse::<toml::Table>()
-            .is_ok_and(|t| t.contains_key("gate"))
-        {
-            return Err("the gate is managed by `reg-run gate pin`; remove [gate]".into());
-        }
         let config: Config = toml::from_str(text).map_err(|e| e.message().to_owned())?;
         config.validate()?;
         Ok(config)
@@ -380,27 +372,19 @@ impl GateBinary {
         state.join("gate.json")
     }
 
-    /// A pin's text as `update` reads the server's over ssh: the binary it names,
-    /// and its stock list, `None` for a pin written before stock lists (of any
-    /// release, which `update` must still read).
+    /// A pin's text as `update` reads the server's over ssh: the binary it names
+    /// and its stock list.
     ///
     /// # Errors
-    /// Why it is not a valid pin, a malformed stock list included.
-    pub fn from_text(text: &str) -> Result<(GateBinary, Option<Vec<StockFile>>), String> {
+    /// Why it is not a valid pin, a missing or malformed stock list included.
+    pub fn from_text(text: &str) -> Result<(GateBinary, Vec<StockFile>), String> {
         #[derive(Deserialize)]
         #[serde(deny_unknown_fields)]
         struct PinFile {
             binary: PathBuf,
             sha256: String,
             version: String,
-            // Only an omitted list is absent: `null` is malformed, as is `[]` below.
-            #[serde(default, deserialize_with = "present")]
-            stock: Option<Vec<StockFile>>,
-        }
-        fn present<'de, D: serde::Deserializer<'de>>(
-            d: D,
-        ) -> Result<Option<Vec<StockFile>>, D::Error> {
-            Vec::deserialize(d).map(Some)
+            stock: Vec<StockFile>,
         }
         let pin: PinFile = serde_json::from_str(text).map_err(|e| e.to_string())?;
         let gate = GateBinary {
@@ -417,23 +401,17 @@ impl GateBinary {
         if gate.version.is_empty() || gate.version.contains(char::is_whitespace) {
             return Err("version is empty or has whitespace".into());
         }
-        if pin.stock.as_ref().is_some_and(Vec::is_empty) {
+        if pin.stock.is_empty() {
             return Err("the stock list is empty".into());
         }
-        for (i, s) in pin.stock.iter().flatten().enumerate() {
+        for (i, s) in pin.stock.iter().enumerate() {
             if !matches!(s.file.as_str(), "schema" | "policy")
                 || !is_slug(&s.name)
                 || !is_sha256_hex(&s.sha256)
             {
                 return Err(format!("stock entry {} is not a stock file", i + 1));
             }
-            if pin
-                .stock
-                .iter()
-                .flatten()
-                .take(i)
-                .any(|t| t.is(&s.file, &s.name))
-            {
+            if pin.stock.iter().take(i).any(|t| t.is(&s.file, &s.name)) {
                 return Err(format!("stock lists {} {} twice", s.file, s.name));
             }
         }
@@ -490,8 +468,7 @@ impl GatePin {
     /// The pin in `state`; `None` when there is none.
     ///
     /// # Errors
-    /// Why the file cannot be read or is not a valid pin, one without a stock list
-    /// (written before the stock files) included: pin the gate again.
+    /// Why the file cannot be read or is not a valid pin: pin the gate again.
     pub fn read(state: &Path) -> Result<Option<GatePin>, String> {
         let path = GateBinary::path(state);
         let text = match std::fs::read_to_string(&path) {
@@ -499,12 +476,7 @@ impl GatePin {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(format!("{}: {e}", path.display())),
         };
-        let pinned = GateBinary::from_text(&text).and_then(|(gate, stock)| {
-            Ok(GatePin {
-                gate,
-                stock: stock.ok_or("no stock list (a pin from before stock files)")?,
-            })
-        });
+        let pinned = GateBinary::from_text(&text).map(|(gate, stock)| GatePin { gate, stock });
         pinned.map(Some).map_err(|e| {
             format!(
                 "{}: {e}: pin the gate with `reg-run gate pin <binary>`",
