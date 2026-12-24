@@ -169,12 +169,7 @@ pub(super) fn check(db: &Connection, starts: &Starts) -> Result<()> {
             )
             .into());
         }
-        let periods: Vec<(i64, i64)> = rows(
-            db,
-            "SELECT start,end FROM holding_period WHERE holding_id=? ORDER BY start",
-            [id],
-            |r| Ok((r.get(0)?, r.get(1)?)),
-        )?;
+        let periods = super::keys::periods(db, *id)?;
         // One span from the earliest start, ending after each routed table's own start.
         if !matches!(&periods[..], [(first, end)]
             if *first == start && cumulative.iter().all(|s| s < end))

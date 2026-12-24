@@ -16,27 +16,20 @@
 //! reg-build restamp FILE --catalog-version V --out FILE
 //! ```
 //!
-//! `verify` checks a written catalog file (`verify.rs`) and, with `--previous`, its ids
-//! against the previous release's, reporting id changes when the previous release is pre-v1.
-//! `read` and `build` run every reader of the manifest `<curation>/inputs.toml` over the inputs root.
-//! An input that is a release asset of the inputs repository is read from
-//! `<assets>/<release>/<path>`, fetched there beforehand (`gh release download`).
-//! `read` writes each input's frame as `<name>.jsonl` and its warnings as
-//! `<name>.warnings` under `--out`. `build` resolves each register with its ledger
-//! `<curation>/registers/<provider>/<register>/ids.toml`, matches the frames' links and
-//! notices across the resolved registers (`link.rs`), and writes the catalog file to `--out`
-//! and the build report (JSON) to `--report`; with `--findings`, it writes the findings,
-//! which the catalog does not carry, as sorted JSON Lines (`findings.rs`). `--catalog-version` (default `dev`) is
-//! recorded in the file; `--release` refuses unplaced or split ledger ids and variables
-//! without a ledger id. A refusal
-//! prints the error on stderr and exits 1. `diff` compares two catalog files by natural
-//! key (exit 0 same, 1 different, 2 error); see `diff.rs`. `holdings` compiles a
-//! steward's holdings database against a base catalog (a release build in production),
-//! and `verify --catalog`
-//! checks that pair; `holdings --rebase` re-pairs a holdings file with a restamped base
-//! when nothing it was compiled from changed (`holdings::rebase`); `lock --base` locks a steward repository's curation against a base
-//! catalog (`holdings/`). `restamp` writes a catalog under another `--catalog-version`, the
-//! bytes a fresh build of the same inputs at that version writes (`emit::restamp`).
+//! `read` writes each input's `<name>.jsonl` frame and `<name>.warnings` under `--out`.
+//! `build` writes the catalog to `--out`, the JSON report to `--report` and the findings
+//! (JSON Lines) to `--findings`; `--catalog-version` (default `dev`) is recorded in the
+//! file; `--release` refuses unplaced or split ledger ids and variables without one.
+//! `read`, `build` and `lock` run every reader of `<curation>/inputs.toml` over `--inputs`,
+//! reading a release asset from `<assets>/<release>/<path>` (`gh release download` it
+//! first). `lock` rewrites the curation locks of the named registers (default all); with
+//! `--base`, a steward repository's against a base catalog. `verify` checks a catalog;
+//! `--previous` also refuses a removed or moved id unless that release is pre-v1, which it
+//! only reports. `holdings` compiles a steward's holdings database against `--base`;
+//! `--rebase` re-pairs one with a restamped base when nothing it was compiled from
+//! changed; `verify --catalog` checks the pair; `pin` rewrites the config's changed
+//! `[pins]` digests. `diff` exits 0 same, 1 different, 2 error. `restamp` writes the
+//! catalog under another `--catalog-version`. A refusal prints on stderr and exits 1.
 
 mod curation;
 mod diff;
@@ -118,7 +111,7 @@ struct BuildRefusal {
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args> {
     let command = args
         .next()
-        .ok_or("usage: reg-build read|build --inputs DIR --curation DIR --out PATH")?;
+        .ok_or("usage: reg-build read|build|lock|verify|holdings|pin|diff|restamp ARGS")?;
     let (mut inputs, mut curation, mut out, mut assets, mut report, mut findings, mut version) =
         (None, None, None, None, None, None, None);
     let mut release = false;
@@ -168,11 +161,6 @@ fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args> {
     })
 }
 
-fn toml_file<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
-    Ok(reg_readers::config(path)?)
-}
-
-/// Every input read, in manifest order.
 fn ledger_path(curation: &Path, provider: &str, register: &str) -> PathBuf {
     curation
         .join("registers")
@@ -207,6 +195,7 @@ fn ledger_refusal(path: &Path, id: &str, code: &str, reason: &str) -> Result<Str
     ))
 }
 
+/// Every input read, in manifest order.
 fn read_all(args: &Args, manifest: &Manifest) -> Result<Vec<reg_readers::ReadOutput>> {
     let check_provider = |provider: &str, input: &str, at: &str| {
         if matches!(provider, "set" | "class" | "group") {
@@ -302,7 +291,7 @@ fn split_frames(
 }
 
 fn read(args: &Args) -> Result<()> {
-    let manifest: Manifest = toml_file(&args.curation.join("inputs.toml"))?;
+    let manifest: Manifest = reg_readers::config(&args.curation.join("inputs.toml"))?;
     std::fs::create_dir_all(&args.out)?;
     for (input, output) in manifest.input.iter().zip(read_all(args, &manifest)?) {
         let write = |ext: &str, text: String| {
@@ -321,21 +310,12 @@ fn read(args: &Args) -> Result<()> {
     Ok(())
 }
 
-/// A file's SHA-256 and size, read in 64 KiB blocks.
+/// A file's SHA-256 and size.
 fn sha256_file(path: &Path) -> Result<(String, i64)> {
-    use sha2::{Digest as _, Sha256};
     let io = |e: std::io::Error| format!("{}: {e}", path.display());
-    let mut file = std::fs::File::open(path).map_err(io)?;
-    let (mut hash, mut buffer, mut len) = (Sha256::new(), vec![0_u8; 1 << 16], 0);
-    loop {
-        let read = emit::read_full(&mut file, &mut buffer).map_err(io)?;
-        if read == 0 {
-            break;
-        }
-        hash.update(&buffer[..read]);
-        len += read;
-    }
-    Ok((reg_core::hex(&hash.finalize()), i64::try_from(len)?))
+    let file = std::fs::File::open(path).map_err(io)?;
+    let (sha256, len) = reg_core::sha256_reader(file).map_err(io)?;
+    Ok((sha256, i64::try_from(len)?))
 }
 
 /// The digest of a set of files: SHA-256 over `path\tsha256\n` lines in path order,
@@ -389,7 +369,7 @@ fn build_with_provenance(
     let statements = reg_readers::curation::load(&args.curation)?;
     let tags = sets::vocabulary(&args.curation)?;
     sets::statements(&tags, &statements)?;
-    let mut manifest: Manifest = toml_file(&args.curation.join("inputs.toml"))?;
+    let mut manifest: Manifest = reg_readers::config(&args.curation.join("inputs.toml"))?;
     if let Some((repo, commit)) = admitted_pin {
         repo.clone_into(&mut manifest.repo);
         commit.clone_into(&mut manifest.commit);
@@ -528,16 +508,8 @@ fn build_with_provenance(
 
     timing::done("digest", t);
     let t = std::time::Instant::now();
-    let precomputed = applied.resolved.take();
-    let mut resolved = curation::complete_findings(
-        &args.curation,
-        &retired,
-        &applied.records,
-        &applied,
-        precomputed,
-        base,
-    )
-    .map_err(|e| curation::after_refusals(&applied.refusals, e))?;
+    let mut resolved = curation::complete_findings(&args.curation, &retired, &mut applied, base)
+        .map_err(|e| curation::after_refusals(&applied.refusals, e))?;
     timing::done("resolve", t);
     // Register handles only: a name collision check reads them (#2196 dropped the
     // per-register record copies nothing read). The curated records' last reader was
@@ -830,7 +802,7 @@ fn lock(args: &Args) -> Result<()> {
     let statements = reg_readers::curation::load(&args.curation)?;
     let tags = sets::vocabulary(&args.curation)?;
     sets::statements(&tags, &statements)?;
-    let manifest: Manifest = toml_file(&args.curation.join("inputs.toml"))?;
+    let manifest: Manifest = reg_readers::config(&args.curation.join("inputs.toml"))?;
     // With a base this is a steward's supplemental manifest, which `holdings` refuses it in.
     if base.is_some() && manifest.text_cleaning.is_some() {
         return Err(

@@ -27,7 +27,7 @@ pub(super) fn read(root: &Path, config: &input::Config) -> Result<BTreeSet<Occur
     let Some(path) = &config.inputs.reference_occurrences else {
         return Ok(BTreeSet::new());
     };
-    let input: References = crate::toml_file(&input::path(root, path)?)
+    let input: References = reg_readers::config(&input::path(root, path)?)
         .map_err(|_| "holdings_reference_occurrence_invalid: malformed declarations")?;
     let mut out = BTreeSet::new();
     let mut keys = BTreeSet::new();

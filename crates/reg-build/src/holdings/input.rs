@@ -326,7 +326,7 @@ pub(super) fn admit(root: &Path, pin: &Pin, owner: &str) -> Result<Config> {
     {
         return Err("holdings_pin_invalid: config bytes differ from pinned commit".into());
     }
-    let config: Config = crate::toml_file(&config_path)
+    let config: Config = reg_readers::config(&config_path)
         .map_err(|_| "holdings_config_invalid: malformed steward config".to_owned())?;
     if config.owner != owner || !reg_core::is_slug(owner) {
         return Err(
@@ -383,7 +383,7 @@ fn consumed(root: &Path, config: &Config) -> Result<Vec<String>> {
         .to_string_lossy()
         .into_owned();
     let manifest: crate::Manifest =
-        crate::toml_file(&path(root, &format!("{curation}/inputs.toml"))?)
+        reg_readers::config(&path(root, &format!("{curation}/inputs.toml"))?)
             .map_err(|_| "holdings_config_invalid: malformed supplemental manifest".to_owned())?;
     if manifest.input.iter().any(|input| input.release.is_some()) {
         return Err(
@@ -429,7 +429,7 @@ pub(super) fn refresh_pins(root: &Path, config: &str) -> Result<usize> {
         pins: BTreeMap<String, toml::Spanned<String>>,
     }
     let config_path = path(root, config)?;
-    let _: Config = crate::toml_file(&config_path)
+    let _: Config = reg_readers::config(&config_path)
         .map_err(|_| "holdings_config_invalid: malformed steward config".to_owned())?;
     let mut text = std::fs::read_to_string(&config_path)
         .map_err(|_| "holdings_config_invalid: unreadable steward config")?;

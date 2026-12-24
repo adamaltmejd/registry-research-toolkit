@@ -1,10 +1,10 @@
 //! An immutable base reference used by the ordinary curation premise/lock path.
 //! Only supplemental-to-reference derivation is admitted; no identity relation or
 //! successor edge can cross this boundary.
-use crate::error::Result;
+use crate::error::{Result, open_read_only};
 use reg_frame::Locator;
 use reg_resolve::curation::SourcePremise;
-use rusqlite::{Connection, OpenFlags, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
@@ -19,7 +19,7 @@ pub(crate) struct Context {
 impl Context {
     pub fn open(path: &Path) -> Result<Self> {
         crate::verify::catalog(path, None)?;
-        let db = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+        let db = open_read_only(path)?;
         let generation = db.query_row(
             "SELECT value FROM meta WHERE key='generation_id'",
             [],

@@ -79,7 +79,7 @@ fn sources(
     let source_columns: usize = held.tables.iter().map(|t| t.columns.len()).sum();
     let keyed = compile::schema_keyed(&held.tables);
     let mut topology: input::Topology =
-        crate::toml_file(&input::path(root, &config.inputs.holdings)?)
+        reg_readers::config(&input::path(root, &config.inputs.holdings)?)
             .map_err(|_| "holdings_topology_invalid: malformed authored topology")?;
     // The effective topology, as compile resolves the extracts of cumulative tables.
     let mut effective: BTreeMap<compile::Identity, input::Table> = topology

@@ -316,12 +316,7 @@ pub(super) fn settings(db: &Connection) -> Result<Vec<(&'static str, Value)>> {
 /// The years an authored delivery touches.
 fn delivery_years(delivery: &str) -> Result<BTreeSet<i32>> {
     let mut years = BTreeSet::new();
-    for token in delivery.split(',') {
-        let (lo, hi) = token
-            .trim()
-            .parse::<reg_core::Period>()
-            .map_err(|_| "inventory_window_invalid: invalid period spelling")?
-            .iso_bounds();
+    for (lo, hi) in super::compile::bounds(delivery)? {
         let year = |iso: &str| iso.get(..4).and_then(|y| y.parse::<i32>().ok());
         let (Some(lo), Some(hi)) = (year(&lo), year(&hi)) else {
             return Err("inventory_window_invalid: invalid period spelling".into());
