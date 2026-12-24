@@ -894,13 +894,13 @@ with files it cannot load. A stock file is read at submission and start only whi
 installed copy still has the digest, role, name and version the pin lists, so another
 file put under that name never passes as stock (it is `unreadable`).
 
-A pin without a `stock` list (written by a reg-run before the stock files, or by hand
-with one) is invalid to `serve`. `update` reads it and, as for a list that lacks a stock name
-the config uses, pins again and restarts the runner even when the gate is already the
-release's; a malformed list (an empty or `null` one included) stops `update` before any
-switch. Tying the list to the pin makes rollback free: pinning the old gate brings back
-its list, and the content-addressed files stay. `simplify:` never pruned (a few KB a
-release); prune the files no pin lists if the folder grows past a few hundred.
+A pin whose `stock` list is missing or malformed (an empty or `null` one included) is
+invalid to `serve`, and `update` stops on it before any switch. A valid list that lacks a
+stock name the config uses makes `update` pin again and restart the runner even when the
+gate is already the release's. Tying the list to the pin makes rollback free: pinning the
+old gate brings back its list, and the content-addressed files stay. `simplify:` never
+pruned (a few KB a release); prune the files no pin lists if the folder grows past a few
+hundred.
 
 There is one way to pin: `update` runs `reg-run gate pin` on the server, and a human who
 installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing a pin
