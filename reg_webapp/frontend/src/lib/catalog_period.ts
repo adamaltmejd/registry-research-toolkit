@@ -1,6 +1,7 @@
-import type { CatalogPeriod, DayPeriod } from "./api";
+import type { CatalogPeriod, Coverage, DayPeriod } from "./api";
 import {
   type Interval,
+  mergeIntervals,
   overlapIntervals,
   sourcePeriodIntervals,
 } from "./reg_core";
@@ -25,17 +26,58 @@ export function periodDays(period: CatalogPeriod): Interval {
   ];
 }
 
+/** The catalog period of inclusive `days`, `periodDays` undone. */
+function daysPeriod([first, last]: Interval): CatalogPeriod {
+  return {
+    start: first === "0001-01-01" ? null : first,
+    end: last === "9999-12-31" ? null : shiftDay(last, 1),
+  };
+}
+
 /** The part of a catalog period inside inclusive ISO `days` (ascending,
  * disjoint), as catalog periods: a column cut to a source period (#2409). */
 export function catalogPeriodWithin(
   period: CatalogPeriod,
   days: readonly Interval[],
 ): CatalogPeriod[] {
-  return overlapIntervals([periodDays(period)], days).map(([first, end]) => ({
-    start: first,
-    end: shiftDay(end, 1),
-  }));
+  return overlapIntervals([periodDays(period)], days).map(daysPeriod);
 }
+
+/** The days a table delivers, from its `coverage` rows (one, or one per
+ * database): its spans, less the stretches with no release or no column, which
+ * a table with stated bounds spans over. With `undocumented`, a release that
+ * documents no column counts: it delivers the table, though no variable. */
+export function deliveredPeriods(
+  rows: readonly Coverage["tables"][number][],
+  undocumented = false,
+): CatalogPeriod[] {
+  return rows.flatMap((row) => {
+    const gaps = (reason: string) =>
+      (row.gaps ?? []).flatMap((gap) =>
+        gap.reason === reason ? [periodDays(gap.period)] : [],
+      );
+    const releases = gaps("release_without_column");
+    let days = mergeIntervals([
+      ...row.spans.map(periodDays),
+      ...(undocumented ? releases : []),
+    ]);
+    // A gap lies between releases or columns, so both its ends are dated.
+    for (const [first, last] of [
+      ...gaps("no_release"),
+      ...(undocumented ? [] : releases),
+    ])
+      days = days.flatMap(([from, to]) =>
+        (
+          [
+            [from, to < first ? to : shiftDay(first, -1)],
+            [from > last ? from : shiftDay(last, 1), to],
+          ] as Interval[]
+        ).filter(([a, b]) => a <= b),
+      );
+    return days.map(daysPeriod);
+  });
+}
+
 /** Inclusive ISO days, null for an open end. */
 type Days = readonly [string | null, string | null];
 

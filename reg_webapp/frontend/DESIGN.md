@@ -797,8 +797,11 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   under its row, set in 16 px, the database's pill its filter (#2110). With a filter on,
   "N of M variables shown" sits after the Variables heading as a live region mounted
   empty, the Tables note stays, and each variable's bar draws only the selected tables'
-  and databases' years; with none, a variable's bar is its years in every table, as
-  before (#2110, maintainer decisions 2026-11-11). The browse column's list of the
+  and databases' years (#2110, maintainer decisions 2026-11-11); with none, a
+  variable's bar is its years in every table, cut to what those tables deliver, so a
+  year without a delivery stays empty (#2562). A year a delivered table lacks only this
+  variable in shows as a gap once the filter is on: the register answer states one
+  period per variable. The browse column's list of the
   register's variables narrows with the page's filter while the page is open (#2110,
   maintainer 2026-11-11); leaving the page clears it (new rule, proposed by the
   implementer: a filter the column kept on another page would hide variables with no
@@ -1157,7 +1160,14 @@ are proposals approved through that instruction, rather than individual rulings.
   July. Only the end of a delivery's last segment moves, so a split inside it (a
   changed wording, a rename) keeps its boundary, two files that touch stay two
   deliveries, and an open end stays open; a one-day snapshot takes its calendar year,
-  and a table with no step (`day`, `irregular`) is drawn at its dates. The drawn period is computed
+  and a table with no step (`day`, `irregular`) is drawn at its dates. Where a table delivers once in a calendar
+  year and a row's columns cover that delivery, they cover the whole year, so a spring-only year
+  of a half-year table draws full, while beside an autumn delivery they lack the gap stays
+  (#2562, maintainer 2026-11-18). The table's deliveries are its `coverage`, in the project's
+  database where one is named: its spans and releases that document no column, less the
+  stretches with no release. Once means one stretch no longer than a cadence step, so two
+  quarters of one year are not once; without a step it is one stretch inside the year, so a
+  school year is never widened (the counting is proposed by the implementer). The drawn period is computed
   once per page and read by every lane (the page's and its succession neighbours'),
   the rows they pack into and the axis; the years to add and the text keep the
   catalog's own periods (applying the catalog's cadence rule to the drawing is

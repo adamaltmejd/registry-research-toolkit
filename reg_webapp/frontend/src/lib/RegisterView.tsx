@@ -12,6 +12,7 @@ import type { CatalogPeriod, Context, Coverage, RegisterShow } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
 import { coverageRead, registerSubjectNames } from "./catalog_names";
+import { deliveredPeriods } from "./catalog_period";
 import { type BrowseRow, foldRows, matchRows } from "./column_items";
 import { type Space, stewardDatabases } from "./databases";
 import { FilterInput } from "./FilterInput";
@@ -68,11 +69,11 @@ function tableRows(
       const held = coverage.tables.filter((t) => t.fqid === table.fqid);
       return {
         table,
-        spans: held.flatMap((t) => t.spans),
+        spans: deliveredPeriods(held),
         databases: (databases ?? []).flatMap((space) => {
-          const spans = held
-            .filter((t) => t.space === space.id)
-            .flatMap((t) => t.spans);
+          const spans = deliveredPeriods(
+            held.filter((t) => t.space === space.id),
+          );
           return spans.length > 0 ? [{ space, spans }] : [];
         }),
       };
@@ -117,6 +118,18 @@ export function RegisterView(props: {
     const { value } = coverage();
     return (
       value && tableRows(filterTables(), value, stewardDatabases(props.context))
+    );
+  });
+  /** What each table delivers, for the variables' bars. */
+  const delivered = createMemo(() => {
+    const { value } = coverage();
+    return (
+      value &&
+      new Map(
+        [...Map.groupBy(value.tables, (table) => table.fqid)].map(
+          ([fqid, rows]) => [fqid, deliveredPeriods(rows)],
+        ),
+      )
     );
   });
   const filterable = () =>
@@ -190,15 +203,16 @@ export function RegisterView(props: {
         ),
     ];
   });
-  /** With a filter on, a bar draws only the selected tables' and databases'
-   * years (#2110, maintainer 2026-11-11). A group's draws its variables'. */
+  /** A bar draws what the variables' tables deliver, and with a filter on only
+   * the selected tables' and databases' years (#2110, maintainer 2026-11-11).
+   * A group's draws its variables'. */
   const rowBar = (row: BrowseRow<Variable>) => {
     const at = lens();
     return periodBar(
       variablesOf(row).flatMap((variable) =>
         at.state === "on"
           ? (at.years.get(variable.fqid) ?? [])
-          : variablePeriods(variable, props.node.tables).map((p) => p.period),
+          : variablePeriods(variable, props.node.tables, delivered()),
       ),
       bounds(),
     );
@@ -281,12 +295,9 @@ export function RegisterView(props: {
             <Show
               when={tableList()}
               fallback={
-                <Show when={filterTables().length > 1}>
-                  <StatusRow tone="error">
-                    The tables' years did not load. Reload the page to try
-                    again.
-                  </StatusRow>
-                </Show>
+                <StatusRow tone="error">
+                  The tables' years did not load. Reload the page to try again.
+                </StatusRow>
               }
             >
               {(tables) => (

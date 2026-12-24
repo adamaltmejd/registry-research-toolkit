@@ -13,9 +13,16 @@ import {
   type VariableColumn,
   variableColumns,
 } from "./add_columns";
-import { type Context, errMessage, type OrderCheck, reportPicks } from "./api";
+import {
+  type Context,
+  type Coverage,
+  errMessage,
+  type OrderCheck,
+  reportPicks,
+} from "./api";
 import { count, registerOf } from "./catalog";
 import {
+  coverageRead,
   graphRead,
   groupGraphReads,
   type Read,
@@ -72,15 +79,17 @@ export function createSuccession(
       segmentsRead,
     );
   });
+  const otherRegisters = () =>
+    distinct(
+      Object.keys(neighbours())
+        .map(registerOf)
+        .filter((ref) => ref !== register()),
+    );
   const registers = createCatalogRead(() =>
-    readAll(
-      distinct(
-        Object.keys(neighbours())
-          .map(registerOf)
-          .filter((ref) => ref !== register()),
-      ),
-      registerRead,
-    ),
+    readAll(otherRegisters(), registerRead),
+  );
+  const coverages = createCatalogRead(() =>
+    readAll(otherRegisters(), coverageRead),
   );
   return createMemo(() => ({
     graphs: Object.values(graphs()).flatMap((read) =>
@@ -98,7 +107,10 @@ export function createSuccession(
     tables: Object.values(registers()).flatMap(
       (read): readonly TablePeriodMetadata[] => read.value?.tables ?? [],
     ),
-    loading: [graphs(), neighbours(), registers()].some((reads) =>
+    coverage: Object.values(coverages()).flatMap(
+      (read) => read.value?.tables ?? [],
+    ),
+    loading: [graphs(), neighbours(), registers(), coverages()].some((reads) =>
       Object.values(reads).some((read) => read.loading),
     ),
     error: failed(graphs())
@@ -107,7 +119,9 @@ export function createSuccession(
         ? "Neighbour columns did not load."
         : failed(registers())
           ? "Neighbour register names did not load."
-          : null,
+          : failed(coverages())
+            ? "Neighbour table years did not load."
+            : null,
   }));
 }
 
@@ -124,6 +138,8 @@ export function VariableCoverage(props: {
   names: ReadonlyMap<string, string>;
   context: Context | null;
   tables: readonly TablePeriodMetadata[] | null;
+  /** What the register's tables deliver. */
+  coverage: Coverage["tables"];
   validation: OrderCheck | null;
   fileOf: FileOf;
   focus?: string | null;
@@ -174,6 +190,7 @@ export function VariableCoverage(props: {
       successions: props.succession.graphs,
       neighbourColumns: props.succession.columns,
       neighbourTables: props.succession.tables,
+      coverage: [...props.coverage, ...props.succession.coverage],
       sharedDays: new Map(
         Object.entries(sharedDays()).flatMap(([table, read]) =>
           read.value ? [[table, read.value] as const] : [],

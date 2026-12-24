@@ -5,6 +5,7 @@ import {
   inTableGrain,
   sourcePeriodLabel,
 } from "./catalog_period";
+import { columnDateRuns, wholeYears } from "./study_window";
 
 describe("catalog period labels", () => {
   // DESIGN.md → Time; cases from #2315 and #2323. The API's end is exclusive:
@@ -75,4 +76,39 @@ describe("source period labels", () => {
   ])("renders %s as %s", (period, expected) => {
     expect(sourcePeriodLabel(period)).toBe(expected);
   });
+});
+
+describe("a year's one delivery", () => {
+  // #2562 (maintainer 2026-11-18): a variable that covers the only delivery of
+  // a year covers the year; beside a delivery it lacks, the gap stays. Fails if
+  // the years are read off the variable's deliveries instead of the table's, or
+  // if a delivery that crosses into the next year is stretched back to January.
+  const runs = (periods: string[][]) =>
+    periods.flatMap(([start, end]) =>
+      columnDateRuns([{ period: { start, end } }], [2000, 2030]),
+    );
+  const spring = (year: number) => [`${year}-01-01`, `${year}-07-01`];
+  const year = (from: number) => [`${from}-01-01`, `${from + 1}-01-01`];
+
+  it.each([
+    [
+      "half",
+      [spring(2016), year(2017)],
+      [spring(2016), spring(2017)],
+      [year(2016), spring(2017)],
+    ],
+    [
+      null,
+      [["2019-07-01", "2020-07-01"]],
+      [["2019-07-01", "2020-07-01"]],
+      [["2019-07-01", "2020-07-01"]],
+    ],
+  ])(
+    "in a table with cadence %s delivering %j draws %j as %j",
+    (cadence, table, variable, drawn) => {
+      expect(wholeYears(runs(variable), runs(table), cadence)).toEqual(
+        runs(drawn),
+      );
+    },
+  );
 });
