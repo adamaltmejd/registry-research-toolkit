@@ -34,13 +34,17 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
   - the global catalog (`https://regkit.se/mcp`) with mode `order`. Files then
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
     per year (`scb_lsum_individer_sociala_agi_ku_2019`).
-- `reg-mock fetch` calls the catalog itself; it does not use the agent's MCP servers.
-  For a steward behind a sign-in it needs a credential, which the user sets up as the
-  `catalog-search` skill's `references/data-stewards.md` says, "Stewards behind a sign-in"
-  (without one, `fetch` refuses as `access_required` or `access_credentials`). The
+- `reg-mock order` and `fetch` call the catalog themselves; they do not use the agent's
+  MCP servers. For a steward behind a sign-in they need a credential, which the user sets
+  up as the `catalog-search` skill's `references/data-stewards.md` says, "Stewards behind a
+  sign-in" (without one, they refuse as `access_required` or `access_credentials`). The
   credential is the user's secret: never read the file that holds it, ask for its value or
   write it yourself.
-- The project must validate first (`project-data` skill).
+- The project must validate first (`project-data` skill): `reg-mock order --catalog
+  <catalog-mcp-url> --project project_data.json --operation validate` checks the file
+  itself, and `data.ok` must be `true`. When `reg-mock` cannot make the call (an
+  installed one has no `order` yet and exits 64, no network, no credential), pass the
+  document to the `order` tool.
 
 ## 1. Save the answers
 

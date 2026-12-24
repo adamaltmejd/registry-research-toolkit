@@ -176,12 +176,12 @@ Two things hold it, both set up once by the user, neither in the repository:
    cf_access_client_secret = "<client secret>"
    ```
 
-   Several stewards are several tables. `reg-mock fetch` reads the table for the
+   Several stewards are several tables. `reg-mock order` and `fetch` read the table for the
    catalog's host, however the agent was started (the desktop app loads no shell
    profile or `.envrc`), so prefer the file. The environment overrides it:
    `STEWARD_PASSWORD`, or `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`, each
    with `STEWARD_HOST`. Either way the credential goes only to that host, only over
-   https. Without one, `fetch` refuses as `access_required` (the message says which
+   https. Without one, they refuse as `access_required` (the message says which
    route); a half-set, doubled or unsendable credential, or a file others can read, as
    `access_credentials`. Tell the user to create the file themselves; do not write the
    secret yourself.

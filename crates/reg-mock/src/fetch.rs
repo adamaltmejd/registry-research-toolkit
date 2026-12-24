@@ -1,6 +1,7 @@
-//! `fetch`: save the catalog answers `compile` reads, from the catalog's MCP tools
-//! (DESIGN.md, "Fetch"). The crate's only network use: it sends the project document
-//! and reads metadata answers. `compile` and `generate` stay offline.
+//! The catalog's MCP tools ([`Catalog`], which the `order` subcommand also calls), and
+//! `fetch`: save the catalog answers `compile` reads (DESIGN.md, "Fetch"). The crate's
+//! only network use: it sends the project document and reads metadata answers. `compile`
+//! and `generate` stay offline.
 
 use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};

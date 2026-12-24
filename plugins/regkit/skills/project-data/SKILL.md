@@ -99,8 +99,13 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 6. **Set `extract_format` (required), the format of each delivered file**: `parquet`,
    unless the user asks for `dta` (Stata) or `csv`. The `project-setup` pipeline reads
    Parquet.
-7. **Call `order` with `operation: "validate"` and the document as `project`; fix every
-   `error` and repeat until `ok` is true.** Report the warnings to the user.
+7. **Save the file as `project_data.json` in the project folder.**
+8. **Validate the saved file; fix every `error` and repeat until `ok` is true.** Run
+   `reg-mock order --catalog <catalog-mcp-url> --project project_data.json --operation
+   validate`, which sends the file itself (`catalog-search` skill, "A project file on
+   disk"), rather than passing the document to `order`. When `reg-mock` cannot make the
+   call (not installed, an installed one with no `order` yet, which exits 64, no network,
+   no credential), pass the document to the `order` tool. Report the warnings to the user.
    - A code list that changes version over the years (municipality codes, say) gives no
      warning: each order entry names its years' version in `classification`, and a
      `form_change` info says when the codes change.
@@ -109,10 +114,10 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    - A binding's `classification` (`class/<family>/<version>`, listed by `show class`)
      keeps that version only and clips the other years (`period_clipped`), so do not pin
      one to silence a warning.
-8. **Save the file as `project_data.json` in the project folder.**
 9. **On a steward's catalog, show the user the order file**: `order` with `operation:
-   "materialize_order"` returns the MONA order file the steward's extract runner reads,
-   one file per table and delivery with its columns and row filter.
+   "materialize_order"` (from the file, as in step 8) returns the MONA order file the
+   steward's extract runner reads, one file per table and delivery with its columns and
+   row filter.
    - It submits nothing; the steward makes the order it runs. It needs a non-blank `name`
      and at least one catalog source.
    - The tool's answer is not itself a file the runner reads: the order file is its
@@ -227,10 +232,10 @@ server: everything comes through the gated package, the catalog, or documentatio
    `steward-catalog` server. `catalog_mismatch` means the call went to the other one:
    switch servers. Moving a project to another catalog is the user's decision, made by
    editing `catalog`; never change it to make a check pass.
-2. Call `order` with `operation: "order"` and the document as `project`. It returns the
-   logical order as flat lists, each element tagged with its `source`: `entries` (the
-   table, the period and the spelling delivered, per variable), `row_keys` (a table's
-   row-key columns), `manual` (columns entered by hand), `clips` (periods that cannot be
+2. Order the file: `reg-mock order ... --operation order`, with the fallback of step 8 of
+   "Drafting a project". It returns the logical order as flat lists, each element tagged
+   with its `source`: `entries` (the table, the period and the spelling delivered, per
+   variable), `row_keys` (a table's row-key columns), `manual` (columns entered by hand), `clips` (periods that cannot be
    delivered) and `findings`. Ambiguous
    windows block it: the call fails with `order_blocked` and lists every issue, and
    `validate` lists the same issues. A window only a preliminary release covers does not
