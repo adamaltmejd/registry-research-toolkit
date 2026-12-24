@@ -8,10 +8,13 @@
     {
       "name": "par",
       "table": "sos/par/par-ov",
-      "period": 2020,
+      "period": [2020, 2021],
       "unit": "person",
       "bindings": [
-        { "variable": "sos/par/huvuddiagnoskod", "display_name": "HDIA" }
+        { "variable": "sos/par/huvuddiagnoskod" },
+        { "variable": "sos/par/pooled" },
+        { "variable": "sos/par/stated" },
+        { "variable": "sos/par/unstated" }
       ]
     }
   ]

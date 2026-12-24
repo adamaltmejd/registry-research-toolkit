@@ -1,0 +1,8 @@
+{
+  "data": {
+    "items": [{ "code": "J45.0", "label": "Allergisk astma", "sentinel": false }],
+    "value_set": { "hash": "v2", "n_items": 1 },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

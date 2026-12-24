@@ -1224,8 +1224,9 @@ may state it on more variables. On those:
    not `I21.9`; `I21`, not `I21.`). `validate` refuses a dotted one
    (`filter_code_spelling`). Validate and order again.
 2. In `mock_rules.json`, do the same for the column's `codes`, `weights` keys and
-   `codes_from` file. Then run `reg-mock fetch`, `compile` and `generate` again: mock
-   data now writes these columns' codes without dots.
+   `codes_from` file, and for a key pool attribute's codes that the column draws. Then
+   run `reg-mock fetch`, `compile` and `generate` again: mock data now writes these
+   columns' codes without dots.
 3. In analysis code, compare with codes written without the dot.
 
 Elsewhere, list both spellings in a filter where `validate` warns

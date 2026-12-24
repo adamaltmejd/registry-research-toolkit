@@ -3399,7 +3399,8 @@ shows only three-character codes is not evidence. On such a column a dotted entr
 are checked against the listed codes with their dots removed, with no
 `filter_spelling_unstated` for a dot (a comma still warns). A followed binding is
 refused only where every variable it is served from states it. `reg-mock` writes such a
-column's codes without dots.
+variable's codes without dots, and holds a column to the spelling where every variable
+in it states it.
 
 `coded = unknown` is admitted like `yes`. A code valid in one selected segment and not
 another is admitted: codes come and go across years, and the union is what the file

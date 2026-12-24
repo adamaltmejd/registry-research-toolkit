@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "df0825e9d95c522bce352b34aa4cef176aeb0d16ec69c70bdb2e40b1f8ce7582" },
+    "project": { "project_hash": "91c5599032698688e14172e728ade1518df2ce7c505fc44344da2b1cd5c6d39a" },
     "entries": [
       {
         "source": "par",
@@ -8,8 +8,35 @@
         "table": "sos/par/par-ov",
         "release": null,
         "variable": "sos/par/huvuddiagnoskod",
-        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
         "spelling": "HDIA"
+      },
+      {
+        "source": "par",
+        "binding": 1,
+        "table": "sos/par/par-ov",
+        "release": null,
+        "variable": "sos/par/pooled",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "spelling": "PDIA"
+      },
+      {
+        "source": "par",
+        "binding": 2,
+        "table": "sos/par/par-ov",
+        "release": null,
+        "variable": "sos/par/stated",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "spelling": "DIA"
+      },
+      {
+        "source": "par",
+        "binding": 3,
+        "table": "sos/par/par-ov",
+        "release": null,
+        "variable": "sos/par/unstated",
+        "period": { "start": "2020-01-01", "end": "2022-01-01" },
+        "spelling": "DIA"
       }
     ],
     "row_keys": []

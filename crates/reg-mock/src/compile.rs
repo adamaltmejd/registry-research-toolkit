@@ -567,6 +567,7 @@ pub(crate) fn compile_built(
         &mut codes_cache,
         &mut refusals,
     );
+    check_undotted_pools(&built, &keys, &mut refusals);
     let null_rate = rules.null_rate.unwrap_or(DEFAULT_NULL_RATE);
     check_files(
         &keys,
@@ -1257,14 +1258,18 @@ impl<'a> Context<'a> {
         let mut seen = BTreeSet::new();
         // A value set on a `coded = no` segment names what some values stand for (a
         // weight's), so the column is classified by its type there.
-        let hashes: BTreeSet<&str> = segments
+        let hashes: BTreeSet<(&str, bool)> = segments
             .iter()
             .filter(|s| s.coded.as_deref() != Some("no"))
-            .filter_map(|s| s.value_set.as_ref().map(|v| v.hash.as_str()))
+            .filter_map(|s| {
+                Some((
+                    s.value_set.as_ref()?.hash.as_str(),
+                    s.code_spelling.is_some(),
+                ))
+            })
             .collect();
         let has_value_set = !hashes.is_empty();
-        let undotted = segments.iter().any(|s| s.code_spelling.is_some());
-        for hash in hashes {
+        for (hash, stated) in hashes {
             let Some(set) = self.answers.values.get(hash) else {
                 refusals.push(Refusal::new(
                     "values_missing",
@@ -1278,7 +1283,7 @@ impl<'a> Context<'a> {
             for code in set {
                 let mut code = code.clone();
                 // The mock writes a code as the delivery does.
-                if undotted {
+                if stated {
                     code.code.retain(|c| c != '.');
                 }
                 if seen.insert(code.code.clone()) {
@@ -1341,7 +1346,7 @@ impl<'a> Context<'a> {
         let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
             coded: says_coded.then_some(links),
-            undotted,
+            undotted: segments.iter().all(|s| s.code_spelling.is_some()),
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
@@ -2116,7 +2121,8 @@ pub(crate) struct BuiltColumnMeta {
     pub(crate) coded: Option<BTreeSet<String>>,
     /// A serving segment states a date encoding.
     pub(crate) catalog_encoding: bool,
-    /// The catalog states the column is written without dots (`code_spelling`).
+    /// Every segment served in the column states it is written without dots
+    /// (`code_spelling`).
     pub(crate) undotted: bool,
 }
 
@@ -2630,6 +2636,7 @@ fn apply_rules(
         }
     }
     let mut used = BTreeSet::new();
+    let mut dotted_rules = BTreeSet::new();
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
@@ -2841,16 +2848,13 @@ fn apply_rules(
             if let Some(codes) = stated_codes {
                 if meta.undotted
                     && let Some(code) = codes.iter().find(|c| c.code.contains('.'))
+                    && dotted_rules.insert((first_source.to_owned(), column.name.clone()))
                 {
-                    refusals.push(Refusal::new(
-                        "codes_dotted",
-                        format!("/sources/{first_source}/columns/{}", column.name),
-                        format!(
-                            "this column is written without dots: write {:?}, not {:?}, in \
-                             the rules' `codes` or `codes_from`",
-                            code.code.replace('.', ""),
-                            code.code
-                        ),
+                    refusals.push(codes_dotted(
+                        first_source,
+                        &column.name,
+                        &code.code,
+                        "the rules' `codes` or `codes_from`",
                     ));
                 }
                 column.codes.clone_from(codes);
@@ -3300,6 +3304,57 @@ fn compile_keys(
         );
     }
     (keys, ctx)
+}
+
+/// The refusal of the dotted `value` a rule would put into a column written without dots.
+fn codes_dotted(source: &str, column: &str, value: &str, remedy: &str) -> Refusal {
+    Refusal::new(
+        "codes_dotted",
+        format!("/sources/{source}/columns/{column}"),
+        format!(
+            "this column is written without dots: write {:?}, not {value:?}, in {remedy}",
+            value.replace('.', "")
+        ),
+    )
+}
+
+/// A key pool's code attribute writes its values, through the column's `map`, into the
+/// columns that reference it: none may hold a dot where the column is written without
+/// dots.
+fn check_undotted_pools(
+    built: &[Built],
+    keys: &BTreeMap<String, SpecKeyPool>,
+    refusals: &mut Vec<Refusal>,
+) {
+    let mut refused = BTreeSet::new();
+    for b in built {
+        let columns = b.file.columns.iter().zip(&b.column_sources);
+        for ((column, sources), meta) in columns.zip(&b.column_meta) {
+            let Some(SpecPoolAttribute::Code { codes }) = column
+                .key_attribute
+                .as_deref()
+                .and_then(parse_key_attribute)
+                .and_then(|(pool, attribute)| keys.get(pool)?.attributes.get(attribute))
+            else {
+                continue;
+            };
+            let dotted = crate::spec::drawable_codes(codes)
+                .map(|c| column.map.get(c).map_or(c, String::as_str))
+                .find(|value| value.contains('.'));
+            if meta.undotted
+                && let Some(value) = dotted
+                && let Some(source) = sources.first()
+                && refused.insert((source, &column.name))
+            {
+                refusals.push(codes_dotted(
+                    source,
+                    &column.name,
+                    value,
+                    "the pool attribute's `codes` or `codes_from`, or in the column's `map`",
+                ));
+            }
+        }
+    }
 }
 
 /// Split `<pool>.<attribute>` into its pool and attribute names. Both must be non-empty

@@ -1,9 +1,21 @@
 {
   "version": 3,
+  "keys": {
+    "stay": {
+      "unit": "person",
+      "mean": 1,
+      "reason": "one stay a year",
+      "attributes": { "dia": { "type": "code", "codes": [{ "code": "J45.0" }] } }
+    }
+  },
   "sources": {
     "par": {
-      "rows_per_unit": { "mean": 1, "reason": "one diagnosis a year" },
-      "columns": { "HDIA": { "codes": [{ "code": "I25.2" }] } }
+      "rows_per_unit": { "mean": 1, "per_key": "stay", "reason": "one diagnosis a stay" },
+      "columns": {
+        "HDIA": { "codes": [{ "code": "I25.2" }] },
+        "PDIA": { "key_attribute": "stay.dia" },
+        "DIA": { "codes": [{ "code": "J45.0" }] }
+      }
     }
   }
 }
