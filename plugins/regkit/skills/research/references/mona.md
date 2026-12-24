@@ -107,6 +107,8 @@ Everything the project writes on MONA stays inside it.
      equal to an export already sent out, not approved again.
    - Before sending, they check the size of `output\export\`, `receipt.json` included,
      against MONA's 50 MB a month.
+   - They also read the text columns of the new and changed rows for ids and personal
+     names; in a `describe_data.R` package these hold the delivery's file and column names.
    - They zip `output\export\` and send it out through MONA's own export. Nothing else
      leaves. The archive in `.regkit\exports\` stays.
 6. **Import.** Outside MONA the import checks each file against `receipt.json`

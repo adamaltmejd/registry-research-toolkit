@@ -44,6 +44,9 @@ while the human browses. `connect` opens the default browser, so for that profil
 `reg-run connect <server> --no-open`, then `reg-run open <server> --no-open`, and open
 the login page it prints in that profile, within a minute.
 
+Before approving a run there, read the text columns of its tables for ids and personal
+names; in a `describe` run they hold the delivery's file and column names.
+
 ## The git remote
 
 Once per project folder, `reg-run remote <server> <project>` adds the human's git

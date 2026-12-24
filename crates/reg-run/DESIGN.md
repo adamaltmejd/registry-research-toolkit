@@ -977,8 +977,9 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
   filter. A removed row has no flag: flags are the current export's.
 - **Reviewer guidance:** watch for figures that pin a group's exact N, especially across
-  repeated exports and partitions (a Total row beside all group means). The review page
-  carries this reminder.
+  repeated exports and partitions (a Total row beside all group means); and read the text
+  columns for ids and personal names before approving (in a describe run they hold the
+  delivery's file and column names). The review page carries both reminders.
 - **It never shows** staging, true figures or cell keys. The page is viewed on the
   reviewer's laptop, where browser extensions and in-browser AI can read it, so no view
   and no command reveals a true figure, and the render takes no staging; a human with
