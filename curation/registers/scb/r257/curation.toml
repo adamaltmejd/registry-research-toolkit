@@ -13522,28 +13522,28 @@ evidence = "Not an identifier: the column holds the answer (Ja/Nej) to a survey 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13556,28 +13556,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO21 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13590,28 +13590,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO31 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co32 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co33 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co34 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13624,28 +13624,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO41 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13658,28 +13658,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO51 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter, privata laboratorier eller privata FoU-institut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co52 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter, privata laboratorier eller privata FoU-institut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co53 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter, privata laboratorier eller privata FoU-institut, USA", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co54 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter, privata laboratorier eller privata FoU-institut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter, privata laboratorier eller privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13692,28 +13692,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO61 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13726,7 +13726,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO71 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13739,7 +13739,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13752,7 +13752,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13765,7 +13765,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2002..2004 where release = 'r1209' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3913"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13778,28 +13778,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13812,28 +13812,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO21 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13846,28 +13846,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO31 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co32 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co33 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co34 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13880,28 +13880,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO41 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
@@ -13914,28 +13914,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO51 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co52 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co53 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, USA", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co54 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
@@ -13948,28 +13948,28 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO61 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -13982,7 +13982,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO71 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -13995,7 +13995,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14008,7 +14008,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14021,7 +14021,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2004..2006 where release = 'r1182' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3914"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14034,217 +14034,217 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co15 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO21 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co25 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO31 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co32 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co33 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co34 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co35 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO41 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co45 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO51 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co52 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co53 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, USA", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co54 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: Co55 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju. Att privata FoU-institut räknas bland konsulterna följer SCB:s sjudelade indelning av samarbetspartner för undersökningen; SCB säger inte uttryckligen att kolumnen använder den."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO61 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co65 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO71 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14257,7 +14257,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14270,7 +14270,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14283,7 +14283,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14296,7 +14296,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co75 @2006..2008 where release = 'r2675' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3915"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14309,182 +14309,182 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co15 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co21 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co25 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co31 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co32 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co33 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co34 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co35 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: kunder eller klienter, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co41 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co45 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co61 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co65 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co71 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14497,7 +14497,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14510,7 +14510,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14523,7 +14523,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14536,7 +14536,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co75 @2008..2010 where release = 'r4114' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3916"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation. Blanketten har åtta partnerrader men leveransen sju: kopplingen förutsätter att privata FoU-institut saknar egen kolumn."
 
@@ -14549,630 +14549,630 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): one variable per partner typ
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co15 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co21 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co25 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO311 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co312 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO313 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co314 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO315 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO321 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO322 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO323 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO324 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO325 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co41 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co45 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co51 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: Co52 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co53 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, USA", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: Co54 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co55 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co61 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co65 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co71 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, USA", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co75 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO81 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co82 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO83 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co84 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO85 @2010..2012 where release = 'r5168' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3917"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co11 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co12 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co13 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, USA", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co14 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co15 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: andra företag inom koncernen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med andra företag inom koncernen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co21 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co22 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co23 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, USA", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co24 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co25 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: leverantörer av utrustning, material, komponenter eller programvara, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med leverantörer av utrustning, material, komponenter eller programvara lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO311 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co312 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO313 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co314 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO315 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från privata sektorn, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från privata sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO321 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO322 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO323 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, USA", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO324 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO325 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: kunder eller klienter från offentliga sektorn, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co41 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co42 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co43 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, USA", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co44 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co45 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konkurrenter eller andra företag i branschen, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konkurrenter eller andra företag i branschen lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co51 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: Co52 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co53 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, USA", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: Co54 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co55 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: konsulter eller privata laboratorier, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co61 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co62 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co63 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, USA", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co64 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co65 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: universitet eller högskolor, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med universitet eller högskolor lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co71 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co72 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co73 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, USA", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co74 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co75 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: privata FoU-institut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO81 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Sverige", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Sverige.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co82 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga Europa", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga Europa.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO83 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, USA", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i USA.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: co84 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, Kina eller Indien", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i Kina eller Indien.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
 [[statement]]
 kind = "assert"
 subject = "innovation-i-foretagssektorn: CO85 @2012..2014 where release = 'r7293' and key = 'v15662'"
-fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Innovationssamarbete: offentliga forskningsinstitut, övriga länder", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "definition" = "Anger om företaget hade innovationssamarbete med offentliga forskningsinstitut lokaliserade i övriga länder.", "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-3918"
 caveat = "SCB:s export beskriver inte kolumnen för den här undersökningen; partnertyp och lokalisering följer SCB:s frågeblankett och dokumentation."
 
