@@ -40,6 +40,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/frida/` in `project_data.json`                      | After 0.122.0: FRIDA bindings            |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.122.0: ULF bindings              |
 | `scb/fou/`, `scb/oljeleveranser-kommunvis/` or `riksarkivet/a1/`        | After 0.122.0: other bindings            |
+| bindings under `scb/innovation-foretag/` in `project_data.json`         | After 0.123.0: CIS cooperation bindings  |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -1141,6 +1142,10 @@ exchange, so check the years each one now covers.
 | `kiropraktor-mm` | `HA0470` | `kiropraktor-homeopat` | 1975, 1977, 1980–1981 |
 | `legat-pa-sjukhus` | `HA0450` | `legat-pa-sjukhus-eller-sjukhem-ha0450` | 1975, 1977, 1980–1981 |
 
+The codes of `BO0321` differ after the move. 0.122.0 listed `1` Ja, ofta, `2` Ja, ibland, `3` Nej aldrig,
+`8` and `9` for 2006–2007; the replacement id lists `1` Ja, `2` Nej, `8` and `9`. Check filters, recodes and
+mock rules on the column.
+
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
@@ -1164,6 +1169,40 @@ the intended data.
 | `riksarkivet/a1` | `aleh` | `ALEH`, `arpost` | `ytterligare-handl-ale` | HT1977 |
 
 The catalog now spells the oil column `kommun` for all years, while the 2012–2017 deliveries use `Kommun`.
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.123.0: CIS cooperation bindings
+
+The cooperation columns (`CO11` to `CO85`) under `scb/innovation-foretag` are now one variable per
+partner type and place. For every source using the register, compare its bindings with the catalog's
+columns and years. A successful validation does not show that the project still requests the intended data.
+
+These `binding.variable` suffixes were removed. In a suffix, `<place>` is by the column's last digit:
+`1` `sverige`, `2` `ovriga-europa`, `3` `usa`, `4` `kina-indien`, `5` `ovriga-lander`. The old
+suffixes ended `sverige` for `1` and `platskolumn-<digit>` for the others.
+
+| Removed id (under `scb/innovation-foretag/`)          | Columns      | Replacement id                                |
+| ---------------------------------------------------- | ------------ | --------------------------------------------- |
+| `cis2002-samarbete-koncernforetag-…`                  | `CO1x`       | `samarbete-koncernforetag-<place>`             |
+| `cis2002-samarbete-leverantorer-…`                    | `CO2x`       | `samarbete-leverantorer-<place>`               |
+| `cis2002-samarbete-konkurrenter-…`                    | `CO4x`       | `samarbete-konkurrenter-<place>`               |
+| `cis2002-samarbete-konsulter-…`                       | `CO5x`       | `samarbete-konsulter-<place>`                  |
+| `cis2002-samarbete-universitet-…`                     | `CO6x`       | `samarbete-universitet-<place>`                |
+| `cis2002-samarbete-offentlig-forskning-…`             | `CO7x`       | `samarbete-privata-fou-institut-<place>`       |
+| `typ-av-samarbetspartner-geografiskt-fordelat-co31x`  | `CO31x`      | `samarbete-privata-kunder-<place>`             |
+| `typ-av-samarbetspartner-geografiskt-fordelat-co32x`  | `CO32x`      | `samarbete-offentliga-kunder-<place>`          |
+| `typ-av-samarbetspartner-geografiskt-fordelat-co8x`   | `CO8x`       | `samarbete-offentliga-forskningsinstitut-<place>` |
+
+The old name of the `CO7x` ids was wrong: in 2014–2016 the column is private R&D institutes, and public
+research institutes are `CO8x`. Check any analysis that relied on the name.
+
+The catalog now also has cooperation columns for 2002–2014 (for 2008–2010 not `CO5x`). Do not
+pool a column across waves by its name: `CO7x` is public research institutes through 2006–2008 and private
+R&D institutes from 2010–2012, and other ids cover a wider group or place in early waves (the variable's
+description says which). The `CONA` ids and the 2000–2002 ids did not change.
 
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
