@@ -42,7 +42,7 @@ Each tool's parameters are in its MCP schema; this is what each one is for.
   | `coverage` | The years a register, table or variable is delivered, with gaps. A register or table lists every release, a very long answer: ask about a variable, or read a table's `period` from `show`.           |
   | `schema`   | `operation`: `schema` (a register's, table's or variable's delivered columns) or `diff` (columns between two periods). Coded variables: page a register's `schema` and read each column's `value_set`. |
   | `resolve`  | Delivered column names (data-file headers) to the variables that deliver them, each match with the tables and years it is delivered under that name: an `ambiguous` name is told apart by those years. Always pass `register`, found by `search` with `type: register`: without it `kon` or `FodAr` matches 20-100 variables. |
-  | `graph`    | A ref's relations, narrowed by `kind`: `continues`, `derived_from`, `equivalent` or `label_of`. Lineage is `kind=derived_from`.                                                                        |
+  | `graph`    | A ref's relations, narrowed by `kind`: `continues`, `derived_from` or `label_of`. Lineage is `kind=derived_from`.                                                                        |
   | `docs`     | `operation`: `docs_search`, `docs_get` (one documentation entry) or `docs_related` (the documents of a register, table or variable).                                                                   |
   | `order`    | `operation`: `validate`, `order` or (steward catalogs only) `materialize_order` a `project_data.json` (`project` argument); see `project-data`.                                                    |
 

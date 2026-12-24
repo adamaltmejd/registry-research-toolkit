@@ -3,7 +3,7 @@
 # the published counts (cell key method), suppresses what rests on fewer than 10 true
 # persons and rounds (the policy in src/). Nothing here perturbs, suppresses or rounds.
 #
-# Fixed staging defaults (not gate rules; #2915):
+# Fixed staging defaults (not gate rules):
 # - Never stage a mean of a nonlinear function of a variable (X^2, log(X)) beside its
 #   mean and SD, and use one SD convention only (R's sample sd(), never beside a
 #   population SD or mean squared deviation).

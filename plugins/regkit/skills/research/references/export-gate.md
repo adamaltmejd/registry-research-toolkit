@@ -24,10 +24,6 @@ update and is a deliberate re-pin ("What changed"), never picked up silently.
 | `aggregates-min10.policy.json` (7) | `eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735` |
 | `cell_key.R` (0.8.0)           | `fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54` |
 
-A schema or policy that uses a field a gate predates is refused as `setup`
-(`schema_invalid`, `policy_invalid`), so on MONA use only pairs the R version accepts:
-0.15.0 accepts everything the shipped schema and policy use.
-
 ## What the project holds
 
 - The schema and its policy, `aggregates.schema.json` (version 5: long-form counts,
@@ -94,7 +90,7 @@ every disclosure parameter is configurable per project. The default policy
   a count of rows that divides back to its exact persons.
 
 Each choice and its source is in the design (`DESIGN.md` above), "The disclosure control",
-"`aggregates` version 3", "`aggregates` version 4" and "`aggregates` version 5".
+"`aggregates` version 5".
 
 **What the gate does with a small cell.** It suppresses the figure (a null) and
 everything resting on it, records the suppression in `receipt.json` (file, column,
@@ -234,8 +230,8 @@ step, the `cell_keys` target (`prepare_keys()` in `src/disclosure.R`), creates t
 file on the first run (key epoch 1) and adds keys for persons it lacks, in the same
 epoch, before any table step; existing keys never change. The file holds keys by unit
 and id (columns `key_epoch`, `unit`, `id`, `key`), so a school's key is the same in
-every table; the `unit` column is optional, and a file without it holds person keys:
-that keeps an older project's keys, so its published counts keep their noise. One epoch covers every unit. Table steps only read it
+every table; the `unit` column is optional, and a file without it holds person keys.
+One epoch covers every unit. Table steps only read it
 (`read_keys()`), so parallel workers never write it at once. A new epoch replaces
 every key, so a table published under two epochs loses its protection: make one only on
 the researcher's explicit request, with `REG_NEW_EPOCH=1` for one run (a runner sets
@@ -358,7 +354,7 @@ checked like any other, and the review never changes a pass or a refusal.
   and copies with every row new; copies that cannot be written at all give
   `REVIEW COPIES NOT WRITTEN`, and an archive that cannot be written gives
   `NOT ARCHIVED`: a later run then reviews everything. Only a manifest that cannot be
-  written removes the export, as before.
+  written removes the export.
 
 "Unchanged" means equal to an export already sent out, not approved again: a changed
 statistic beside its approved value can reveal the few persons who moved it, which the

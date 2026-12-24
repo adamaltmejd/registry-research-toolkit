@@ -83,39 +83,12 @@ version and platform from its name.
 
 ## Data stewards
 
-The default catalog is the global one, `https://regkit.se/mcp`: what the data
-holders deliver. A data steward holds an extract of that data in MONA and runs its own
-deployment of the catalog at `https://<steward-host>/mcp`. Its catalog adds the
-steward's holdings (the tables, years and columns it holds, under its own file names)
-and writes the MONA order file for a project (`materialize_order`). Use a steward's
-catalog when your project's data comes from that steward.
-
-The simplest way is to tell the agent, for example "use the plugin with the
-`<steward-host>` steward". The `catalog-search` skill's
-[data-stewards reference](skills/catalog-search/references/data-stewards.md)
-has the steps it follows:
-
-1. Check that `https://<steward-host>/api/context` answers JSON naming the steward
-   (`data.steward_config.presentation`) and its release (`data.regkit_version`).
-2. Add the steward's catalog to the project, not to your machine: a server named
-   `steward-catalog` with URL `https://<steward-host>/mcp` in the project's `.mcp.json`
-   (Claude Code) or `.codex/config.toml` (Codex), committed with the project. The
-   plugin's own `catalog` server stays on the global catalog, so your other projects
-   are unaffected. The project's `CLAUDE.md` or `AGENTS.md` records when the agent uses
-   `steward-catalog` (what the steward holds) and when `catalog` (anything else).
-3. Restart the agent in the project and confirm: a `steward-catalog` tool's
-   `meta.steward.owner` matches the `data.catalog` that `/api/context` reported, and
-   `materialize_order` does not answer `holdings_unavailable`.
-
-A steward runs the toolkit release it pins, which can be older than the global
-catalog's. The export gate is the one this plugin ships, whatever the release.
-
-Some stewards sit behind a sign-in: `/api/context` then answers `401` (a password; a
-browser gets the site's sign-in page and stays signed in for 30 days), or redirects to
-a Cloudflare Access sign-in page or answers `403`. Ask the steward for the password or a
-service token and keep it in `~/.config/regkit/credentials` (mode 600) and the agent's
-local MCP configuration, never in the repository or your shell profile (the reference
-has the setup).
+The default catalog is the global one. A data steward runs its own at
+`https://<steward-host>/mcp`, which adds its holdings and writes the MONA order file.
+Tell the agent, for example "use the plugin with the `<steward-host>` steward"; it adds
+the catalog to the project as `steward-catalog`, not to your machine. Some stewards need
+a password or service token: see
+[data-stewards](skills/catalog-search/references/data-stewards.md).
 
 ## Scope
 
