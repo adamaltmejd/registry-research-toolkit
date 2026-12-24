@@ -2866,6 +2866,15 @@ manual_lines <- function(manifest_files) {
   }
 }
 
+# The line for a filtered file with no row to extract: codes spelled otherwise
+# than the delivery writes them select nothing. It holds no count or value.
+empty_filter_text <- function(file) {
+  paste0(
+    file, ": no rows pass its code filter and period. Check how the codes are ",
+    "written (for example with or without a dot)."
+  )
+}
+
 # The count block: totals, the three largest files, the columns not in the size
 # and the failed counts, each failure's message in an error block. The size is an
 # estimate of the files on disk (PARQUET_DISK_FACTOR).
@@ -2912,6 +2921,11 @@ print_count <- function(pre, files, format) {
   for (f in pre$failed) {
     note(sprintf("  %-9s  %-*s  %s; extracting it anyway", "failed", width, short_name(f$name, format), f$message))
     report(error_block(f$detail))
+  }
+  for (i in which(pre$counts == 0)) {
+    if (!is.null(files[[i]]$codes)) {
+      note(empty_filter_text(names[i]))
+    }
   }
 }
 
@@ -3175,6 +3189,9 @@ extract_order <- function(path, out, db, run) {
       !note(layout$row(place, f$name, with_commas(rows), bytes_text(written), clock_text(tracker$elapsed()), left_text(left)))
     ) {
       say("  ", f$name, ": ", format(rows, scientific = FALSE), " rows")
+    }
+    if (rows == 0 && !is.null(f$codes)) {
+      note(empty_filter_text(short_name(f$name, format)))
     }
     if (!is.na(dropped) && dropped > 0) {
       say(layout$note(

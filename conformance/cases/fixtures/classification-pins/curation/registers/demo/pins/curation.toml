@@ -22,6 +22,13 @@ subject = "pins: var:lopnr"
 fields.row_key = true
 evidence = "Synthetic fixture: the column identifies the table's row."
 
+# A text column of ICD-10-like codes, for the order check of code filters.
+[[statement]]
+kind = "set"
+subject = "pins: Diag @2018"
+fields.classification = "class/dotted/v1"
+evidence = "Synthetic fixture: the column holds the dotted list's codes."
+
 # The table `w` has two releases that share 2022, each on its own version.
 [[statement]]
 kind = "set"

@@ -25,3 +25,9 @@ family = "other"
 version = "v1"
 value_set = "codes/kind.csv"
 evidence = "An unrelated classification may share the same code-list content."
+
+[[classification]]
+family = "dotted"
+version = "v1"
+value_set = "codes/dotted.csv"
+evidence = "Synthetic ICD-10-like list: sub-codes written with a dot, and one also listed without."
