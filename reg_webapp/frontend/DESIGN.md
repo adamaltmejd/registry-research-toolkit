@@ -1573,7 +1573,8 @@ grow new visual language meanwhile.
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed
-  by the implementer). A check that did not run is an `err`
+  by the implementer). Every check that orders carries the `info` finding "Sensitive
+  personal data", so a ready project lists that one note under its empty verdict. A check that did not run is an `err`
   row with Retry. While a newer check runs, the verdict, its list and "What will be
   delivered" keep the previous check's answer (not a check that did not run)
   with `aria-busy`; the banner's plain `text-muted` "Checking" shows in its place only

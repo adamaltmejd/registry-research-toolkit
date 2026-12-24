@@ -59,6 +59,11 @@ skill, step 9). When `reg-mock` cannot make the call (not installed, an installe
 with no `order` yet, which exits 64, no network, no credential), pass the document to the
 tool.
 
+**Sensitive data.** `show` and `segments` may mark a variable `sensitive`, and `order`
+lists the ordered ones that are marked. The marking is incomplete: a false or absent
+`sensitive` does not mean the variable is not sensitive. Never tell a user that a
+variable or an order holds no sensitive personal data on the strength of it.
+
 ## Conventions
 
 - **Refs.** A `ref` is an FQID (`scb/lisa`, `scb/lisa/kon`) or a bare name: a register,
