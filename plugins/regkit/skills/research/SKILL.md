@@ -176,7 +176,8 @@ A run is a mock run unless the server says otherwise, so every local run is one.
   the gate (`reg-export-gate` on the path, with the project's pinned schema and policy).
   Both tools run at the latest release (`project-setup` skill, `references/local-tools.md`).
   Its last line is the status the server would give: `awaiting_review` is a pass.
-  Everything is shown on the terminal; the gate folder's path is on stderr.
+  Everything is shown on the terminal; on stderr are the gate folder's path and, on a
+  pass, the export folder (`export/` in it) and the number of cells the gate suppressed.
   While iterating, add `--keep-cache`: the run reuses the last such run's cache and skips
   unchanged steps ([runner.md](references/runner.md)). Before a submit, run once without
   it: a skipped step is not run again, so what would now fail in it does not show.
@@ -186,6 +187,17 @@ refusal in the analysis or the disclosure stage. Never change the policy to make
 pass. The project's first mock run is also its first check of the tooling: a failure
 before the pipeline starts (packages, pins, the mock folder) is a setup fault, fixed
 there.
+
+**A mock table.** To see a question's tables before a real run, make them from the mock
+run's export folder (MONA: `output/mock/export/`). Write the table script as
+`reports/q<NNN>.R`, outside `src/`, so it runs on no server. Its first argument is the
+export folder, so the same script later makes the real tables from `results/`. Pass
+`mock` as a second argument for a mock export; never infer that from the folder or the
+receipt, which does not say. With `mock` it writes to `output/mock/tables/`, which Git
+ignores, with `MOCK DATA, not a result` in every title and `mock` in every file name. A
+cell the receipt lists as suppressed reads "suppressed by the gate", as in a real table.
+The mock population is small, so how many cells are suppressed says nothing about the
+real run, and no mock number goes in a ticket as an answer.
 
 An analysis is ready for a real run when a mock run from the clean commit (on a runner
 server, one without `--keep-cache`) passes the gate and the ticket states the population,
@@ -294,8 +306,9 @@ and intervals come from [scripts/derived.R](scripts/derived.R) on the installed 
 labelled as derived from the perturbed `n_obs` ([export-gate.md](references/export-gate.md),
 "Importing an export").
 
-Make tables, figures and text locally from `results/`. A new sample, grouping or
-statistic needs a new real run; a change of presentation does not.
+Make tables, figures and text locally from `results/`, with the question's script in
+`reports/`. A new sample, grouping or statistic needs a new real run; a change of
+presentation does not.
 
 ## A new gate version
 

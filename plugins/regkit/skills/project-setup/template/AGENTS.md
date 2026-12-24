@@ -24,6 +24,7 @@ src/               everything that runs on the server: flat, text only
 data/              reference files the project writes: flat, text
 tests/             local tests on small fixtures
 questions/         one ticket per research question
+reports/           local scripts that make tables and figures from an export
 output/            MONA: a run's export/, review/, run_manifest.json (ignored)
 results/           approved exports: MONA by date; runner results/<run>/ (ignored) and
                    manifest.json (committed)
