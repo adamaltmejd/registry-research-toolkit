@@ -17,7 +17,7 @@ name: Steward bump
 #   on: { schedule: [{ cron: "23 5 * * *" }], workflow_dispatch: {} }
 #   jobs:
 #     bump:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-bump.yml@vX.Y.Z
+#       uses: adamaltmejd/regkit/.github/workflows/steward-bump.yml@vX.Y.Z
 #       with: { steward: swecov }
 #       secrets: { BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }} }
 #
@@ -63,7 +63,7 @@ on:
         required: true
 
 env:
-  TOOLKIT: adamaltmejd/registry-research-toolkit
+  TOOLKIT: adamaltmejd/regkit
   TARGET: x86_64-unknown-linux-gnu
 
 jobs:

@@ -2,7 +2,7 @@
 
 The release stage is the toolkit's export gate, not project code. Its canonical source
 is the `reg_export_gate/` folder of the toolkit repository
-(<https://github.com/adamaltmejd/registry-research-toolkit/tree/main/reg_export_gate>):
+(<https://github.com/adamaltmejd/regkit/tree/main/reg_export_gate>):
 `export_gate.R`, the schemas and policies in `schemas/`, the MONA steps in `README.md`
 and the design in `DESIGN.md`. There is one copy of the check, there; a project holds a
 pinned copy of its bytes and never a variant. The R file imitates the Rust gate (the
@@ -246,7 +246,7 @@ the real one: `run.R` in `.regkit/mock-run/keys/`, `reg-run local` in `.regkit/k
 of the local checkout.
 
 **A project sets its own policy** as a `<name>.policy.json` (format
-`reg-export-gate/policy`, fields in [the gate's design](https://github.com/adamaltmejd/registry-research-toolkit/blob/main/reg_export_gate/DESIGN.md), "Policy format"),
+`reg-export-gate/policy`, fields in [the gate's design](https://github.com/adamaltmejd/regkit/blob/main/reg_export_gate/DESIGN.md), "Policy format"),
 paired with a schema it names, and passes it as `policy =` in the `export_gate()` call.
 The policy must name the schema it is written for; a mismatch is refused
 (`policy_schema_mismatch`). The receipt records the policy's name, version and SHA-256,

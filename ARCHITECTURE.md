@@ -69,7 +69,7 @@ packages. CLI binaries are `reg-meta` (the runtime) and `reg-build` (the catalog
 builder).
 
 ```text
-registry-research-toolkit/
+regkit/
   crates/
     reg-core/       # project_data.json contract + structural validator, grammars
     reg-catalog/    # catalog reader and its operations

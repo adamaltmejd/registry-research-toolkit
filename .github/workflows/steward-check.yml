@@ -15,7 +15,7 @@ name: Steward check
 #         artifact: { required: true, type: string }
 #   jobs:
 #     check:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-check.yml@main
+#       uses: adamaltmejd/regkit/.github/workflows/steward-check.yml@main
 #       with: { steward: swecov, toolkit_run: "${{ inputs.toolkit_run }}", artifact: "${{ inputs.artifact }}" }
 #       secrets: { TOOLKIT_ARTIFACTS_TOKEN: "${{ secrets.TOOLKIT_ARTIFACTS_TOKEN }}" }
 #
@@ -65,7 +65,7 @@ on:
         required: true
 
 env:
-  TOOLKIT: adamaltmejd/registry-research-toolkit
+  TOOLKIT: adamaltmejd/regkit
 
 jobs:
   check:

@@ -123,7 +123,7 @@ pub fn fixture_cache_dir() -> PathBuf {
     std::env::var_os(FIXTURE_CACHE_ENV)
         .filter(|v| !v.is_empty())
         .map_or_else(
-            || std::env::temp_dir().join("registry-research-toolkit-fixtures"),
+            || std::env::temp_dir().join("regkit-fixtures"),
             PathBuf::from,
         )
 }

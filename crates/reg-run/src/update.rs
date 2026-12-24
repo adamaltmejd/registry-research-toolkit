@@ -27,7 +27,7 @@ use crate::ssh::{Shell, quote};
 use crate::{fsx, signal};
 
 /// The toolkit's repository: its latest release is what `update` installs.
-const REPO: &str = "adamaltmejd/registry-research-toolkit";
+const REPO: &str = "adamaltmejd/regkit";
 /// The binary the unit runs, and the folder each release's binaries go in, under
 /// the server account's home.
 const BIN: &str = ".local/bin/reg-run";

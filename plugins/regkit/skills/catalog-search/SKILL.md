@@ -103,4 +103,4 @@ catalog has none.
 
 If a tool behaves differently from this page, trust its MCP schema, and send a note with
 `feedback` or file an issue at
-<https://github.com/adamaltmejd/registry-research-toolkit/issues>.
+<https://github.com/adamaltmejd/regkit/issues>.

@@ -21,10 +21,9 @@
 # Break-glass: `gh workflow run container-build.yml --ref main -f tag=vX.Y.Z` deploys an
 # earlier (or the same) published release the same way, e.g. to put the previous release
 # back on the site, or to finish a release whose `publish` job failed after publishing
-# (release skill, Recovery). It supports releases from v0.110.0 on, the first with this
-# site layout (the SPA's `VITE_SITE=regkit` build served by the worker from
-# `reg_webapp/frontend/dist`, regkit.se in fly.toml); an older tag fails the deploy job's
-# checks before Fly or the worker changes.
+# (release skill, Recovery). It supports releases from v0.113.0 on, the first whose
+# Dockerfile takes the catalog from the `catalog` context; an older tag fails before Fly
+# or the worker changes.
 #
 # PRs that touch the image: build-only. `build-image` proves the multi-stage Dockerfile
 # still builds, including the digest-verified DB bake of the newest release's catalog and
@@ -220,8 +219,9 @@ jobs:
       image: ${{ steps.push.outputs.image }}
     steps:
       # Exactly what the Dockerfile COPYs (`Cargo.toml`, `Cargo.lock`, `crates/`,
-      # `reg_webapp/docker-entrypoint.sh`) plus the Dockerfile itself and `.dockerignore`,
-      # which filters the context. A missing path fails the build at its COPY.
+      # `reg_webapp/docker-entrypoint.sh`) plus the Dockerfile itself, `.dockerignore`,
+      # which filters the context, and the version script below. A missing path fails the
+      # build at its COPY.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.resolve.outputs.commit }}
@@ -232,21 +232,13 @@ jobs:
             /crates/
             /reg_webapp/Dockerfile
             /reg_webapp/docker-entrypoint.sh
+            /scripts/set-version.sh
           sparse-checkout-cone-mode: false
           filter: blob:none
       # The server reports the release's version (`regkit_version` seeds new projects).
-      # The script comes from this workflow's revision, so a tag from before main was
-      # versionless, which has no script and already carries its version, deploys too.
       - name: Set the release version
         if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$GITHUB_REPOSITORY/contents/scripts/set-version.sh?ref=$GITHUB_SHA" \
-            > "$RUNNER_TEMP/set-version.sh"
-          bash "$RUNNER_TEMP/set-version.sh" "${TAG#v}"
+        run: bash scripts/set-version.sh "${TAG#v}"
       # The catalog to bake, alone in its own directory (the build's `catalog` context):
       # the `image` stage's from this run's artifact, checked against the digest the
       # catalog job recorded; every other path's from the release, checked against
@@ -300,14 +292,8 @@ jobs:
           load: ${{ github.event_name != 'pull_request' }}
           tags: ${{ github.event_name == 'pull_request' && 'reg-webapp:ci' || env.IMAGE }}
           build-contexts: catalog=${{ runner.temp }}/catalog
-          # REG_META_TAG and the gh_token secret serve the Dockerfile of a break-glass tag
-          # from before the `catalog` context (v0.112.0 and older), which fetches the
-          # catalog itself; this revision's Dockerfile reads neither.
           build-args: |
-            REG_META_TAG=${{ needs.resolve.outputs.tag }}
             REG_META_DB_SHA256=${{ steps.catalog.outputs.sha256 }}
-          secrets: |
-            gh_token=${{ github.token }}
       # The image Fly will run: its entrypoint gate (context, search, docs search, /mcp)
       # passes, and the server and its catalog both name the release. A failed gate exits
       # the container.
@@ -403,8 +389,8 @@ jobs:
           sparse-checkout-cone-mode: false
           filter: blob:none
       # Everything the worker ships is built and checked before Fly changes: a tag whose
-      # site layout this workflow does not deploy (before v0.110.0) fails here with the
-      # production origin and worker untouched.
+      # site layout this workflow does not deploy fails here with the production origin and
+      # worker untouched.
       # The SPA build's pins match release.yml's SPA bundle and ci.yml's frontend job:
       # Node, bun, the rust-toolchain.toml toolchain (wasm32) and wasm-bindgen at the
       # version Cargo.lock pins. Bun also runs the pinned Wrangler CLI.

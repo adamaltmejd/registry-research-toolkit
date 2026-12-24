@@ -110,7 +110,7 @@ code) and a label that differs between the years. A fixture without
 `curation/inputs.toml` is refused by this harness.
 
 Every artifact is built once into a cache: `$REG_FIXTURE_CACHE`, else
-`registry-research-toolkit-fixtures` in the system temp directory (writable inside agent
+`regkit-fixtures` in the system temp directory (writable inside agent
 sandboxes, cleared on reboot). Worktrees and parallel test runs share it. The key hashes
 the fixture tree's file paths and bytes and the `reg-build` binary's bytes, so any edit
 or rebuild is a new entry. Entries live under `generations/<binary digest>/`, are

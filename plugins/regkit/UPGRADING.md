@@ -16,6 +16,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 
 | The project has                                                         | Apply                                    |
 | ----------------------------------------------------------------------- | ---------------------------------------- |
+| local tools or the Codex plugin from 0.122.0 or older                   | After 0.122.0: repository renamed        |
 | pins, `cell_key.R`'s aside, unlike [export-gate.md][gate]'s table       | "Re-pin the gate files"                  |
 | `CELL_KEY_VERSION` below `0.8.0` in `src/cell_key.R`                    | After 0.119.0: cell key 0.8.0 (can wait) |
 | `runner.toml` (check on each machine)                                   | After 0.119.0                            |
@@ -46,7 +47,7 @@ release X. The gate's own notes are in [export-gate.md][gate], under "What chang
 
 The entries start from toolkit 0.119.0 (export gate 0.15.0, `project_data.json`
 `10.0.0`). The earlier ones are in
-[UPGRADING.md as it last had them](https://github.com/adamaltmejd/registry-research-toolkit/blob/9b337e720d10baf8c5a715653b93c6da8473fa25/plugins/regkit/UPGRADING.md):
+[UPGRADING.md as it last had them](https://github.com/adamaltmejd/regkit/blob/9b337e720d10baf8c5a715653b93c6da8473fa25/plugins/regkit/UPGRADING.md):
 for a project older than 0.119.0, tell the user and follow those before the entries here.
 Where they draft or rewrite a file, use the current `project-data`, `project-setup` and
 `mock-data` skills (write a version 2 `mock_rules.json` again with `mock-data`). Keep the
@@ -55,6 +56,25 @@ before the first run, on MONA too, or that run makes new keys. The exception is 
 `cell_key.R` below 0.7.0 with non-ASCII ids: then the researcher decides on a new epoch.
 
 [gate]: skills/research/references/export-gate.md
+
+## After 0.122.0: the repository is `adamaltmejd/regkit`
+
+The toolkit's GitHub repository was renamed from `registry-research-toolkit`. No project
+file changes. These are the user's to run, before any other entry:
+
+1. Releases built under the new name are attested under it, and `reg-run update` from
+   0.122.0 or older refuses them. Update the laptop before the next `reg-run update`:
+   `brew upgrade regkit`, or without Homebrew update the plugin and then run its
+   `scripts/install.sh`.
+2. Codex only: the marketplace is now named `regkit`. Remove the plugin and the old
+   marketplace, then add both again:
+
+   ```sh
+   codex plugin remove regkit@registry-research-toolkit
+   codex plugin marketplace remove registry-research-toolkit
+   codex plugin marketplace add adamaltmejd/regkit
+   codex plugin add regkit@regkit
+   ```
 
 ## Re-pin the gate files
 
