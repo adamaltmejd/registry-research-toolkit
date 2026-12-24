@@ -6,7 +6,7 @@ name: Steward deploy
 #
 #   jobs:
 #     deploy:
-#       uses: adamaltmejd/registry-research-toolkit/.github/workflows/steward-deploy.yml@vX.Y.Z
+#       uses: adamaltmejd/regkit/.github/workflows/steward-deploy.yml@vX.Y.Z
 #       with:
 #         steward: swecov
 #         reg_meta_tag: vX.Y.Z
@@ -107,7 +107,7 @@ on:
         required: false
 
 env:
-  TOOLKIT: adamaltmejd/registry-research-toolkit
+  TOOLKIT: adamaltmejd/regkit
   TARGET: x86_64-unknown-linux-gnu
   # Same Cloudflare account as the toolkit's own edge deploys (container-build.yml).
   DEFAULT_CLOUDFLARE_ACCOUNT_ID: 8aa45afed8a0f3c7162b0e0b3d4f31c2
@@ -150,7 +150,7 @@ jobs:
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: adamaltmejd/registry-research-toolkit
+          repository: adamaltmejd/regkit
           ref: ${{ inputs.reg_meta_tag }}
           path: toolkit
           persist-credentials: false
@@ -263,7 +263,7 @@ jobs:
           FLY_APP: ${{ inputs.fly_app }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: adamaltmejd/registry-research-toolkit
+          repository: adamaltmejd/regkit
           ref: ${{ inputs.reg_meta_tag }}
           path: toolkit
           persist-credentials: false
@@ -476,7 +476,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: adamaltmejd/registry-research-toolkit
+          repository: adamaltmejd/regkit
           ref: ${{ inputs.reg_meta_tag }}
           path: toolkit
           persist-credentials: false
