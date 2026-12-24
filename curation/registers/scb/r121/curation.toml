@@ -122715,6 +122715,7 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 kind = "set"
 subject = "finansbolag: va17 @2022..2024 where key = 'v20906'"
 fields = { "definition" = "Skulder till kreditinstitut, block A" }
+caveat = "SCB:s export anger för 2022–2024 definitionen ”Skulder till kreditinstitut, ej checkkredit”."
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Checked against the raw SCB export of 2026-12-07. Finansbolag VA17 is block A's debt to credit institutions in 2007-2020; from 2022 the export gives it the row of the limited companies' tax return item V7352 (excluding overdraft). Same column in the same balance sheet block as VA16, still labelled block A in 2022-2024.\ncatalog:occurrence:176660\ncatalog:occurrence:177296\ncatalog:occurrence:178052"
 
 [[statement]]

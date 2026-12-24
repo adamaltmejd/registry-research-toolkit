@@ -1110,6 +1110,8 @@ the intended data.
 | `riksarkivet/a1` | `ar-023` | `AR_023`, `arpost` | `ar-023-svar-ar-522` | HT1986–VT1987 |
 | `riksarkivet/a1` | `aleh` | `ALEH`, `arpost` | `ytterligare-handl-ale` | HT1977 |
 
+The catalog now spells the oil column `kommun` for all years, while the 2012–2017 deliveries use `Kommun`.
+
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
