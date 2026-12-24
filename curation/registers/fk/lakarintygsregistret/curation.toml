@@ -498,3 +498,33 @@ kind = "set"
 subject = "var:smittbararpenning"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:undersokning-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Fält 2 i intyget - datum undersökning\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:telefonkontakt-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Fält 2 i intyget - datum telefonkontakt\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:journaluppgifter-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Fält 2 i intyget - datum journaluppgifter\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Fält 2 i intyget - datum annat\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-for-medicinskt-underlag-mu"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Fält 2 i intyget - Ange vad annat är\". The holder's transcribed variable list states it not sensitive."

@@ -4147,3 +4147,87 @@ kind = "set"
 subject = "var:vaginal"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tsecar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Årtal för tidigare kejsarsnitt, det senaste. Beräknad med hjälp av moderns tidigare förlossningar i MFR samt uppgift i förlossningsjournal 1 (FV1)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:embryo-transfer-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Datum för embryo transfer, med detta avses när de befruktade ägget/äggen återinfördes\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:amniodat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Datum för provtagning av amniocentes (AC)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:chorionvillibiopsi-provtagningsdatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Datum för provtagning av chorionvillibiopsi (CVB)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sputdat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Datum för uttag av spiral\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:uldatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Datum för ultraljud\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ivf-klinik"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Klikod för den kliniken där IVF utfördes\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:upphort-med-p-piller-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug treatment, its date, period or amount. Source definition: \"Datum då den gravida har upphört med p-piller\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:start-vecka"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug treatment, its date, period or amount. Source definition: \"Graviditetsvecka då behandling med preparat påbörjades\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:slut-vecka"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug treatment, its date, period or amount. Source definition: \"Graviditetsvecka då behandling med preparat avslutades\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:obdukt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states what a diagnosis or cause of death rests on, an autopsy included. Source definition: \"Obduktion av det avlidna barnet\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:apgar-1-minut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a clinical assessment of a person's health. Source definition: \"Apgarbedömning vid en minut. Summa av poäng för bedömning av hjärtfrekvens, andning, hudfärg, muskeltonus och retbarhet\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:apgar-5-minut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a clinical assessment of a person's health. Source definition: \"Apgarbedömning vid 5 minuter. Summa av poäng för bedömning av hjärtfrekvens, andning, hudfärg, muskeltonus och retbarhet\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:apgar-10-minuter"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a clinical assessment of a person's health. Source definition: \"Apgarbedömning vid 10 minuter. Summa av poäng för bedömning av hjärtfrekvens, andning, hudfärg, muskeltonus och retbarhet\". Socialstyrelsen states no sensitivity."

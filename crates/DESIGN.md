@@ -419,9 +419,12 @@ make a variable sensitive. Where a source states the flag otherwise, a
 
 `set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
 death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
-Socialstyrelsen's and SCB's health answers included where the source states no mark or "not
-sensitive": a source's flag answers its own question. The list is not complete, so an
-unmarked variable can still be sensitive.
+their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and clinical
+assessments included. Socialstyrelsen's and SCB's health answers are marked where the source
+states no mark or "not sensitive": a source's flag answers its own question. A product or
+code table describes no person and is not marked; a variable it shares with a person-level
+table is marked on that table's occurrences only. The list is not complete, so an unmarked
+variable can still be sensitive.
 
 **Time.**
 
