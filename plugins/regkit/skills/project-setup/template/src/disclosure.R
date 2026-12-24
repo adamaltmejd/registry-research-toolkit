@@ -8,6 +8,10 @@
 #   mean and SD, and use one SD convention only (R's sample sd(), never beside a
 #   population SD or mean squared deviation).
 # - Never stage r_squared of a dummy-only model beside its group means and SDs.
+# - Never stage a minimum, a maximum or a percentile (the median included) outside
+#   quantiles.parquet: it can be one person's value.
+# - Never stage a share or an exact count as a statistic: a small share gives its
+#   count back (3 of 1,200 as 0.0025), and both belong in counts.parquet.
 # - Quantiles on an integer scale use type = 1 (no interpolation:
 #   quantile(x, probs, type = 1)).
 #

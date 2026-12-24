@@ -150,7 +150,12 @@ the staging writer. It writes, for each table:
    (a control mean) is an intercept-only model's `(Intercept)` row on the comparison
    group, that group its one cell ([regression.md](regression.md)).
 3. **Statistics as computed.** Means, quantiles, estimates and standard errors
-   unrounded and unsuppressed: the gate does both. Quantiles on an integer scale use
+   unrounded and unsuppressed: the gate does both. Never stage a minimum, a maximum or a
+   percentile (the median included) outside `quantiles.parquet`, as a statistic or an
+   estimate: it can be one person's value, and only that file has the floors for it. Nor
+   a share or an exact count as a `statistics.parquet` value: a small share gives its
+   count back (3 of 1,200 as 0.0025). The gate does not read a statistic's name, so it
+   does not stop these. Quantiles on an integer scale use
    `type = 1` (no interpolation, e.g. `quantile(x, probs, type = 1)`), since interpolated
    fractional quantiles narrow N. A statistic is null only where it
    does not apply. A non-finite one (0/0, a mean over an empty subset, which the mock
@@ -361,6 +366,18 @@ statistic beside its approved value can reveal the few persons who moved it, whi
 reviewer judges. Watch for figures that pin a group's exact N, especially across
 repeated exports and partitions (a Total row beside all group means). The agent sees
 nothing of the review.
+
+The gate does not stop these either, on MONA or a runner server, so they are the
+reviewer's checks:
+
+- **A statistic that should not be one:** a minimum, a maximum or a percentile outside
+  `quantiles.parquet`, or a small share or an exact count among the `statistics.parquet`
+  values (`statistic` names each).
+- **A weighted quantile.** The quantile floors count persons, not weight: where a few
+  persons carry much of the weight, it can be one person's value.
+- **A total less its shown groups.** Where one group is suppressed or left out beside a
+  Total row and the other groups, the difference gives it back, roughly where the counts
+  have noise.
 
 ## Column types
 

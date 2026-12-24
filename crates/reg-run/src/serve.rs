@@ -1641,10 +1641,19 @@ async fn page_review(
             };
             let mut html = format!(
                 "<p>{baseline}</p>\n\
-                 <p>Review check: watch for figures that pin a group's exact N, especially across \
-                 repeated exports and partitions (a Total row beside all group means). Before \
-                 approving, read the text columns for ids and personal names; in a describe run \
-                 they hold the delivery's file and column names.</p>\n\
+                 <p>Check before approving:</p>\n\
+                 <ul>\n\
+                 <li>Watch for figures that pin a group's exact N, especially across repeated \
+                 exports and partitions (a Total row beside all group means).</li>\n\
+                 <li>Read the text columns for ids and personal names; in a describe run they \
+                 hold the delivery's file and column names.</li>\n\
+                 <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, \
+                 and for a small share or an exact count given as a statistic.</li>\n\
+                 <li>A weighted quantile can be one person's value where a few persons carry \
+                 much of the weight.</li>\n\
+                 <li>A Total row whose shown groups leave one out gives that group back by \
+                 subtraction.</li>\n\
+                 </ul>\n\
                  {restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
