@@ -627,7 +627,9 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   on a press, never on hover. The Install pane holds two short sections with a `border`
   rule between: "Agent plugin", one tab per agent ("Other agents" is the MCP URL and one
   sentence), and "Tools", one sentence on what they are for, the Homebrew command and
-  one line sending Windows users to WSL and Homebrew there. It names no native Windows
+  one short paragraph: on Linux without Homebrew the reader asks their agent to run the
+  plugin's `scripts/install.sh` (new rule, proposed by the implementer), and Windows
+  users go to WSL and Homebrew there. It names no native Windows
   build (maintainer, 2026-12-21: "we do not test it"). The page never tells a reader to
   download and run a script; the rest about the tools is in `plugins/regkit/README.md`
   (maintainer request, 2026-12-21, follow-up to #2995). Command blocks never

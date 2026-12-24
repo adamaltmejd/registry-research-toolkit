@@ -45,6 +45,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
 | `"prefixes"` in a binding's `filter`                                    | After 0.124.0: mock codes under a prefix |
 | `"quantiles"` in `mock_rules.json`                                      | After 0.124.0: quantiles stop at 0       |
+| the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -77,7 +78,7 @@ file changes. These are the user's to run, before any other entry:
    ```sh
    codex plugin remove regkit@registry-research-toolkit
    codex plugin marketplace remove registry-research-toolkit
-   codex plugin marketplace add adamaltmejd/regkit
+   codex plugin marketplace add adamaltmejd/regkit --sparse .agents/plugins --sparse plugins/regkit
    codex plugin add regkit@regkit
    ```
 
@@ -1304,3 +1305,30 @@ the start of the code.
 A numeric column whose `quantiles` are all 0 or more no longer draws negative values. Run
 `reg-mock compile` and `generate` again. For a variable that does go below 0, add `"min"`
 to its column rule, no greater than `p10`.
+
+## Smaller plugin install (optional)
+
+A marketplace added without `--sparse` is a clone of the whole repository (about 760 MB in
+Claude Code, 1.5 GB in Codex). It keeps working, and updating keeps it whole. To shrink
+it, add the marketplace again. These are the user's to run, in a terminal.
+
+Claude Code:
+
+```sh
+claude plugin marketplace remove regkit
+claude plugin marketplace add adamaltmejd/regkit --sparse .claude-plugin plugins/regkit
+claude plugin install regkit@regkit
+```
+
+The removal uninstalls the plugin, so the last line installs it again, and it takes the
+marketplace's own settings with it: turn auto-update on again if you had it on. The plugin
+has no options of its own to set. Where a project enables the plugin in its
+`.claude/settings.json`, run these in that folder with `--scope project` on the last two
+lines and commit the file; its other settings stay.
+
+Codex, where the plugin stays installed and enabled:
+
+```sh
+codex plugin marketplace remove regkit
+codex plugin marketplace add adamaltmejd/regkit --sparse .agents/plugins --sparse plugins/regkit
+```

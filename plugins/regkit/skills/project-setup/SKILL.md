@@ -54,7 +54,9 @@ question, later.
 
 ## 2. Git
 
-- **An empty folder**: `git init`, and one commit when setup is done.
+- **An empty folder**: `git init`, and one commit when setup is done. A folder holding
+  only the `.claude/settings.json` that installing the plugin for the project wrote is
+  empty too: commit that file with the rest.
 - **A clean Git repository**: work in it, one commit per step below.
 - **Uncommitted changes**: stop. Ask the user to commit or set them aside first.
 - **Files but no Git**: stop and ask the user how to proceed.

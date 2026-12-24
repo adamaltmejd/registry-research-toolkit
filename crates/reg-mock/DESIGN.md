@@ -112,7 +112,10 @@ the answer's `structuredContent` pretty-printed on stdout and saves nothing. It 
 mock step: it lives here because this binary already reads the file, calls the catalog and
 holds the steward credential (below, "Fetch", with its rate-limit waits and refusals).
 `validate` reports a project's errors in its answer (exit 0, `ok: false`), as the tool
-does; a blocked or invalid `order` is `catalog_refused`. The answer of
+does; a blocked or invalid `order` is `catalog_refused`. The catalog orders a source with
+no `unit` and `compile` refuses it, so after a `validate` the command warns on stderr
+(`compile_will_refuse`) from `compile`'s own check; stdout stays the catalog's answer. The
+catalog's `validate` does not state it: the rule is `compile`'s. The answer of
 `materialize_order` is wrapped with its `meta`, so it is not the order file the runner
 reads: `fetch --order-file` writes that one.
 
