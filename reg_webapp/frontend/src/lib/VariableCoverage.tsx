@@ -166,6 +166,7 @@ export function VariableCoverage(props: {
   // A column staged to add is staged to remove once another tab has added it.
   createReloadReset(() => {
     setSelected(new Set<string>());
+    setPeriod(null);
     setError(null);
     setDone(null);
   });

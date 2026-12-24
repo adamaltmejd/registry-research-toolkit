@@ -23,6 +23,7 @@ export interface Removal {
  * `error` is why the last one did not. */
 export function createSourceEdit() {
   const [error, setError] = createSignal<string | null>(null);
+  createReloadReset(() => setError(null));
   const edit = (candidate: ProjectData): boolean => {
     try {
       commitSourceEdit(candidate);
