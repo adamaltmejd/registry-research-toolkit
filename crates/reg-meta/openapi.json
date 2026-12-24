@@ -2464,7 +2464,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The other variables a finding is about: those a `period_clipped` names as having\ndata on its days (the same delivered column, or linked by succession), in the order\nits message names them, or those a `coverage_end_unstated` covers (its `variable`\nis `null`), in the order the source requests them. Absent when none."
+            "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none."
           },
           "source": {
             "type": [
@@ -2908,7 +2908,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The other variables a finding is about: those a `period_clipped` names as having\ndata on its days (the same delivered column, or linked by succession), in the order\nits message names them, or those a `coverage_end_unstated` covers (its `variable`\nis `null`), in the order the source requests them. Absent when none."
+            "description": "The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, or those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them. Absent when none."
           },
           "source": {
             "type": [

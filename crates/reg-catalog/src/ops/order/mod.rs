@@ -496,6 +496,13 @@ const ISSUE_NAMES: [(&str, &str); 3] = [
     ),
 ];
 
+/// What `related_fqids` holds in a served finding; `Issue`'s own text names only the
+/// `period_clipped` use.
+const RELATED: &str = "The other variables a finding is about: those a `period_clipped` names \
+    as having data on its days (the same delivered column, or linked by succession), in the \
+    order its message names them, or those a `coverage_end_unstated` covers (its `variable` \
+    is `null`), in the order the source requests them. Absent when none.";
+
 /// `Issue`'s object with the name fields added. Not `allOf` over `Issue`: its
 /// `additionalProperties: false` (`deny_unknown_fields`) would refuse the names.
 impl utoipa::PartialSchema for NamedIssue {
@@ -509,6 +516,11 @@ impl utoipa::PartialSchema for NamedIssue {
              order file carries the bare `Issue`."
                 .into(),
         );
+        let Some(RefOr::T(Schema::Array(related))) = object.properties.get_mut("related_fqids")
+        else {
+            unreachable!("Issue lists related_fqids");
+        };
+        related.description = Some(RELATED.into());
         for (name, description) in ISSUE_NAMES {
             object.properties.insert(
                 name.into(),
@@ -1183,31 +1195,31 @@ fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
             rest.push(finding);
             continue;
         }
-        let variable = finding.variable.take().expect("a variable's window finding");
-        match grouped
+        let variable = finding
+            .variable
+            .take()
+            .expect("a variable's window finding");
+        if let Some(group) = grouped
             .iter_mut()
             .find(|g| (&g.table, &g.period) == (&finding.table, &finding.period))
         {
-            Some(group) => {
-                if !group.related_fqids.contains(&variable) {
-                    group.related_fqids.push(variable);
-                }
+            if !group.related_fqids.contains(&variable) {
+                group.related_fqids.push(variable);
             }
-            None => {
-                let table = finding.table.as_deref().expect("a window's table");
-                let days = finding.period.as_ref().expect("a window's days");
-                finding.message = format!(
-                    "{table}: the provider states no end year, so data for {} is not confirmed",
-                    words::plain(std::slice::from_ref(days))
-                );
-                // The source's path, `/sources/<i>`: a binding's ends in its index.
-                if let Some(at) = finding.path.find("/bindings/") {
-                    finding.path.truncate(at);
-                }
-                finding.related_fqids = vec![variable];
-                grouped.push(finding);
-            }
+            continue;
         }
+        let table = finding.table.as_deref().expect("a window's table");
+        let days = finding.period.as_ref().expect("a window's days");
+        finding.message = format!(
+            "{table}: the provider states no end year, so data for {} is not confirmed",
+            words::plain(std::slice::from_ref(days))
+        );
+        // The source's path, `/sources/<i>`: a binding's ends in its index.
+        if let Some(at) = finding.path.find("/bindings/") {
+            finding.path.truncate(at);
+        }
+        finding.related_fqids = vec![variable];
+        grouped.push(finding);
     }
     if !grouped.is_empty() {
         findings.extend(grouped);

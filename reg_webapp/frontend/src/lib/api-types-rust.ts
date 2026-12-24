@@ -662,10 +662,9 @@ export interface components {
             path: string;
             period: components["schemas"]["Period"] | null;
             /**
-             * @description The other variables a finding is about: those a `period_clipped` names as having
-             *     data on its days (the same delivered column, or linked by succession), in the order
-             *     its message names them, or those a `coverage_end_unstated` covers (its `variable`
-             *     is `null`), in the order the source requests them. Absent when none.
+             * @description The other variables a `period_clipped` finding names as having data on its
+             *     days (the same delivered column, or linked by succession), in the order its
+             *     message names them. Absent when none.
              */
             related_fqids?: string[];
             /** @description The project source's name. */
@@ -807,12 +806,7 @@ export interface components {
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */
             path: string;
             period: components["schemas"]["Period"] | null;
-            /**
-             * @description The other variables a finding is about: those a `period_clipped` names as having
-             *     data on its days (the same delivered column, or linked by succession), in the order
-             *     its message names them, or those a `coverage_end_unstated` covers (its `variable`
-             *     is `null`), in the order the source requests them. Absent when none.
-             */
+            /** @description The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, or those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them. Absent when none. */
             related_fqids?: string[];
             /** @description The project source's name. */
             source: string | null;

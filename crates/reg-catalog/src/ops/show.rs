@@ -1539,8 +1539,7 @@ fn table_variables(
             spans_of.entry(fqid.clone()).or_default().push(days);
         }
     }
-    let periods =
-        |spans: Vec<Span>| shape::day_periods(server, &reg_core::days::merge(spans));
+    let periods = |spans: Vec<Span>| shape::day_periods(server, &reg_core::days::merge(spans));
     let names = refs::names(server, spans_of.keys().map(String::as_str))?;
     spans_of
         .into_iter()
