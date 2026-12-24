@@ -35,13 +35,21 @@ pub struct ValueSet {
 
 /// The names sources gave each value set an answer's rows refer to, by hash; a value set
 /// without a name has no entry.
-pub type ValueSetNames = BTreeMap<String, BTreeSet<String>>;
+#[derive(Clone, Default, Serialize, ToSchema)]
+pub struct ValueSetNames(BTreeMap<String, BTreeSet<String>>);
+
+impl ValueSetNames {
+    pub(super) fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+}
 
 impl ValueSet {
     /// The reference a row carries, its names filed in `names`.
     pub(super) fn filed(self, names: &mut ValueSetNames) -> ValueSetRef {
         if !self.names.is_empty() {
             names
+                .0
                 .entry(self.set.hash.clone())
                 .or_default()
                 .extend(self.names);

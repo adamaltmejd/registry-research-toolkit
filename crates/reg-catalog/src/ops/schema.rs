@@ -58,7 +58,7 @@ pub struct SchemaPage {
     #[schema(required = true)]
     next_cursor: Option<String>,
     /// The names of the value sets the page's lines refer to, by hash.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
     value_set_names: ValueSetNames,
 }
 
@@ -99,7 +99,7 @@ pub struct Diff {
     to: String,
     tables: Vec<DiffTable>,
     /// The names of the value sets the lines and changes refer to, by hash.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
     value_set_names: ValueSetNames,
 }
 
@@ -452,7 +452,7 @@ fn schema(server: &Server, params: &Params) -> Result<Value, Error> {
             ),
         ))
     });
-    let mut value_set_names = ValueSetNames::new();
+    let mut value_set_names = ValueSetNames::default();
     let items = rest
         .into_iter()
         .map(|l| l.shape(server, &origins, &mut value_set_names))
@@ -544,7 +544,7 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         "diff",
     )?;
     let mut tables = Vec::new();
-    let mut value_set_names = ValueSetNames::new();
+    let mut value_set_names = ValueSetNames::default();
     for table in &scope.tables {
         let one = std::slice::from_ref(table);
         let before = by_variable(lines(server, &origins, one, from)?);

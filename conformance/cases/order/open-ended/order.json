@@ -30,6 +30,28 @@
       "length": null,
       "value_set": null,
       "classification": null
+    },
+    {
+      "source": "s",
+      "binding": 1,
+      "provider": "demo",
+      "register": "demo/opn",
+      "table": "demo/opn",
+      "table_name": "Öppna registret",
+      "delivered_table": "Öppna registret",
+      "release": null,
+      "variable": "demo/opn/z",
+      "variable_name": "Antal",
+      "display_name": null,
+      "period": {
+        "start": "2019-01-01",
+        "end": "2021-01-01"
+      },
+      "spelling": "Z",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
     }
   ],
   "row_keys": [],
@@ -53,7 +75,8 @@
       "successor_fqid": null,
       "successor_name": null,
       "related_fqids": [
-        "demo/opn/y"
+        "demo/opn/y",
+        "demo/opn/z"
       ]
     },
     {

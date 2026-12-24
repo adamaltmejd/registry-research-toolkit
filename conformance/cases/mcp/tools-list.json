@@ -481,19 +481,6 @@
     },
     "outputSchema": {
       "$defs": {
-        "BTreeMap": {
-          "additionalProperties": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "uniqueItems": true
-          },
-          "propertyNames": {
-            "type": "string"
-          },
-          "type": "object"
-        },
         "CurationStatement": {
           "description": "A curated statement that supplied a field of this variable.",
           "properties": {
@@ -1492,7 +1479,7 @@
                   "type": "array"
                 },
                 "value_set_names": {
-                  "$ref": "#/$defs/BTreeMap",
+                  "$ref": "#/$defs/ValueSetNames",
                   "description": "The names of the value sets the members' segments refer to, by hash."
                 }
               },
@@ -2429,6 +2416,20 @@
           ],
           "description": "A value set by its hash, with the names sources gave it."
         },
+        "ValueSetNames": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "description": "The names sources gave each value set an answer's rows refer to, by hash; a value set\nwithout a name has no entry.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
         "ValueSetRef": {
           "description": "A value set by its hash, as a row refers to it: the names sources gave it are in the\nanswer's `value_set_names`.",
           "properties": {
@@ -2580,19 +2581,6 @@
     },
     "outputSchema": {
       "$defs": {
-        "BTreeMap": {
-          "additionalProperties": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "uniqueItems": true
-          },
-          "propertyNames": {
-            "type": "string"
-          },
-          "type": "object"
-        },
         "Encoding": {
           "enum": [
             "date",
@@ -3059,7 +3047,7 @@
               "type": "array"
             },
             "value_set_names": {
-              "$ref": "#/$defs/BTreeMap",
+              "$ref": "#/$defs/ValueSetNames",
               "description": "The names of the value sets the page's rows refer to, by hash."
             }
           },
@@ -3125,6 +3113,20 @@
             "holdings_generation",
             "schema_version"
           ],
+          "type": "object"
+        },
+        "ValueSetNames": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "description": "The names sources gave each value set an answer's rows refer to, by hash; a value set\nwithout a name has no entry.",
+          "propertyNames": {
+            "type": "string"
+          },
           "type": "object"
         },
         "ValueSetRef": {
@@ -4409,19 +4411,6 @@
     },
     "outputSchema": {
       "$defs": {
-        "BTreeMap": {
-          "additionalProperties": {
-            "items": {
-              "type": "string"
-            },
-            "type": "array",
-            "uniqueItems": true
-          },
-          "propertyNames": {
-            "type": "string"
-          },
-          "type": "object"
-        },
         "Diff": {
           "properties": {
             "fqid": {
@@ -4442,7 +4431,7 @@
               "type": "string"
             },
             "value_set_names": {
-              "$ref": "#/$defs/BTreeMap",
+              "$ref": "#/$defs/ValueSetNames",
               "description": "The names of the value sets the lines and changes refer to, by hash."
             }
           },
@@ -4724,7 +4713,7 @@
               ]
             },
             "value_set_names": {
-              "$ref": "#/$defs/BTreeMap",
+              "$ref": "#/$defs/ValueSetNames",
               "description": "The names of the value sets the page's lines refer to, by hash."
             }
           },
@@ -4756,6 +4745,20 @@
             "holdings_generation",
             "schema_version"
           ],
+          "type": "object"
+        },
+        "ValueSetNames": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "uniqueItems": true
+          },
+          "description": "The names sources gave each value set an answer's rows refer to, by hash; a value set\nwithout a name has no entry.",
+          "propertyNames": {
+            "type": "string"
+          },
           "type": "object"
         },
         "ValueSetRef": {
@@ -5075,7 +5078,7 @@
   },
   {
     "name": "order",
-    "description": "Set `operation` to one of these; `?` marks an optional argument.\n- `validate` (project): Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed. `coverage_end_unstated` is one finding per table and period, its variables in `related_fqids`.\n- `order` (project): What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.\n- `materialize_order` (project): The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings; or `order_blocked` listing every problem.",
+    "description": "Set `operation` to one of these; `?` marks an optional argument.\n- `validate` (project): Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed. `coverage_end_unstated` is one finding per table and period, its variables in `related_fqids`.\n- `order` (project): What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.\n- `materialize_order` (project): The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
     "inputSchema": {
       "properties": {
         "operation": {

@@ -1,7 +1,7 @@
 //! `segments`: a variable's segments, the reader's main row (schema §1.2), with each
 //! segment's occurrences when `evidence` is asked for.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::HashSet;
 
 use reg_core::SpecialValue;
 use reg_core::manifest::Encoding;
@@ -52,7 +52,7 @@ pub struct SegmentPage {
     #[schema(required = true)]
     next_cursor: Option<String>,
     /// The names of the value sets the page's rows refer to, by hash.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
     value_set_names: ValueSetNames,
     /// With `evidence`, each population definition the deliveries' releases point to
     /// (`definition_index`), once.
@@ -245,7 +245,7 @@ fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
         extra: "",
     };
     let (page, next_cursor) = paging.page(server, params, rows);
-    let mut value_set_names = ValueSetNames::new();
+    let mut value_set_names = ValueSetNames::default();
     let mut definitions = Definitions::default();
     let items = served(
         server,

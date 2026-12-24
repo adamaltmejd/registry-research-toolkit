@@ -83,7 +83,8 @@ pub const OPERATIONS: &[Operation] = &[
         tool: Some("order"),
         description: "The MONA order file for a project_data.json on this data holder's tables: \
             one file per table and delivery, with its columns, row keys, row filter, \
-            undeliverable periods and warnings; or `order_blocked` listing every problem.",
+            undeliverable periods and warnings (`coverage_end_unstated` is one per table and \
+            period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: materialize::materialize,

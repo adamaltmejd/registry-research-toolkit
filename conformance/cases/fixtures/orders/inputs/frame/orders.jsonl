@@ -245,3 +245,4 @@
 {"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020h1","column":"Annan","source_key":"k2","label":"Annan","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020q2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020h2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"opn","table":"","column":"Z","source_key":"k2","label":"Antal","dtype":"int","from":"2018-01-01"}

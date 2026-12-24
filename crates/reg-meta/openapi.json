@@ -712,7 +712,7 @@
     },
     "/api/project/materialize": {
       "post": {
-        "description": "The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings; or `order_blocked` listing every problem.",
+        "description": "The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
         "operationId": "materialize_order",
         "requestBody": {
           "content": {
@@ -1547,19 +1547,6 @@
   },
   "components": {
     "schemas": {
-      "BTreeMap": {
-        "type": "object",
-        "additionalProperties": {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "uniqueItems": true
-        },
-        "propertyNames": {
-          "type": "string"
-        }
-      },
       "CatalogIdentity": {
         "type": "object",
         "description": "The catalog version the order was checked against.",
@@ -1931,7 +1918,7 @@
             "description": "The request's `to`."
           },
           "value_set_names": {
-            "$ref": "#/components/schemas/BTreeMap",
+            "$ref": "#/components/schemas/ValueSetNames",
             "description": "The names of the value sets the lines and changes refer to, by hash."
           }
         }
@@ -4671,7 +4658,7 @@
             ]
           },
           "value_set_names": {
-            "$ref": "#/components/schemas/BTreeMap",
+            "$ref": "#/components/schemas/ValueSetNames",
             "description": "The names of the value sets the page's lines refer to, by hash."
           }
         }
@@ -5054,7 +5041,7 @@
             "description": "With `evidence`, each population definition the deliveries' releases point to\n(`definition_index`), once."
           },
           "value_set_names": {
-            "$ref": "#/components/schemas/BTreeMap",
+            "$ref": "#/components/schemas/ValueSetNames",
             "description": "The names of the value sets the page's rows refer to, by hash."
           }
         }
@@ -5386,7 +5373,7 @@
                 "description": "The union of the members' tags, in public-id order."
               },
               "value_set_names": {
-                "$ref": "#/components/schemas/BTreeMap",
+                "$ref": "#/components/schemas/ValueSetNames",
                 "description": "The names of the value sets the members' segments refer to, by hash."
               }
             }
@@ -6741,6 +6728,20 @@
           }
         ],
         "description": "A value set by its hash, with the names sources gave it."
+      },
+      "ValueSetNames": {
+        "type": "object",
+        "description": "The names sources gave each value set an answer's rows refer to, by hash; a value set\nwithout a name has no entry.",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "propertyNames": {
+          "type": "string"
+        }
       },
       "ValueSetRef": {
         "type": "object",

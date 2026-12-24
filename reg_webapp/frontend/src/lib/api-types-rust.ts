@@ -216,7 +216,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings; or `order_blocked` listing every problem. */
+        /** @description The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem. */
         post: operations["materialize_order"];
         delete?: never;
         options?: never;
@@ -364,9 +364,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        BTreeMap: {
-            [key: string]: string[];
-        };
         /** @description The catalog version the order was checked against. */
         CatalogIdentity: {
             generation: string;
@@ -515,7 +512,7 @@ export interface components {
             /** @description The request's `to`. */
             to: string;
             /** @description The names of the value sets the lines and changes refer to, by hash. */
-            value_set_names?: components["schemas"]["BTreeMap"];
+            value_set_names?: components["schemas"]["ValueSetNames"];
         };
         /**
          * @description One field that differs between the two periods: `spelling`, `type`, `length` or
@@ -1430,7 +1427,7 @@ export interface components {
             items: components["schemas"]["SchemaLine"][];
             next_cursor: string | null;
             /** @description The names of the value sets the page's lines refer to, by hash. */
-            value_set_names?: components["schemas"]["BTreeMap"];
+            value_set_names?: components["schemas"]["ValueSetNames"];
         };
         /** @description One hit, tagged by its kind. */
         SearchHit: {
@@ -1571,7 +1568,7 @@ export interface components {
              */
             population_definitions?: string[];
             /** @description The names of the value sets the page's rows refer to, by hash. */
-            value_set_names?: components["schemas"]["BTreeMap"];
+            value_set_names?: components["schemas"]["ValueSetNames"];
         };
         /** @description A summary tagged by `kind`. Every kind but `root` and `class_families` carries the resolved `fqid`, so a bare-name request gets the id back. */
         Show: {
@@ -1667,7 +1664,7 @@ export interface components {
             /** @description The union of the members' tags, in public-id order. */
             tags: components["schemas"]["ShowMembership"][];
             /** @description The names of the value sets the members' segments refer to, by hash. */
-            value_set_names?: components["schemas"]["BTreeMap"];
+            value_set_names?: components["schemas"]["ValueSetNames"];
         } | {
             /** @description The curated description. */
             description?: string;
@@ -2140,6 +2137,13 @@ export interface components {
         /** @description A value set by its hash, with the names sources gave it. */
         ValueSet: components["schemas"]["ValueSetRef"] & {
             names: string[];
+        };
+        /**
+         * @description The names sources gave each value set an answer's rows refer to, by hash; a value set
+         *     without a name has no entry.
+         */
+        ValueSetNames: {
+            [key: string]: string[];
         };
         /**
          * @description A value set by its hash, as a row refers to it: the names sources gave it are in the

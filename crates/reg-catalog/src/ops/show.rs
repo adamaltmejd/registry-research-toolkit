@@ -2040,7 +2040,7 @@ fn set(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Erro
             })
         },
     )?;
-    let mut value_set_names = ValueSetNames::new();
+    let mut value_set_names = ValueSetNames::default();
     let mut members = set_members(server, conn, entity, &mut value_set_names)?;
     members.sort_by(|(_, a), (_, b)| by_axes(&axes, a, b));
     // The curated description, else one every member states alike, is sent once.
