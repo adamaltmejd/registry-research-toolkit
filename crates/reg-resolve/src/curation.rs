@@ -614,8 +614,10 @@ fn stated_fields(fields: &impl serde::Serialize) -> BTreeMap<String, Value> {
         .into_iter()
         .filter(|(_, v)| !v.is_null())
         .map(|(field, mut value)| {
-            if matches!(field.as_str(), "sets" | "tags" | "sentinels")
-                && let Some(values) = value.as_array_mut()
+            if matches!(
+                field.as_str(),
+                "sets" | "tags" | "sentinels" | "value_set_drop"
+            ) && let Some(values) = value.as_array_mut()
             {
                 values.sort_by(|a, b| a.as_str().cmp(&b.as_str()));
                 values.dedup();
@@ -805,6 +807,10 @@ fn effects(statement: &Statement) -> BTreeSet<String> {
         // Breaks add up like links: two on one subject overlap only with the same text.
         Statement::Set { fields, .. } if let Some(stated) = &fields.series_break => {
             BTreeSet::from([format!("series_break:{}", stated.text)])
+        }
+        // A dropped code changes the list, as `value_set` does, so the two overlap.
+        Statement::Set { fields, .. } if fields.value_set_drop.is_some() => {
+            BTreeSet::from(["value_set".into()])
         }
         Statement::Set { fields, .. } => stated_fields(fields).into_keys().collect(),
         Statement::Assert { fact, .. } => match fact {
@@ -1509,6 +1515,7 @@ fn application_dependencies(
         Statement::Set { fields, .. } => {
             fields.table.is_some()
                 || fields.value_set.is_some()
+                || fields.value_set_drop.is_some()
                 || fields.coded.is_some()
                 || fields.sentinels.is_some()
         }
@@ -1841,6 +1848,12 @@ pub fn resolve(
                     if values.sentinels.is_some() && stated_fields(values).len() != 1 {
                         return Err(
                             "set sentinels with other fields requires separate statements".into(),
+                        );
+                    }
+                    if values.value_set_drop.is_some() && stated_fields(values).len() != 1 {
+                        return Err(
+                            "set value_set_drop with other fields requires separate statements"
+                                .into(),
                         );
                     }
                     if (values.table.is_some() || values.variable.is_some())

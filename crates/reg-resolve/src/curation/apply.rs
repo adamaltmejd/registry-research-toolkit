@@ -194,6 +194,9 @@ pub struct Applied {
     pub metadata: Vec<Metadata>,
     /// Complete sentinel declarations for shared value sets, without changing hashes.
     pub sentinels: BTreeMap<String, BTreeSet<String>>,
+    /// Each code list `set value_set_drop` shortened, as (new hash, hash before): the new
+    /// list keeps the names of the old one.
+    pub shortened: BTreeSet<(String, String)>,
 }
 
 /// `records`, an application's input, with its `edits` in place.
@@ -1304,6 +1307,51 @@ fn source_period(record: &Record, context: &crate::OccurrenceContext<'_>) -> Opt
     }
 }
 
+/// The occurrence's code list without `codes`, and that list's hash. A code the list no
+/// longer states refuses, so a corrected provider list cannot pass a relock silently.
+fn without_codes(
+    records: &[Record],
+    row: &Occurrence,
+    codes: &[String],
+    at: &Locator,
+) -> Result<(String, ValueSet), String> {
+    let (Some(hash), true) = (&row.valueset, row.population_valuesets.is_empty()) else {
+        return Err(
+            "value-set-drop-no-list: set value_set_drop requires an occurrence with one code list"
+                .into(),
+        );
+    };
+    let old = records
+        .iter()
+        .find_map(|r| match r {
+            Record::ValueSet(v) if &v.hash == hash => Some(v),
+            _ => None,
+        })
+        .ok_or_else(|| format!("set value_set_drop has no reviewed value set {hash:?}"))?;
+    if let Some(code) = codes
+        .iter()
+        .find(|code| !old.items.iter().any(|item| &item.code == *code))
+    {
+        return Err(format!(
+            "value-set-drop-code-missing: code {code:?} is not in value set {hash}"
+        ));
+    }
+    let items: Vec<_> = old
+        .items
+        .iter()
+        .filter(|item| !codes.contains(&item.code))
+        .cloned()
+        .collect();
+    if items.is_empty() {
+        return Err(format!(
+            "value-set-drop-empty: no code of value set {hash} would be left"
+        ));
+    }
+    let mut set = ValueSet::new(items, None, at.clone());
+    set.names.clone_from(&old.names);
+    Ok((hash.clone(), set))
+}
+
 #[allow(clippy::too_many_lines)]
 fn apply_fields(
     records: &[Record],
@@ -1343,6 +1391,7 @@ fn apply_fields(
                         | "operational_definition"
                         | "unit"
                         | "value_set"
+                        | "value_set_drop"
                         | "coded"
                         | "spelling"
                         | "identifier"
@@ -1371,6 +1420,19 @@ fn apply_fields(
             };
             if !supported {
                 return Err(format!("set {field} is not supported on {kind}"));
+            }
+        }
+        // A drop is a `value_set` of the occurrence's own list without those codes.
+        if let Some(codes) = &metadata_fields.value_set_drop {
+            let Record::Occurrence(row) = record else {
+                unreachable!("value_set_drop is supported only on occurrences")
+            };
+            let (old, set) = without_codes(records, row, codes, at)?;
+            let fields = fields.to_mut();
+            fields.remove("value_set_drop");
+            fields.insert("value_set".to_owned(), json!(set.hash));
+            if out.shortened.insert((set.hash.clone(), old)) {
+                out.appended.push(Record::ValueSet(set));
             }
         }
         let mut after = before.clone();
@@ -1504,6 +1566,7 @@ fn apply_fields(
                     let hash = winning.as_str().expect("typed content hash");
                     if !records
                         .iter()
+                        .chain(&out.appended)
                         .any(|r| matches!(r, Record::ValueSet(v) if v.hash == hash))
                     {
                         return Err(

@@ -159,7 +159,7 @@ fn release_moves_whole_and_attached() {
 }
 
 /// Each occurrence's `[variable pid, exact spelling, <column>]` in `db`, in `order`.
-fn occurrences(db: &Path, value: &str, order: &str) -> Value {
+pub(crate) fn occurrences(db: &Path, value: &str, order: &str) -> Value {
     let sql = format!(
         "SELECT json_array(v.pid, s.exact, {value}) FROM occurrence o \
          JOIN variable v ON v.id=o.variable_id JOIN spelling s ON s.id=o.spelling_id \

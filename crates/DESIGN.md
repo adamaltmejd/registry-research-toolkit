@@ -417,6 +417,15 @@ exists says which kind of disease it is. Being in a health register does not by 
 make a variable sensitive. Where a source states the flag otherwise, a
 `set sensitive = false` statement quotes it and cites this rule.
 
+`set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
+death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
+their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and clinical
+assessments included. Socialstyrelsen's and SCB's health answers are marked where the source
+states no mark or "not sensitive": a source's flag answers its own question. A product or
+code table describes no person and is not marked; a variable it shares with a person-level
+table is marked on that table's occurrences only. The list is not complete, so an unmarked
+variable can still be sensitive.
+
 **Time.**
 
 - Periods are half-open day intervals with a display grain: year, half, quarter, month,
@@ -627,6 +636,14 @@ make a variable sensitive. Where a source states the flag otherwise, a
   `set:<slug>` and stored in `var_set.description_text` (#2322). Table and release
   descriptions remain fields of those entities. No fact gets a second semantic home. A value-set override chooses the
   occurrence's own set while retaining its source population alternatives as evidence.
+  `value_set_drop` (#3107) takes named codes off each selected occurrence's own list,
+  for an item no other list leaves out: a total or a range read as a code, a junk or
+  duplicate item, a second coding the column's stored type cannot hold. Select only the
+  years whose stored type cannot hold the codes. The shortened list is a new value set
+  under the old one's names. It is stated alone and overlaps `value_set`. An occurrence
+  with no list or with lists per population, a code a selected list does not state and a
+  drop that leaves nothing are refused, so a list the provider corrects cannot pass a
+  relock silently.
   Unsupported entity/field combinations are located refusals. Type corrections that
   change the family participate in F6 and ambiguity resolution. Corrected conflict
   markers clear while the original premises remain evidence. A date encoding takes
@@ -861,7 +878,7 @@ Kind-specific content is:
   `at` period set.
 
 `set.fields` is closed: `table`, `name` (a table's), `variable`, `label`, `description`, `sets`, `unit`,
-`definition`, `operational_definition`, `value_set`, `coded`, `period`, `spelling`,
+`definition`, `operational_definition`, `value_set`, `value_set_drop`, `coded`, `period`, `spelling`,
 `identifier`, `sensitive`, `type`, `date_encoding`, `special_values` (a `var:` subject; see
 "Date encodings"), `code_spelling` (a `var:` subject; see "Row filters by code"),
 `notice`, `coverage`, `classification`,
@@ -874,7 +891,7 @@ asserted occurrence's column is its subject's folded spelling unless `spelling` 
 the delivered form (`IDNR` for a subject that folds to `idnr`); it must fold to the
 subject's, and it is part of the statement's identity only when stated. A statement's hash leaves every unstated
 `set` field out, so adding or renaming a field moves no other statement's key. Lists of sets,
-tags, sentinels and special values normalize as sorted sets; asserted codes sort by code, while
+tags, sentinels, dropped codes and special values normalize as sorted sets; asserted codes sort by code, while
 duplicate codes are refused. Addresses normalize folded spellings, expanded braces and
 sorted guards and period tokens before hashing. Links add relations; conflicting
 successions refuse. There is no successor-choice or `reject` form. Merged release
@@ -1160,8 +1177,15 @@ anything derived from all of them lives no longer than its phase.**
   release, a superset of what the source stated. A set left empty by its dates stands
   whole and is counted in one warning. The value set is the content of the items kept,
   so CVIDs with equal content are one value set, named by every `Värdemängdsversion` its
-  items carry. A code repeated across levels keeps its first item, counted in one
-  warning. A CVID whose every item has version, level and code all equal to one of the
+  items carry. SCB's export holds a few items as code and label in one cell with no
+  label (`4 Ingen alls`: an integer, a space, text with a letter; #3107). Where the list
+  has no code `4`, the cell reads as code `4`, label `Ingen alls`; where the label of
+  code `4` holds the cell's words in order, the cell is dropped; otherwise it stays, so a
+  different meaning stays visible. One warning names every cell repaired. Only an item with
+  no label is read so: thousands of labelled items hold an integer and a space in their code
+  (`20 exkl. 20.13`). The rule has no stale refusal: a cell the export corrects stops
+  matching and shows in the catalog diff. A code repeated across levels keeps its first
+  item, counted in one warning. A CVID whose every item has version, level and code all equal to one of the
   config's `uncoded` names (`Tal`, `Beskrivande text`) marks the column as not coded
   when every row's CVID does; otherwise such a population simply has no value set. Rows
   naming different value sets give the occurrence its sets per population, and a
@@ -1715,7 +1739,7 @@ exist), `edition_disagreement`, `variable_replaced`, `period_clipped`, `form_cha
 project, so only a successful `order` gives them, after the check's findings:
 `row_key_undeclared` is an info per source and table that the order draws entries from
 but carries no row key for (maintainer ruling 2026-11-14), and
-`sensitive_variables` one info on the whole order. Each is an `Issue` whose `path`
+`sensitive_variables` one info on every order. Each is an `Issue` whose `path`
 points at the source, binding or panel and whose `source`, `variable`, `table` and
 `period` say what it is about (`null` for a whole-project finding). The conditions are
 the order check's to state in its own tests; the rules that shape them:
@@ -1738,14 +1762,19 @@ the order check's to state in its own tests; the rules that shape them:
   version; it cannot turn them into coverage clips.
 - The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
-  2026-11-13, a trial project's feedback). A successful `order` (not `validate`, not
-  `materialize_order`) adds one info, `sensitive_variables`, at path `""` with every
-  coordinate `null`, when some ordered entry is flagged sensitive: each such variable
-  once with the tables it comes from, then the note that research processing such data
-  needs Etikprövningsmyndigheten's approval. It comes last, after the sorted
-  findings. On a steward server an entry cut to its delivered days keeps its flag, so a
-  variable flagged only in undelivered days is still listed ("may"). The flag means "always or sometimes", and
-  the catalog states no category, so the note says "may" and names none.
+  2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,
+  not `materialize_order`) adds one info, `sensitive_variables`, at path `""` with
+  every coordinate `null`, in two sentences: the catalog's marking is incomplete, so
+  check every ordered variable, with each variable some ordered entry flags sensitive
+  once and the tables it comes from ("none of them" without one); and research on
+  sensitive personal data needs Etikprövningsmyndigheten's approval. It does not say
+  that this project needs it. It is given without marks too because a missing flag is
+  not "not sensitive": no Socialstyrelsen source states one, so an order of diagnoses
+  was silent and the note read as a complete list (newcomer walk, 2026-12-24). It
+  comes last, after the sorted findings. On a steward server an entry cut to its
+  delivered days keeps its flag, so a variable flagged only in undelivered days is
+  still listed. The flag means "always or sometimes", and the catalog states no
+  category, so the note says "possibly" and names none.
 - `edition_disagreement` is an info: F7 marks the whole release, so it over-reports, and
   a source cannot choose an edition. A year only a preliminary release covers is
   `preliminary_data`, a warning.

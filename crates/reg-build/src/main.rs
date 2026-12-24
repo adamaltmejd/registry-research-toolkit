@@ -452,7 +452,11 @@ fn build_with_provenance(
         base,
     )?;
     timing::done("read inputs and apply curation", t);
-    let (outputs, valueset_names, mut digests) = used.expect("curation read the inputs");
+    let (outputs, mut valueset_names, mut digests) = used.expect("curation read the inputs");
+    for (new, old) in &applied.shortened {
+        let names = valueset_names.get(old).cloned().unwrap_or_default();
+        valueset_names.entry(new.clone()).or_default().extend(names);
+    }
     let cleaning_digest = digests.split_off(manifest.input.len());
     let t = std::time::Instant::now();
     if !args.release {

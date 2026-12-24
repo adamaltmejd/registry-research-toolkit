@@ -79,10 +79,9 @@
   gap: var(--space-3);
   min-width: 0;
 }
-/* A ready check with nothing to show: cancel the editor column's gap, so the
-   section's empty live region does not double the space above Tables. */
-.silent {
-  margin-top: calc(-1 * var(--space-4));
+/* The empty live region of a ready check takes no gap above the note under it. */
+.check > :empty {
+  position: absolute;
 }
 .check:focus-visible {
   outline: none;
