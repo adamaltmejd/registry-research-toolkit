@@ -5808,7 +5808,7 @@
           "description": "A requested variable that covers less than the requested period.",
           "properties": {
             "ordered": {
-              "description": "The requested days less the years with no delivery: a requested year delivered on\nsome day reads as ordered whole.",
+              "description": "The requested days less the years with no delivery and the days a classification\npin removes: otherwise a requested year delivered on some day reads as ordered\nwhole.",
               "items": {
                 "$ref": "#/$defs/Period"
               },

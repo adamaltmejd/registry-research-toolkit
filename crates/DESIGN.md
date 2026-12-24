@@ -1754,6 +1754,14 @@ the order check's to state in its own tests; the rules that shape them:
   `classification` field when the pinned version has no compatible curated windows. A
   pin preserves `ambiguous_window` refusals, including ambiguous segments that state no
   version; it cannot turn them into coverage clips.
+- Days only a version the pin leaves out has (another version, or none) are a
+  `period_clipped` naming the pin, however few: the year rule below does not hide them,
+  because the catalog has the data and the order drops it. `clips` leaves them out, on a
+  steward's server too. So does a named release that loses a shared day the other one
+  still delivers. A day with no data under any version is judged and worded as if there
+  were no pin. A range the pin empties blocks (`outside_availability`), naming it. The
+  finding says those days are not ordered, never that they will not arrive: a file of a
+  steward's order may hold them.
 - The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
   2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,
