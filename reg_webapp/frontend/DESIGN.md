@@ -799,7 +799,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   empty, the Tables note stays, and each variable's bar draws only the selected tables'
   and databases' years (#2110, maintainer decisions 2026-11-11); with none, a
   variable's bar is its years in every table, cut to what those tables deliver, so a
-  year without a delivery stays empty (#2562). A year a delivered table lacks only this
+  year without a delivery stays empty (the 2026-12-24 comment on #2562; new rule, proposed by
+  the implementer). A year a delivered table lacks only this
   variable in shows as a gap once the filter is on: the register answer states one
   period per variable. The browse column's list of the
   register's variables narrows with the page's filter while the page is open (#2110,
