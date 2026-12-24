@@ -1638,8 +1638,10 @@ grow new visual language meanwhile.
   `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
   number of rows, the only numbers in the list. That number is `text-muted`, in tabular
   figures, at
-  the heading's right (new rule, proposed by the implementer); the heading is at the
-  `label` level, weight 500. Its filter box is under Layout → Column filter. In the
+  the heading's right (new rule, proposed by the implementer). The heading is at
+  `body-sm`, weight 600, in `text`, apart from the variables under it in
+  `text-muted` at 400, and every heading has the section rule above it, the first
+  too (#2906; the weight and colour are proposed by the implementer). Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A register's
   name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates
