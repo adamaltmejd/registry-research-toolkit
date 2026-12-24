@@ -1203,3 +1203,9 @@ kind = "set"
 subject = "var:projnr"
 fields.identifier = true
 evidence = "Identifier: Boverket's project number. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Boverkets projektnummer\""
+
+[[statement]]
+kind = "set"
+subject = "rivning-av-flerbostadshus: HusKat @1999..2011"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). F (flerbostadshus) and S (småhus) are the only codes SCB gives this column in any year; tinyint cannot hold them."

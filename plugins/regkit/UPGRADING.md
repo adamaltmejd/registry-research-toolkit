@@ -42,6 +42,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | `scb/fou/`, `scb/oljeleveranser-kommunvis/` or `riksarkivet/a1/`        | After 0.122.0: other bindings            |
 | bindings under `scb/innovation-foretag/` in `project_data.json`         | After 0.123.0: CIS cooperation bindings  |
 | dotted diagnosis codes in a `filter` or in `mock_rules.json`           | After 0.123.0: dotted diagnosis filters  |
+| a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -1234,3 +1235,52 @@ may state it on more variables. On those:
 
 Elsewhere, list both spellings in a filter where `validate` warns
 `filter_spelling_unstated`.
+
+## After 0.123.0: category columns are text
+
+The catalog typed some columns `integer` or `decimal` although their codes are not numbers, so
+`reg-mock` refused them (`code_invalid`). If a source binds one of the columns below, run
+`reg-mock fetch`, `reg-mock compile` and `reg-mock generate` again and apply what its group says.
+Some of these changes cover only some years; the catalog's segments say which.
+
+Now `text`. Remove a numeric `"type"` from the binding, and change pipeline code that reads the
+column as a number:
+
+- `scb/aku/alssyk2`, `scb/aku/bissyk2-aku-aldre` (1996)
+- `scb/fordonsreg/karosserikod` (1997–1998)
+- `scb/frida/objektsform`, `scb/frida/sru-blankett-schema`
+- `scb/kust-strander-oar/storasjostrand` (2019)
+- `scb/livsmedelsforsaljning/registerstatus` (2012–2014)
+- `scb/ombyggnad-och-rivning/hustyp` (the demolition table)
+- `scb/personalutbildningsstatistik/h-region`
+- `scb/tjansteforetagens-forbrukning/registerstatus`,
+  `scb/tjansteforetagens-forbrukning/uppgiftstatus` (2010–2011)
+- `scb/ulf/sy4364`, `scb/ulf/yrkeskod-enligt-fob80-foretagare`,
+  `scb/ulf/yrkeskod-fob80-nyk-arbetslosa-pof`, `scb/ulf/yrkeskod-for-ovriga`
+- `sos/thr/transtyp` (2013 on)
+
+Shorter code list, and `integer` where it was `decimal`. Remove the dropped codes from a `filter`
+on the binding and from `codes`, `map` and `weights` in `mock_rules.json`:
+
+| Column                                            | Dropped codes                        |
+| ------------------------------------------------- | ------------------------------------ |
+| `scb/frida/finns-i-rtb-31-12-undersokningsaret`   | `J`, `N`                             |
+| `scb/hut/ubkoen`, `scb/linda/kon`                  | `K`, `M`                             |
+| `scb/larare-utanfor-yrket/kon` (2022)             | `K`, `M`                             |
+| `scb/utbildningsanalyser/kon` (2014, 2016)        | `K`, `M`                             |
+| `scb/stuv/fodelseland-varldsdel` (2021)           | the country names (`AFGHANISTAN`, …) |
+| `scb/bylbbs/hustyp-5092` (2009)                   | `F`, `S`; `11`–`40` replace them     |
+
+No code list any more (`coded` is `no`): the value set only says what some values stand for. Remove
+a `filter` on the binding and `weights` in `mock_rules.json`; the mock draws the column from its
+type:
+
+- `scb/kommunalekonomisk-utjamning/` `ba`, `bf`, `ee`, `ek`, `es`, `ft`, `ha`, `ht`, `hu`, `hv`,
+  `im`, `in`, `na`, `nb`, `rl`, `sa`, `te`, `vf`, `vo`
+- `scb/ksju/fallk`, `scb/ksju/fallm`, `scb/ksju/falltot`
+- `scb/fou/utgifter-fou-kommande-ar`
+- `scb/frida/alder-31-12` (2000–2006), `scb/gyst/alder` (2011–2012)
+
+A code that became a missing-value code needs no edit in `scb/arbetsorsakade-besvar/kontaktl` or
+`scb/intradet-pa-arbetsmarknaden/utlandsk-bakgrund`, where the mock draws it as an empty cell. In
+`scb/gyst/insamlingsmetod` `0` is one too: remove it from `weights` in `mock_rules.json`.

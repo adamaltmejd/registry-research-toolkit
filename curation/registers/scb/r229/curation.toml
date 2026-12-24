@@ -5053,3 +5053,9 @@ kind = "assert"
 subject = "table:kalenderar"
 fact = { entity = "table", fields = { description = "Personalutbildningsstatistik per kalenderår, en sammanslagning av två halvårsfiler. Statistiken beskriver personalutbildningens omfattning och innehåll samt fördelning bland olika undergrupper av de sysselsatta inom arbetskraften." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Detta är en sammanslagning av två halvårsfiler i syfte att kunna ta fram personalutbildningsstatistik per kalenderår.\" Tabellens namn anger periodenheten. "
+
+[[statement]]
+kind = "set"
+subject = "halvarsvis: HReg @2006-01-01..2006-06-30"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). H-region codes are H1-H9 and **; float(53) cannot hold them."

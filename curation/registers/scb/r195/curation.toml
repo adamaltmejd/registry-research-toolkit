@@ -2067,3 +2067,21 @@ kind = "set"
 subject = "var:radnummer"
 fields = { "sensitive" = false, "identifier" = false }
 evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 and Identitetsvariabel = 0, that is, not an identity variable, for column RadNummer of Konjunkturstatistik över sjuklöner (KSju), \"Sjukfrånvaro under sjuklöneperioden\". SCB names it \"Löpnummer\": \"Radnummer för varje rad som organisationen har i registret. För varje företag börjar nummerserien på nr 1.\" A row number that restarts at 1 for each company identifies nothing alone, so it is the one exception to keeping identifier when the sensitive mark is cleared (COS ruling 2026-12-22). Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10."
+
+[[statement]]
+kind = "set"
+subject = "sjukfranvaro-sjukloneperioden: fallk @2011-04-01..2021-12-31"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is a weight (sick case marker compensating for missing months); the list says what 0, 1 and each weight value stand for, and SCB states no list for 2006-2011 or 2022-2023."
+
+[[statement]]
+kind = "set"
+subject = "sjukfranvaro-sjukloneperioden: fallm @2011-04-01..2021-12-31"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is a weight (sick case marker compensating for missing months); the list says what 0, 1 and each weight value stand for, and SCB states no list for 2006-2011 or 2022-2023."
+
+[[statement]]
+kind = "set"
+subject = "sjukfranvaro-sjukloneperioden: falltot @2011-04-01..2021-12-31"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is a weight (sick case marker compensating for missing months); the list says what 0, 1 and each weight value stand for, and SCB states no list for 2006-2011 or 2022-2023."

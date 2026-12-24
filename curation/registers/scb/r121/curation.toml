@@ -122777,3 +122777,33 @@ kind = "set"
 subject = "finansbolag: vg70 @2022 where key = 'v690'"
 fields = { "unit" = "Antal" }
 evidence = "Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The SCB export gives VG70 for 2022 the unit 1000-tal kronor (KSEK), but the column is a head count (\"Antal anställda personer\"); its 2023 and 2024 rows give Antal."
+
+[[statement]]
+kind = "set"
+subject = "aktiebolag: BOBJTYP @2000..2015"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Objektsform is a letter code (AB, BAB, BF, ...); SCB declares the column char in the Bolagsverket table. float(53) cannot hold it."
+
+[[statement]]
+kind = "set"
+subject = "handelsbolag: BOBJTYP @2001..2015"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Objektsform is a letter code (AB, BAB, BF, ...); SCB declares the column char in the Bolagsverket table. float(53) cannot hold it."
+
+[[statement]]
+kind = "set"
+subject = "deklarationsuppgifter: SCHEMA @2007..2014"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The codes are form names (I2, K10A, NE, ...), which float(53) cannot hold."
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BALD @2000..2006"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is an age in years; the list labels ages and its open class '101+' (101-120 år) is not a value float(53) can hold."
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: BHINK @2004..2006"
+fields = { value_set = "40b6a3455a2296790810a5326bbee9c4b6e2899e5c7533dc8c4109869854317f" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The list states both 0/1 (finns ej, finns) and J/N; the float(53) column holds 0/1."

@@ -667,3 +667,9 @@ kind = "set"
 subject = "var:senaste-invandringsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\""
+
+[[statement]]
+kind = "set"
+subject = "studieforbund-stuv-2020: VarldsdelKod @2021"
+fields = { value_set = "7b899178f081ff8254eea63258a2b0252a7af50450fea41f3c2ee19ac9c85ec1" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The preliminary 2021 list appends 252 country names as codes to the twelve world-region codes; the integer column holds the region codes, as listed for 2022-2025."

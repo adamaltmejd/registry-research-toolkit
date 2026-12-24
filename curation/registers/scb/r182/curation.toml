@@ -17966,3 +17966,9 @@ kind = "set"
 subject = "offentlig-sektor: TIME_PERIOD @2019..2023"
 fields = { "operational_definition" = "Sätts efter referensåret." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. A spelling error and final punctuation.\ncatalog:variable_text:21464:12784:13149\ncatalog:variable_text:21464:13514:13879\ncatalog:variable_text:21464:14245:14610\ncatalog:variable_text:21464:14975:15340\ncatalog:variable_text:21464:15706:16071\ncatalog:variable_text:21464:16436:16801\ncatalog:variable_text:21464:17167:17532\ncatalog:variable_text:21464:17897:18262\ncatalog:variable_text:21464:18628:18993\ncatalog:variable_text:21464:19358:19723\ncatalog:variable_text:21464:20089:20454"
+
+[[statement]]
+kind = "set"
+subject = "pnp: FoUUtgKomAr @2007..2013"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The only item is SCB's marker 'Continuous value code' on an expenditure amount in kSEK."

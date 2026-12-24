@@ -497,3 +497,9 @@ kind = "set"
 subject = "set:geografiska-koordinater"
 fields = { "description" = "Geografisk koordinatpunkt i systemet Sweref 99 TM, som nordlig (y) respektive östlig (x) koordinat." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna är koordinater i samma system; axeln framgår av texterna.\ncatalog:variable_text:42264:14974:14975\ncatalog:variable_text:42271:14974:14975"
+
+[[statement]]
+kind = "set"
+subject = "basinformation-kust-strander-oar: storasjostrand @2019"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The 2019 codes name the lake (A Vänern, B Vättern, C Mälaren, D Hjälmaren); no numeric coding of them is documented."
