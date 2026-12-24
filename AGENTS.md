@@ -8,7 +8,8 @@ validation, and project authoring. `ARCHITECTURE.md` has the cross-package desig
 
 ## Packages
 
-- `crates/` — the Rust runtime, released in each toolkit release (`vX.Y.Z`): `reg-core` (the
+- `crates/` — the Rust runtime, released in each toolkit release (`vX.Y.Z`): `reg-base` (the
+  leaf helpers the export gate shares with the rest), `reg-core` (the
   `project_data.json` contract and structural validator, the FQID and period grammars),
   `reg-catalog` (the catalog reader and its operations), `reg-meta` (the server:
   `reg-meta serve` for the HTTP API and `/mcp`), `reg-core-wasm` (`reg-core` for the SPA),

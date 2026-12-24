@@ -22,8 +22,8 @@ use arrow_array::types::{Date32Type, Float64Type, Int32Type, Int64Type};
 use arrow_array::{Array, ArrayRef};
 use arrow_schema::DataType;
 use bytes::Bytes;
-use reg_core::issue::iso_day;
-use reg_core::{is_sha256_hex, sha256_hex};
+use reg_base::iso_day;
+use reg_base::{is_sha256_hex, sha256_hex};
 use serde::Serialize;
 use serde_json::{Value, json};
 

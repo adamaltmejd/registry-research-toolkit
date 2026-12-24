@@ -24,7 +24,7 @@ impl Source {
     #[must_use]
     pub fn valid(&self) -> bool {
         let Source::Commit(id) = self;
-        reg_core::is_lower_hex(id, 40) || reg_core::is_lower_hex(id, 64)
+        reg_base::is_lower_hex(id, 40) || reg_base::is_lower_hex(id, 64)
     }
 }
 
@@ -115,10 +115,10 @@ pub fn source_hash(root: &Path, paths: &[&str]) -> std::io::Result<String> {
         if rel.contains('\n') {
             return Err(invalid("a path holding a newline"));
         }
-        manifest.push_str(&reg_core::sha256_hex(crlf_as_lf(bytes)));
+        manifest.push_str(&reg_base::sha256_hex(crlf_as_lf(bytes)));
         manifest.push_str("  ");
         manifest.push_str(rel);
         manifest.push('\n');
     }
-    Ok(reg_core::sha256_hex(manifest.as_bytes()))
+    Ok(reg_base::sha256_hex(manifest.as_bytes()))
 }

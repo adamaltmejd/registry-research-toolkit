@@ -1,5 +1,5 @@
 //! Backstop: no published value, text or number, has a personnummer or
-//! samordningsnummer shape ([`reg_core::identifier_shape`]). A backstop only:
+//! samordningsnummer shape ([`reg_base::identifier_shape`]). A backstop only:
 //! a pattern scan cannot establish safety, and organisationsnummer share the
 //! shape and also match. It scans what the gate publishes, its counts and
 //! rounded figures included; check-only and review-flag columns are never
@@ -8,7 +8,7 @@
 use arrow_array::ArrayRef;
 use arrow_array::cast::AsArray;
 use arrow_array::types::{Date32Type, Float64Type, Int64Type};
-use reg_core::identifier_shape;
+use reg_base::identifier_shape;
 
 use crate::disclosure::Published;
 use crate::{Code, ColumnType, Finding, Refusal};

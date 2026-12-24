@@ -71,6 +71,7 @@ builder).
 ```text
 regkit/
   crates/
+    reg-base/       # hashes, identifier shape and ISO days, shared with the export gate
     reg-core/       # project_data.json contract + structural validator, grammars
     reg-catalog/    # catalog reader and its operations
     reg-meta/       # binary: `serve` (HTTP API + /mcp)
@@ -97,6 +98,8 @@ Dependency graph (acyclic):
 reg-meta       → reg-catalog → reg-core
 reg-mock       → reg-core
 reg-run        → reg-core (reg-export-gate as a child process, never linked)
+reg-export-gate → reg-base
+reg-core       → reg-base
 reg-core-wasm  → reg-core
 reg-build      → reg-resolve, reg-readers → reg-frame, reg-core
 reg-frame      → reg-core

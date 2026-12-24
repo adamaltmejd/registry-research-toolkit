@@ -2,11 +2,11 @@
 //! through `reg-core-wasm`, the SPA.
 //!
 //! This crate holds the FQID and period grammars ([`Fqid`], [`Period`]), the text
-//! folds, the personal-identifier shape ([`identifier_shape`]), the
-//! `project_data.json` types ([`project`]) with their structural validator
+//! folds, the `project_data.json` types ([`project`]) with their structural validator
 //! ([`validate_structural`]), and the interval algebra over ISO date
 //! intervals ([`merge`], [`render`]): the shared contracts of `crates/DESIGN.md`, "One
-//! implementation per contract".
+//! implementation per contract". It re-exports `reg-base`'s hashes, calendar days and
+//! personal-identifier shape ([`identifier_shape`]).
 //!
 //! All Unicode data is on one version, [`UNICODE_VERSION`] (18.0.0): Rust std's
 //! `to_lowercase` and `White_Space`, `unicode-properties` 0.1.5 (general category) and
@@ -23,9 +23,7 @@ pub const CATALOG_SCHEMA_VERSION: u32 = 21;
 pub const HOLDINGS_SCHEMA_VERSION: u32 = 16;
 
 mod case_folding;
-mod digest;
 mod grammar;
-mod identifier;
 mod interval;
 pub mod issue;
 pub mod manifest;
@@ -38,14 +36,16 @@ mod validation;
 
 use case_folding::CASE_FOLDING;
 pub use case_folding::UNICODE_VERSION;
-pub use digest::{hex, is_lower_hex, is_sha256_hex, sha256_hex, sha256_reader, unhex};
 pub use grammar::{
-    Fqid, GrammarError, Period, PeriodToken, Term, add_iso_months, civil_from_days,
-    days_from_civil, is_slug, iso_day_number, next_iso_day, period_token_for_bounds, prev_iso_day,
+    Fqid, GrammarError, Period, PeriodToken, Term, add_iso_months, is_slug, iso_day_number,
+    next_iso_day, period_token_for_bounds, prev_iso_day,
 };
-pub use identifier::identifier_shape;
 pub use interval::{Interval, days, gaps, hull, intersect, merge, overlap, render};
 pub use natural::natural_cmp;
+pub use reg_base::{
+    civil_from_days, days_from_civil, hex, identifier_shape, is_lower_hex, is_sha256_hex,
+    sha256_hex, sha256_reader, unhex,
+};
 pub use special::SpecialValue;
 pub use structural::{q as quote, validate_structural};
 use unicode_properties::{GeneralCategoryGroup, UnicodeGeneralCategory};

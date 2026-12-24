@@ -5,6 +5,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{IssueLevel, ValidationIssue};
+pub use reg_base::iso_day;
 
 /// A half-open `[start, end)` of ISO days, `null` for an open end.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -41,14 +42,6 @@ impl Period {
         };
         (day(&self.start, open.0), day(&self.end, open.1))
     }
-}
-
-/// The ISO date of a catalog day number (days from 1970-01-01): the inverse of
-/// [`crate::iso_day_number`].
-#[must_use]
-pub fn iso_day(day: i64) -> String {
-    let (y, m, d) = crate::civil_from_days(day);
-    format!("{y:04}-{m:02}-{d:02}")
 }
 
 /// A project issue or an order finding, located in the project.

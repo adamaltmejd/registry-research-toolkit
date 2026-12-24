@@ -100,6 +100,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
 - `reg-core`: no IO. FQID and period grammar, folds, interval algebra, project-data
   types and the structural validator, error codes. Compiles natively and to WebAssembly
   (`reg-core-wasm`, for the SPA).
+- `reg-base`: the leaf helpers the export gate shares with the rest (SHA-256 and hex, the
+  identifier shape, ISO days), which `reg-core` re-exports. Apart from `reg-core` so that
+  a change there needs no new gate version.
 - `reg-catalog`: the reader. Opens and admits an artifact and defines the operation set:
   one function per operation, typed parameters and results with JSON Schemas. Search
   (one ranking), the logical order and project semantic validation live here.
@@ -111,7 +114,8 @@ reg-meta serve: HTTP API + /mcp (hosted)
   at a time, and every other operation shares a few places, so a quick read does not
   queue behind a large one.
 - `reg-export-gate`: the export gate, the disclosure control on aggregates leaving the
-  data side. It reads no catalog; it depends on `reg-core` for the identifier shape. Its design is
+  data side. It reads no catalog, and of the workspace it depends only on `reg-base`. Its
+  design is
   [reg-export-gate/DESIGN.md](reg-export-gate/DESIGN.md).
 - `reg-mock`: local mock data, the `reg-mock` binary on the researcher's machine. It
   calls the catalog's MCP, never a catalog file: `order` on the project file, and
