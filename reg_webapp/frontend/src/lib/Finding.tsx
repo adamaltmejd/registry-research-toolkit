@@ -204,6 +204,18 @@ export function LocatedIssue(props: {
           <span class={styles.message}>
             {plain(pageMessage(props.issue, !!props.onCard))}
           </span>
+          {/* One finding for a table's columns, which its message does not
+            list (a `period_clipped` names its own). */}
+          <Show
+            when={
+              props.issue.code === "coverage_end_unstated" &&
+              props.issue.related_fqids
+            }
+          >
+            {(fqids) => (
+              <span>{`Variables: ${plain(fqids().join("; "))}`}</span>
+            )}
+          </Show>
           <Show when={props.issue.successor_fqid}>
             {(fqid) => (
               <Show

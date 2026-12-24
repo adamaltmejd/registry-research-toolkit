@@ -432,6 +432,7 @@ export type ClassFamiliesShow = Extract<ShowNode, { kind: "class_families" }>;
 /** A classification as the classification list names it. */
 export type ClassFamilyRef = ClassFamiliesShow["families"][number];
 export type CatalogPeriod = RustSchemas["Period"];
+export type DayPeriod = RustSchemas["DayPeriod"];
 export type CatalogSegment = RustSchemas["Segment"];
 export type Graph = RustSchemas["Graph"];
 

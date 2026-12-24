@@ -16,7 +16,8 @@
 //! field it is about (`/sources/0/table`, `/sources/0/period`,
 //! `/sources/0/bindings/1/variable`, `/sources/0/bindings/1/classification`), the
 //! binding for a window finding (`/sources/0/bindings/1`), the source for an undated
-//! succession.
+//! succession and for `coverage_end_unstated`, which is one finding per table and days,
+//! among the source's own.
 
 mod absent;
 mod breaks;
@@ -56,7 +57,8 @@ pub const OPERATIONS: &[Operation] = &[
         paths: &["/api/project/validate"],
         tool: Some("order"),
         description: "Check a project_data.json: every problem with its level. Always 200; `ok` \
-            is true when `order` would succeed.",
+            is true when `order` would succeed. `coverage_end_unstated` is one finding per \
+            table and period, its variables in `related_fqids`.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: validate,
@@ -68,7 +70,8 @@ pub const OPERATIONS: &[Operation] = &[
         tool: Some("order"),
         description: "What a project_data.json would order: per requested variable, the table, \
             period and column name, the periods that cannot be delivered, the row keys and any \
-            warnings; or `order_blocked` listing every problem.",
+            warnings (`coverage_end_unstated` is one per table and period, its variables in \
+            `related_fqids`); or `order_blocked` listing every problem.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: order,
@@ -1121,6 +1124,7 @@ fn check_source(
         },
     )?);
     own.sort_by_key(Issue::key);
+    let own_count = own.len();
     checked.findings = own;
     let table_pid = table_pid.unwrap_or_default();
     let mut followed = Vec::new();
@@ -1163,8 +1167,53 @@ fn check_source(
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);
+    group_unstated(&mut checked.findings, own_count);
     checked.row_keys = row_keys;
     Ok(checked)
+}
+
+/// One `coverage_end_unstated` per table and days, among the source's own findings (the
+/// first `own`), naming its variables in `related_fqids`: an open provider end is a fact
+/// about the table, met by every column ordered from it.
+fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
+    let mut rest = Vec::with_capacity(findings.len());
+    let mut grouped: Vec<Issue> = Vec::new();
+    for mut finding in findings.split_off(own) {
+        if finding.code != "coverage_end_unstated" {
+            rest.push(finding);
+            continue;
+        }
+        let variable = finding.variable.take().expect("a variable's window finding");
+        match grouped
+            .iter_mut()
+            .find(|g| (&g.table, &g.period) == (&finding.table, &finding.period))
+        {
+            Some(group) => {
+                if !group.related_fqids.contains(&variable) {
+                    group.related_fqids.push(variable);
+                }
+            }
+            None => {
+                let table = finding.table.as_deref().expect("a window's table");
+                let days = finding.period.as_ref().expect("a window's days");
+                finding.message = format!(
+                    "{table}: the provider states no end year, so data for {} is not confirmed",
+                    words::plain(std::slice::from_ref(days))
+                );
+                // The source's path, `/sources/<i>`: a binding's ends in its index.
+                if let Some(at) = finding.path.find("/bindings/") {
+                    finding.path.truncate(at);
+                }
+                finding.related_fqids = vec![variable];
+                grouped.push(finding);
+            }
+        }
+    }
+    if !grouped.is_empty() {
+        findings.extend(grouped);
+        findings.sort_by_key(Issue::key);
+    }
+    findings.extend(rest);
 }
 
 /// Coalesce followed table windows once for row keys.

@@ -5,6 +5,7 @@ import type {
   TableShow,
 } from "./api";
 import { type Read, tableSegmentsReads, tableShowRead } from "./catalog_names";
+import { daysOf } from "./catalog_period";
 import { listeners } from "./listeners";
 
 /** A variable's years in one table: in all, and per database on a steward with
@@ -100,9 +101,9 @@ function showYears(show: TableShow): TableYears {
     show.variables.map((variable) => [
       variable.fqid,
       {
-        periods: variable.periods,
+        periods: daysOf(variable.periods),
         databases: new Map(
-          (variable.databases ?? []).map((d) => [d.space, d.periods]),
+          (variable.databases ?? []).map((d) => [d.space, daysOf(d.periods)]),
         ),
       },
     ]),

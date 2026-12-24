@@ -1,7 +1,7 @@
 //! `segments`: a variable's segments, the reader's main row (schema §1.2), with each
 //! segment's occurrences when `evidence` is asked for.
 
-use std::collections::HashSet;
+use std::collections::{BTreeMap, HashSet};
 
 use reg_core::SpecialValue;
 use reg_core::manifest::Encoding;
@@ -10,7 +10,7 @@ use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
 
-use super::shape::{self, Release, ValueSetRef};
+use super::shape::{self, Definitions, Release, ValueSetNames, ValueSetRef};
 use super::show_evidence;
 use super::{
     Cache, HeldSegment, Operation, Param, Params, Period, Server, Type, component, cursor, days,
@@ -25,7 +25,8 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     tool: Some("segments"),
     description: "A variable's columns over time: per table, column name and period one row, in \
         time order, with the provider's wording and the form (type, value set, flags) where \
-        stated. A change of form or wording starts a new row. On a data holder's catalog, also \
+        stated. A change of form or wording starts a new row. A row's `value_set` is named in \
+        `value_set_names`, by hash. On a data holder's catalog, also \
         its columns and files over the years it holds. A table ref with `variable` (up to \
         200 variables) lists those variables' rows in that table, in one list. \
         `evidence=true` adds the deliveries behind each row and the curated values that \
@@ -50,6 +51,13 @@ pub struct SegmentPage {
     items: Vec<Segment>,
     #[schema(required = true)]
     next_cursor: Option<String>,
+    /// The names of the value sets the page's rows refer to, by hash.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    value_set_names: ValueSetNames,
+    /// With `evidence`, each population definition the deliveries' releases point to
+    /// (`definition_index`), once.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    population_definitions: Vec<String>,
     /// On a data holder's catalog, when the list names a table (a table ref, or a
     /// variable ref with `table`) that the holder holds in files no order can draw on
     /// yet, whether or not other files of it are orderable: those files, their years and
@@ -237,13 +245,23 @@ fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
         extra: "",
     };
     let (page, next_cursor) = paging.page(server, params, rows);
-    let items = served(server, &origins, page, evidence)?;
+    let mut value_set_names = ValueSetNames::new();
+    let mut definitions = Definitions::default();
+    let items = served(
+        server,
+        &origins,
+        page,
+        evidence.then_some(&mut definitions),
+        &mut value_set_names,
+    )?;
     let not_orderable = table
         .as_deref()
         .map_or_else(Vec::new, |t| server.not_orderable(t));
     Ok(serde_json::to_value(SegmentPage {
         items,
         next_cursor,
+        value_set_names,
+        population_definitions: definitions.into_vec(),
         not_orderable,
     })
     .expect("a page serializes"))
@@ -255,10 +273,11 @@ pub(super) fn all(
     server: &Server,
     origins: &[Connection],
     variable: &str,
+    value_set_names: &mut ValueSetNames,
 ) -> Result<Vec<Segment>, Error> {
     let mut rows = listed(origins, variable, None, None)?;
     sort(&mut rows);
-    served(server, origins, rows, false)
+    served(server, origins, rows, None, value_set_names)
 }
 
 /// The rows of `variable`'s list that carry a classification version, each as that
@@ -317,13 +336,15 @@ fn sort(rows: &mut [Row]) {
     });
 }
 
-/// The rows as served: each with its period and value set, and its deliveries when
-/// `evidence` is asked for.
+/// The rows as served: each with its period and value set, the set's names filed in
+/// `value_set_names`, and its deliveries when `evidence` is asked for (`Some`, the
+/// definitions their releases point into).
 fn served(
     server: &Server,
     origins: &[Connection],
     rows: Vec<Row>,
-    evidence: bool,
+    mut evidence: Option<&mut Definitions>,
+    value_set_names: &mut ValueSetNames,
 ) -> Result<Vec<Segment>, Error> {
     let names = refs::names_in(
         origins,
@@ -350,12 +371,13 @@ fn served(
             .transpose()?;
         segment.period = server.period(start, end);
         segment.value_set = valueset_id
-            .map(|valueset| shape::value_set_ref(conn, valueset))
-            .transpose()?;
-        segment.evidence = match (evidence, id) {
-            (true, Some(id)) => Some(occurrences(server, conn, id)?),
-            (true, None) => Some(vec![]),
-            (false, _) => None,
+            .map(|valueset| shape::value_set(conn, valueset))
+            .transpose()?
+            .map(|set| set.filed(value_set_names));
+        segment.evidence = match (evidence.as_deref_mut(), id) {
+            (Some(definitions), Some(id)) => Some(occurrences(server, conn, id, definitions)?),
+            (Some(_), None) => Some(vec![]),
+            (None, _) => None,
         };
         items.push(segment);
     }
@@ -710,7 +732,12 @@ fn with_wording(runs: &[show_evidence::Wording], list: Vec<Row>) -> Vec<Row> {
 }
 
 /// A segment's occurrences, in time, then source key and spelling order.
-fn occurrences(server: &Server, conn: &Connection, segment: i64) -> Result<Vec<Occurrence>, Error> {
+fn occurrences(
+    server: &Server,
+    conn: &Connection,
+    segment: i64,
+    definitions: &mut Definitions,
+) -> Result<Vec<Occurrence>, Error> {
     let rows = rows(
         conn,
         "SELECT o.id, o.release_id, o.start, o.end, sp.exact, l.body, o.source_key, o.status
@@ -744,7 +771,7 @@ fn occurrences(server: &Server, conn: &Connection, segment: i64) -> Result<Vec<O
             |(id, release, start, end, spelling, label, source_key, status)| {
                 Ok(Occurrence {
                     release: release
-                        .map(|release| shape::release(server, conn, release))
+                        .map(|release| shape::release(server, conn, release, definitions))
                         .transpose()?,
                     period: server.period(start, end),
                     spelling,

@@ -74,9 +74,10 @@ pub struct Issue {
     /// undated succession (`table_succession_undated`).
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub successor_fqid: Option<String>,
-    /// The other variables a `period_clipped` finding names as having data on its
-    /// days (the same delivered column, or linked by succession), in the order its
-    /// message names them. Absent when none.
+    /// The other variables a finding is about: those a `period_clipped` names as having
+    /// data on its days (the same delivered column, or linked by succession), in the order
+    /// its message names them, or those a `coverage_end_unstated` covers (its `variable`
+    /// is `null`), in the order the source requests them. Absent when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related_fqids: Vec<String>,
 }
