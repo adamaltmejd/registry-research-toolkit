@@ -264,6 +264,13 @@ pub struct SpecColumn {
     pub packed: Option<String>,
 }
 
+impl SpecColumn {
+    /// Whether the column is an identifier or a held löpnummer.
+    pub(crate) fn is_id(&self) -> bool {
+        self.identifier || self.dtype == ColumnType::Identifier || self.lopnr
+    }
+}
+
 /// The special `weights` key whose share is spread evenly over drawable codes not
 /// otherwise listed in `weights`.
 pub const OTHER_WEIGHT_KEY: &str = "(other)";
@@ -420,4 +427,15 @@ pub enum Attribute {
     /// A spell table's end, in the column's own encoding: the later of the row's year's
     /// last day and its spell range's `from`, so a mock spell ends on or after its start.
     YearEnd,
+}
+
+impl Attribute {
+    /// Whether the value is a unit's key.
+    #[must_use]
+    pub fn is_key(self) -> bool {
+        matches!(
+            self,
+            Self::PersonKey | Self::MotherKey | Self::FatherKey | Self::FirmKey
+        )
+    }
 }

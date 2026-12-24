@@ -1153,14 +1153,14 @@ detect_text_layout <- function(
   }
   fread_enc <- if (enc == "utf-8") "UTF-8" else "Latin-1"
   na_str <- if (!is.null(declared_missing)) declared_missing else ""
-  probe_quote <- function(q_char) {
-    dt <- fread_strict(
+  read <- function(quote = chosen_quote, header = "auto", sep = "auto", dec = ".") {
+    fread_strict(
       file = path,
       nrows = 50L,
-      header = "auto",
-      sep = "auto",
-      dec = ".",
-      quote = q_char,
+      header = header,
+      sep = sep,
+      dec = dec,
+      quote = quote,
       na.strings = na_str,
       encoding = fread_enc,
       fill = FALSE,
@@ -1168,6 +1168,9 @@ detect_text_layout <- function(
       data.table = FALSE,
       showProgress = FALSE
     )
+  }
+  probe_quote <- function(q_char) {
+    dt <- read(q_char)
     if (!is.null(dt) && ncol(dt) > 0L) dt else NULL
   }
   chosen_quote <- NULL
@@ -1205,34 +1208,8 @@ detect_text_layout <- function(
   if (is.null(dt_auto)) {
     return(NULL)
   }
-  dt_hdr <- fread_strict(
-    file = path,
-    nrows = 50L,
-    header = TRUE,
-    sep = "auto",
-    dec = ".",
-    quote = chosen_quote,
-    na.strings = na_str,
-    encoding = fread_enc,
-    fill = FALSE,
-    blank.lines.skip = FALSE,
-    data.table = FALSE,
-    showProgress = FALSE
-  )
-  dt_no <- fread_strict(
-    file = path,
-    nrows = 50L,
-    header = FALSE,
-    sep = "auto",
-    dec = ".",
-    quote = chosen_quote,
-    na.strings = na_str,
-    encoding = fread_enc,
-    fill = FALSE,
-    blank.lines.skip = FALSE,
-    data.table = FALSE,
-    showProgress = FALSE
-  )
+  dt_hdr <- read(header = TRUE)
+  dt_no <- read(header = FALSE)
   if (is.null(dt_hdr) && is.null(dt_no)) {
     return(NULL)
   }
@@ -1257,20 +1234,7 @@ detect_text_layout <- function(
   candidates <- if (ncol(dt_auto) == 1L) c(",", ";", "\t", "|") else c("\t", ";", "|", ",")
   sep <- NULL
   for (cand in candidates) {
-    dt_s <- fread_strict(
-      file = path,
-      nrows = 50L,
-      header = header,
-      sep = cand,
-      dec = ".",
-      quote = chosen_quote,
-      na.strings = na_str,
-      encoding = fread_enc,
-      fill = FALSE,
-      blank.lines.skip = FALSE,
-      data.table = FALSE,
-      showProgress = FALSE
-    )
+    dt_s <- read(header = header, sep = cand)
     if (identical(dt_s, dt_auto)) {
       sep <- cand
       break
@@ -1299,20 +1263,7 @@ detect_text_layout <- function(
       }
     }
     if (comma_like) {
-      dt_dec <- fread_strict(
-        file = path,
-        nrows = 50L,
-        header = header,
-        sep = sep,
-        dec = ",",
-        quote = chosen_quote,
-        na.strings = na_str,
-        encoding = fread_enc,
-        fill = FALSE,
-        blank.lines.skip = FALSE,
-        data.table = FALSE,
-        showProgress = FALSE
-      )
+      dt_dec <- read(header = header, sep = sep, dec = ",")
       if (!is.null(dt_dec) && ncol(dt_dec) == ncol(dt_auto)) {
         dec <- ","
       }
@@ -1344,18 +1295,30 @@ layout_quote_label <- function(q) {
 
 # ---- Fact SQL builders (DuckDB) -------------------------------------------------
 
-# Date-encoding classification SQL over non-null values of `col_sql`, using facts.R.
-date_encoding_sql <- function(col_sql, duck_type) {
+# How a DuckDB column can hold a date: a "date" type, "text", a "number", or "none".
+date_storage <- function(duck_type) {
   cls <- storage_class(duck_type, dialect = "duckdb")
   if (identical(cls, "date")) {
-    return("'date'")
+    return("date")
+  }
+  if (!is.na(cls) && cls %in% c("padded_text", "text")) {
+    return("text")
   }
   d <- fact_dialect("duckdb")
-  nt <- d$normalize_type(duck_type)
-  text <- !is.na(cls) && cls %in% c("padded_text", "text")
-  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(nt %in% d$non_period_numbers)
-  if (!(num || text)) {
+  if (!is.na(cls) && cls %in% c("integer", "exact", "float") &&
+    !(d$normalize_type(duck_type) %in% d$non_period_numbers)) {
+    return("number")
+  }
+  "none"
+}
+
+# Date-encoding classification SQL over non-null values of `col_sql`, using facts.R.
+date_encoding_sql <- function(col_sql, duck_type) {
+  storage <- date_storage(duck_type)
+  if (storage == "date") {
+    return("'date'")
+  }
+  if (storage == "none") {
     return("'unread'")
   }
   pk_ymd <- sub_col(period_key("yyyymmdd", duck_type, dialect = "duckdb")$expr, col_sql)
@@ -1367,7 +1330,7 @@ date_encoding_sql <- function(col_sql, duck_type) {
     paste0("WHEN (", pk_ym, ") IS NOT NULL THEN 'yyyymm'"),
     paste0("WHEN NOT (", not_y4, ") THEN 'year'")
   )
-  if (text) {
+  if (storage == "text") {
     pk_date <- sub_col(period_key("date", duck_type, dialect = "duckdb")$expr, col_sql)
     branches <- c(branches, paste0("WHEN (", pk_date, ") IS NOT NULL THEN 'date'"))
   }
@@ -1377,61 +1340,41 @@ date_encoding_sql <- function(col_sql, duck_type) {
 # Day-number SQL (days since 1970-01-01, matching R's as.numeric(as.Date(...))) for
 # a date column in DuckDB; returns NULL when a value cannot be parsed as a date.
 date_day_number_sql <- function(col_sql, duck_type, period_encoding = NULL) {
-  cls <- storage_class(duck_type, dialect = "duckdb")
-  if (identical(cls, "date")) {
+  storage <- date_storage(duck_type)
+  if (storage == "date") {
     value <- fact_dialect("duckdb")$date_value(col_sql, duck_type)
     return(paste0("DATEDIFF('day', DATE '1970-01-01', CAST(", value, " AS DATE))"))
   }
-  d <- fact_dialect("duckdb")
-  text <- !is.na(cls) && cls %in% c("padded_text", "text")
-  nt <- d$normalize_type(duck_type)
-  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(nt %in% d$non_period_numbers)
-  if (identical(period_encoding, "yyyymmdd") && (num || text)) {
-    pk <- sub_col(period_key("yyyymmdd", duck_type, dialect = "duckdb")$expr, col_sql)
-    return(paste0(
-      "DATEDIFF('day', DATE '1970-01-01', CAST(TRY_STRPTIME(CAST(", pk,
-      " AS VARCHAR), '%Y%m%d') AS DATE))"
-    ))
+  if (storage == "none") {
+    return("CAST(NULL AS BIGINT)")
   }
-  if (text) {
+  pk_ymd <- sub_col(period_key("yyyymmdd", duck_type, dialect = "duckdb")$expr, col_sql)
+  day <- paste0("CAST(TRY_STRPTIME(CAST(", pk_ymd, " AS VARCHAR), '%Y%m%d') AS DATE)")
+  # Text not stated as `yyyymmdd` may be written either way.
+  if (storage == "text" && !identical(period_encoding, "yyyymmdd")) {
     pk_d <- sub_col(period_key("date", duck_type, dialect = "duckdb")$expr, col_sql)
-    pk_ymd <- sub_col(period_key("yyyymmdd", duck_type, dialect = "duckdb")$expr, col_sql)
-    d_expr <- paste0(
-      "COALESCE(", pk_d, ", CAST(TRY_STRPTIME(CAST(", pk_ymd, " AS VARCHAR), '%Y%m%d') AS DATE))"
-    )
-    return(paste0("DATEDIFF('day', DATE '1970-01-01', ", d_expr, ")"))
+    day <- paste0("COALESCE(", pk_d, ", ", day, ")")
   }
-  if (num) {
-    pk_ymd <- sub_col(period_key("yyyymmdd", duck_type, dialect = "duckdb")$expr, col_sql)
-    return(paste0(
-      "DATEDIFF('day', DATE '1970-01-01', CAST(TRY_STRPTIME(CAST(", pk_ymd,
-      " AS VARCHAR), '%Y%m%d') AS DATE))"
-    ))
-  }
-  "CAST(NULL AS BIGINT)"
+  paste0("DATEDIFF('day', DATE '1970-01-01', ", day, ")")
 }
 
 # The values a date column counts by name before the encodings: the stated special values
 # (`values`, as the column writes them), then the forms with an unknown month or day,
 # stated or not. A list of (name, predicate) over `col_sql`.
 special_value_predicates <- function(col_sql, duck_type, values) {
-  cls <- storage_class(duck_type, dialect = "duckdb")
+  storage <- date_storage(duck_type)
   d <- fact_dialect("duckdb")
   values <- as.character(unlist(values))
   digits <- gsub("-", "", values, fixed = TRUE)
   named <- function(name, predicate) list(name = name, predicate = predicate)
-  if (identical(cls, "date")) {
+  if (storage == "date") {
     day <- paste0("STRFTIME(CAST(", d$date_value(col_sql, duck_type), " AS DATE), '%Y%m%d')")
     return(unname(Map(function(v, n) named(v, paste0(day, " = ", sql_str(n))), values, digits)))
   }
-  text <- !is.na(cls) && cls %in% c("padded_text", "text")
-  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(d$normalize_type(duck_type) %in% d$non_period_numbers)
-  if (!(num || text)) {
+  if (storage == "none") {
     return(list())
   }
-  if (text) {
+  if (storage == "text") {
     value <- d$trim_blank(col_sql)
     # Eight digits are read in either spelling, as their day numbers are.
     spellings <- function(v, n) {
@@ -1515,8 +1458,8 @@ number_val_sql <- function(col_sql, duck_type) {
 
 # Year expression for a period column (uses period_encoding when known, else detects).
 coverage_year_sql <- function(col_sql, duck_type, period_encoding = NULL) {
-  cls <- storage_class(duck_type, dialect = "duckdb")
-  if (identical(cls, "date")) {
+  storage <- date_storage(duck_type)
+  if (storage == "date") {
     return(sub_col(year_expr("date", duck_type, dialect = "duckdb"), col_sql))
   }
   if (!is.null(period_encoding) && nzchar(period_encoding)) {
@@ -1526,19 +1469,14 @@ coverage_year_sql <- function(col_sql, duck_type, period_encoding = NULL) {
     }
     return("CAST(NULL AS BIGINT)")
   }
-  d <- fact_dialect("duckdb")
-  nt <- d$normalize_type(duck_type)
-  text <- !is.na(cls) && cls %in% c("padded_text", "text")
-  num <- !is.na(cls) && cls %in% c("integer", "exact", "float") &&
-    !(nt %in% d$non_period_numbers)
-  if (!(num || text)) {
+  if (storage == "none") {
     return("CAST(NULL AS BIGINT)")
   }
   parts <- c(
     sub_col(year_expr("yyyymmdd", duck_type, dialect = "duckdb"), col_sql),
     sub_col(year_expr("yyyymm", duck_type, dialect = "duckdb"), col_sql),
     sub_col(year_expr("year", duck_type, dialect = "duckdb"), col_sql),
-    if (text) sub_col(year_expr("date", duck_type, dialect = "duckdb"), col_sql)
+    if (storage == "text") sub_col(year_expr("date", duck_type, dialect = "duckdb"), col_sql)
   )
   paste0("COALESCE(", paste(parts, collapse = ", "), ")")
 }
@@ -1579,27 +1517,20 @@ count_row <- function(
   units_key = NA_integer_,
   review_flag = NA_character_
 ) {
-  n <- max(
-    length(table), length(year), length(group_1), length(group_2),
-    length(group_3), length(group_4), length(group_5), length(n_true)
-  )
-  rep_val <- function(x, cast) {
-    if (length(x) == 1L && n > 1L) rep(cast(x), n) else cast(x)
-  }
   data.frame(
-    table = rep_val(table, as.character),
-    year = rep_val(year, as.integer),
-    group_1 = rep_val(group_1, as.character),
-    group_2 = rep_val(group_2, as.character),
-    group_3 = rep_val(group_3, as.character),
-    group_4 = rep_val(group_4, as.character),
-    group_5 = rep_val(group_5, as.character),
-    unit = rep_val(unit, as.character),
-    n_true = rep_val(n_true, as.integer),
-    n_key = rep_val(n_key, as.integer),
-    units_true = rep_val(units_true, as.integer),
-    units_key = rep_val(units_key, as.integer),
-    review_flag = rep_val(review_flag, as.character),
+    table = as.character(table),
+    year = as.integer(year),
+    group_1 = as.character(group_1),
+    group_2 = as.character(group_2),
+    group_3 = as.character(group_3),
+    group_4 = as.character(group_4),
+    group_5 = as.character(group_5),
+    unit = as.character(unit),
+    n_true = as.integer(n_true),
+    n_key = as.integer(n_key),
+    units_true = as.integer(units_true),
+    units_key = as.integer(units_key),
+    review_flag = as.character(review_flag),
     stringsAsFactors = FALSE
   )
 }
@@ -2893,6 +2824,23 @@ run_describe <- function() {
       counts_parts[[length(counts_parts) + 1L]] <<- df
     }
   }
+  add_columns <- function(rel, names, types) {
+    add_counts(count_row(
+      table = "describe_columns",
+      group_1 = rel,
+      group_2 = names,
+      group_3 = types,
+      group_4 = as.character(seq_along(names))
+    ))
+  }
+  add_undetermined <- function(rel) {
+    add_counts(count_row(
+      table = "describe_layout",
+      group_1 = rel,
+      group_2 = c("separator", "encoding", "header", "decimal", "quote"),
+      group_3 = "undetermined"
+    ))
+  }
 
   file_records <- list()
 
@@ -2929,12 +2877,7 @@ run_describe <- function() {
       say("file:", rel, "status:", unreadable_files[[rel]])
       rec$status <- "read_failed"
       if (ext %in% TEXT_EXTS) {
-        add_counts(count_row(
-          table = "describe_layout",
-          group_1 = rel,
-          group_2 = c("separator", "encoding", "header", "decimal", "quote"),
-          group_3 = "undetermined"
-        ))
+        add_undetermined(rel)
       }
       file_records[[fi]] <- rec
       next
@@ -2955,13 +2898,7 @@ run_describe <- function() {
           }
           rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
           rec$readable <- TRUE
-          add_counts(count_row(
-            table = "describe_columns",
-            group_1 = rel,
-            group_2 = desc$column_name,
-            group_3 = desc$column_type,
-            group_4 = as.character(seq_len(nrow(desc)))
-          ))
+          add_columns(rel, desc$column_name, desc$column_type)
           TRUE
         }),
         error = function(e) {
@@ -2993,13 +2930,7 @@ run_describe <- function() {
         col_names <- names(hdr)
         col_types <- vapply(hdr, function(x) class(x)[1L], "")
         if (length(col_names)) {
-          add_counts(count_row(
-            table = "describe_columns",
-            group_1 = rel,
-            group_2 = col_names,
-            group_3 = unname(col_types),
-            group_4 = as.character(seq_along(col_names))
-          ))
+          add_columns(rel, col_names, unname(col_types))
         }
       }
     } else if (ext == "dta") {
@@ -3067,13 +2998,7 @@ run_describe <- function() {
               rec$duck_types <- stats::setNames(desc$column_type, desc$column_name)
               rec$readable <- TRUE
               if (length(col_names)) {
-                add_counts(count_row(
-                  table = "describe_columns",
-                  group_1 = rel,
-                  group_2 = col_names,
-                  group_3 = unname(col_types),
-                  group_4 = as.character(seq_along(col_names))
-                ))
+                add_columns(rel, col_names, unname(col_types))
               }
               TRUE
             }),
@@ -3094,13 +3019,7 @@ run_describe <- function() {
             rec$status <- "read_failed"
           }
         } else if (length(col_names)) {
-          add_counts(count_row(
-            table = "describe_columns",
-            group_1 = rel,
-            group_2 = col_names,
-            group_3 = unname(col_types),
-            group_4 = as.character(seq_along(col_names))
-          ))
+          add_columns(rel, col_names, unname(col_types))
         }
       }
     } else {
@@ -3279,12 +3198,7 @@ run_describe <- function() {
           }
         )
         rec$status <- "read_failed"
-        add_counts(count_row(
-          table = "describe_layout",
-          group_1 = rel,
-          group_2 = c("separator", "encoding", "header", "decimal", "quote"),
-          group_3 = "undetermined"
-        ))
+        add_undetermined(rel)
       } else {
         add_counts(count_row(
           table = "describe_layout",
@@ -3329,13 +3243,7 @@ run_describe <- function() {
             group_2 = lay$first_line
           ))
           # A text file states no types: they take a full read.
-          add_counts(count_row(
-            table = "describe_columns",
-            group_1 = rel,
-            group_2 = parsed_first,
-            group_3 = if (read_data) unname(rec$duck_types) else NA_character_,
-            group_4 = as.character(seq_along(parsed_first))
-          ))
+          add_columns(rel, parsed_first, if (read_data) unname(rec$duck_types) else NA_character_)
         }
       }
     }

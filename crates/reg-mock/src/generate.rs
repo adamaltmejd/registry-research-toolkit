@@ -9,7 +9,7 @@ use reg_core::manifest::{Encoding, Range};
 use reg_core::project::{ColumnType, ExtractFormat};
 
 use crate::Refusal;
-use crate::dates::spell;
+use crate::dates::{self, spell};
 use crate::population::{Demography, Exit, Population, day_in, last_day, year_of};
 use crate::rng::Rng;
 use crate::size::{self, Estimate};
@@ -17,6 +17,7 @@ use crate::spec::{
     Attribute, OTHER_WEIGHT_KEY, QuantileScale, Quantiles, Spec, SpecColumn, SpecFile,
     SpecPoolAttribute, Unit,
 };
+use crate::write::{STATA_MAX_DOUBLE, STATA_MAX_INT64, STATA_MAX_LONG};
 
 /// The first synthetic key pool id: disjoint from persons (900M), firms (800M), and
 /// random identifiers (700M), and fits in `int32` and Stata `long`.
@@ -883,16 +884,9 @@ fn cell<'a>(
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
     let keyed = column.identifier
-        || matches!(
-            column.attribute,
-            Some(
-                Attribute::PersonKey
-                    | Attribute::MotherKey
-                    | Attribute::FatherKey
-                    | Attribute::FirmKey
-                    | Attribute::Year
-            )
-        );
+        || column
+            .attribute
+            .is_some_and(|a| a.is_key() || a == Attribute::Year);
     if column.zero_rate.is_some_and(|rate| rng.chance(rate)) {
         let (value, code) = match pool.zero {
             Zero::Plain => (from_int(0, kind), None),
@@ -1021,9 +1015,7 @@ pub(crate) fn holds_exact(column: &SpecColumn, format: ExtractFormat, code: &str
             let Ok(x) = trimmed.parse::<f64>() else {
                 return false;
             };
-            if !x.is_finite()
-                || (format == ExtractFormat::Dta && x.abs() > 8.988_465_674_311_579e307)
-            {
+            if !x.is_finite() || (format == ExtractFormat::Dta && x.abs() > STATA_MAX_DOUBLE) {
                 return false;
             }
             if let Ok(n) = trimmed.parse::<i128>() {
@@ -1033,11 +1025,11 @@ pub(crate) fn holds_exact(column: &SpecColumn, format: ExtractFormat, code: &str
             true
         }
         Kind::Int32 if format == ExtractFormat::Dta => {
-            trimmed.parse::<i64>().is_ok_and(|n| n <= 2_147_483_620)
+            trimmed.parse::<i64>().is_ok_and(|n| n <= STATA_MAX_LONG)
         }
         Kind::Int64 if format == ExtractFormat::Dta => trimmed
             .parse::<i64>()
-            .is_ok_and(|n| n.unsigned_abs() < (1 << 53)),
+            .is_ok_and(|n| n.unsigned_abs() <= STATA_MAX_INT64.unsigned_abs()),
         Kind::Text if format == ExtractFormat::Dta => code.len() <= 2045,
         _ => true,
     }
@@ -1295,13 +1287,7 @@ fn temporal(code: &str, kind: Kind) -> Option<Cell> {
     let (date, time) = code
         .split_once([' ', 'T'])
         .map_or((code, None), |(d, t)| (d, Some(t)));
-    let iso = match date.len() {
-        8 if date.bytes().all(|b| b.is_ascii_digit()) => {
-            format!("{}-{}-{}", &date[..4], &date[4..6], &date[6..])
-        }
-        _ => date.to_owned(),
-    };
-    let day = reg_core::iso_day_number(&iso)?;
+    let day = reg_core::iso_day_number(&dates::to_iso(date))?;
     if kind == Kind::Date {
         return time.is_none().then_some(Cell::Date(day));
     }
@@ -1356,13 +1342,6 @@ const MAX_DAY: f64 = 2_932_896.0;
 
 /// Largest `f64` strictly below `2^63`, so `x as i64` cannot overflow.
 const MAX_I64_F64: f64 = 9_223_372_036_854_774_784.0;
-/// Stata's largest non-missing `long` (`write.rs`).
-const STATA_MAX_LONG: i64 = 2_147_483_620;
-/// Stata's largest exact integer in a `double` (`write.rs`).
-const STATA_MAX_INT64: i64 = (1i64 << 53) - 1;
-/// Stata's largest non-missing `double` (`write.rs`).
-const STATA_MAX_DOUBLE: f64 = 8.988_465_674_311_579e307;
-
 /// Valid `[min, max]` range for quantiles and drawn values of `column` in `format`, or
 /// `None` for non-numeric, non-date kinds.
 fn quantile_bounds(column: &SpecColumn, kind: Kind, format: ExtractFormat) -> Option<(f64, f64)> {
@@ -1438,12 +1417,16 @@ pub(crate) fn quantile_in_bounds(
 /// `kind` (`0001-01-01..=9999-12-31` for native dates and text, `1000-01-01..=9999-12-31`
 /// for 8-digit numeric `YYYYMMDD`).
 pub(crate) fn date_quantile_in_bounds(kind: Kind, v: f64) -> bool {
-    let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
+    v.is_finite() && v >= min_day(kind) && v <= MAX_DAY
+}
+
+/// The first day a date column of `kind` can hold.
+fn min_day(kind: Kind) -> f64 {
+    if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
         MIN_DAY
     } else {
         MIN_NUMERIC_DATE_DAY
-    };
-    v.is_finite() && v >= min_day && v <= MAX_DAY
+    }
 }
 
 /// Draw one value from `quantiles` (piecewise-linear with extended tails), rounding
@@ -1462,13 +1445,11 @@ fn draw_quantiles(
         .or_else(|| crate::compile::default_quantile_scale(column, Some(kind)))
         .expect("validated by check_quantiles");
     if scale == QuantileScale::Date {
-        let min_day = if matches!(kind, Kind::Date | Kind::DateTime | Kind::Text) {
-            MIN_DAY
-        } else {
-            MIN_NUMERIC_DATE_DAY
-        };
         #[allow(clippy::cast_possible_truncation)]
-        let day = quantiles.sample(rng.unit()).round().clamp(min_day, MAX_DAY) as i64;
+        let day = quantiles
+            .sample(rng.unit())
+            .round()
+            .clamp(min_day(kind), MAX_DAY) as i64;
         return match kind {
             Kind::Date => Cell::Date(day),
             Kind::DateTime => {

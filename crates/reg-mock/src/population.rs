@@ -316,13 +316,11 @@ fn link_parents(persons: &mut [Person], initial: usize, seed: u64) {
 
 /// The day `years` years before `day`; 29 February becomes the 28th.
 fn years_before(day: i64, years: i32) -> i64 {
-    let iso = reg_core::issue::iso_day(day);
-    let part = |at: std::ops::Range<usize>| iso[at].parse::<u32>().expect("an ISO day");
-    let (year, month, mut dom) = (part(0..4), part(5..7), part(8..10));
+    let (year, month, mut dom) = reg_core::civil_from_days(day);
     if month == 2 && dom == 29 {
         dom = 28;
     }
-    days_from_civil(i32::try_from(year).expect("a year") - years, month, dom)
+    reg_core::days_from_civil(year - i64::from(years), month, dom)
 }
 
 /// A uniformly drawn day of `year`, in days from 1970-01-01.
@@ -331,40 +329,28 @@ fn years_before(day: i64, years: i32) -> i64 {
 ///
 /// Never: a year has 365 or 366 days.
 pub fn day_in(year: i32, rng: &mut Rng) -> i64 {
-    let start = days_from_civil(year, 1, 1);
-    let len = days_from_civil(year + 1, 1, 1) - start;
+    let start = new_year(year);
+    let len = new_year(year + 1) - start;
     start + i64::try_from(rng.below(u64::try_from(len).expect("positive"))).expect("fits")
 }
 
 /// The last day of `year`, in days from 1970-01-01.
 #[must_use]
 pub fn last_day(year: i32) -> i64 {
-    days_from_civil(year + 1, 1, 1) - 1
+    new_year(year + 1) - 1
 }
 
-/// Days from 1970-01-01 of a civil date (Howard Hinnant's `days_from_civil`).
-#[must_use]
-fn days_from_civil(year: i32, month: u32, day: u32) -> i64 {
-    let y = i64::from(year) - i64::from(month <= 2);
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let m = i64::from(month);
-    let doy = (153 * (m + if m > 2 { -3 } else { 9 }) + 2) / 5 + i64::from(day) - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    era * 146_097 + doe - 719_468
+/// Days from 1970-01-01 to 1 January of `year`.
+fn new_year(year: i32) -> i64 {
+    reg_core::days_from_civil(i64::from(year), 1, 1)
 }
 
 /// The year of a day number.
+///
+/// # Panics
+///
+/// On a day number whose year does not fit an `i32`.
 #[must_use]
 pub fn year_of(day: i64) -> i32 {
-    // An estimate within a year, corrected.
-    #[allow(clippy::cast_possible_truncation, clippy::cast_precision_loss)]
-    let mut year = 1970 + (day as f64 / 365.2425).floor() as i32;
-    while days_from_civil(year, 1, 1) > day {
-        year -= 1;
-    }
-    while days_from_civil(year + 1, 1, 1) <= day {
-        year += 1;
-    }
-    year
+    i32::try_from(reg_core::civil_from_days(day).0).expect("a year")
 }

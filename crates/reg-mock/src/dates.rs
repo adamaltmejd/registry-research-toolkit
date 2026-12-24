@@ -153,13 +153,18 @@ pub(crate) fn settle_special_values(
     Ok(())
 }
 
+/// Eight digits `YYYYMMDD` as `YYYY-MM-DD`; other text as it is.
+pub(crate) fn to_iso(text: &str) -> String {
+    if text.len() == 8 && text.bytes().all(|b| b.is_ascii_digit()) {
+        format!("{}-{}-{}", &text[..4], &text[4..6], &text[6..])
+    } else {
+        text.to_owned()
+    }
+}
+
 /// A calendar day written `YYYY-MM-DD` or `YYYYMMDD`, as its eight digits.
 pub(crate) fn calendar_digits(code: &str) -> Option<String> {
-    let iso = if code.len() == 8 && code.bytes().all(|b| b.is_ascii_digit()) {
-        format!("{}-{}-{}", &code[..4], &code[4..6], &code[6..])
-    } else {
-        code.to_owned()
-    };
+    let iso = to_iso(code);
     reg_core::iso_day_number(&iso)?;
     Some(iso.replace('-', ""))
 }

@@ -13,8 +13,8 @@ use reg_core::project::{ExtractFormat, ProjectData, Unit};
 use serde_json::Value;
 
 use crate::compile::{
-    Answers, Built, BuiltColumnMeta, ColumnNames, Origin, amount, check_project, check_quantiles,
-    compile, compile_built, is_protected_column, resolve_column_quantiles,
+    Answers, Built, BuiltColumnMeta, ColumnNames, Origin, amount, check_quantiles, compile,
+    compile_built, is_protected_column, resolve_column_quantiles,
 };
 use crate::dates;
 use crate::generate::{Kind, Zero, eligible, from_text, holds, zero_code};
@@ -74,8 +74,7 @@ pub fn calibrate(
     covers: Option<Covers>,
 ) -> Result<Calibrated, Vec<Refusal>> {
     let package = Package::load(package).map_err(|r| vec![r])?;
-    let (spec, _, built) = compile_built(project, rules, rules_dir, answers)?;
-    let checked = check_project(project)?;
+    let (spec, _, built, checked) = compile_built(project, rules, rules_dir, answers)?;
     let mut draft = rules.clone();
     let mut notes = Vec::new();
     columns(&spec, &built, &checked, &package, &mut draft, &mut notes);

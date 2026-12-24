@@ -290,12 +290,8 @@ impl Catalog {
     ///
     /// `access_credentials`, as `Credential::from_env`.
     pub fn from_env(url: &str) -> Result<Self, Refusal> {
-        Ok(Self::new(url, Credential::from_env(url)?))
-    }
-
-    /// The credential is resolved from the same `url` the calls go to, so it cannot be
-    /// paired with another one.
-    fn new(url: &str, credential: Option<Credential>) -> Self {
+        // Resolved from the same `url` the calls go to, so it cannot be paired with another.
+        let credential = Credential::from_env(url)?;
         // No redirects: Access answers a call without a valid token by redirecting to its
         // login page, and a credential must not follow a redirect to another host. A loopback
         // catalog is reached directly, never through a proxy from the environment.
@@ -313,13 +309,13 @@ impl Catalog {
             .timeout_global(Some(Duration::from_secs(300)))
             .build()
             .into();
-        Self {
+        Ok(Self {
             agent,
             url: url.to_owned(),
             credential,
             calls: Cell::new(0),
             waited: Cell::new(Duration::ZERO),
-        }
+        })
     }
 
     /// The tool calls made so far, a retried one once.
@@ -440,9 +436,7 @@ impl Catalog {
             )]),
         }
     }
-}
 
-impl Catalog {
     /// The reply is a sign-in refusal, not JSON: the steward is behind Cloudflare Access
     /// or a password and did not accept the call.
     fn access_refusal(&self, at: &str, status: u16, sign_in: SignIn) -> Refusal {
@@ -693,11 +687,7 @@ fn fetch_answers(
 }
 
 fn io(path: &Path, e: &std::io::Error) -> Vec<Refusal> {
-    vec![Refusal::new(
-        "io",
-        path.display().to_string(),
-        e.to_string(),
-    )]
+    vec![Refusal::io(path, e)]
 }
 
 /// Write `saved` into `out` in place of the answers and project saved there before.

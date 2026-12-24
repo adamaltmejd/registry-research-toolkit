@@ -4,6 +4,7 @@
 //! label, Parquet key-value metadata); CSV has no place for it, so `mock_manifest.json`
 //! beside the files says it for all.
 
+use std::borrow::Cow;
 use std::io::{Seek, Write};
 use std::sync::Arc;
 
@@ -231,8 +232,7 @@ pub fn write_all(
             validate_csv(&file.display_stem(), &file.columns, table, layout)?;
         }
     }
-    std::fs::create_dir_all(dir)
-        .map_err(|e| Refusal::new("io", dir.display().to_string(), e.to_string()))?;
+    std::fs::create_dir_all(dir).map_err(|e| Refusal::io(dir, &e))?;
     let mut by_folder: std::collections::BTreeMap<Option<&str>, Vec<serde_json::Value>> =
         std::collections::BTreeMap::new();
     for (file, (name, table)) in spec.files.iter().zip(tables) {
@@ -240,14 +240,12 @@ pub fn write_all(
             Some(rel) => dir.join(rel),
             None => dir.to_path_buf(),
         };
-        std::fs::create_dir_all(&folder)
-            .map_err(|e| Refusal::new("io", folder.display().to_string(), e.to_string()))?;
+        std::fs::create_dir_all(&folder).map_err(|e| Refusal::io(&folder, &e))?;
         let extension = file.extension(spec.format);
         let path = folder.join(format!("{name}.{extension}"));
         let at = path.display().to_string();
         let mut out = std::io::BufWriter::new(
-            std::fs::File::create(&path)
-                .map_err(|e| Refusal::new("io", at.clone(), e.to_string()))?,
+            std::fs::File::create(&path).map_err(|e| Refusal::io(&path, &e))?,
         );
         let display_stem = file.display_stem();
         let result = match &file.text {
@@ -313,8 +311,7 @@ fn write_manifests(
         let mut text = serde_json::to_string_pretty(&manifest).expect("serializes");
         text.push('\n');
         let path = folder.join("mock_manifest.json");
-        std::fs::write(&path, text)
-            .map_err(|e| Refusal::new("io", path.display().to_string(), e.to_string()))?;
+        std::fs::write(&path, text).map_err(|e| Refusal::io(&path, &e))?;
     }
     Ok(())
 }
@@ -330,48 +327,7 @@ fn validate_csv(
     if layout.encoding == TextEncoding::Utf8 && layout.quote == Quote::Needed {
         return Ok(());
     }
-    let mut scratch = Vec::new();
-    if layout.header {
-        for column in columns {
-            scratch.clear();
-            let field = format_field(&column.name, layout, false).map_err(|message| {
-                Refusal::new(
-                    "code_invalid",
-                    format!("{file_name}/{}", column.name),
-                    message,
-                )
-            })?;
-            push_encoded(&mut scratch, &field, layout.encoding).map_err(|message| {
-                Refusal::new(
-                    "code_invalid",
-                    format!("{file_name}/{}", column.name),
-                    message,
-                )
-            })?;
-        }
-    }
-    for row in &table.rows {
-        for (cell, column) in row.iter().zip(columns) {
-            if let Cell::Text(s) = cell {
-                scratch.clear();
-                let field = format_field(s, layout, true).map_err(|message| {
-                    Refusal::new(
-                        "code_invalid",
-                        format!("{file_name}/{}", column.name),
-                        message,
-                    )
-                })?;
-                push_encoded(&mut scratch, &field, layout.encoding).map_err(|message| {
-                    Refusal::new(
-                        "code_invalid",
-                        format!("{file_name}/{}", column.name),
-                        message,
-                    )
-                })?;
-            }
-        }
-    }
-    Ok(())
+    csv(&mut std::io::sink(), file_name, columns, table, layout)
 }
 
 /// Write a delimited text table in `layout`. With [`TextLayout::default`], the bytes
@@ -393,26 +349,20 @@ pub fn csv(
     let line_end = layout.line_end.as_bytes();
     let missing = layout.missing.as_bytes();
     let io_err = |e: std::io::Error| Refusal::new("write_failed", file_name, e.to_string());
+    let invalid = |column: &SpecColumn, message: &str| {
+        Refusal::new(
+            "code_invalid",
+            format!("{file_name}/{}", column.name),
+            message,
+        )
+    };
     let mut line = Vec::new();
     if layout.header {
         for (i, column) in columns.iter().enumerate() {
             if i > 0 {
                 line.push(sep);
             }
-            let field = format_field(&column.name, layout, false).map_err(|message| {
-                Refusal::new(
-                    "code_invalid",
-                    format!("{file_name}/{}", column.name),
-                    message,
-                )
-            })?;
-            push_encoded(&mut line, &field, layout.encoding).map_err(|message| {
-                Refusal::new(
-                    "code_invalid",
-                    format!("{file_name}/{}", column.name),
-                    message,
-                )
-            })?;
+            push_field(&mut line, &column.name, layout, false).map_err(|m| invalid(column, m))?;
         }
         line.extend_from_slice(line_end);
         out.write_all(&line).map_err(io_err)?;
@@ -431,20 +381,7 @@ pub fn csv(
                     line.extend_from_slice(decimal_with(*v, *kind, layout.decimal).as_bytes());
                 }
                 Cell::Text(s) => {
-                    let field = format_field(s, layout, true).map_err(|message| {
-                        Refusal::new(
-                            "code_invalid",
-                            format!("{file_name}/{}", column.name),
-                            message,
-                        )
-                    })?;
-                    push_encoded(&mut line, &field, layout.encoding).map_err(|message| {
-                        Refusal::new(
-                            "code_invalid",
-                            format!("{file_name}/{}", column.name),
-                            message,
-                        )
-                    })?;
+                    push_field(&mut line, s, layout, true).map_err(|m| invalid(column, m))?;
                 }
                 Cell::Date(day) => {
                     line.extend_from_slice(format_date(*day, layout.date).as_bytes());
@@ -459,15 +396,20 @@ pub fn csv(
     Ok(())
 }
 
-/// Format a text field according to `layout.quote`, `layout.separator` and (for data
-/// cells) `layout.missing`. Under `Quote::Needed`: quoted when empty, equal to the
-/// missing marker (data cells), or holding a quote, the separator, a line break or edge
-/// whitespace. Under `Quote::None`: refused when equal to the missing marker (data
-/// cells) or holding the separator, a quote or a line break.
-fn format_field(s: &str, layout: &TextLayout, is_data: bool) -> Result<String, &'static str> {
+/// Append a header or text field to `line`, quoted and encoded as `layout` says.
+/// `layout.missing` concerns data cells alone. Under `Quote::Needed`: quoted when empty,
+/// equal to the missing marker, or holding a quote, the separator, a line break or edge
+/// whitespace. Under `Quote::None`: refused when equal to the missing marker or holding
+/// the separator, a quote or a line break.
+fn push_field(
+    line: &mut Vec<u8>,
+    s: &str,
+    layout: &TextLayout,
+    is_data: bool,
+) -> Result<(), &'static str> {
     let sep = layout.separator.as_char();
     let collides_missing = is_data && s == layout.missing.as_str();
-    match layout.quote {
+    let field = match layout.quote {
         Quote::Needed => {
             let must = s.is_empty()
                 || collides_missing
@@ -475,9 +417,9 @@ fn format_field(s: &str, layout: &TextLayout, is_data: bool) -> Result<String, &
                 || s.starts_with(char::is_whitespace)
                 || s.ends_with(char::is_whitespace);
             if must {
-                Ok(format!("\"{}\"", s.replace('"', "\"\"")))
+                Cow::Owned(format!("\"{}\"", s.replace('"', "\"\"")))
             } else {
-                Ok(s.to_owned())
+                Cow::Borrowed(s)
             }
         }
         Quote::None => {
@@ -494,29 +436,23 @@ fn format_field(s: &str, layout: &TextLayout, is_data: bool) -> Result<String, &
                      be written with quote: none: set quote to needed or fix the codes/rules",
                 );
             }
-            Ok(s.to_owned())
+            Cow::Borrowed(s)
         }
-    }
-}
-
-fn push_encoded(out: &mut Vec<u8>, text: &str, encoding: TextEncoding) -> Result<(), &'static str> {
-    match encoding {
-        TextEncoding::Utf8 => {
-            out.extend_from_slice(text.as_bytes());
-            Ok(())
-        }
+    };
+    match layout.encoding {
+        TextEncoding::Utf8 => line.extend_from_slice(field.as_bytes()),
         TextEncoding::Windows1252 => {
-            let (bytes, _, had_unmappable) = encoding_rs::WINDOWS_1252.encode(text);
+            let (bytes, _, had_unmappable) = encoding_rs::WINDOWS_1252.encode(&field);
             if had_unmappable {
                 return Err(
                     "a text value contains a character that windows-1252 cannot encode: \
                      change encoding to utf-8 or fix the codes/rules",
                 );
             }
-            out.extend_from_slice(&bytes);
-            Ok(())
+            line.extend_from_slice(&bytes);
         }
     }
+    Ok(())
 }
 
 fn format_date(day: i64, format: DateFormat) -> String {
@@ -528,10 +464,6 @@ fn format_date(day: i64, format: DateFormat) -> String {
 }
 
 /// A decimal's exact digits at its column's scale.
-fn decimal(units: i128, kind: Kind) -> String {
-    decimal_with(units, kind, DecimalMark::Dot)
-}
-
 fn decimal_with(units: i128, kind: Kind, mark: DecimalMark) -> String {
     let Kind::Decimal(_, scale) = kind else {
         return units.to_string();
@@ -557,20 +489,18 @@ fn real_with(x: f64, mark: DecimalMark) -> String {
 
 /// A float to 15 significant digits, never in exponent form.
 fn real(x: f64) -> String {
-    {
-        let digits = if x == 0.0 {
-            0
-        } else {
-            #[allow(clippy::cast_possible_truncation)]
-            let magnitude = x.abs().log10().floor() as i32;
-            usize::try_from((14 - magnitude).max(0)).unwrap_or(0)
-        };
-        let fixed = format!("{x:.digits$}");
-        if fixed.contains('.') {
-            fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
-        } else {
-            fixed
-        }
+    let digits = if x == 0.0 {
+        0
+    } else {
+        #[allow(clippy::cast_possible_truncation)]
+        let magnitude = x.abs().log10().floor() as i32;
+        usize::try_from((14 - magnitude).max(0)).unwrap_or(0)
+    };
+    let fixed = format!("{x:.digits$}");
+    if fixed.contains('.') {
+        fixed.trim_end_matches('0').trim_end_matches('.').to_owned()
+    } else {
+        fixed
     }
 }
 
@@ -655,7 +585,7 @@ fn arrow_column<'a>(
                 .with_precision_and_scale(p, i8::try_from(s).map_err(|e| err(&e))?)
                 .map_err(|e| err(&e))?;
             (
-                DataType::Decimal128(p, i8::try_from(s).map_err(|e| err(&e))?),
+                arrow_array::Array::data_type(&array).clone(),
                 Arc::new(array),
             )
         }
@@ -711,6 +641,13 @@ fn arrow_column<'a>(
         }
     })
 }
+
+/// Stata's largest non-missing `long`; the longs above it are its missing values.
+pub(crate) const STATA_MAX_LONG: i64 = 2_147_483_620;
+/// Stata's largest exact integer in a `double`.
+pub(crate) const STATA_MAX_INT64: i64 = (1i64 << 53) - 1;
+/// Stata's largest non-missing `double`; above it a value reads back as missing.
+pub(crate) const STATA_MAX_DOUBLE: f64 = 8.988_465_674_311_579e307;
 
 /// Stata 14+ (format 118), as haven writes it: per the runner's type table, `int` a
 /// long, `bigint` and decimals of up to 15 digits a double, wider decimals text, days
@@ -805,7 +742,7 @@ pub(crate) fn dta_storage(kind: Kind) -> DtaStorage {
 fn stata_value(kind: Kind, cell: &Cell) -> Result<Value<'_>, String> {
     Ok(match (kind, cell) {
         (Kind::Decimal(p, _), Cell::Decimal(v)) if p > 15 => {
-            Value::String(decimal(*v, kind).into())
+            Value::String(decimal_with(*v, kind, DecimalMark::Dot).into())
         }
         (Kind::Decimal(_, s), Cell::Decimal(v)) => {
             #[allow(clippy::cast_precision_loss)]
@@ -820,10 +757,9 @@ fn stata_value(kind: Kind, cell: &Cell) -> Result<Value<'_>, String> {
         }
         (_, Cell::Null) => Value::Double(StataDouble::Missing(MissingValue::System)),
         (Kind::Int32, Cell::Int(n)) => {
-            // Stata reserves the longs above 2147483620 for missing values.
             let n = i32::try_from(*n)
                 .ok()
-                .filter(|n| *n <= 2_147_483_620)
+                .filter(|n| i64::from(*n) <= STATA_MAX_LONG)
                 .ok_or("a long past Stata's range: order it as Parquet or CSV")?;
             Value::Long(StataLong::Present(n))
         }
@@ -837,15 +773,14 @@ fn stata_value(kind: Kind, cell: &Cell) -> Result<Value<'_>, String> {
             Value::Double(StataDouble::Present(stata_ms))
         }
         (_, Cell::Int(n)) => {
-            if n.unsigned_abs() >= 1 << 53 {
+            if n.unsigned_abs() > STATA_MAX_INT64.unsigned_abs() {
                 return Err("an integer at or past 2^53: order it as Parquet or CSV".into());
             }
             #[allow(clippy::cast_precision_loss)]
             Value::Double(StataDouble::Present(*n as f64))
         }
         (_, Cell::Real(x)) => {
-            // Stata's largest double; above it the value reads back as missing.
-            if x.abs() > 8.988_465_674_311_579e307 {
+            if x.abs() > STATA_MAX_DOUBLE {
                 return Err("a value past Stata's double range: order it as Parquet or CSV".into());
             }
             Value::Double(StataDouble::Present(*x))
@@ -862,7 +797,7 @@ fn str_width(table: &Table, i: usize, kind: Kind) -> Result<u16, String> {
         .map(|r| match &r[i] {
             Cell::Text(s) => s.len(),
             Cell::Real(x) => real(*x).len(),
-            Cell::Decimal(v) => decimal(*v, kind).len(),
+            Cell::Decimal(v) => decimal_with(*v, kind, DecimalMark::Dot).len(),
             _ => 0,
         })
         .max()
