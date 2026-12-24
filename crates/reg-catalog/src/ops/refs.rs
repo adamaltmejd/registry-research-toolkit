@@ -68,7 +68,7 @@ pub fn names<'a>(
     Ok(Names(names))
 }
 
-/// [`names`] on origins the caller has open (`segments::origins`), so a list built one
+/// [`names`] on origins the caller has open (`Catalog::origins`), so a list built one
 /// variable at a time opens no connection per variable.
 pub(super) fn names_in<'a>(
     origins: &[Connection],

@@ -3,6 +3,7 @@
 //! each as its own entry. A shared day none of them covers blocks the source with
 //! `release_ambiguous`, listing the releases that share it.
 
+use reg_core::days::Span;
 use reg_core::project::CatalogSource;
 use reg_core::{Interval, IssueLevel, fold_identity};
 use rusqlite::Connection;
@@ -13,9 +14,6 @@ use crate::{Error, rows};
 
 /// Requested days of one serving table that the same two or more primary releases
 /// share.
-/// Half-open day numbers.
-type Days = (i64, i64);
-
 pub(super) struct Shared {
     pub days: Interval,
     /// The releases sharing them, in start order.
@@ -26,7 +24,7 @@ pub(super) struct Shared {
 
 /// A table's primary releases with their days (half-open day numbers; `None` unplaced),
 /// in start order.
-fn primaries(conn: &Connection, table: i64) -> Result<Vec<(Option<Days>, String)>, Error> {
+fn primaries(conn: &Connection, table: i64) -> Result<Vec<(Option<Span>, String)>, Error> {
     Ok(rows(
         conn,
         "SELECT r.start, r.end, n.body FROM main.release r
@@ -48,12 +46,12 @@ fn primaries(conn: &Connection, table: i64) -> Result<Vec<(Option<Days>, String)
 pub(in crate::ops) fn sharing(
     conn: &Connection,
     table: i64,
-) -> Result<Vec<(Days, Vec<String>)>, Error> {
-    let placed: Vec<((i64, i64), String)> = primaries(conn, table)?
+) -> Result<Vec<(Span, Vec<String>)>, Error> {
+    let placed: Vec<(Span, String)> = primaries(conn, table)?
         .into_iter()
         .filter_map(|(days, name)| days.map(|d| (d, name)))
         .collect();
-    let mut out: Vec<((i64, i64), Vec<String>)> = Vec::new();
+    let mut out: Vec<(Span, Vec<String>)> = Vec::new();
     for (lo, hi) in reg_core::days::slices(placed.iter().map(|(d, _)| *d)) {
         let sharing: Vec<String> = placed
             .iter()
@@ -73,8 +71,8 @@ pub(in crate::ops) fn sharing(
 
 /// The requested days of serving table `s` that two or more of its primary releases
 /// share ([`sharing`]), each run with the releases of `named` among them.
-// simplify: the base database's releases only; a holdings database whose own releases
-// of a base table share days is the holdings schema's to model (holdings PR).
+// simplify: the base database's releases only; read the holdings database's too once one
+// of them holds releases of a base table that share days.
 pub(super) fn shared(
     conn: &Connection,
     s: &Serving,

@@ -163,61 +163,33 @@ pub(super) fn refs(
             )
         });
     };
-    let unresolved = |value: &str, what: &str| {
-        (
-            "fqid_unresolved",
-            format!("{value} names no {what} in the catalog."),
-        )
-    };
-    let variable = match refs::resolve(conn, &binding.variable) {
-        Ok(hit) if hit.kind == "variable" => Some((hit.id, hit.pid)),
-        Ok(_) => {
-            issue("variable", None, unresolved(&binding.variable, "variable"));
+    let variable = match named(
+        conn,
+        composed,
+        &binding.variable,
+        ("variable", "variable"),
+        |hit| (hit.id, hit.pid),
+        || Ok(held_id(conn, &binding.variable)?.map(|id| (id, binding.variable.clone()))),
+    )? {
+        Ok(found) => Some(found),
+        Err(refusal) => {
+            issue("variable", None, refusal);
             None
-        }
-        // The base wins when it knows the id; only a miss falls through.
-        Err(err) => {
-            let held = if composed && err.kind() == Code::NotFound {
-                held_id(conn, &binding.variable)?
-            } else {
-                None
-            };
-            if held.is_none() {
-                issue(
-                    "variable",
-                    None,
-                    refused(conn, &binding.variable, "variable", &err)?,
-                );
-            }
-            held.map(|id| (id, binding.variable.clone()))
         }
     };
     let pid = variable.as_ref().map(|(_, pid)| pid.as_str());
     let mut classification = None;
     if let Some(pin) = &binding.classification {
-        match refs::resolve(conn, pin) {
-            Ok(hit) if hit.kind == "class_version" => classification = Some(hit.pid),
-            Ok(_) => issue(
-                "classification",
-                pid,
-                unresolved(pin, "classification version"),
-            ),
-            Err(err) => {
-                // The base wins when it knows the id; only a miss falls through.
-                let held = if composed && err.kind() == Code::NotFound {
-                    held_class_version(conn, pin)?
-                } else {
-                    None
-                };
-                match held {
-                    Some(pid) => classification = Some(pid),
-                    None => issue(
-                        "classification",
-                        pid,
-                        refused(conn, pin, "classification version", &err)?,
-                    ),
-                }
-            }
+        match named(
+            conn,
+            composed,
+            pin,
+            ("class_version", "classification version"),
+            |hit| hit.pid,
+            || held_class_version(conn, pin),
+        )? {
+            Ok(found) => classification = Some(found),
+            Err(refusal) => issue("classification", pid, refusal),
         }
     }
     let variable = variable.map(|(id, pid)| Variable {
@@ -226,6 +198,37 @@ pub(super) fn refs(
         classification,
     });
     Ok((variable, findings))
+}
+
+/// What `value` names as a `kind` (`what` in a finding): `of` the base's hit, else, in the
+/// composed view and for an id the base does not know, what `held` finds; else the
+/// refusal to report.
+fn named<T>(
+    conn: &Connection,
+    composed: bool,
+    value: &str,
+    (kind, what): (&str, &str),
+    of: impl FnOnce(refs::Entity) -> T,
+    held: impl FnOnce() -> Result<Option<T>, Error>,
+) -> Result<Result<T, (&'static str, String)>, Error> {
+    Ok(match refs::resolve(conn, value) {
+        Ok(hit) if hit.kind == kind => Ok(of(hit)),
+        Ok(_) => Err((
+            "fqid_unresolved",
+            format!("{value} names no {what} in the catalog."),
+        )),
+        // The base wins when it knows the id; only a miss falls through.
+        Err(err) => {
+            if composed
+                && err.kind() == Code::NotFound
+                && let Some(found) = held()?
+            {
+                Ok(found)
+            } else {
+                Err(refused(conn, value, what, &err)?)
+            }
+        }
+    })
 }
 
 /// A variable only the attached holdings database defines, by exact public id, keyed as
@@ -698,7 +701,16 @@ fn served(scope: &Scope, k: usize, variable: i64) -> Result<Served, Error> {
     }
     let shared = super::releases::shared(scope.conn, s, scope.named)?;
     let days: Vec<Interval> = shared.iter().map(|x| x.days.clone()).collect();
-    let mut out = shadowed(&cut(pieces.clone(), |_| &days), None);
+    // The days one release at most covers, then each shared run in its releases' lanes.
+    let alone: Vec<Piece> = pieces
+        .iter()
+        .flat_map(|p| {
+            gaps(std::slice::from_ref(&p.days), days.clone())
+                .into_iter()
+                .map(|days| Piece { days, ..p.clone() })
+        })
+        .collect();
+    let mut out = shadowed(&alone, None);
     let mut blocked = Vec::new();
     let mut lanes = Vec::new();
     for x in shared {
@@ -753,23 +765,6 @@ fn shadowed(pieces: &[Piece], lane: Option<&String>) -> Vec<Piece> {
                 lane: lane.cloned(),
                 ..p.clone()
             })
-        })
-        .collect()
-}
-
-/// Each piece less the days `away` gives for it.
-fn cut<'a>(pieces: Vec<Piece>, away: impl Fn(&Piece) -> &'a [Interval]) -> Vec<Piece> {
-    pieces
-        .into_iter()
-        .flat_map(|p| {
-            let away = away(&p);
-            let days = if away.is_empty() {
-                vec![p.days.clone()]
-            } else {
-                gaps(std::slice::from_ref(&p.days), away.to_vec())
-            };
-            days.into_iter()
-                .map(move |days| Piece { days, ..p.clone() })
         })
         .collect()
 }

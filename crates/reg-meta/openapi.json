@@ -2651,7 +2651,7 @@
           },
           "lopnr": {
             "type": "boolean",
-            "description": "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number (#2648). Absent: written in its storage type. Only true, never false or null.",
+            "description": "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number. Absent: written in its storage type. Only true, never false or null.",
             "enum": [
               true
             ]
@@ -3030,7 +3030,7 @@
             "items": {
               "$ref": "#/components/schemas/Period"
             },
-            "description": "The requested days less the years with no delivery: a requested year delivered on\nsome day reads as ordered whole (#2392)."
+            "description": "The requested days less the years with no delivery: a requested year delivered on\nsome day reads as ordered whole."
           },
           "requested": {
             "type": "array",
@@ -5694,7 +5694,7 @@
       },
       "ShowProviderRef": {
         "type": "object",
-        "description": "A root provider, with its registers as its provider summary lists them, so the\nroot alone draws the whole register list (#2232).",
+        "description": "A root provider, with its registers as its provider summary lists them, so the\nroot alone draws the whole register list.",
         "required": [
           "fqid",
           "name",

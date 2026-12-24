@@ -14,13 +14,13 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::IssueLevel;
-use reg_core::days::{merge, minus, overlap};
+use reg_core::days::{Span, merge, minus, overlap};
 use reg_core::manifest::{
     CODE_FILTER_MAX, CatalogIdentity, Clip, CodeFilter, Column, Encoding, File, HoldingsIdentity,
     MANIFEST_VERSION, Manifest, Mode, PARAMS_MAX, ProjectIdentity, Provenance, Range, Ref, Role,
     RowFilter, Slot, Storage, StorageFamily, safe_file_name, stata_name,
 };
-use reg_core::placement::Placement;
+use reg_core::placement::{LANE, Placement};
 use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, ProjectData};
 use rusqlite::{Connection, named_params};
 use serde_json::Value;
@@ -29,9 +29,6 @@ use super::{Issue, LogicalOrder, OrderEntry, check, project, reported_gaps, word
 use crate::holdings::Steward;
 use crate::ops::{Params, Server, iso_day};
 use crate::{Code, Error, rows};
-
-/// Half-open day numbers `[start, end)`.
-type Days = (i64, i64);
 
 /// `POST /api/project/materialize`.
 pub(super) fn materialize(server: &Server, params: &Params) -> Result<Value, Error> {
@@ -124,7 +121,7 @@ struct Holding {
     /// resolved over the whole delivery, as an unfiltered file is.
     period_end_column: Option<String>,
     keys: String,
-    held: Vec<Days>,
+    held: Vec<Span>,
 }
 
 /// A physical column's stored facts.
@@ -145,11 +142,11 @@ struct Draft {
     /// The first logical appearance: (source, binding, entry).
     first: (usize, usize, usize),
     /// Per source index, the requested days the file serves.
-    days: BTreeMap<usize, Vec<Days>>,
+    days: BTreeMap<usize, Vec<Span>>,
     /// The catalog tables the file serves entries of.
     tables: BTreeSet<String>,
     /// The days those tables deliver ([`delivered`]), read before the file is checked.
-    delivered: Vec<Days>,
+    delivered: Vec<Span>,
     /// Column id -> (ordering key, role, refs).
     columns: BTreeMap<i64, (ColumnKey, Role, Vec<Ref>)>,
     /// The first binding path a file refusal is located at.
@@ -163,7 +160,7 @@ type ColumnKey = (u8, usize, usize, usize, i64, i64);
 
 /// Per (source, binding): its variable, requested days and held days by release (the
 /// entry's `release`; `None` off shared days).
-type Bindings = BTreeMap<(usize, usize), (String, Vec<Days>, BTreeMap<Option<String>, Vec<Days>>)>;
+type Bindings = BTreeMap<(usize, usize), (String, Vec<Span>, BTreeMap<Option<String>, Vec<Span>>)>;
 
 #[allow(clippy::too_many_lines)]
 fn build(
@@ -278,7 +275,7 @@ fn build(
     }
     // Per source, every day it requested of any table: a file's rows outside these are
     // extra, whichever file serves the rest.
-    let mut asked: BTreeMap<usize, Vec<Days>> = BTreeMap::new();
+    let mut asked: BTreeMap<usize, Vec<Span>> = BTreeMap::new();
     for (&(s, _), (_, requested, _)) in &bindings {
         asked.entry(s).or_default().extend(requested);
     }
@@ -288,6 +285,7 @@ fn build(
     not_in_database(
         held,
         server,
+        &index,
         project,
         order,
         &bindings,
@@ -305,7 +303,11 @@ fn build(
     let format = project.extract_format;
     let base = server.catalog.connect()?;
     // Each source's filtered binding, found once for every file.
-    let filtered: Vec<Option<usize>> = project.sources.iter().map(filtered_binding).collect();
+    let filtered: Vec<Option<usize>> = project
+        .sources
+        .iter()
+        .map(|source| filtered_binding(source).map(|(b, _)| b))
+        .collect();
     let mut files = Vec::new();
     let mut names: BTreeMap<String, String> = BTreeMap::new();
     for (holding_id, mut draft) in drafts {
@@ -582,7 +584,7 @@ fn held_as_stated(
 }
 
 /// A binding's reference to the days of `entry` a column holds.
-fn reference(server: &Server, entry: &OrderEntry, (lo, hi): Days) -> Ref {
+fn reference(server: &Server, entry: &OrderEntry, (lo, hi): Span) -> Ref {
     Ref {
         source: entry.source.clone(),
         binding: Some(entry.binding),
@@ -652,9 +654,11 @@ pub(super) fn database(server: &Server, project: &ProjectData) -> (Option<String
 /// keeps its `coverage_gap`. An order never draws from two databases, so a project
 /// merged from two databases' projects refuses here (crates/DESIGN.md, "Linkage
 /// spaces").
+#[allow(clippy::too_many_arguments)]
 fn not_in_database(
     held: &Connection,
     server: &Server,
+    index: &BTreeMap<&str, usize>,
     project: &ProjectData,
     order: &LogicalOrder,
     bindings: &Bindings,
@@ -664,12 +668,6 @@ fn not_in_database(
     let Some(space) = space else {
         return Ok(());
     };
-    let index: BTreeMap<&str, usize> = project
-        .sources
-        .iter()
-        .enumerate()
-        .map(|(i, s)| (s.name(), i))
-        .collect();
     for (&(s, b), (variable, _, holds)) in bindings {
         if holds.values().any(|days| !days.is_empty()) {
             continue;
@@ -764,10 +762,6 @@ fn not_in_database(
     Ok(())
 }
 
-/// The files an entry draws on ([`reg_core::placement::LANE`]), for its placements and
-/// for the evidence of its gaps alike.
-const LANE: &str = reg_core::placement::LANE;
-
 /// The rows of `sql` for `entry` in database `space` (every database when `None`), with
 /// `:table`, `:variable`, `:space` and `:release` bound and `{LANE}` spelled out.
 fn lane_rows<T>(
@@ -798,7 +792,7 @@ fn placements(
     held: &Connection,
     table: &str,
     variable: &str,
-    days: Days,
+    days: Span,
     release: Option<&str>,
     space: Option<&str>,
 ) -> Result<Vec<Placement>, Error> {
@@ -871,8 +865,8 @@ fn holding(held: &Connection, id: i64) -> Result<Holding, Error> {
 /// and the days a blocked placement left to rival owners (a notice with candidates;
 /// one without days covers the whole delivery).
 struct Owners {
-    mapped: Vec<(String, Days)>,
-    contested: Vec<Days>,
+    mapped: Vec<(String, Span)>,
+    contested: Vec<Span>,
 }
 
 fn owners_of(held: &Connection, column: i64) -> Result<Owners, Error> {
@@ -899,10 +893,12 @@ fn owners_of(held: &Connection, column: i64) -> Result<Owners, Error> {
 }
 
 /// The binding of `source` that carries a code filter (the project allows one).
-fn filtered_binding(source: &reg_core::project::Source) -> Option<usize> {
+fn filtered_binding(
+    source: &reg_core::project::Source,
+) -> Option<(usize, &reg_core::project::CodeFilter)> {
     source.catalog().and_then(|c| {
         c.catalog_bindings()
-            .find_map(|(b, binding)| binding.filter.as_ref().map(|_| b))
+            .find_map(|(b, binding)| binding.filter.as_ref().map(|f| (b, f)))
     })
 }
 
@@ -940,12 +936,12 @@ fn stored(held: &Connection, column: i64) -> Result<Stored, Error> {
 }
 
 /// One span of days in plain words ([`words::plain`]).
-fn span(server: &Server, (lo, hi): Days) -> String {
+fn span(server: &Server, (lo, hi): Span) -> String {
     words::plain(&[server.period(lo, hi)])
 }
 
 /// Spans of days in plain words ([`words::plain`]).
-fn plain(server: &Server, days: &[Days]) -> String {
+fn plain(server: &Server, days: &[Span]) -> String {
     let periods: Vec<_> = days.iter().map(|&(lo, hi)| server.period(lo, hi)).collect();
     words::plain(&periods)
 }
@@ -961,12 +957,12 @@ fn gaps(
     server: &Server,
     source: usize,
     entry: &OrderEntry,
-    days: Days,
+    days: Span,
     space: Option<&str>,
     placements: &[Placement],
     findings: &mut Vec<Issue>,
 ) -> Result<(), Error> {
-    let covered: Vec<Days> = merge(
+    let covered: Vec<Span> = merge(
         placements
             .iter()
             .map(|p| (days.0.max(p.days.0), days.1.min(p.days.1)))
@@ -976,8 +972,8 @@ fn gaps(
     if missing.is_empty() {
         return Ok(());
     }
-    let days_of = |r: &rusqlite::Row<'_>| -> rusqlite::Result<Days> { Ok((r.get(0)?, r.get(1)?)) };
-    let contested: Vec<Days> = merge(lane_rows(
+    let days_of = |r: &rusqlite::Row<'_>| -> rusqlite::Result<Span> { Ok((r.get(0)?, r.get(1)?)) };
+    let contested: Vec<Span> = merge(lane_rows(
         held,
         entry,
         space,
@@ -989,7 +985,7 @@ fn gaps(
                AND (:space IS NULL OR h.space = :space) AND {LANE}",
         days_of,
     )?);
-    let windowed: Vec<Days> = merge(lane_rows(
+    let windowed: Vec<Span> = merge(lane_rows(
         held,
         entry,
         space,
@@ -1001,7 +997,7 @@ fn gaps(
                  AND m.variable_pid = :variable AND m.window IS NOT NULL)",
         days_of,
     )?);
-    let mut issue = |level, code: &str, piece: Days, message: String| {
+    let mut issue = |level, code: &str, piece: Span, message: String| {
         findings.push(Issue {
             source: Some(entry.source.clone()),
             variable: Some(entry.variable.clone()),
@@ -1071,7 +1067,7 @@ fn gap_message(
     table: &str,
     release: Option<&str>,
     server: &Server,
-    (lo, hi): Days,
+    (lo, hi): Span,
 ) -> String {
     let days = words::plain_none(&[server.period(lo, hi)]);
     let table = release.map_or_else(
@@ -1105,7 +1101,7 @@ fn clip(
         let by_release = std::mem::take(holds);
         let held = merge(by_release.values().flatten().copied().collect());
         // A release's delivery: its own entries' days and those of no release.
-        let lane = |name: &String| -> Vec<Days> {
+        let lane = |name: &String| -> Vec<Span> {
             merge(
                 [None, Some(name.clone())]
                     .iter()
@@ -1196,7 +1192,7 @@ fn clip(
             }
         }
         if release_clipped || !reported_gaps(&minus(&asked, &held), &asked, &held).is_empty() {
-            let periods = |days: &[Days]| days.iter().map(|&(a, z)| server.period(a, z)).collect();
+            let periods = |days: &[Span]| days.iter().map(|&(a, z)| server.period(a, z)).collect();
             clips.push(Clip {
                 source: source.to_owned(),
                 binding: b,
@@ -1238,19 +1234,10 @@ fn keys(
     let extracted = on_delivered(&extracted(holding, draft), &draft.delivered);
     let per_source: Vec<usize> = draft.days.keys().copied().collect();
     for (r, requirement) in requirements.iter().enumerate() {
-        let scope: Vec<Days> = match requirement["period"].as_str() {
+        let scope = match requirement["period"].as_str() {
             None => vec![(i64::MIN, i64::MAX)],
-            Some(period) => period
-                .split(',')
-                .map(|token| {
-                    let (lo, hi) = token
-                        .trim()
-                        .parse::<reg_core::Period>()
-                        .map_err(|_| Error::internal("The row identifier data is invalid."))?
-                        .iso_bounds();
-                    Ok((super::day(&lo), super::day(&hi) + 1))
-                })
-                .collect::<Result<_, Error>>()?,
+            Some(period) => reg_core::placement::period_spans(period)
+                .map_err(|_| Error::internal("The row identifier data is invalid."))?,
         };
         let variables = reg_core::placement::key_variables(requirement);
         for s in &per_source {
@@ -1333,7 +1320,7 @@ fn keys(
                     findings.push(issue);
                     continue;
                 }
-                for (column, table, d, carried, _, caveat) in over {
+                for (column, table, d, carried, name, caveat) in over {
                     let entry = draft.columns.entry(*column).or_insert_with(|| {
                         let role = if *carried {
                             Role::Carried
@@ -1352,10 +1339,6 @@ fn keys(
                     {
                         continue;
                     }
-                    let name = found
-                        .iter()
-                        .find(|f| f.0 == *column)
-                        .map_or_default(|f| f.4.clone());
                     for piece in overlap(&days, &[*d]) {
                         // A bound key reported its caveat at the binding (it stays
                         // `ordered` above); an added key reports it at the source.
@@ -1403,18 +1386,6 @@ fn keys(
     Ok(())
 }
 
-/// A held column a manual binding may name.
-struct HeldColumn {
-    id: i64,
-    name: String,
-    ordinal: i64,
-    /// `candidate`, `hold` or `unmap`.
-    disposition: String,
-    reason: Option<String>,
-    dtype: Option<String>,
-    lopnr: bool,
-}
-
 /// Each manual binding of a catalog source the file serves, as a `manual` column
 /// (crates/DESIGN.md, "Manual columns"): the held column its name folds to
 /// ([`reg_core::fold_identity`]), placed by its binding among the ordered columns, with
@@ -1445,7 +1416,15 @@ fn manual_columns(
     if wanted.is_empty() {
         return Ok(());
     }
-    let columns = held_columns(held, holding_id)?;
+    let columns = rows(
+        held,
+        "SELECT id FROM holding_column WHERE holding_id = ? ORDER BY ordinal",
+        [holding_id],
+        |r| r.get(0),
+    )?
+    .into_iter()
+    .map(|id| Ok((id, stored(held, id)?)))
+    .collect::<Result<Vec<_>, Error>>()?;
     for (s, source, b, manual) in wanted {
         let days = draft.days[&s].clone();
         let issue = |level, code: &str, message: String| Issue {
@@ -1461,8 +1440,9 @@ fn manual_columns(
                 findings.push(error);
             }
         };
-        let column = match held_column(&columns, manual, &source.table, &plain(server, &days)) {
-            Ok(column) => column,
+        let held_as = held_column(&columns, manual, &source.table, &plain(server, &days));
+        let (id, column) = match held_as {
+            Ok(&(id, ref column)) => (id, column),
             Err((code, message)) => {
                 refuse(code, message);
                 continue;
@@ -1470,18 +1450,18 @@ fn manual_columns(
         };
         let mapped: bool = held.query_row(
             "SELECT EXISTS(SELECT 1 FROM holding_mapping WHERE column_id = ?)",
-            [column.id],
+            [id],
             |r| r.get(0),
         )?;
         let existing = draft
             .columns
-            .get(&column.id)
+            .get(&id)
             .map(|c| c.1)
             .filter(|role| *role != Role::Manual);
         if mapped || existing.is_some() {
             refuse(
                 "manual_column_orderable",
-                orderable_message(held, server, manual, column.id, source, &days, existing)?,
+                orderable_message(held, server, manual, id, source, &days, existing)?,
             );
             continue;
         }
@@ -1494,7 +1474,7 @@ fn manual_columns(
         let key = (0, s, b, 0, 0, column.ordinal);
         let entry = draft
             .columns
-            .entry(column.id)
+            .entry(id)
             .or_insert_with(|| (key, Role::Manual, vec![]));
         entry.0 = entry.0.min(key);
         entry.2.extend(days.iter().map(|&(lo, hi)| Ref {
@@ -1513,15 +1493,15 @@ fn manual_columns(
 /// The one held column a manual binding names by the identity fold, or why there is none:
 /// the file lacks the name, or holds it twice (a case-sensitive table with `ID` and `Id`).
 fn held_column<'a>(
-    columns: &'a [HeldColumn],
+    columns: &'a [(i64, Stored)],
     manual: &ManualColumn,
     table: &str,
     years: &str,
-) -> Result<&'a HeldColumn, (&'static str, String)> {
+) -> Result<&'a (i64, Stored), (&'static str, String)> {
     let key = reg_core::fold_identity(&manual.column);
-    let matching: Vec<&HeldColumn> = columns
+    let matching: Vec<&(i64, Stored)> = columns
         .iter()
-        .filter(|c| reg_core::fold_identity(&c.name) == key)
+        .filter(|(_, c)| reg_core::fold_identity(&c.name) == key)
         .collect();
     match matching.as_slice() {
         [column] => Ok(column),
@@ -1543,7 +1523,7 @@ fn held_column<'a>(
                 several.len(),
                 several
                     .iter()
-                    .map(|c| c.name.as_str())
+                    .map(|(_, c)| c.name.as_str())
                     .collect::<Vec<_>>()
                     .join(", ")
             ),
@@ -1563,7 +1543,7 @@ fn orderable_message(
     manual: &ManualColumn,
     column: i64,
     source: &CatalogSource,
-    days: &[Days],
+    days: &[Span],
     existing: Option<Role>,
 ) -> Result<String, Error> {
     let named = format!("{} in {}", manual.column, source.table);
@@ -1580,7 +1560,7 @@ fn orderable_message(
     }
     // Each variable the column holds for the source's table, with the requested days its
     // mappings cover.
-    let mut covered: BTreeMap<String, Vec<Days>> = BTreeMap::new();
+    let mut covered: BTreeMap<String, Vec<Span>> = BTreeMap::new();
     for (variable, start, end) in rows(
         held,
         "SELECT variable_pid, start, end FROM holding_mapping
@@ -1590,7 +1570,7 @@ fn orderable_message(
     )? {
         covered.entry(variable).or_default().push((start, end));
     }
-    let covered: Vec<(String, Vec<Days>)> = covered
+    let covered: Vec<(String, Vec<Span>)> = covered
         .into_iter()
         .map(|(variable, spans)| (variable, overlap(days, &merge(spans))))
         .filter(|(_, spans)| !spans.is_empty())
@@ -1626,48 +1606,23 @@ fn orderable_message(
     })
 }
 
-/// The held columns of a table, by ordinal.
-fn held_columns(held: &Connection, holding_id: i64) -> Result<Vec<HeldColumn>, Error> {
-    Ok(rows(
-        held,
-        "SELECT id, name, ordinal, disposition, reason, storage_type, lopnr
-         FROM holding_column WHERE holding_id = ? ORDER BY ordinal",
-        [holding_id],
-        |r| {
-            Ok(HeldColumn {
-                id: r.get(0)?,
-                name: r.get(1)?,
-                ordinal: r.get(2)?,
-                disposition: r.get(3)?,
-                reason: r.get(4)?,
-                dtype: r.get(5)?,
-                lopnr: r.get(6)?,
-            })
-        },
-    )?)
-}
-
 /// The warnings (code, message) on a manual column the file holds: the steward declines
 /// to offer it, quoting its reason; its stated type is of another storage family than
 /// the held one, or other than `identifier` on a löpnummer.
 fn manual_warnings(
     manual: &ManualColumn,
-    column: &HeldColumn,
+    column: &Stored,
     table: &str,
 ) -> Vec<(&'static str, String)> {
     let mut warnings = Vec::new();
-    if column.disposition == "unmap" {
+    if let Some(reason) = &column.declined {
         warnings.push((
             "manual_column_unmapped",
             format!(
                 "The steward declined to offer {} in {table}: {}. The order extracts it \
                  only because the project names it by hand, so the approval must cover it.",
                 column.name,
-                column
-                    .reason
-                    .as_deref()
-                    .unwrap_or_default()
-                    .trim_end_matches('.')
+                reason.trim_end_matches('.')
             ),
         ));
     }
@@ -1679,7 +1634,7 @@ fn manual_warnings(
         matches!(
             (
                 manual.column_type.storage_family(),
-                column.dtype.as_deref().and_then(StorageFamily::of),
+                column.storage.dtype.as_deref().and_then(StorageFamily::of),
             ),
             (Some(stated), Some(held)) if stated != held
         )
@@ -1688,7 +1643,7 @@ fn manual_warnings(
         let stored = if column.lopnr {
             "a person or unit number (a löpnummer, written as a 64-bit integer)"
         } else {
-            column.dtype.as_deref().unwrap_or_default()
+            column.storage.dtype.as_deref().unwrap_or_default()
         };
         warnings.push((
             "manual_type_differs",
@@ -1705,12 +1660,12 @@ fn manual_warnings(
 }
 
 /// A key's mapping: (column id, table, days, carried, column name, caveat).
-type KeyMapping = (i64, String, Days, bool, String, Option<String>);
+type KeyMapping = (i64, String, Span, bool, String, Option<String>);
 
 /// The held days a file extracts: its requested days widened to the period column's
 /// grain, or the whole delivery when it has no period column (the row filter's rule)
 /// or is a spell table, whose kept spells reach outside the requested days.
-fn extracted(holding: &Holding, draft: &Draft) -> Vec<Days> {
+fn extracted(holding: &Holding, draft: &Draft) -> Vec<Span> {
     let union = merge(draft.days.values().flatten().copied().collect());
     match &holding.period_column {
         _ if holding.held.is_empty() => union,
@@ -1736,7 +1691,7 @@ fn delivered(
     base: &Connection,
     held: &Connection,
     tables: &BTreeSet<String>,
-) -> Result<Vec<Days>, Error> {
+) -> Result<Vec<Span>, Error> {
     const SPANS: &str = "SELECT s.start, s.end FROM tbl_span s JOIN tbl t ON t.id = s.table_id
                          WHERE t.pid = ?";
     let mut days = Vec::new();
@@ -1753,7 +1708,7 @@ fn delivered(
 
 /// `days` on the delivered days. No delivered day read leaves `days` whole, so a
 /// missing span never switches a check off.
-fn on_delivered(days: &[Days], delivered: &[Days]) -> Vec<Days> {
+fn on_delivered(days: &[Span], delivered: &[Span]) -> Vec<Span> {
     if delivered.is_empty() {
         days.to_vec()
     } else {
@@ -1762,7 +1717,7 @@ fn on_delivered(days: &[Days], delivered: &[Days]) -> Vec<Days> {
 }
 
 /// The first and last held day numbers rounded to an encoding's grain.
-fn widen(encoding: Encoding, (lo, hi): Days) -> Days {
+fn widen(encoding: Encoding, (lo, hi): Span) -> Span {
     let start = |iso: &str| -> String {
         match encoding {
             Encoding::Year => format!("{}-01-01", &iso[..4]),
@@ -1798,12 +1753,12 @@ fn row_filter(
     server: &Server,
     holding: &Holding,
     draft: &Draft,
-    asked: &BTreeMap<usize, Vec<Days>>,
+    asked: &BTreeMap<usize, Vec<Span>>,
     sources: &[reg_core::project::Source],
     findings: &mut Vec<Issue>,
 ) -> Option<RowFilter> {
     let union = merge(draft.days.values().flatten().copied().collect());
-    let spans = |days: &[Days]| plain(server, days);
+    let spans = |days: &[Span]| plain(server, days);
     let mut info = |s: usize, code: &str, message: String| {
         let issue = Issue {
             source: Some(sources[s].name().to_owned()),
@@ -1913,7 +1868,7 @@ fn row_filter(
 /// each column placing a filtered binding, the days the runner reads, and the open window.
 struct Held<'a> {
     owners: &'a BTreeMap<String, Owners>,
-    scanned: &'a [Days],
+    scanned: &'a [Span],
     open: (i64, i64),
 }
 
@@ -2057,10 +2012,7 @@ fn source_filter(
     columns: &[(ColumnKey, Column)],
     held: &Held<'_>,
 ) -> Result<Option<CodeFilter>, Box<Issue>> {
-    let Some((b, filter)) = source.catalog().and_then(|c| {
-        c.catalog_bindings()
-            .find_map(|(b, binding)| binding.filter.as_ref().map(|f| (b, f)))
-    }) else {
+    let Some((b, filter)) = filtered_binding(source) else {
         return Ok(None);
     };
     let name = source.name();

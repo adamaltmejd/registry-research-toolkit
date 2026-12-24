@@ -101,7 +101,7 @@ pub enum SearchHit {
         period: Period,
         /// On a data holder's catalog, `true` when the holder holds it only in files no order
         /// can draw on yet; `show` says why. Absent otherwise.
-        #[serde(skip_serializing_if = "super::is_false")]
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
         not_orderable: bool,
     },
     Table {
@@ -111,7 +111,7 @@ pub enum SearchHit {
         role: String,
         period: Period,
         /// As on a register hit.
-        #[serde(skip_serializing_if = "super::is_false")]
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
         not_orderable: bool,
     },
     Variable {
@@ -146,22 +146,14 @@ pub enum SearchHit {
     },
 }
 
-/// The register a `register` parameter names (rule 4).
-fn register(conn: &Connection, value: &str) -> Result<i64, Error> {
-    Ok(refs::expect(conn, value, &["register"], "not a register")?.id)
-}
-
 fn search(server: &Server, params: &Params) -> Result<Value, Error> {
-    // Steward mode serves only what the steward holds (maintainer 2026-11-04).
-    let held = server.catalog.steward().is_some();
     let conn = server.catalog.connect()?;
     if let Some(tag) = params.get("tag") {
         require_tag(server, &conn, tag)?;
     }
-    let mut page = search_origin(server, params, &conn, "cursor", "reference", held)?;
+    let mut page = search_origin(server, params, &conn, "cursor", "reference")?;
     if let Some(extra) = server.catalog.connect_holdings()? {
-        let supplemental =
-            search_origin(server, params, &extra, "steward_cursor", "steward", held)?;
+        let supplemental = search_origin(server, params, &extra, "steward_cursor", "steward")?;
         page.steward = Some(StewardSearchPage {
             owner: server.catalog.steward().expect("admitted holdings").owner,
             items: supplemental.items,
@@ -202,7 +194,6 @@ fn search_origin(
     conn: &Connection,
     cursor_name: &str,
     origin: &str,
-    held: bool,
 ) -> Result<SearchPage, Error> {
     let terms = fts::terms(params["q"])?;
     let kind = params
@@ -216,6 +207,7 @@ fn search_origin(
         .transpose()?;
     let period = super::days(params, "period")?;
     let limit = super::limit(params)?;
+    // Steward mode serves only what the steward holds (maintainer 2026-11-04).
     let paired = server.catalog.steward().is_some();
     let origin = if paired {
         format!("&origin={origin}")
@@ -225,7 +217,8 @@ fn search_origin(
     let offset = cursor::start(server, params, cursor_name, &origin, DEPTH)?.map_or(0, |(o, _)| o);
     let register = match params
         .get("register")
-        .map(|r| register(conn, r))
+        // The register the parameter names (rule 4).
+        .map(|r| refs::expect(conn, r, &["register"], "not a register").map(|e| e.id))
         .transpose()
     {
         Ok(id) => id,
@@ -252,7 +245,7 @@ fn search_origin(
     let tag = params
         .get("tag")
         .map(|tag| format!("tag/{}", tag.trim_prefix("tag/")));
-    let filter = search_filter(server, conn, held)?;
+    let filter = search_filter(server, conn, paired)?;
     let (start, end) = period.unzip();
     let (matches, bound, expression) = matching(terms, |every| {
         Ok(conn.query_row(

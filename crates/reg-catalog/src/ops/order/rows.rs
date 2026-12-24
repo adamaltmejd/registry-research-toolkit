@@ -8,7 +8,7 @@ use reg_core::IssueLevel;
 use reg_core::project::CatalogSource;
 use rusqlite::Connection;
 
-use super::{Issue, OrderRowKeys, RowKeyColumn, Serving, day};
+use super::{Issue, OrderRowKeys, RowKeyColumn, Serving};
 use crate::ops::Server;
 use crate::{Error, rows};
 
@@ -184,22 +184,14 @@ fn steward_key_segments(
         ))
     })? {
         let (key, period) = row?;
-        let scopes = period.map_or_else(
-            || Ok(vec![(key.start, key.end)]),
-            |period| {
-                period
-                    .split(',')
-                    .map(|token| {
-                        let (lo, hi) = token
-                            .trim()
-                            .parse::<reg_core::Period>()
-                            .map_err(|_| Error::internal("The holder's row-key data is invalid."))?
-                            .iso_bounds();
-                        Ok((key.start.max(day(&lo)), key.end.min(day(&hi) + 1)))
-                    })
-                    .collect::<Result<Vec<_>, Error>>()
-            },
-        )?;
+        let scopes = match period {
+            None => vec![(key.start, key.end)],
+            Some(period) => reg_core::placement::period_spans(&period)
+                .map_err(|_| Error::internal("The holder's row-key data is invalid."))?
+                .into_iter()
+                .map(|(lo, hi)| (key.start.max(lo), key.end.min(hi)))
+                .collect(),
+        };
         for (start, end) in scopes {
             if start < end {
                 out.push(KeySegment {

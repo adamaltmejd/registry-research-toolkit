@@ -189,7 +189,12 @@ fn search(server: &Server, params: &Params) -> Result<Value, Error> {
     };
     require_docs(&conn)?;
     let q = params.get("q").copied().filter(|q| !q.is_empty());
-    let expression = q.map(fts::query).transpose()?.flatten();
+    // Every term must match: FTS5 joins bare terms with AND.
+    let expression = q
+        .map(fts::terms)
+        .transpose()?
+        .filter(|terms| !terms.is_empty())
+        .map(|terms| terms.join(" "));
     let register = match params.get("register") {
         Some(value) => Some(refs::expect(&conn, value, &["register"], NOT_TAKEN)?.id),
         None => None,

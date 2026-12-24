@@ -372,7 +372,7 @@ pub struct Column {
     pub slot: Option<Slot>,
     /// An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner
     /// writes it as int64 whatever its storage, and refuses a value that is no whole
-    /// number (#2648). Absent: written in its storage type. Only `true` is written or read;
+    /// number. Absent: written in its storage type. Only `true` is written or read;
     /// `false` and `null` are refused, as the runner refuses them.
     #[serde(
         default,
@@ -492,7 +492,7 @@ fn lopnr_schema() -> utoipa::openapi::Object {
         .description(Some(
             "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner \
              writes it as int64 whatever its storage, and refuses a value that is no whole \
-             number (#2648). Absent: written in its storage type. Only true, never false or null.",
+             number. Absent: written in its storage type. Only true, never false or null.",
         ))
         .build()
 }

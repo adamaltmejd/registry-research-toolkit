@@ -95,6 +95,36 @@ pub(super) fn next<T>(
     rows.last().and_then(after)
 }
 
+/// An offset-paged list: its page size and the offset its cursor continues from.
+/// Without `limit` it lists the rest: `show` of a register names every variable then, as
+/// the SPA reads it, and of a classification none.
+pub(super) struct Paging {
+    pub limit: Option<usize>,
+    pub offset: usize,
+    /// What the cursors add to their request context ([`context`]).
+    pub extra: &'static str,
+}
+
+impl Paging {
+    /// The page of `items` and the cursor of the next one.
+    pub(super) fn page<T>(
+        &self,
+        server: &Server,
+        params: &Params,
+        items: Vec<T>,
+    ) -> (Vec<T>, Option<String>) {
+        let rest = items.into_iter().skip(self.offset);
+        let Some(limit) = self.limit else {
+            return (rest.collect(), None);
+        };
+        let mut page: Vec<_> = rest.take(limit + 1).collect();
+        let next_cursor = next(&mut page, limit, |_| {
+            Some(token(server, params, self.extra, self.offset + limit, ""))
+        });
+        (page, next_cursor)
+    }
+}
+
 #[must_use]
 pub fn invalid(message: &str) -> Error {
     Error::new(Code::InvalidCursor, message, vec![])

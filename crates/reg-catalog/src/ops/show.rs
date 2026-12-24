@@ -202,7 +202,7 @@ pub enum Show {
         #[serde(skip_serializing_if = "Vec::is_empty")]
         series_breaks: Vec<ShowSeriesBreak>,
         /// As on `ShowRegisterRef`.
-        #[serde(skip_serializing_if = "super::is_false")]
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
         not_orderable: bool,
     },
     Table {
@@ -407,7 +407,7 @@ pub struct ShowClassUser {
 }
 
 /// A root provider, with its registers as its provider summary lists them, so the
-/// root alone draws the whole register list (#2232).
+/// root alone draws the whole register list.
 #[derive(Serialize, ToSchema)]
 pub struct ShowProviderRef {
     fqid: String,
@@ -423,7 +423,7 @@ pub struct ShowRegisterRef {
     /// On a data holder's catalog, `true` when the holder holds the register only in
     /// files no order can draw on yet (each table's `not_orderable` says why). Absent
     /// otherwise.
-    #[serde(skip_serializing_if = "super::is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     not_orderable: bool,
 }
 
@@ -448,7 +448,7 @@ pub struct ShowProviderRegisterBrief {
     table_count: usize,
     variable_count: usize,
     /// As on `ShowRegisterRef`.
-    #[serde(skip_serializing_if = "super::is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     not_orderable: bool,
 }
 
@@ -474,7 +474,7 @@ pub struct ShowProviderRegister {
     #[schema(nullable = false)]
     rows: Option<Vec<ListRow>>,
     /// As on `ShowRegisterRef`.
-    #[serde(skip_serializing_if = "super::is_false")]
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     not_orderable: bool,
 }
 
@@ -669,7 +669,11 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             }
             let offset = cursor::start(server, params, "cursor", CURSOR_SCOPE, usize::MAX)?
                 .map_or(0, |(o, _)| o);
-            let paging = Paging { limit, offset };
+            let paging = cursor::Paging {
+                limit,
+                offset,
+                extra: CURSOR_SCOPE,
+            };
             match entity.kind.as_str() {
                 "provider" => provider(server, limit.is_some(), &conn, &entity)?,
                 "register" => register(server, params, &paging, &conn, &entity)?,
@@ -886,7 +890,7 @@ fn register_description(
 fn register(
     server: &Server,
     params: &Params,
-    paging: &Paging,
+    paging: &cursor::Paging,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -967,37 +971,9 @@ fn register(
     })
 }
 
-/// `show`'s `limit` and the offset its `cursor` continues from. Without `limit` a register
-/// lists every variable, as the SPA reads it, and a classification none.
-struct Paging {
-    limit: Option<usize>,
-    offset: usize,
-}
-
 /// What `show`'s cursors add to their request context, so another operation's cursor
 /// over the same ref is not one of `show`'s.
 const CURSOR_SCOPE: &str = "show";
-
-impl Paging {
-    /// The page of `items` and the cursor of the next one; without `limit` the rest.
-    fn page<T>(&self, server: &Server, params: &Params, items: Vec<T>) -> (Vec<T>, Option<String>) {
-        let rest = items.into_iter().skip(self.offset);
-        let Some(limit) = self.limit else {
-            return (rest.collect(), None);
-        };
-        let mut page: Vec<_> = rest.take(limit + 1).collect();
-        let next_cursor = cursor::next(&mut page, limit, |_| {
-            Some(cursor::token(
-                server,
-                params,
-                CURSOR_SCOPE,
-                self.offset + limit,
-                "",
-            ))
-        });
-        (page, next_cursor)
-    }
-}
 
 /// A register's sets in one origin, by the register's public id.
 fn register_sets(conn: &Connection, register: &str) -> Result<Vec<ShowRegisterSet>, Error> {
@@ -1560,7 +1536,7 @@ fn table_variables(
 fn class_family(
     server: &Server,
     params: &Params,
-    paging: &Paging,
+    paging: &cursor::Paging,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -1627,7 +1603,7 @@ fn class_family(
 fn class_version(
     server: &Server,
     params: &Params,
-    paging: &Paging,
+    paging: &cursor::Paging,
     conn: &Connection,
     entity: &Entity,
 ) -> Result<Show, Error> {
@@ -1710,7 +1686,7 @@ fn successions(
 /// the holder holds. Both origins are read by family pid, the way the root reads
 /// providers; the first origin's family wins whole, versions included.
 fn class_families(server: &Server) -> Result<Vec<ShowClassFamilyRef>, Error> {
-    let origins = segments::origins(server, server.catalog.connect()?)?;
+    let origins = server.catalog.origins()?;
     let steward = server.catalog.steward().is_some();
     let mut families: BTreeMap<String, ShowClassFamilyRef> = BTreeMap::new();
     for conn in &origins {
@@ -1808,10 +1784,10 @@ struct ClassUsers {
 fn class_users(
     server: &Server,
     params: &Params,
-    paging: &Paging,
+    paging: &cursor::Paging,
     versions: &BTreeSet<String>,
 ) -> Result<ClassUsers, Error> {
-    let origins = segments::origins(server, server.catalog.connect()?)?;
+    let origins = server.catalog.origins()?;
     let wanted = serde_json::Value::from(versions.iter().cloned().collect::<Vec<_>>()).to_string();
     // Each candidate variable with its rows' versions and days.
     let mut users: BTreeMap<String, Vec<(String, i64, i64)>> = BTreeMap::new();
@@ -1957,11 +1933,8 @@ fn variable(
             ))
         },
     )?;
-    let special_values = match server.catalog.connect_holdings()? {
-        // A steward's `conn` is the entity's origin, which may be either of the two.
-        Some(extra) => segments::special_values(&[server.catalog.connect()?, extra], &entity.pid)?,
-        None => segments::special_values(std::slice::from_ref(conn), &entity.pid)?,
-    };
+    // Not `conn`: on a steward it is the entity's origin, which may be either of the two.
+    let special_values = segments::special_values(&server.catalog.origins()?, &entity.pid)?;
     Ok(Show::Variable {
         fqid: entity.pid.clone(),
         name,
@@ -2116,7 +2089,7 @@ fn set_members(
          JOIN text l ON l.id = f.label_text
          WHERE f.set_id = ? AND f.variable_id = ? ORDER BY a.ord",
     )?;
-    let origins = segments::origins(server, server.catalog.connect()?)?;
+    let origins = server.catalog.origins()?;
     // simplify: one segments list per member; batch by variable id if a set reaches
     // hundreds of members.
     for (id, member) in &mut members {
