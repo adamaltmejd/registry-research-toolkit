@@ -1655,7 +1655,7 @@ evidence = "Identifier: Löpnummer, antal anställningar numbers a person's empl
 kind = "set"
 subject = "var:ersattning-vard-barn"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. SLR defines it as compensation for the care of a sick child and the like. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
 
 [[statement]]
 kind = "set"
