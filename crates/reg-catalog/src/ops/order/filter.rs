@@ -139,7 +139,7 @@ fn entries(
                 IssueLevel::Warning,
                 "filter_spelling_unstated",
                 path,
-                unstated(variable, code, &other),
+                unstated(variable, code, &other, false),
             )),
             Ok(_) => {}
         }
@@ -160,7 +160,7 @@ fn entries(
                 IssueLevel::Warning,
                 "filter_spelling_unstated",
                 path,
-                unstated(variable, prefix, &other),
+                unstated(variable, prefix, &other, true),
             )),
             Ok(_) => {}
         }
@@ -169,9 +169,9 @@ fn entries(
 }
 
 /// The message of an entry whose other spelling `other` the filter leaves out.
-fn unstated(variable: &str, entry: &str, other: &str) -> String {
-    // A mark that only ends the entry: without it, the prefix selects both.
-    let remedy = if entry.starts_with(other) {
+fn unstated(variable: &str, entry: &str, other: &str, is_prefix: bool) -> String {
+    // A mark that only ends a prefix: without it, the prefix selects both.
+    let remedy = if is_prefix && entry.starts_with(other) {
         format!("Write {other:?}, which selects both.")
     } else {
         format!("{entry:?} does not select {other:?}. List both.")
@@ -192,8 +192,8 @@ struct Lists<'a> {
     selects: CodeFilter,
     listed: &'a BTreeSet<String>,
     classified: &'a BTreeSet<String>,
-    /// Each classification code written with a mark, by how it reads without one.
-    marked: BTreeMap<String, &'a str>,
+    /// The classification codes written with a mark, by how they read without one.
+    marked: BTreeMap<String, Vec<&'a str>>,
 }
 
 impl<'a> Lists<'a> {
@@ -202,6 +202,13 @@ impl<'a> Lists<'a> {
         listed: &'a BTreeSet<String>,
         classified: &'a BTreeSet<String>,
     ) -> Self {
+        let mut marked: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+        for code in classified.iter().filter(|c| c.contains(MARKS)) {
+            marked
+                .entry(code.replace(MARKS, ""))
+                .or_default()
+                .push(code);
+        }
         Self {
             filter,
             selects: CodeFilter::new(
@@ -211,11 +218,7 @@ impl<'a> Lists<'a> {
             ),
             listed,
             classified,
-            marked: classified
-                .iter()
-                .filter(|c| c.contains(MARKS))
-                .map(|c| (c.replace(MARKS, ""), c.as_str()))
-                .collect(),
+            marked,
         }
     }
 
@@ -225,16 +228,28 @@ impl<'a> Lists<'a> {
         if !self.listed.is_empty() && !listed && !self.marked.contains_key(code) {
             return Err(Unlisted);
         }
-        let other = if code.contains(MARKS) {
+        Ok(if code.contains(MARKS) {
             // On a value set alone, a mark is part of the code.
             (self.listed.is_empty() || self.classified.contains(code))
                 .then(|| code.replace(MARKS, ""))
-        } else if listed {
-            None
+                .filter(|o| !o.is_empty() && !self.selects.admits(o, false))
         } else {
-            self.marked.get(code).map(|&c| c.to_owned())
-        };
-        Ok(other.filter(|o| !o.is_empty() && !self.selects.admits(o, false)))
+            self.marked
+                .get(code)
+                .into_iter()
+                .flatten()
+                .find(|c| !self.selects.admits(c, false))
+                .map(|&c| c.to_owned())
+        })
+    }
+
+    /// Whether a prefix of the filter covers the longer codes `spelling` starts; an exact
+    /// code does not.
+    fn covers(&self, spelling: &str) -> bool {
+        self.filter
+            .prefixes
+            .iter()
+            .any(|p| spelling.starts_with(p.as_str()))
     }
 
     /// A spelling of `prefix`, or of a code it names, that the filter does not select.
@@ -244,7 +259,7 @@ impl<'a> Lists<'a> {
             .marked
             .range::<str, _>((Bound::Included(prefix), Bound::Unbounded))
             .take_while(|(read, _)| read.starts_with(prefix))
-            .map(|(_, &code)| code)
+            .flat_map(|(_, codes)| codes.iter().copied())
             .peekable();
         if !self.listed.is_empty() && !starts_some(self.listed, prefix) && unmarked.peek().is_none()
         {
@@ -252,18 +267,13 @@ impl<'a> Lists<'a> {
         }
         if prefix.contains(MARKS) {
             let other = prefix.replace(MARKS, "");
-            // Only a prefix covers the longer codes a prefix selects, not an exact code.
-            let covered = self
-                .filter
-                .prefixes
-                .iter()
-                .any(|p| other.starts_with(p.as_str()));
             let coded = self.listed.is_empty() || starts_some(self.classified, prefix);
-            return Ok((coded && !covered && !other.is_empty()).then_some(other));
+            return Ok((coded && !other.is_empty() && !self.covers(&other)).then_some(other));
         }
         Ok(unmarked
-            .find(|c| !c.starts_with(prefix) && !self.selects.admits(c, false))
-            .map(|c| leading(c, prefix.len())))
+            .filter(|c| !c.starts_with(prefix))
+            .map(|c| leading(c, prefix.len()))
+            .find(|spelling| !self.covers(spelling)))
     }
 }
 

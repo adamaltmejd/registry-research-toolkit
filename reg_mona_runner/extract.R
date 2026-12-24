@@ -2923,7 +2923,7 @@ print_count <- function(pre, files, format) {
     report(error_block(f$detail))
   }
   for (i in which(pre$counts == 0)) {
-    if (!is.null(files[[i]]$code_filter)) {
+    if (!is.null(files[[i]]$codes)) {
       note(empty_filter_text(names[i]))
     }
   }
@@ -3190,7 +3190,7 @@ extract_order <- function(path, out, db, run) {
     ) {
       say("  ", f$name, ": ", format(rows, scientific = FALSE), " rows")
     }
-    if (rows == 0 && !is.null(f$code_filter)) {
+    if (rows == 0 && !is.null(f$codes)) {
       note(empty_filter_text(short_name(f$name, format)))
     }
     if (!is.na(dropped) && dropped > 0) {
