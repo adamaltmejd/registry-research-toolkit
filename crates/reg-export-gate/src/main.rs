@@ -161,7 +161,7 @@ fn parse(mut args: impl Iterator<Item = OsString>) -> Option<Command> {
         let receipt = receipt?
             .into_string()
             .ok()
-            .filter(|r| reg_core::is_sha256_hex(r))?;
+            .filter(|r| reg_base::is_sha256_hex(r))?;
         return Some(Command::Review {
             export: export?.into(),
             receipt,

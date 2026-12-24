@@ -100,6 +100,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
 - `reg-core`: no IO. FQID and period grammar, folds, interval algebra, project-data
   types and the structural validator, error codes. Compiles natively and to WebAssembly
   (`reg-core-wasm`, for the SPA).
+- `reg-base`: the leaf helpers the export gate shares with the rest (SHA-256 and hex, the
+  identifier shape, ISO days), which `reg-core` re-exports. Apart from `reg-core` so that
+  a change there needs no new gate version.
 - `reg-catalog`: the reader. Opens and admits an artifact and defines the operation set:
   one function per operation, typed parameters and results with JSON Schemas. Search
   (one ranking), the logical order and project semantic validation live here.
@@ -111,7 +114,8 @@ reg-meta serve: HTTP API + /mcp (hosted)
   at a time, and every other operation shares a few places, so a quick read does not
   queue behind a large one.
 - `reg-export-gate`: the export gate, the disclosure control on aggregates leaving the
-  data side. It reads no catalog; it depends on `reg-core` for the identifier shape. Its design is
+  data side. It reads no catalog, and of the workspace it depends only on `reg-base`. Its
+  design is
   [reg-export-gate/DESIGN.md](reg-export-gate/DESIGN.md).
 - `reg-mock`: local mock data, the `reg-mock` binary on the researcher's machine. It
   calls the catalog's MCP, never a catalog file: `order` on the project file, and
@@ -1202,6 +1206,12 @@ anything derived from all of them lives no longer than its phase.**
   A curated code list (`set value_set`, or an asserted list) replaces that placeholder:
   the occurrence is coded again, unless the same statement sets `coded` (a second
   statement setting it is a `curation-overlap`).
+- **Socialstyrelsen code lists.** A workbook states one list per period of a variable's
+  life, so a column row bound to a code-list sheet is read as one occurrence per period
+  in which the codes are constant (the reader's module doc has the forms). One list over
+  the row's whole life gives a code the label of another period. A changeover year
+  (`1990/91`) holds both lists. A code that still has two labels in one period keeps the
+  first and is a warning; a cell that is no code is left out and is a warning.
 - **SCB flags.** `UnikaRegisterVariabler` states a column's flags by register,
   variant, variable and column name (register names are one-to-one with `RegisterId`);
   they apply to every occurrence of that column, whatever its release (its version range
@@ -1761,6 +1771,14 @@ the order check's to state in its own tests; the rules that shape them:
   `classification` field when the pinned version has no compatible curated windows. A
   pin preserves `ambiguous_window` refusals, including ambiguous segments that state no
   version; it cannot turn them into coverage clips.
+- Days only a version the pin leaves out has (another version, or none) are a
+  `period_clipped` naming the pin, however few: the year rule below does not hide them,
+  because the catalog has the data and the order drops it. `clips` leaves them out, on a
+  steward's server too. So does a named release that loses a shared day the other one
+  still delivers. A day with no data under any version is judged and worded as if there
+  were no pin. A range the pin empties blocks (`outside_availability`), naming it. The
+  finding says those days are not ordered, never that they will not arrive: a file of a
+  steward's order may hold them.
 - The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
   2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,

@@ -8,10 +8,7 @@ use reg_core::{Interval, IssueLevel, gaps, merge, overlap};
 use rusqlite::params;
 
 use super::window::{self, Outcome, Scope};
-use super::{
-    Issue, OrderClip, Serving, clip_ordered, day, days, interval, period, reported_intervals,
-    table_ref,
-};
+use super::{Issue, Serving, day, interval, period, reported_intervals, table_ref};
 use crate::{Error, rows};
 
 pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Result<Outcome, Error> {
@@ -167,6 +164,7 @@ fn materialize(
         };
         let checked = window::check(&part, b, current, Some(tail))?;
         out.missing.extend(checked.missing);
+        out.pinned.extend(checked.pinned);
         if !refused {
             out.findings.extend(checked.findings);
             out.entries.extend(checked.entries);
@@ -183,27 +181,18 @@ fn finish(scope: &Scope, b: usize, binding: &CatalogBinding, out: &mut Outcome) 
     out.entries
         .sort_by_key(|e| (e.period.start.clone(), e.table.clone(), e.variable.clone()));
     let ordered = super::entry_days(scope.server, &out.entries);
-    // Ordinary per-hop checks already report local clips; this records the full
-    // binding, including any gap between the predecessor's end and the edge's date.
-    let removed = reported_intervals(
-        &gaps(scope.requested, ordered.clone()),
-        scope.requested,
-        &ordered,
-    );
-    // Reconstruct once so local and between-hop gaps have identical findings; a hop's
-    // own request can cut a year the whole binding's request holds.
-    out.findings.retain(|f| f.code != "period_clipped");
+    // The full binding's gaps, including one between the predecessor's end and the
+    // edge's date. A hop's own request can cut a year the whole binding's request holds,
+    // so the hops report none. Their pin and release findings stand, under each hop's
+    // variable and table. The clip keeps the pinned days no hop orders.
+    let pinned = gaps(&merge(std::mem::take(&mut out.pinned)), ordered.clone());
+    let had = merge([ordered.as_slice(), pinned.as_slice()].concat());
+    let absent = reported_intervals(&gaps(scope.requested, had.clone()), scope.requested, &had);
     out.clip = None;
-    out.removed.clone_from(&removed);
-    if !removed.is_empty() {
-        out.clip = Some(OrderClip {
-            source: scope.source.name.clone(),
-            variable: binding.variable.clone(),
-            variable_name: String::new(),
-            requested: window::periods(scope.server, scope.requested),
-            ordered: clip_ordered(scope.server, &days(scope.requested), &days(&ordered)),
-        });
-        for days in removed {
+    out.removed = merge([absent.as_slice(), pinned.as_slice()].concat());
+    if !out.removed.is_empty() {
+        out.clip = Some(window::clip(scope, b, &binding.variable, &ordered, &pinned));
+        for days in absent {
             let mut finding = refusal(
                 scope,
                 b,

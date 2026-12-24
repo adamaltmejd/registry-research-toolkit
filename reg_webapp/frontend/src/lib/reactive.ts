@@ -74,6 +74,12 @@ export const createRoute = (): Accessor<Route> =>
 export const createProject = (): Accessor<ProjectSnapshot> =>
   fromStore(projectStore.subscribe, projectStore.getSnapshot);
 
+/** Run `reset` whenever another tab's draft replaces this one: for what the
+ * component asked or staged about the old one. */
+export function createReloadReset(reset: () => void): void {
+  onCleanup(projectStore.onReload(reset));
+}
+
 /** The catalog's names for `refs`, as far as they have landed. */
 export function createCatalogNames(
   refs: Accessor<readonly string[]>,

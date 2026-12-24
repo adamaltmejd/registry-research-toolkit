@@ -862,8 +862,9 @@ export interface components {
         /** @description A requested variable that covers less than the requested period. */
         OrderClip: {
             /**
-             * @description The requested days less the years with no delivery: a requested year delivered on
-             *     some day reads as ordered whole.
+             * @description The requested days less the years with no delivery and the days a classification
+             *     pin removes: otherwise a requested year delivered on some day reads as ordered
+             *     whole.
              */
             ordered: components["schemas"]["Period"][];
             requested: components["schemas"]["Period"][];

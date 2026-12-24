@@ -28,7 +28,7 @@ fn gate(args: &[&Path]) -> Output {
 }
 
 fn receipt_hash(folder: &Path) -> String {
-    reg_core::sha256_hex(std::fs::read(folder.join(RECEIPT)).expect("a receipt"))
+    reg_base::sha256_hex(std::fs::read(folder.join(RECEIPT)).expect("a receipt"))
 }
 
 /// The case checked through the binary: its root, the export, the baseline,

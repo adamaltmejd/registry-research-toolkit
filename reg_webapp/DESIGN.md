@@ -21,6 +21,13 @@ attempted, and its structural issues are listed in full under the verdict. Openi
 replacement or discarding the working copy asks first. Download remains available if
 browser persistence fails.
 
+Every tab of a site works on that one copy and every edit writes it whole, so a tab takes
+the stored copy whenever another tab writes it (the `storage` event), without writing it
+back. It then drops what was asked or staged about its old copy: an open removal or
+discard question, a refused table edit, and a variable page's staged columns and years.
+Nothing announces the change. A tab whose own write failed keeps its copy, the only one,
+and a file chosen before another tab made a project does not replace it.
+
 The banner and project page share one catalog check (`createProjectCheck`): `order`,
 through the shared abortable `createResource`, 350 ms after the last accepted edit, with no
 manual trigger. `order` answers everything the page shows, so the SPA does not call
@@ -44,7 +51,8 @@ periods.
 Variable pages project their segments into a single coverage LaneGraph. A column is the
 exact table and spelling pair; selection and its availability-bounded add window are
 local to the page. Adding creates or widens one source per table and appends one binding
-per variable, using the segments' default type and agreed classification. WASM checks
+per variable, with no type and no classification pin, so the order reads the catalog's
+for each year. WASM checks
 the candidate before the existing project store writes its sources. Source cards author
 binding type, classification pin, removal and source period through checked candidates
 and the same sources write path. Each table supplies a coverage row over its binding

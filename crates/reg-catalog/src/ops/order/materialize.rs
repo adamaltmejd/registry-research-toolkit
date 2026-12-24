@@ -1089,6 +1089,7 @@ fn gap_message(
 /// request (logical availability and physical possession together) is a clip. A gap of
 /// one release's entry (`lane_gaps`) is judged by what that release delivers with the
 /// days no release shares, never by another release's file on the same day.
+#[allow(clippy::too_many_lines)]
 fn clip(
     server: &Server,
     order: &LogicalOrder,
@@ -1194,7 +1195,15 @@ fn clip(
                 });
             }
         }
-        if release_clipped || !reported_gaps(&minus(&asked, &held), &asked, &held).is_empty() {
+        // Days a pin removes are clipped however the rest of their year is held.
+        let pinned = order
+            .clips
+            .iter()
+            .any(|c| c.source == source && c.binding == b && !c.pinned.is_empty());
+        if pinned
+            || release_clipped
+            || !reported_gaps(&minus(&asked, &held), &asked, &held).is_empty()
+        {
             let periods = |days: &[Span]| days.iter().map(|&(a, z)| server.period(a, z)).collect();
             clips.push(Clip {
                 source: source.to_owned(),

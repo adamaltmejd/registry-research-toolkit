@@ -1466,6 +1466,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "reg-base"
+version = "0.0.0"
+dependencies = [
+ "sha2",
+]
+
+[[package]]
 name = "reg-build"
 version = "0.0.0"
 dependencies = [
@@ -1510,12 +1517,14 @@ dependencies = [
  "tokio",
  "toml",
  "xtask",
+ "zip",
 ]
 
 [[package]]
 name = "reg-core"
 version = "0.0.0"
 dependencies = [
+ "reg-base",
  "serde",
  "serde_json",
  "sha2",
@@ -1534,7 +1543,7 @@ dependencies = [
 
 [[package]]
 name = "reg-export-gate"
-version = "0.15.7"
+version = "0.15.8"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -1542,7 +1551,7 @@ dependencies = [
  "bytes",
  "libc",
  "parquet",
- "reg-core",
+ "reg-base",
  "serde",
  "serde_json",
 ]
