@@ -365,6 +365,47 @@ sql_batch <- function(terms, declared = character(), params = list()) {
     params = params
   )
 }
+
+# ---- Views --------------------------------------------------------------------------
+
+# A view is not schema-bound: when its base changes and the holder does not run
+# sp_refreshview, its declared columns (INFORMATION_SCHEMA, sys.columns) no
+# longer describe what it returns (MONA 2026-12: dbo.CIS2020 NgS1 declared
+# varchar(200), returns float). The query compares the two: one row per column
+# the view returns as SQL Server compiles it now
+# (sys.dm_exec_describe_first_result_set of SELECT * from the view, built
+# server-side from its object_id, so no name passes through R), with `drift` 1
+# where the declared column of that ordinal differs in name or storage, and the
+# count of declared columns. `error` is set when the view cannot be described.
+# `object` is the view's object_id as a T-SQL expression.
+view_columns_sql <- function(object) {
+  paste0(
+    "SELECT CAST(d.column_ordinal AS int) AS ordinal, d.name AS name, ",
+    "d.system_type_name AS runtime, d.error_message AS error, ",
+    "CASE WHEN c.column_id IS NULL",
+    " OR c.name COLLATE Latin1_General_BIN2 <> d.name COLLATE Latin1_General_BIN2",
+    " OR c.system_type_id <> d.system_type_id OR c.max_length <> d.max_length",
+    " OR c.precision <> d.precision OR c.scale <> d.scale THEN 1 ELSE 0 END AS drift, ",
+    "(SELECT COUNT(*) FROM sys.columns AS s WHERE s.object_id = v.object_id) AS declared_columns ",
+    "FROM sys.views AS v CROSS APPLY sys.dm_exec_describe_first_result_set(",
+    "N'SELECT * FROM ' + QUOTENAME(SCHEMA_NAME(v.schema_id)) + N'.' + QUOTENAME(v.name), NULL, 0) AS d ",
+    "LEFT JOIN sys.columns AS c ON c.object_id = v.object_id AND c.column_id = d.column_ordinal ",
+    "WHERE v.object_id = ", object, " ORDER BY d.column_ordinal"
+  )
+}
+
+# A column's declared storage as SQL Server spells a type: varchar(200),
+# nvarchar(max), decimal(18,0). `col` has INFORMATION_SCHEMA's fields.
+declared_type <- function(col) {
+  length <- col$character_maximum_length
+  if (!is.na(length)) {
+    return(paste0(col$data_type, "(", if (length == -1L) "max" else length, ")"))
+  }
+  if (col$data_type %in% c("decimal", "numeric")) {
+    return(paste0(col$data_type, "(", col$numeric_precision, ",", col$numeric_scale, ")"))
+  }
+  col$data_type
+}
 # ---- shared.R: end --------------------------------------------------------------
 
 # ---- facts.R: begin -------------------------------------------------------------
@@ -1624,27 +1665,12 @@ scan_profile <- function(con, obj, pending, periods) {
   profile
 }
 
-# A view's columns as SQL Server compiles it now (sys.dm_exec_describe_first_result_set
-# of SELECT * from the view, built server-side from its object_id, so no name
-# passes through R), as text the state keeps: name and system type per column.
-# A view is not schema-bound: when its base changes and the holder does not run
-# sp_refreshview, its declared columns (INFORMATION_SCHEMA, sys.columns) no
-# longer describe what it returns (MONA 2026-12: dbo.CIS2020 NgS1 declared
-# varchar(200), returns float). Such a view fails here, a "runner_stale"
-# condition naming the column, instead of deep in a measure's SQL.
+# The view's columns as SQL Server compiles it now (shared.R, view_columns_sql),
+# as text the state keeps: name and system type per column. A stale view fails
+# here, a "runner_stale" condition naming the column, instead of deep in a
+# measure's SQL.
 describe_view <- function(con, obj) {
-  d <- DBI::dbGetQuery(con, paste0(
-    "SELECT CAST(d.column_ordinal AS int) AS ordinal, d.name AS name, ",
-    "d.system_type_name AS runtime, d.error_message AS error, ",
-    "CASE WHEN c.column_id IS NULL",
-    " OR c.name COLLATE Latin1_General_BIN2 <> d.name COLLATE Latin1_General_BIN2",
-    " OR c.system_type_id <> d.system_type_id OR c.max_length <> d.max_length",
-    " OR c.precision <> d.precision OR c.scale <> d.scale THEN 1 ELSE 0 END AS drift ",
-    "FROM sys.views AS v CROSS APPLY sys.dm_exec_describe_first_result_set(",
-    "N'SELECT * FROM ' + QUOTENAME(SCHEMA_NAME(v.schema_id)) + N'.' + QUOTENAME(v.name), NULL, 0) AS d ",
-    "LEFT JOIN sys.columns AS c ON c.object_id = v.object_id AND c.column_id = d.column_ordinal ",
-    "WHERE v.object_id = ", as.integer(obj$object_id[1]), " ORDER BY d.column_ordinal"
-  ))
+  d <- DBI::dbGetQuery(con, view_columns_sql(as.integer(obj$object_id[1])))
   stale <- function(...) {
     stop(structure(
       class = c("runner_stale", "error", "condition"),
@@ -1663,19 +1689,6 @@ describe_view <- function(con, obj) {
     stale(obj$column_name[k], " declared ", declared_type(obj[k, ]), ", returns ", d$runtime[k])
   }
   paste(d$name, d$runtime, sep = "\t", collapse = "\n")
-}
-
-# A column's declared storage as SQL Server spells a type: varchar(200),
-# nvarchar(max), decimal(18,0).
-declared_type <- function(col) {
-  length <- col$character_maximum_length
-  if (!is.na(length)) {
-    return(paste0(col$data_type, "(", if (length == -1L) "max" else length, ")"))
-  }
-  if (col$data_type %in% c("decimal", "numeric")) {
-    return(paste0(col$data_type, "(", col$numeric_precision, ",", col$numeric_scale, ")"))
-  }
-  col$data_type
 }
 
 # The rows per year of each declared period column, read under its declared

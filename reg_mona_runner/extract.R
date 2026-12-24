@@ -369,6 +369,47 @@ sql_batch <- function(terms, declared = character(), params = list()) {
     params = params
   )
 }
+
+# ---- Views --------------------------------------------------------------------------
+
+# A view is not schema-bound: when its base changes and the holder does not run
+# sp_refreshview, its declared columns (INFORMATION_SCHEMA, sys.columns) no
+# longer describe what it returns (MONA 2026-12: dbo.CIS2020 NgS1 declared
+# varchar(200), returns float). The query compares the two: one row per column
+# the view returns as SQL Server compiles it now
+# (sys.dm_exec_describe_first_result_set of SELECT * from the view, built
+# server-side from its object_id, so no name passes through R), with `drift` 1
+# where the declared column of that ordinal differs in name or storage, and the
+# count of declared columns. `error` is set when the view cannot be described.
+# `object` is the view's object_id as a T-SQL expression.
+view_columns_sql <- function(object) {
+  paste0(
+    "SELECT CAST(d.column_ordinal AS int) AS ordinal, d.name AS name, ",
+    "d.system_type_name AS runtime, d.error_message AS error, ",
+    "CASE WHEN c.column_id IS NULL",
+    " OR c.name COLLATE Latin1_General_BIN2 <> d.name COLLATE Latin1_General_BIN2",
+    " OR c.system_type_id <> d.system_type_id OR c.max_length <> d.max_length",
+    " OR c.precision <> d.precision OR c.scale <> d.scale THEN 1 ELSE 0 END AS drift, ",
+    "(SELECT COUNT(*) FROM sys.columns AS s WHERE s.object_id = v.object_id) AS declared_columns ",
+    "FROM sys.views AS v CROSS APPLY sys.dm_exec_describe_first_result_set(",
+    "N'SELECT * FROM ' + QUOTENAME(SCHEMA_NAME(v.schema_id)) + N'.' + QUOTENAME(v.name), NULL, 0) AS d ",
+    "LEFT JOIN sys.columns AS c ON c.object_id = v.object_id AND c.column_id = d.column_ordinal ",
+    "WHERE v.object_id = ", object, " ORDER BY d.column_ordinal"
+  )
+}
+
+# A column's declared storage as SQL Server spells a type: varchar(200),
+# nvarchar(max), decimal(18,0). `col` has INFORMATION_SCHEMA's fields.
+declared_type <- function(col) {
+  length <- col$character_maximum_length
+  if (!is.na(length)) {
+    return(paste0(col$data_type, "(", if (length == -1L) "max" else length, ")"))
+  }
+  if (col$data_type %in% c("decimal", "numeric")) {
+    return(paste0(col$data_type, "(", col$numeric_precision, ",", col$numeric_scale, ")"))
+  }
+  col$data_type
+}
 # ---- shared.R: end --------------------------------------------------------------
 
 # ---- facts.R: begin -------------------------------------------------------------
@@ -1532,12 +1573,12 @@ driver_refusal <- function(e, code, ...) {
 }
 
 # The order's table in its named schema: exactly one, both names matched
-# byte-exact.
+# byte-exact. TRUE when it is a view.
 resolve_table <- function(con, schema, table) {
   hits <- query(
     con,
     paste0(
-      "SELECT TABLE_NAME AS table_name FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ",
+      "SELECT TABLE_TYPE AS table_type FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_SCHEMA = ",
       sql_text(schema),
       " COLLATE Latin1_General_BIN2 AND TABLE_NAME = ",
       sql_text(table),
@@ -1548,12 +1589,12 @@ resolve_table <- function(con, schema, table) {
   if (nrow(hits) != 1L) {
     refuse("resolve", "table ", schema, ".", table, " does not exist")
   }
-  invisible()
+  hits$table_type == "VIEW"
 }
 
 # Each of `columns` on the resolved table: its DATA_TYPE,
-# CHARACTER_MAXIMUM_LENGTH (-1 for max), NUMERIC_PRECISION and NUMERIC_SCALE. A
-# missing column is refused.
+# CHARACTER_MAXIMUM_LENGTH (-1 for max), NUMERIC_PRECISION, NUMERIC_SCALE and
+# ORDINAL_POSITION. A missing column is refused.
 resolve_columns <- function(con, schema, table, columns) {
   values <- paste0(
     "(",
@@ -1569,7 +1610,8 @@ resolve_columns <- function(con, schema, table, columns) {
       "SELECT v.i AS i, c.DATA_TYPE AS data_type, ",
       "CAST(c.CHARACTER_MAXIMUM_LENGTH AS int) AS max_length, ",
       "CAST(c.NUMERIC_PRECISION AS int) AS precision, ",
-      "CAST(c.NUMERIC_SCALE AS int) AS scale FROM (VALUES ",
+      "CAST(c.NUMERIC_SCALE AS int) AS scale, ",
+      "CAST(c.ORDINAL_POSITION AS int) AS ordinal FROM (VALUES ",
       values,
       ") AS v(i, n) LEFT JOIN INFORMATION_SCHEMA.COLUMNS AS c ON c.TABLE_SCHEMA = ",
       sql_text(schema),
@@ -1597,7 +1639,8 @@ resolve_columns <- function(con, schema, table, columns) {
     type = tolower(found$data_type),
     max_length = found$max_length,
     precision = found$precision,
-    scale = found$scale
+    scale = found$scale,
+    ordinal = found$ordinal
   )
 }
 
@@ -1653,6 +1696,59 @@ check_storage <- function(file, types) {
   }
 }
 
+# Refuse, before any row is read, a view that no longer returns what it declares
+# (shared.R, view_columns_sql). The order was made from the declared types, so
+# check_storage passes it, and select_expr would cast what comes back to them,
+# cutting text that has grown and rounding numbers that now have decimals. A
+# column count that differs refuses, as does a difference in an ordered or filter
+# column (`types` holds those, in that order); one in another column reaches no
+# file.
+check_view <- function(con, file, types) {
+  what <- paste0(file$schema, ".", file$table)
+  d <- query(
+    con,
+    view_columns_sql(paste0(
+      "OBJECT_ID(", sql_quoted(file$schema), " + N'.' + ", sql_quoted(file$table), ")"
+    )),
+    paste0("describing view ", what)
+  )
+  if (!nrow(d) || any(!is.na(d$error))) {
+    refuse(
+      "resolve",
+      file$name, ": view ", what, " cannot be described",
+      detail = d$error[!is.na(d$error)]
+    )
+  }
+  stale <- function(...) {
+    refuse(
+      "resolve",
+      file$name, ": view metadata stale: ", what, " ", ...,
+      "; the holder runs sp_refreshview, then the storage export is pinned again",
+      " and the order is made anew"
+    )
+  }
+  if (nrow(d) != d$declared_columns[1]) {
+    stale("declares ", d$declared_columns[1], " columns and returns ", nrow(d))
+  }
+  drift <- which(types$ordinal %in% d$ordinal[d$drift == 1L])
+  if (length(drift)) {
+    j <- drift[1]
+    now <- d[d$ordinal == types$ordinal[j], ]
+    stale(
+      "declares column ",
+      c(file$columns, file$filter$column, file$filter$end_column)[j],
+      " as ",
+      declared_type(list(
+        data_type = types$type[j],
+        character_maximum_length = types$max_length[j],
+        numeric_precision = types$precision[j],
+        numeric_scale = types$scale[j]
+      )),
+      " and returns ", now$name, " ", now$runtime, " there"
+    )
+  }
+}
+
 # Refuse, before any row is read, an SCB lopnummer column stored otherwise than
 # LOPNR_TYPES admits (a date, a real, money): it is no key read exactly.
 check_lopnr <- function(file, types) {
@@ -1687,9 +1783,9 @@ INT64_MAX <- "9223372036854775807"
 
 # An SCB lopnummer column's values as int64 digits, which every writer takes as
 # a bigint's: an integer as it is, a decimal or a double only when whole, text
-# only when digits (an optional minus; a char or nchar column's trailing padding
-# trimmed, nothing else), leading zeros dropped. Any other value, or one beyond int64, refuses the file with its count,
-# never the value. `rows` is how many rows the file wrote before this chunk.
+# only when digits (an optional minus), leading zeros dropped. Any other value,
+# or one beyond int64, refuses the file with its count, never the value. `rows`
+# is how many rows the file wrote before this chunk.
 lopnr_digits <- function(x, type, column, what, rows) {
   if (!length(x)) {
     return(character())
@@ -1701,9 +1797,6 @@ lopnr_digits <- function(x, type, column, what, rows) {
     text[whole] <- sprintf("%.0f", x[whole])
   } else {
     text <- as.character(x)
-    if (type %in% c("char", "nchar")) {
-      text <- sub(" +$", "", text)
-    }
     if (type %in% c("decimal", "numeric")) {
       text <- sub("\\.0*$", "", text)
     }
@@ -1857,7 +1950,10 @@ check_format <- function(file, types, format) {
 # text in an explicit style (23: YYYY-MM-DD; 121: YYYY-MM-DD HH:MM:SS and the
 # type's fractional digits, none for datetime2(0)): read raw, a datetime is a
 # POSIXct whose fraction carries float error (.787 as .786999), and a plain CAST
-# of datetime gives "Jan  1 2026  4:33PM".
+# of datetime gives "Jan  1 2026  4:33PM". char and nchar lose the blanks SQL
+# Server pads them to their declared length with: the researcher's code compares
+# and merges "0180", not "0180 ". Two values of one column never differ only in
+# that padding, so RTRIM merges none.
 select_expr <- function(type, max_length) {
   if (type == "date") {
     return("CONVERT(nvarchar(10), @col, 23) AS @col")
@@ -1865,13 +1961,17 @@ select_expr <- function(type, max_length) {
   if (type %in% TIME_TYPES) {
     return("CONVERT(nvarchar(27), @col, 121) AS @col")
   }
+  if (type == "nchar") {
+    return("RTRIM(@col) AS @col")
+  }
   if (type %in% c("char", "varchar", "text")) {
+    value <- if (type == "char") "RTRIM(@col)" else "@col"
     size <- if (is.na(max_length) || max_length < 0L || max_length > 4000L) {
       "max"
     } else {
       max(max_length, 1L)
     }
-    return(paste0("CAST(@col AS nvarchar(", size, ")) AS @col"))
+    return(paste0("CAST(", value, " AS nvarchar(", size, ")) AS @col"))
   }
   if (type %in% c("decimal", "numeric")) {
     return("CAST(@col AS nvarchar(64)) AS @col")
@@ -3089,7 +3189,7 @@ extract_order <- function(path, out, db, run) {
   # Resolve every file before writing any, so a missing table or a drifted
   # column fails fast.
   resolved <- lapply(files, function(f) {
-    resolve_table(con, f$schema, f$table)
+    view <- resolve_table(con, f$schema, f$table)
     # The filter columns after the file's (the start, then a spell's end), where
     # filter_key finds their types.
     types <- resolve_columns(
@@ -3099,6 +3199,9 @@ extract_order <- function(path, out, db, run) {
       c(f$columns, f$filter$column, f$filter$end_column)
     )
     check_storage(f, types)
+    if (view) {
+      check_view(con, f, types)
+    }
     check_lopnr(f, types)
     check_codes(f, types)
     if (!is.null(f$filter)) {

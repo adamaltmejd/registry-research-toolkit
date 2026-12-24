@@ -34,6 +34,20 @@ read_source <- function(name, files = source_files(name)) {
       col_select = unname(source$columns)
     ))
     d <- setNames(d[source$columns], names(source$columns))
+    # arrow gives an int64 column as integer64 when a year holds a value beyond 32 bits,
+    # and rbind() then reads those bits as tiny decimals: make it a double, exact below 2^53.
+    for (column in names(d)[vapply(d, inherits, logical(1), "integer64")]) {
+      x <- bit64::as.double.integer64(d[[column]])
+      if (any(abs(x) >= 2^53, na.rm = TRUE)) {
+        stop(
+          basename(files[[i]]),
+          ": column ",
+          column,
+          " holds a whole number of 2^53 or more, which a double cannot hold exactly"
+        )
+      }
+      d[[column]] <- x
+    }
     # A pooled file has no year name: it maps its own `year` column.
     if (nzchar(year)) {
       d$year <- as.integer(year)

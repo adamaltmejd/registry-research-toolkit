@@ -45,6 +45,8 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
 | `"prefixes"` in a binding's `filter`                                    | After 0.124.0: mock codes under a prefix |
 | `"quantiles"` in `mock_rules.json`                                      | After 0.124.0: quantiles stop at 0       |
+| `char` columns delivered by a steward's MONA extract                    | After 0.124.0: `char` values             |
+| no `integer64` handling in `src/inputs.R`                               | After 0.124.0: whole numbers             |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1305,6 +1307,35 @@ the start of the code.
 A numeric column whose `quantiles` are all 0 or more no longer draws negative values. Run
 `reg-mock compile` and `generate` again. For a variable that does go below 0, add `"min"`
 to its column rule, no greater than `p10`.
+
+## After 0.124.0: `char` values arrive without padding
+
+For a project with data delivered by a steward's MONA extract. The runner no longer pads
+a `char` or `nchar` value with blanks to the column's length: `0180` arrives as `0180`,
+not `0180 `, as the mock already had it, and a value of blanks only is `""`. This holds
+for files extracted by the newer runner, so ask the data manager if unsure.
+
+1. Change pipeline code written for padded values (`code == "0180 "`, a fixed width):
+   match the code itself.
+2. Remove trailing blanks from codes in `mock_rules.json`, such as those calibrated from a
+   describe package of a padded delivery, then run `reg-mock compile` and `generate`.
+3. Before stacking or merging files from an earlier delivery with newer ones, `trimws()`
+   the earlier ones' text.
+4. If the cell key is drawn from a `char` id that is not a löpnummer and had padding, its
+   keys change with the next delivery. Tell the human before results from it are exported
+   over cells that were exported before.
+
+## After 0.124.0: whole numbers beyond 32 bits
+
+`read_source()` in a project's `src/inputs.R` stacked a year arrow reads as `integer`
+with one it reads as `integer64` into meaningless tiny decimals, without a warning, when
+only one year's values were beyond 32 bits (a large income or id in a `bigint` column).
+The mock run does not show it. In `read_source()`, after `d <- setNames(...)`, add the
+loop over `integer64` columns from
+[the template's `inputs.R`](skills/project-setup/template/src/inputs.R), which makes each
+a double and stops at 2^53. Do the same where other code of the project reads delivered
+Parquet with arrow and stacks the years. Then run the pipeline again: results from real
+data read the old way can be wrong.
 
 ## Smaller plugin install (optional)
 
