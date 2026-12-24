@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # Release steps 8a-8e: carry the previous release's catalog forward or build it at this
-# checkout (8a), then verify it against the previous release (8b), diff it (8c) and run
-# release conformance (8d) in parallel, and compress and checksum the asset (8e) only
-# when all three pass. Run from the repository root of a clean checkout at the release
-# commit, by `.github/workflows/release.yml`'s `catalog` job. The script sets <version>
-# in the tree itself (`scripts/set-version.sh`) after the carry check.
+# checkout (8a), then compare its ids with the previous release's (8b; 8a's build or
+# restamp has already verified the file), diff it (8c) and run release conformance (8d)
+# in parallel, and compress and checksum the asset (8e) only when all three pass. Run
+# from the repository root of a clean checkout at the release commit, by
+# `.github/workflows/release.yml`'s `catalog` job. The script sets <version> in the tree
+# itself (`scripts/set-version.sh`) after the carry check.
 #
 #     bash scripts/release-build.sh <version> <previous tag> <previous reg_meta.db> <evidence> [<inputs> <assets>]
 #
@@ -22,7 +23,7 @@
 # script uploads nothing.
 #
 # With RELEASE_BUILD_PRIVATE=<dir> (GitHub Actions), the output of `reg-build build` and
-# `verify` and the build report, which can quote the private inputs, and the JSON diff,
+# `compare` and the build report, which can quote the private inputs, and the JSON diff,
 # which holds every changed text in full, go to files in <dir> instead of the terminal and
 # the evidence: build.log, build-report.json, catalog-verify.txt, catalog-verify.err and
 # catalog-diff.json. The evidence keeps the text diff, catalog-diff.txt. The terminal then
@@ -52,7 +53,7 @@ fail() {
 [ -z "$(git status --porcelain)" ] || { fail "the checkout is not clean"; exit 2; }
 [ -f "$prev" ] || { fail "previous catalog $prev not found"; exit 2; }
 
-# Where `build` and `verify` write (and the build report and the JSON diff): the evidence
+# Where `build` and `compare` write (and the build report and the JSON diff): the evidence
 # and the terminal, or the private folder.
 private=${RELEASE_BUILD_PRIVATE:-}
 if [ -n "$private" ]; then mkdir -p "$private"; private=$(cd "$private" && pwd); fi
@@ -138,11 +139,11 @@ base_sha=$(cut -d' ' -f1 "$evidence/base.sha256")
 echo "base $base_sha"
 
 # 8b, 8c and 8d read the same base; each records its exit status in its own file.
-echo "== 8b verify, 8c diff, 8d conformance (in parallel)"
+echo "== 8b compare, 8c diff, 8d conformance (in parallel)"
 verify_out=${private:-$evidence}
 (
 	status=0
-	target/release/reg-build verify "$db" --previous "$prev" > "$verify_out/catalog-verify.txt" \
+	target/release/reg-build compare "$db" --previous "$prev" > "$verify_out/catalog-verify.txt" \
 		2> "$verify_out/catalog-verify.err" || status=$?
 	echo "$status" > "$evidence/.8b"
 ) &
@@ -170,12 +171,12 @@ failed=0
 s8b=$(cat "$evidence/.8b") s8c=$(cat "$evidence/.8c") s8d=$(cat "$evidence/.8d")
 rm "$evidence/.8b" "$evidence/.8c" "$evidence/.8d"
 if [ "$s8b" = 0 ]; then
-	echo "8b verify: pass"
+	echo "8b compare: pass"
 	# Its fixed-format summary lines carry only counts and schema numbers.
 	grep -E '^previous release(: cross-schema comparison: previous schema [0-9]+, current schema [0-9]+| \(pre-v1\): id changes: [0-9]+)$' \
 		"$verify_out/catalog-verify.txt" || true
 else
-	fail "8b verify failed (exit $s8b): catalog-verify.txt, catalog-verify.err in $verify_out"
+	fail "8b compare failed (exit $s8b): catalog-verify.txt, catalog-verify.err in $verify_out"
 	failed=1
 fi
 case $s8c in
@@ -197,7 +198,11 @@ echo "== 8e compress"
 # zstd's multithreaded mode (-T1, its default, and up) writes the same bytes for any
 # thread count, so -T0 keeps the asset byte-identical across machines. --single-thread
 # would not.
-zstd -q -19 -T0 "$db" -o "$evidence/reg_meta.db.zst"
+# A candidate's (0.0.0-dev) compressed file is never published: a release restamps the
+# catalog and compresses it again at its own version. So only a release pays for -19.
+level=19
+if [ "$version" = 0.0.0-dev ]; then level=3; fi
+zstd -q "-$level" -T0 "$db" -o "$evidence/reg_meta.db.zst"
 shasum -a 256 "$evidence/reg_meta.db.zst" > "$evidence/assets.sha256"
 echo "asset $(cut -d' ' -f1 "$evidence/assets.sha256")"
 echo "8c: catalog-diff.txt is reviewed after publish (release skill)"

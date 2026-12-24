@@ -184,12 +184,14 @@ release. A main push whose builder inputs changed since the newest release and s
 the nearest candidate on its history (`cargo xtask release-base-reuse --since`, the
 same closure 8a diffs) runs `candidate.yml`: `scripts/release-build.sh` at main's own
 `0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also runs), with
-verify, diff and release conformance against the newest release. A rerun of an older
-run never cancels a newer one, and a push never cancels a running build: its build
+the id compare, diff and release conformance against the newest release. A rerun of an
+older run never cancels a newer one, and a push never cancels a running build: its build
 queues behind it, one pending at most, the newest push replacing an older pending one.
 Its artifact `catalog-candidate` (kept 30 days) holds
 the catalog, the Linux `reg-build` and `reg-meta`, the conformance test binary and an
-`identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. Each steward
+`identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. A candidate's
+catalog is compressed at `zstd -3`, not a release's `-19`: the file is never published,
+since a release restamps and recompresses it. Each steward
 then checks exactly that artifact, by its id, before any release can carry it: the
 candidate dispatches the steward's `check.yml` (the toolkit's reusable
 `steward-check.yml`, called at `@main`), which re-locks the steward's `next-toolkit`
@@ -1277,7 +1279,11 @@ anything derived from all of them lives no longer than its phase.**
   at least two distinct members and live/retired collisions), each value set's items
   hashing to its address, and with `--previous` the id rules against the previous
   release. `emit` runs it on the staged file before replacing the output, so conformance
-  and the release skill call the same authority. The schema version is
+  and the release skill call the same authority. `reg-build compare FILE --previous FILE`
+  is the id rules alone, for release step 8b, whose file `build` or `restamp` has just
+  verified in the same job: it verifies nothing, and says so. Within one process a
+  catalog is verified once: `holdings` passes its base on as a value only `verify` can
+  make. The schema version is
   `reg_core::CATALOG_SCHEMA_VERSION`, stamped into both `meta.schema_version` and
   `PRAGMA user_version`; `verify` requires both to equal it. A previous file with a
   missing or newer schema version is not comparable; an older one is compared while the

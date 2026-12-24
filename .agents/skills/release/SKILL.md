@@ -68,13 +68,14 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   steward check and no `steward_override` (above). 8a carries the previous catalog when
   `cargo xtask release-base-reuse --previous` finds the builder's inputs unchanged, else
   a checked candidate (`--candidate`), else builds from the pinned inputs (output in
-  the runner's private folder only). 8b
-  `reg-build verify --previous`, 8c `reg-build diff` (exit 2 is an error), 8d release
-  conformance, 8e `zstd -19 -T0`. A verify refusal across a schema bump
-  (`schema N is not comparable`) needs a reviewed procedure change. If server admission
-  times out in 8d, raise `SERVER_READY_SECONDS` in a reviewed PR. The job first re-runs
-  the version lints (`release_versions`) against the previous release: a red one means
-  a gate or schema change merged without its version bump; fix it on main.
+  the runner's private folder only). 8b `reg-build compare` (8a's build or restamp has
+  verified the file), 8c `reg-build diff` (exit 2 is an error), 8d release conformance,
+  8e `zstd -19 -T0` (a candidate, never published, `-3`). A compare refusal across a
+  schema bump (`schema N is not comparable`) needs a reviewed procedure change. If
+  server admission times out in 8d, raise `SERVER_READY_SECONDS` in a reviewed PR. The
+  job first re-runs the version lints (`release_versions`) against the previous release:
+  a red one means a gate or schema change merged without its version bump; fix it on
+  main.
 - `publish`: a draft for the version exists at another commit, an upload found a
   different digest, or the draft changed before publication. See Recovery.
 - `image` (beside `publish`: builds, smoke-tests and pushes the server image from the

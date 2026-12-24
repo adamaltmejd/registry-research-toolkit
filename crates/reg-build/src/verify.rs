@@ -1,32 +1,37 @@
 //! Artifact verification: the one authority for a written catalog file's invariants
 //! (§4.2, §4.3). `emit` runs it before replacing the output; `reg-build verify`
-//! runs it on any file.
+//! runs it on any file. The id rules against a previous release ([`compare`]) are
+//! apart: `reg-build compare` runs only them, on a catalog its builder just verified.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use crate::error::Result;
+use crate::error::{Result, open_read_only};
 use reg_frame::Item;
 use rusqlite::{Connection, OpenFlags, OptionalExtension};
 
 const CHECKS: &str = include_str!("checks.sql");
 
+/// A catalog file that passed [`catalog`] in this process, which only reads it. Only
+/// `catalog` makes one, so code handed one does not check the file again.
+pub(crate) struct Verified(PathBuf);
+
+impl Verified {
+    pub fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
 /// Every invariant of a written catalog file (§4.2, §4.3). Read-only.
 ///
 /// # Errors
 /// The first failure, naming the check: `integrity_check: …`, `post-write check failed:\n<sql>`,
-/// `valueset <hash>: content hashes to <actual>`, `doc <hash>: content hashes to <actual>`, or `previous release: <sql>`.
-pub fn catalog(path: &Path, previous: Option<&Path>) -> Result<()> {
-    let db = Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
-    )?;
+/// `valueset <hash>: content hashes to <actual>` or `doc <hash>: content hashes to <actual>`.
+pub fn catalog(path: &Path) -> Result<Verified> {
+    let db = open_read_only(path)?;
     semantic(&db)?;
     schema_version(&db)?;
-    if let Some(previous) = previous {
-        compare(&db, previous)?;
-    }
-    Ok(())
+    Ok(Verified(path.to_path_buf()))
 }
 
 /// Shared semantic-table checks for a base catalog and a supplemental catalog.
@@ -254,8 +259,19 @@ fn pdfs(db: &Connection) -> Result<()> {
 }
 
 /// Ids published from v1 survive on overlapping targets or are permanently retired.
-/// Earlier releases report these changes without refusing them.
-fn compare(db: &Connection, previous: &Path) -> Result<()> {
+/// Earlier releases report these changes without refusing them. This compares only: it
+/// runs none of [`catalog`]'s checks on `path` beyond the schema version its queries
+/// assume.
+///
+/// # Errors
+/// The first failure, `previous release: …`, or a `path` of another schema version.
+pub fn compare(path: &Path, previous: &Path) -> Result<()> {
+    // `ATTACH` reads a URI only on a connection that admits one.
+    let db = Connection::open_with_flags(
+        path,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI,
+    )?;
+    schema_version(&db)?;
     let fail = |what: String| format!("previous release: {what}");
     // `#`, `?` and `%` are URI syntax: encode every byte but unreserved ones and `/`.
     let encoded: String = previous
@@ -271,23 +287,18 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
     let uri = format!("file:{encoded}?mode=ro");
     db.execute("ATTACH DATABASE ?1 AS prev", [uri])
         .map_err(|e| fail(format!("{}: {e}", previous.display())))?;
-    let version = |schema: &str| -> Result<Option<String>> {
-        Ok(db
-            .query_row(
-                &format!("SELECT value FROM {schema}.meta WHERE key = 'schema_version'"),
-                [],
-                |r| r.get(0),
-            )
-            .optional()
-            .map_err(|e| fail(format!("{}: {e}", previous.display())))?)
-    };
-    // `schema_version` already equals the constant, so `current` parses.
-    let current = version("main")?
-        .and_then(|v| v.parse::<u32>().ok())
-        .ok_or_else(|| "meta has no schema_version".to_owned())?;
-    // An older schema stays comparable while the id queries below still run on it; a
-    // newer one is never assumed to be.
-    let prev_text = version("prev")?;
+    // `schema_version` above has shown the file's own schema is the constant. An older
+    // schema stays comparable while the id queries below still run on it; a newer one is
+    // never assumed to be.
+    let current = reg_core::CATALOG_SCHEMA_VERSION;
+    let prev_text: Option<String> = db
+        .query_row(
+            "SELECT value FROM prev.meta WHERE key = 'schema_version'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| fail(format!("{}: {e}", previous.display())))?;
     let prev = match prev_text.as_deref().map(str::parse::<u32>) {
         Some(Ok(p)) if p <= current => p,
         _ => {
@@ -332,7 +343,7 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
             AND NOT EXISTS (SELECT 1 FROM main.ident_retired r WHERE r.pid = p.pid AND r.kind = p.kind)"),
         ("removed retirement", "SELECT pid FROM prev.ident_retired EXCEPT SELECT pid FROM main.ident_retired"),
     ] {
-        let pids = crate::error::rows(db, statement, [], |r| r.get::<_, String>(0))
+        let pids = crate::error::rows(&db, statement, [], |r| r.get::<_, String>(0))
             .map_err(incomparable)?;
         for pid in pids {
             if !pre_v1 {
@@ -341,7 +352,7 @@ fn compare(db: &Connection, previous: &Path) -> Result<()> {
             changes.push((pid.clone(), format!("{change} {pid}")));
         }
     }
-    for moved in crate::id_targets::moved(db, "prev", db, "main").map_err(incomparable)? {
+    for moved in crate::id_targets::moved(&db, "prev", &db, "main").map_err(incomparable)? {
         if !pre_v1 {
             return Err(fail(format!(
                 "moved id {}; retire the published id and mint a new one",

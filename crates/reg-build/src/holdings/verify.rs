@@ -8,6 +8,7 @@ use rusqlite::{Connection, OptionalExtension};
 
 use super::{compile, input, keys, meta, open, references};
 use crate::error::{Result, rows};
+use crate::verify::Verified;
 
 struct StoredColumn {
     ordinal: i64,
@@ -355,7 +356,7 @@ fn no_rows(db: &Connection, sql: &str, code: &str) -> Result<()> {
 
 /// The pair check of `reg-build verify FILE --catalog FILE --steward-repo DIR`: the
 /// steward checkout must be the commit the holdings record.
-pub(super) fn pair(path: &Path, catalog: &Path, root: &Path) -> Result<()> {
+pub(super) fn pair(path: &Path, catalog: &Verified, root: &Path) -> Result<()> {
     pair_at(path, catalog, root, None)
 }
 
@@ -365,11 +366,11 @@ pub(super) fn pair(path: &Path, catalog: &Path, root: &Path) -> Result<()> {
 #[allow(clippy::too_many_lines)]
 pub(super) fn pair_at(
     path: &Path,
-    catalog: &Path,
+    catalog: &Verified,
     root: &Path,
     commit: Option<&str>,
 ) -> Result<()> {
-    crate::verify::catalog(catalog, None)?;
+    let catalog = catalog.path();
     let base = open(catalog)?;
     let db = open(path)?;
     let user: u32 = db.query_row("PRAGMA user_version", [], |r| r.get(0))?;

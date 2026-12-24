@@ -17,6 +17,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use crate::error::{Result, open_read_only as open};
+use crate::verify::Verified;
 use rusqlite::{Connection, params};
 
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
@@ -54,11 +55,11 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     // only on a clean tree. Each steward repository pins the toolkit, not the reverse.
     let pin = input::checkout(&root, &need("--config")?)?;
     let config = input::admit(&root, &pin, &owner)?;
-    crate::verify::catalog(&base, None)?;
+    let base = crate::verify::catalog(&base)?;
     if std::iter::once(&out)
         .chain(report.iter())
         .chain(findings.iter())
-        .any(|path| crate::emit::same_file(path, &base))
+        .any(|path| crate::emit::same_file(path, base.path()))
     {
         return Err("holdings_output_invalid: output must differ from base".into());
     }
@@ -90,6 +91,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
             findings.as_deref(),
         )?;
         verify::pair(&staged, &base, &root)?;
+        // `verify --catalog` is this same check: `scripts/holdings-check.sh` relies on it.
         let (summary, orderable) = {
             let db = open(&staged)?;
             let orderable = orderable::summary(&db)?;
@@ -139,7 +141,8 @@ pub(crate) fn verify_args(mut args: impl Iterator<Item = String>) -> Result<()> 
     let root = flags
         .get("--steward-repo")
         .ok_or("holdings_source_required: --steward-repo is required")?;
-    verify::pair(&file, Path::new(base), Path::new(root))
+    let base = crate::verify::catalog(Path::new(base))?;
+    verify::pair(&file, &base, Path::new(root))
 }
 
 /// `reg-build holdings --rebase HOLDINGS --base FILE --steward NAME --steward-repo DIR
@@ -178,7 +181,7 @@ fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
     }
     let pin = input::checkout(root, &flags["--config"])?;
     let config = input::admit(root, &pin, owner)?;
-    crate::verify::catalog(base, None)?;
+    let verified = crate::verify::catalog(base)?;
     let refused = |what: &str| -> crate::error::Error {
         format!("holdings_rebase_refused: {what} differs from the holdings").into()
     };
@@ -217,7 +220,7 @@ fn rebase(flags: &BTreeMap<String, String>) -> Result<()> {
         &[("catalog_sha256", &digests.sha256)],
         out,
         |staged| {
-            verify::pair_at(staged, base, root, Some(&pin.commit))?;
+            verify::pair_at(staged, &verified, root, Some(&pin.commit))?;
             summary = counts(&open(staged)?)?;
             Ok(())
         },
@@ -265,7 +268,7 @@ pub(super) fn meta(db: &Connection, key: &str) -> Result<String> {
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn write(
-    base: &Path,
+    verified: &Verified,
     root: &Path,
     scratch: &Path,
     staged: &Path,
@@ -279,7 +282,8 @@ fn write(
         .parent()
         .ok_or("holdings_input_path_invalid")?
         .to_path_buf();
-    let context = crate::external::Context::open(base)?;
+    let context = crate::external::Context::open(verified)?;
+    let base = verified.path();
     crate::build_with_provenance(
         &crate::Args {
             command: "build".into(),
