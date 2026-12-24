@@ -61,16 +61,16 @@ fn main() {
             continue;
         }
         let dir = root.join("crates").join(name);
+        // The whole crate, which also catches a new source or build script. A watched
+        // path that does not exist (most crates' `build.rs`) is stale on every run.
+        watch(&dir);
         for extra in ["Cargo.toml", "build.rs"] {
             let file = dir.join(extra);
-            watch(&file);
             if extra == "Cargo.toml" || file.exists() {
                 add(&format!("crates/{name}/{extra}"), &bytes(&file));
             }
         }
-        // The directory watch also catches a new file.
         let src = dir.join("src");
-        watch(&src);
         let mut files = Vec::new();
         walk(&src, &mut files);
         files.retain(|f| matches!(f.extension().and_then(|e| e.to_str()), Some("rs" | "sql")));

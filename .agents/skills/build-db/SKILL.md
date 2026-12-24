@@ -31,7 +31,7 @@ bash /work/regkit/.local/regkit-buildvm/buildvm.sh run <out-dir> <worktree> \
 - `<worktree>` must be clean. The VM builds its HEAD commit (pushed from the box, so it
   may be unpushed) at the inputs pin in `curation/inputs.toml`. Commit before the run.
 - `<out-dir>` must not exist: `/work/regkit/.local/<task>/buildvm-<UTC>`, new each run.
-- `build` is a `--release` build at the crate's version, then `verify --previous` and
+- `build` is a `--release` build at the crate's version, then `reg-build compare` and
   `diff` against the newest published release. A `lock` in the same run comes first.
 - `holdings` needs `build` in the same run and runs `scripts/holdings-check.sh` against
   its base. The steward clone defaults to `/work/stewards/<steward>` and must be clean;
@@ -43,7 +43,7 @@ review), 1 a check failed, 2 a setup or build error or a lost spot VM (rerun), 3
 run holds the lock) or no capacity.
 
 The out-dir holds `summary.txt` (read it first), `job.log`, one log per step
-(`cargo.log`, `lock.log`, `build.log`, `verify.log`, `holdings-<steward>.log`),
+(`cargo.log`, `lock.log`, `build.log`, `compare.log`, `holdings-<steward>.log`),
 `timings.tsv`, `build-report.json`, `findings.jsonl`, `base.sha256`,
 `catalog-diff.{txt,json}` and `holdings-<steward>/`. All of it is private evidence: keep it
 in `.local`, never in a PR.
@@ -79,7 +79,8 @@ error), report to OPS; do not run the build in the box.
   automatically. After an intended curation or input change, `lock` the affected registers
   and review the lock diff. It refuses invalid statements before writing any lock.
 - **Verify and compare.** `reg-build verify` is the single structural validation
-  authority; with `--previous` it also reports id changes. `diff` exits 0 for no changes,
+  authority, and `build` runs it on every file it writes. `compare --previous` reports id
+  changes without verifying (`verify --previous` does both). `diff` exits 0 for no changes,
   1 for differences to review, 2 for an error. It compares reader-visible facts by natural
   identity, never raw ids. Inspect the report before accepting a claimed bounded change:
   row counts alone are insufficient. A strict build that passes but changes committed
@@ -92,8 +93,9 @@ error), report to OPS; do not run the build in the box.
 
 Holdings releases run in the steward repository (swecov-steward's `steward-release`
 skill), not here. The pre-merge pair check is `holdings <steward>` in a VM run: it runs
-`scripts/holdings-check.sh` (holdings, the pair `verify`, and a `diff --holdings` against the
-steward's latest published holdings, which the box downloads and passes in).
+`scripts/holdings-check.sh` (holdings, which runs the pair `verify` before writing, then a
+`diff --holdings` against the steward's latest published holdings, which the box
+downloads and passes in).
 
 The holdings report and log are private evidence: do not paste their contents anywhere
 public.

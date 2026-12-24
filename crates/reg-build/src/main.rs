@@ -6,6 +6,7 @@
 //!                 [--findings FILE] [--catalog-version V] [--release]
 //! reg-build lock [REGISTER...] --inputs DIR --curation DIR [--assets DIR] [--base FILE]
 //! reg-build verify FILE [--previous FILE]
+//! reg-build compare FILE --previous FILE
 //! reg-build verify FILE --catalog FILE --steward-repo DIR
 //! reg-build holdings --base FILE --steward NAME --steward-repo DIR --config FILE
 //!                    --out FILE [--report FILE] [--findings FILE]
@@ -25,11 +26,13 @@
 //! first). `lock` rewrites the curation locks of the named registers (default all); with
 //! `--base`, a steward repository's against a base catalog. `verify` checks a catalog;
 //! `--previous` also refuses a removed or moved id unless that release is pre-v1, which it
-//! only reports. `holdings` compiles a steward's holdings database against `--base`;
-//! `--rebase` re-pairs one with a restamped base when nothing it was compiled from
-//! changed; `verify --catalog` checks the pair; `pin` rewrites the config's changed
-//! `[pins]` digests. `diff` exits 0 same, 1 different, 2 error. `restamp` writes the
-//! catalog under another `--catalog-version`. A refusal prints on stderr and exits 1.
+//! only reports. `compare` is that id check alone and verifies nothing: for the release,
+//! whose `build` or `restamp` has just verified the file. `holdings` compiles a steward's
+//! holdings database against `--base`; `--rebase` re-pairs one with a restamped base when
+//! nothing it was compiled from changed; `verify --catalog` checks the pair; `pin`
+//! rewrites the config's changed `[pins]` digests. `diff` exits 0 same, 1 different,
+//! 2 error. `restamp` writes the catalog under another `--catalog-version`. A refusal
+//! prints on stderr and exits 1.
 
 mod curation;
 mod diff;
@@ -111,7 +114,7 @@ struct BuildRefusal {
 fn parse_args(mut args: impl Iterator<Item = String>) -> Result<Args> {
     let command = args
         .next()
-        .ok_or("usage: reg-build read|build|lock|verify|holdings|pin|diff|restamp ARGS")?;
+        .ok_or("usage: reg-build read|build|lock|verify|compare|holdings|pin|diff|restamp ARGS")?;
     let (mut inputs, mut curation, mut out, mut assets, mut report, mut findings, mut version) =
         (None, None, None, None, None, None, None);
     let mut release = false;
@@ -796,7 +799,7 @@ fn lock(args: &Args) -> Result<()> {
     let base = args
         .base
         .as_deref()
-        .map(external::Context::open)
+        .map(|base| external::Context::open(&verify::catalog(base)?))
         .transpose()?;
     let retired = retired::load(&args.curation)?;
     let statements = reg_readers::curation::load(&args.curation)?;
@@ -824,9 +827,11 @@ fn lock(args: &Args) -> Result<()> {
     Ok(())
 }
 
-/// `verify FILE [--previous FILE]`, after the command word.
-fn parse_verify(mut args: impl Iterator<Item = String>) -> Result<(PathBuf, Option<PathBuf>)> {
-    let usage = "usage: reg-build verify FILE [--previous FILE]";
+/// `verify FILE [--previous FILE]` or `compare FILE --previous FILE`, after the command word.
+fn parse_checked(
+    mut args: impl Iterator<Item = String>,
+    usage: &str,
+) -> Result<(PathBuf, Option<PathBuf>)> {
     let (mut file, mut previous) = (None, None);
     while let Some(arg) = args.next() {
         match arg.as_str() {
@@ -841,6 +846,22 @@ fn parse_verify(mut args: impl Iterator<Item = String>) -> Result<(PathBuf, Opti
         }
     }
     Ok((file.ok_or(usage)?, previous))
+}
+
+fn verify_file(args: impl Iterator<Item = String>) -> Result<()> {
+    let (file, previous) = parse_checked(args, "usage: reg-build verify FILE [--previous FILE]")?;
+    verify::catalog(&file)?;
+    previous.map_or(Ok(()), |previous| verify::compare(&file, &previous))
+}
+
+/// The id rules against the previous release alone, for a catalog `build` or `restamp`
+/// has just verified. It says so, lest its silence read as a passed `verify`.
+fn compare(args: impl Iterator<Item = String>) -> Result<()> {
+    let usage = "usage: reg-build compare FILE --previous FILE";
+    let (file, previous) = parse_checked(args, usage)?;
+    verify::compare(&file, &previous.ok_or(usage)?)?;
+    eprintln!("reg-build: compare: ids only; the catalog was not verified (`reg-build verify`)");
+    Ok(())
 }
 
 /// `restamp FILE --catalog-version V --out FILE`, after the command word.
@@ -884,13 +905,14 @@ fn main() -> ExitCode {
         holdings::pin_args(args)
     } else if args.next_if_eq("restamp").is_some() {
         restamp(args)
+    } else if args.next_if_eq("compare").is_some() {
+        compare(args)
     } else if args.next_if_eq("verify").is_some() {
         let args: Vec<String> = args.collect();
         if args.iter().any(|arg| arg == "--catalog") {
             holdings::verify_args(args.into_iter())
         } else {
-            parse_verify(args.into_iter())
-                .and_then(|(file, previous)| verify::catalog(&file, previous.as_deref()))
+            verify_file(args.into_iter())
         }
     } else {
         parse_args(args).and_then(|args| match args.command.as_str() {

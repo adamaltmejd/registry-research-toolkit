@@ -1,5 +1,5 @@
-//! Published ids across catalog releases (`cases/release-ids`): `reg-build verify
-//! --previous` and `reg-build diff` on an overlapping natural target.
+//! Published ids across catalog releases (`cases/release-ids`): `reg-build compare`,
+//! `verify --previous` and `reg-build diff` on an overlapping natural target.
 
 use std::fs;
 use std::path::Path;
@@ -29,13 +29,25 @@ fn build(inputs: &Path, curation: &Path, out: &Path, version: &str) {
     .ok();
 }
 
-fn verify_previous(current: &Path, previous: &Path) -> Ran {
-    reg_build([
-        "verify".as_ref(),
-        current.as_os_str(),
-        "--previous".as_ref(),
-        previous.as_os_str(),
-    ])
+/// `reg-build compare`, the release's id check, after `verify --previous` on the same
+/// pair: the two must agree.
+fn compare_previous(current: &Path, previous: &Path) -> Ran {
+    let run = |command: &str| {
+        reg_build([
+            command.as_ref(),
+            current.as_os_str(),
+            "--previous".as_ref(),
+            previous.as_os_str(),
+        ])
+    };
+    let (verified, compared) = (run("verify"), run("compare"));
+    assert_eq!(
+        (compared.code, &compared.stdout),
+        (verified.code, &verified.stdout),
+        "{}",
+        compared.stderr
+    );
+    compared
 }
 
 #[test]
@@ -86,7 +98,7 @@ fn published_id_targets() {
         let inputs = fixture.join(if change == "grown" { "grown" } else { "inputs" });
         build(&inputs, &curation, &current, "dev");
         let moved = expected.as_array().is_some_and(|ids| !ids.is_empty());
-        let verified = verify_previous(&current, &previous);
+        let verified = compare_previous(&current, &previous);
         if moved {
             verified.refused(&[
                 &format!("previous release: moved id {};", expected_text[0]),
@@ -113,7 +125,7 @@ fn published_id_targets() {
             // moved refusal here, or reading the candidate version, breaks this
             // report golden.
             build_previous("0.68.0");
-            let reported = verify_previous(&current, &previous).ok();
+            let reported = compare_previous(&current, &previous).ok();
             assert_eq!(
                 reported.stdout,
                 read(&fixture.join("pre-v1-moved-expected.txt")).unwrap()
@@ -144,7 +156,7 @@ fn removed_membership_id_requires_retirement() {
     let removed = read(&statements).unwrap();
     locked_build(&current, "dev");
     let pid = "set/demo/r/concept";
-    let refused = verify_previous(&current, &previous).refused(&[]);
+    let refused = compare_previous(&current, &previous).refused(&[]);
     assert_eq!(
         refused.stderr,
         format!("reg-build: previous release: removed id {pid}\n")
@@ -156,14 +168,14 @@ fn removed_membership_id_requires_retirement() {
     )
     .unwrap();
     locked_build(&current, "dev");
-    verify_previous(&current, &previous).ok();
+    compare_previous(&current, &previous).ok();
 
     fs::remove_file(&retired).unwrap();
     write(&statements, &original).unwrap();
     locked_build(&previous, "0.68.0");
     write(&statements, &removed).unwrap();
     locked_build(&current, "dev");
-    let reported = verify_previous(&current, &previous).ok();
+    let reported = compare_previous(&current, &previous).ok();
     assert_eq!(
         reported.stdout,
         read(&fixture.join("pre-v1-expected.txt")).unwrap()
@@ -172,6 +184,6 @@ fn removed_membership_id_requires_retirement() {
     // rule) would pass this removal with a report.
     write(&statements, &original).unwrap();
     locked_build(&previous, "dev");
-    verify_previous(&current, &previous)
+    compare_previous(&current, &previous)
         .refused(&["previous release: catalog_version \"dev\" is not X.Y.Z"]);
 }

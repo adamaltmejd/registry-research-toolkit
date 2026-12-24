@@ -276,7 +276,7 @@ pub fn write(catalog: Catalog, out: &Path) -> Result<()> {
         stage(catalog, &scratch, &staged)?;
         crate::timing::done("write", t);
         let t = std::time::Instant::now();
-        crate::verify::catalog(&staged, None)?;
+        crate::verify::catalog(&staged)?;
         crate::timing::done("verify", t);
         std::fs::rename(&staged, out).map_err(|e| format!("{}: {e}", out.display()))?;
         Ok(())
@@ -332,7 +332,7 @@ pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
     }
     drop(db);
     rewrite_meta(source, &[("catalog_version", version)], out, |staged| {
-        crate::verify::catalog(staged, None)
+        crate::verify::catalog(staged).map(drop)
     })
 }
 

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Steward holdings check, the pre-merge check of a steward curation PR (steward PR CI only
-# checks the pins): build a steward's holdings against a release base catalog, verify the
-# pair, and diff the result against the steward's latest published holdings. Run from the
-# repository root after `cargo build --release --workspace --locked`.
+# checks the pins): build a steward's holdings against a release base catalog, which
+# verifies the pair before writing it, and diff the result against the steward's latest
+# published holdings. Run from the repository root after
+# `cargo build --release --workspace --locked`.
 #
 #     bash scripts/holdings-check.sh <base reg_meta.db> <steward> <steward clone> <out dir> [<previous holdings.db>]
 #
@@ -11,7 +12,7 @@
 # from it. It holds `steward.toml`. Set REG_BUILD to use another `reg-build` binary.
 # The optional <previous holdings.db> is the steward's latest published holdings, decompressed;
 # it replaces the `gh` download, for a host with no GitHub access (the build VM).
-# Exit status: 0 when all three steps pass and the holdings do not differ from the previous
+# Exit status: 0 when both steps pass and the holdings do not differ from the previous
 # release, 1 when they differ (review the diff), 2 on an error.
 set -euo pipefail
 # Exit 1 is reserved for "the diff found differences": any other failure exits 2.
@@ -41,11 +42,7 @@ echo "== 1 holdings"
 "$rb" holdings --base "$base" --steward "$steward" --steward-repo "$clone" \
 	--config steward.toml --out "$holdings" --report "$out/holdings-report.json"
 
-echo "== 2 verify"
-# The pair check: --catalog and --steward-repo are both required with a holdings file.
-"$rb" verify "$holdings" --catalog "$base" --steward-repo "$clone"
-
-echo "== 3 diff against the previous steward release"
+echo "== 2 diff against the previous steward release"
 if [ -z "$prev_db" ]; then
 	# OWNER/REPO from an https or scp-style origin URL.
 	repo=$(git -C "$clone" remote get-url origin | sed -E 's#(\.git)?/?$##; s#^.*[:/]([^/:]+/[^/]+)$#\1#')

@@ -2,11 +2,11 @@
 //! Only supplemental-to-reference derivation is admitted; no identity relation or
 //! successor edge can cross this boundary.
 use crate::error::{Result, open_read_only};
+use crate::verify::Verified;
 use reg_frame::Locator;
 use reg_resolve::curation::SourcePremise;
 use rusqlite::{Connection, OptionalExtension};
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Mutex;
 
 pub(crate) struct Context {
@@ -17,8 +17,8 @@ pub(crate) struct Context {
 }
 
 impl Context {
-    pub fn open(path: &Path) -> Result<Self> {
-        crate::verify::catalog(path, None)?;
+    pub fn open(base: &Verified) -> Result<Self> {
+        let path = base.path();
         let db = open_read_only(path)?;
         let generation = db.query_row(
             "SELECT value FROM meta WHERE key='generation_id'",
