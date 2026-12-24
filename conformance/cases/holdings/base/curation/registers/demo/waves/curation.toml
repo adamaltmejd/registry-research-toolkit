@@ -1,0 +1,12 @@
+# `demo/waves/h` changes its code list's edition in the middle of 2024.
+[[statement]]
+kind = "set"
+subject = "h: Kod where release = 'h1'"
+fields.classification = "class/kind/v1"
+evidence = "The spring release uses v1."
+
+[[statement]]
+kind = "set"
+subject = "h: Kod where release = 'h2'"
+fields.classification = "class/kind/v2"
+evidence = "The autumn release uses v2."

@@ -3295,10 +3295,11 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   `physical_schema_missing`. Both block, located at the file's first binding.
   `reg-build holdings` already refuses such a name at publication
   (`holdings_filename_invalid`), so `file_name_unsafe` guards only a foreign artifact.
-- What a file reads is judged against what it serves. A finding that says days will not
-  be delivered (`period_clipped`, `coverage_gap`, `column_window_unavailable`) also
-  names each of the binding's columns a file of the order still has rows of then: the
-  column is not empty there and may hold another variable.
+- What a file reads is judged against what it serves. A finding that says days are not
+  ordered or delivered (`period_clipped`, `coverage_gap`, `column_window_unavailable`)
+  also names each of the binding's columns a file of the order still has rows of then:
+  the column is not empty there and may hold another variable. Over days a classification
+  pin removes, its codes are the variable's own, not the pinned classification's.
 - Non-blocking infos: `rows_unfiltered` (no period column, and the file holds days it
   does not serve the source) and `row_filter_widened` (the encoding's grain adds held
   days around what it serves the source). Both count days the source did not request and

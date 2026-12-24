@@ -1,0 +1,2 @@
+dbo,Halves,BASE TABLE,Id,int,,10,0,1
+dbo,Halves,BASE TABLE,Kod,int,,10,0,2

@@ -9,3 +9,8 @@ name = "Reference provider"
 name = "frame"
 reader = "frame"
 path = "frame"
+
+[[input]]
+name = "codes"
+reader = "classification-csv"
+path = "codes"

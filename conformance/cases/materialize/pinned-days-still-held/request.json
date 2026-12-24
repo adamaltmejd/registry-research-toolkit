@@ -1,0 +1,23 @@
+{
+  "note": "Halves (no period column) holds all of 2024; `demo/waves/kod` follows class/kind/v1 to June and v2 from July, and the binding pins v1. The entry and clip end at July, while the file still holds `Kod` over July to December. The pin's finding says those days are not ordered and that the column has them in other codes. Fails if it claims they will not be delivered, omits the column, or calls them another variable's values. Oracle: the fixture's releases, its two `set classification` statements and crates/DESIGN.md (order findings).",
+  "project": {
+    "schema_version": "10.1.0",
+    "extract_format": "parquet",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Pinned halves",
+    "sources": [
+      {
+        "name": "h",
+        "table": "demo/waves/h",
+        "period": 2024,
+        "bindings": [
+          {
+            "variable": "demo/waves/kod",
+            "classification": "class/kind/v1"
+          }
+        ]
+      }
+    ]
+  }
+}

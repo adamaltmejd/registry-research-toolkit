@@ -1,0 +1,19 @@
+# Two editions of one synthetic family, for the order file of a pinned binding.
+[[classification]]
+family = "kind"
+version = "v1"
+name = "First synthetic edition"
+family_name = "Synthetic kinds"
+publisher = "Fixture publisher"
+value_set = "codes/kind.csv"
+evidence = "Synthetic first edition."
+
+[[classification]]
+family = "kind"
+version = "v2"
+name = "Second synthetic edition"
+family_name = "Synthetic kinds"
+publisher = "Fixture publisher"
+succeeds = ["class/kind/v1"]
+value_set = "codes/kind.csv"
+evidence = "Synthetic second edition with identical delivered codes."

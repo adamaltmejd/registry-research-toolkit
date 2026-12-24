@@ -1,0 +1,13 @@
+# Synthetic: one file of demo/waves/h over 2024 with no period column, so it is read
+# whole. Appended to holdings.toml.
+[[table]]
+physical_name = "Halves"
+disposition = "dated"
+delivery = "2024"
+table_pids = ["demo/waves/h"]
+locator = "fixture:halves"
+
+[[table.key]]
+entity = ["demo/waves/id"]
+time = []
+locator = "fixture:halves-key"

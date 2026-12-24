@@ -26,7 +26,7 @@ use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, 
 use rusqlite::{Connection, Row, named_params};
 use serde_json::Value;
 
-use super::{Issue, LogicalOrder, OrderEntry, check, project, reported_gaps, words};
+use super::{Issue, LogicalOrder, OrderClip, OrderEntry, check, project, reported_gaps, words};
 use crate::holdings::Steward;
 use crate::ops::{Params, Server, iso_day};
 use crate::{Code, Error, rows};
@@ -464,7 +464,7 @@ fn build(
     check_steward_delivery(project, &files, &mut findings);
     let mut physical: Vec<Issue> = findings;
     for issue in &mut physical {
-        say_still_held(server, &unordered, issue);
+        say_still_held(server, &unordered, &order.clips, issue);
     }
     physical.sort_by(|a, b| (&a.path, a.key()).cmp(&(&b.path, b.key())));
     let mut all: Vec<Issue> = Vec::new();
@@ -474,7 +474,7 @@ fn build(
         }
         if !held_as_stated(server, held, project, space, &finding.issue)? {
             let mut issue = finding.issue.clone();
-            say_still_held(server, &unordered, &mut issue);
+            say_still_held(server, &unordered, &order.clips, &mut issue);
             all.push(issue);
         }
     }
@@ -524,9 +524,11 @@ fn note_unordered(
     }
 }
 
-/// A finding that says days will not be delivered also says which of the variable's
-/// columns a file still has rows of then: the column is not empty there.
-fn say_still_held(server: &Server, unordered: &Unordered, issue: &mut Issue) {
+/// A finding that says days are not ordered or delivered also says which of the
+/// variable's columns a file still has rows of then: the column is not empty there. Over
+/// days a binding's classification pin removes (`pins`), the rows are the variable's own
+/// under other codes.
+fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], issue: &mut Issue) {
     let gap = [
         "period_clipped",
         "coverage_gap",
@@ -540,16 +542,28 @@ fn say_still_held(server: &Server, unordered: &Unordered, issue: &mut Issue) {
         return;
     };
     let missing = [period.days(server.open)];
+    let pinned = pins.iter().any(|c| {
+        issue.source.as_ref() == Some(&c.source)
+            && issue.path.ends_with(&format!("/bindings/{}", c.binding))
+            && !overlap(&c.pinned, &missing).is_empty()
+    });
     for ((path, column), days) in unordered {
         if *path != issue.path {
             continue;
         }
         let still = overlap(&merge(days.clone()), &missing);
         if !still.is_empty() {
+            let holds = if pinned {
+                "their codes are not the pinned classification's".to_owned()
+            } else {
+                format!(
+                    "what it holds then is not ordered as {variable} and may be another \
+                     variable's values"
+                )
+            };
             write!(
                 issue.message,
-                " The order still has the column {column} with rows from {}; what it holds \
-                 then is not ordered as {variable} and may be another variable's values.",
+                " The order still has the column {column} with rows from {}; {holds}.",
                 plain(server, &still)
             )
             .expect("a String write");
