@@ -226,14 +226,20 @@ function AgentPlugin() {
         <TabsPanel value="claude" class={styles.panel}>
           <p>In a terminal:</p>
           <Commands label="Claude Code install commands">
-            <code>claude plugin marketplace add adamaltmejd/regkit</code>
+            <code>
+              claude plugin marketplace add adamaltmejd/regkit --sparse
+              .claude-plugin plugins/regkit
+            </code>
             <code>claude plugin install regkit@regkit</code>
           </Commands>
         </TabsPanel>
         <TabsPanel value="codex" class={styles.panel}>
           <p>In a terminal:</p>
           <Commands label="Codex install commands">
-            <code>codex plugin marketplace add adamaltmejd/regkit</code>
+            <code>
+              codex plugin marketplace add adamaltmejd/regkit --sparse
+              .agents/plugins --sparse plugins/regkit
+            </code>
             <code>codex plugin add regkit@regkit</code>
           </Commands>
         </TabsPanel>

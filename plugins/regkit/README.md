@@ -28,10 +28,15 @@ says what an existing project changes.
 
 ### Claude Code
 
-```text
-/plugin marketplace add adamaltmejd/regkit
-/plugin install regkit@regkit
+In a terminal:
+
+```sh
+claude plugin marketplace add adamaltmejd/regkit --sparse .claude-plugin plugins/regkit
+claude plugin install regkit@regkit
 ```
+
+`--sparse` fetches the plugin's folders alone. The in-session `/plugin marketplace add`
+has no such option and downloads the whole repository.
 
 The tools appear as `mcp__plugin_regkit_catalog__<tool>`, and the skills as
 `/regkit:<skill>`.
@@ -41,7 +46,7 @@ The tools appear as `mcp__plugin_regkit_catalog__<tool>`, and the skills as
 Add the marketplace from the public GitHub repo and install the plugin:
 
 ```bash
-codex plugin marketplace add adamaltmejd/regkit
+codex plugin marketplace add adamaltmejd/regkit --sparse .agents/plugins --sparse plugins/regkit
 codex plugin add regkit@regkit
 ```
 
