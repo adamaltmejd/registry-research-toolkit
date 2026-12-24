@@ -1,0 +1,118 @@
+{
+  "catalog": {"catalog_version": "dev", "schema_version": "20"},
+  "project": {"name": "Order case", "schema_version": "10.1.0", "regkit_version": "0.64.0"},
+  "entries": [
+    {
+      "source": "one",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/pins",
+      "table": "demo/pins",
+      "table_name": "Classification pins",
+      "delivered_table": "Classification pins",
+      "release": null,
+      "variable": "demo/pins/diag",
+      "variable_name": "Diagnosis",
+      "display_name": null,
+      "period": {"start": "2018-01-01", "end": "2019-01-01"},
+      "spelling": "Diag",
+      "type": "text",
+      "length": 5,
+      "value_set": null,
+      "classification": "class/dotted/v1"
+    }
+,
+    {
+      "source": "both",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/pins",
+      "table": "demo/pins",
+      "table_name": "Classification pins",
+      "delivered_table": "Classification pins",
+      "release": null,
+      "variable": "demo/pins/diag",
+      "variable_name": "Diagnosis",
+      "display_name": null,
+      "period": {"start": "2018-01-01", "end": "2019-01-01"},
+      "spelling": "Diag",
+      "type": "text",
+      "length": 5,
+      "value_set": null,
+      "classification": "class/dotted/v1"
+    }
+  ],
+  "row_keys": [
+    {
+      "source": "one",
+      "table": "demo/pins",
+      "table_name": "Classification pins",
+      "delivered_table": "Classification pins",
+      "release": null,
+      "period": {"start": "2018-01-01", "end": "2019-01-01"},
+      "columns": [
+        {"variable": "demo/pins/lopnr", "variable_name": "Löpnummer", "spelling": "Lopnr"}
+      ]
+    }
+,
+    {
+      "source": "both",
+      "table": "demo/pins",
+      "table_name": "Classification pins",
+      "delivered_table": "Classification pins",
+      "release": null,
+      "period": {"start": "2018-01-01", "end": "2019-01-01"},
+      "columns": [
+        {"variable": "demo/pins/lopnr", "variable_name": "Löpnummer", "spelling": "Lopnr"}
+      ]
+    }
+  ],
+  "manual": [],
+  "clips": [],
+  "findings": [
+    {
+      "level": "warning",
+      "code": "filter_spelling_unstated",
+      "path": "/sources/0/bindings/0/filter/codes/0",
+      "message": "Whether the delivery writes the codes of demo/pins/diag with punctuation is not stated, and the filter matches exactly. \"I219\" does not select \"I21.9\". List both.",
+      "source": "one",
+      "variable": "demo/pins/diag",
+      "variable_name": "Diagnosis",
+      "table": null,
+      "table_name": null,
+      "period": null,
+      "successor_fqid": null,
+      "successor_name": null
+    }
+,
+    {
+      "level": "warning",
+      "code": "filter_spelling_unstated",
+      "path": "/sources/0/bindings/0/filter/prefixes/0",
+      "message": "Whether the delivery writes the codes of demo/pins/diag with punctuation is not stated, and the filter matches exactly. \"I252\" does not select \"I25.2\". List both.",
+      "source": "one",
+      "variable": "demo/pins/diag",
+      "variable_name": "Diagnosis",
+      "table": null,
+      "table_name": null,
+      "period": null,
+      "successor_fqid": null,
+      "successor_name": null
+    }
+,
+    {
+      "level": "warning",
+      "code": "filter_spelling_unstated",
+      "path": "/sources/0/bindings/0/filter/prefixes/1",
+      "message": "Whether the delivery writes the codes of demo/pins/diag with punctuation is not stated, and the filter matches exactly. Write \"J45\", which selects both.",
+      "source": "one",
+      "variable": "demo/pins/diag",
+      "variable_name": "Diagnosis",
+      "table": null,
+      "table_name": null,
+      "period": null,
+      "successor_fqid": null,
+      "successor_name": null
+    }
+  ]
+}

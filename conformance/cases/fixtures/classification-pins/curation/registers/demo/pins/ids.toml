@@ -1,3 +1,4 @@
 [variables]
 kod = ["Kod"]
 lopnr = ["Lopnr"]
+diag = ["Diag"]

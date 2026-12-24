@@ -17,3 +17,4 @@
 {"kind":"release","provider":"demo","register":"pins","table":"w","release":"w2","name":"2022 - 2023","from":"2022-01-01","to":"2023-12-31","grain":"year","edition":"final"}
 {"kind":"occurrence","provider":"demo","register":"pins","table":"w","release":"w1","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
 {"kind":"occurrence","provider":"demo","register":"pins","table":"w","release":"w2","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"pins","table":"","release":"r2018","column":"Diag","source_key":"diag","label":"Diagnosis","dtype":"char","length":5}

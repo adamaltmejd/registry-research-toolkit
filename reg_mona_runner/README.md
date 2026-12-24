@@ -131,6 +131,10 @@ A successful order writes `export_data\<project>_<date>\`:
   a filtered file, how many rows it left out because their period value is missing or
   unreadable (`rows_without_period`), and the file's size on disk (`bytes_written`).
 
+A file with a code filter that gets no rows is written empty, and the console says so
+after the count and after writing. Check how the order spells its codes (for example
+with or without a dot) before delivering.
+
 The order then moves to `orders\archive\`.
 
 An order is written into `export_data\<project>.partial\`, each file under a `.partial` name
