@@ -1,0 +1,35 @@
+{
+  "note": "A code filter on a list whose sub-codes are written with a dot, where how the delivery writes them is not stated. Fails if the check refuses either spelling of a code or prefix, or stops warning of an entry whose other spelling the filter leaves out: source `one` leaves them out, source `both` lists them. Also fails if a code listed without a dot (`I252`) loses its warning, or an exact code (`I21.9`) covers a prefix's dotted spelling (`I219`). Oracle: the fixture's dotted code list.",
+  "fixture": "classification-pins",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.64.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "one",
+        "table": "demo/pins",
+        "period": 2018,
+        "bindings": [
+          {
+            "variable": "demo/pins/diag",
+            "filter": {"codes": ["I21.9", "I252"], "prefixes": ["I219", "J45."]}
+          }
+        ]
+      },
+      {
+        "name": "both",
+        "table": "demo/pins",
+        "period": 2018,
+        "bindings": [
+          {
+            "variable": "demo/pins/diag",
+            "filter": {"codes": ["I21.9", "I219"], "prefixes": ["I25.2", "I252", "J45"]}
+          }
+        ]
+      }
+    ]
+  }
+}

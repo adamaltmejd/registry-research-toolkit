@@ -133,6 +133,13 @@ way to keep an extract small.
   printable ASCII, at most 64 characters each. Find the codes with `values`.
 - A prefix on an integer variable is refused, as is a filter on a variable that is not
   coded or is an identifier.
+- `values` lists ICD-10 codes with a dot (`I21.9`), and a delivery may write them
+  without (`I219`), where a filter on the dotted form selects no rows. Write both
+  spellings (`"codes": ["I21.9", "I219"]`) wherever `filter_spelling_unstated`
+  appears; a prefix that stops before the dot (`I21`) selects both.
+- In analysis code, remove the dot from a diagnosis column before comparing
+  (`gsub(".", "", x, fixed = TRUE)`) and compare with codes written without it, instead
+  of trusting one spelling.
 - Where the data holder delivers several codes in one string (PAR's `DIAGNOS`), an entry
   matches any of them once the steward's holdings mark the column packed.
 - `filter_codes_unchecked`: the catalog has no code list, so check the codes against the

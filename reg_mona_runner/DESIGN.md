@@ -233,6 +233,13 @@ finished   1 order   0 failed   exit 0
   `finished   exit N` when the run stopped before any order: the exit code the batch
   job ends with, printed in an interactive session too, where the script does not
   quit.
+- **A filtered file with no rows** gets a line after the count and again after it is
+  written: `<file>: no rows pass its code filter and period. Check how the codes are
+  written (for example with or without a dot).` A code spelled otherwise than the
+  delivery writes it selects nothing without an error. The line holds no count or
+  value, and the run still exits 0: a rare code may have no rows in a year. It does
+  not catch a filter of which only some entries are misspelled; the order check warns
+  of those.
 - **A column the project names by hand** (role `manual`, [../crates/DESIGN.md](../crates/DESIGN.md),
   "Manual columns") gets a line under the header (and the resume line), before the count:
   `manual     BirthDay   3 files   not in the catalog; check that the approval covers it`,

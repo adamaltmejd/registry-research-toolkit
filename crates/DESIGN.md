@@ -3357,9 +3357,21 @@ classification, whose codes are wider than the delivered value set.
 | --- | --- | --- |
 | `filter_variable_not_coded` | error | a selected segment has `coded = no`, or is an identifier (a key list is the separate cohort filter, ruling 6) |
 | `filter_type` | error | a prefix on a variable whose catalog type is not `text`, or an exact code that is not an optional `-` and 1 to 18 digits on an `integer` variable (the range the runner binds as `bigint`); other types (`decimal`, `date`, ...) refuse any filter |
-| `filter_code_unknown` | error | an exact code in no checked value set, at `.../filter/codes/{k}` |
-| `filter_prefix_unknown` | error | a prefix that starts no code of a checked value set, at `.../filter/prefixes/{k}` |
+| `filter_code_unknown` | error | an exact code in no checked value set, in either spelling (below), at `.../filter/codes/{k}` |
+| `filter_prefix_unknown` | error | a prefix that starts no code of a checked value set, in either spelling, at `.../filter/prefixes/{k}` |
 | `filter_codes_unchecked` | warning | no selected segment has a value set or classification: the codes are passed on unchecked |
+| `filter_spelling_unstated` | warning | the filter selects only one spelling of an entry, at `.../filter/codes/{k}` or `.../prefixes/{k}` |
+
+**Spelling.** A delivery may write a classification's codes without its marks
+(ICD-10's dot, ICD-8's comma). A gated export from a trial project published no
+diagnosis code with a dot, so there a filter on `I21.9` selects no rows, and `I219` was
+refused. The catalog does not state how a column is delivered, so a code or prefix of a
+classification written with a mark is accepted with or without it, and
+`filter_spelling_unstated` names the spelling the filter leaves out. A dotted entry on
+a column with no list gets the same warning. A mark on a code of a value set alone is
+part of the code. Nothing is rewritten: the order file carries the project's text, and
+listing both spellings selects the rows however they are written. An integer column has
+one spelling.
 
 `coded = unknown` is admitted like `yes`. A code valid in one selected segment and not
 another is admitted: codes come and go across years, and the union is what the file
