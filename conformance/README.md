@@ -57,6 +57,7 @@ earlier) and requires no repeats and exactly the `equals` set.
   | lock              | `reg-build lock`: located refusals, statement identity            |
   | release-ids       | Published ids across catalog releases                             |
   | text-cleaning     | Provider text cleaning, from source frame to catalog file       |
+  | sos-workbook      | Socialstyrelsen workbook reading, from sheets to catalog file   |
   | holdings          | Holdings verification, pinned source admission, the paired server |
   | materialize       | The MONA order file over HTTP                                     |
   | fixtures          | Readable sources, not independently executed cases                |

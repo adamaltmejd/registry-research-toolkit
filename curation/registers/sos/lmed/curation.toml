@@ -25,12 +25,6 @@ fields = { "identifier" = false }
 evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!136. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier."
 
 [[statement]]
-kind = "set"
-subject = "lmed: kon"
-fields = { value_set = "fbb0272fd75f50f380f272c3dac045caa823d0d5eaad6e05cdf3e96ff4b7be81" }
-evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!21. The Värdemängd cell explicitly enumerates these codes and labels; preserve this occurrence's own domain rather than borrowing a wider list. The exact Man/Kvinna code list already exists in the SOL source workbook, Metadata - Variabelnivå!20."
-
-[[statement]]
 kind = "assert"
 subject = "lmed: transtyp"
 fact = { entity = "value-set", items = [{ code = "ERAD", label = "Förskrivning till dospatienter (=otyp 0,1,2,3,4)" }, { code = "OORR", label = "Vanlig förskrivning (=otyp A,H,L,R)" }] }

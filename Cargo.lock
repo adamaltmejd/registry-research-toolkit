@@ -1517,6 +1517,7 @@ dependencies = [
  "tokio",
  "toml",
  "xtask",
+ "zip",
 ]
 
 [[package]]

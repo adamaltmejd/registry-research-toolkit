@@ -43,6 +43,8 @@ toml = "1.1.8"
 # Its insertion-ordered JSON writes the MCP `tools/list` golden in the server's key
 # order (`mcp::tools_list_matches_golden`).
 xtask = { path = "../xtask" }
+# The workbook case writes its XLSX input (tests/conformance/sos_workbook.rs).
+zip = { version = "9.1.2", default-features = false }
 
 [lints]
 workspace = true

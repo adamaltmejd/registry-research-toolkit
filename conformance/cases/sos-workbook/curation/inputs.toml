@@ -1,0 +1,15 @@
+# The Socialstyrelsen workbook case: `workbook.toml` written as `reg.xlsx` and read with
+# the repository's `curation/readers/sos-workbook.toml`.
+repo = "fixture"
+commit = "fixture"
+
+[[provider]]
+pid = "demo"
+name = "Demoleverantören"
+
+[[input]]
+name = "workbook"
+reader = "sos-workbook"
+path = "reg.xlsx"
+provider = "demo"
+register = "reg"
