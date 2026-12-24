@@ -135,7 +135,7 @@ crates() {
 
 lint() {
 	need shellcheck "your package manager (brew install shellcheck, apt install shellcheck)" || return 1
-	run shellcheck scripts/*.sh reg_webapp/dev/*.sh plugins/regkit/scripts/*.sh
+	run shellcheck scripts/*.sh reg_webapp/docker-entrypoint.sh reg_webapp/dev/*.sh plugins/regkit/scripts/*.sh
 }
 
 g0() {

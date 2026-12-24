@@ -54,7 +54,8 @@ MALLOC_ARENA_MAX=2 reg-meta "$@" &
 SERVER_PID=$!
 
 # If we exit before handing off (smoke failure / signal), don't leak the server.
-# shellcheck disable=SC2329  # invoked indirectly via the EXIT/INT/TERM trap
+# SC2317 is what ShellCheck before 0.11 reports for the same thing.
+# shellcheck disable=SC2317,SC2329  # invoked indirectly via the EXIT/INT/TERM trap
 cleanup() {
     kill "$SERVER_PID" 2>/dev/null || true
     wait "$SERVER_PID" 2>/dev/null || true
