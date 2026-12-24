@@ -14,9 +14,9 @@ import { defaultStudyWindow, windowBounds } from "./window_bounds";
 
 type Issue = components["schemas"]["Issue"];
 const STORAGE_KEY = "reg_webapp:project_data";
-/** The exact bytes last downloaded or opened. A reload treats the stored draft as
- * saved only when it is byte-identical to them: another tab on this storage may
- * have written newer, undownloaded edits after this tab's download. */
+/** The exact bytes last downloaded or opened. A draft read from storage is saved
+ * only when it is byte-identical to them: it may hold undownloaded edits made
+ * after the download. */
 const SAVED_KEY = "reg_webapp:project_data_saved";
 
 export interface ProjectSnapshot {
@@ -32,6 +32,7 @@ export interface ProjectSnapshot {
 }
 
 const changes = listeners();
+const reloads = listeners();
 let snapshot: ProjectSnapshot = {
   draft: null,
   raw: null,
@@ -73,8 +74,23 @@ function replace(raw: string | null, persist: boolean): void {
   });
 }
 
+/** Take the stored draft, without writing it: at start, and after another tab
+ * may have written it. */
+function load(): void {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  const saved = localStorage.getItem(SAVED_KEY);
+  const replaced = raw !== snapshot.raw;
+  if (!replaced && saved === lastDownloaded) return;
+  lastDownloaded = saved;
+  replace(raw, false);
+  if (replaced) reloads.notify();
+}
+
 export const projectStore = {
   subscribe: changes.subscribe,
+  /** Called when the draft was replaced by the stored one: what a page asked or
+   * staged about the old one no longer holds. */
+  onReload: reloads.subscribe,
   getSnapshot(): ProjectSnapshot {
     return snapshot;
   },
@@ -172,9 +188,10 @@ export async function openProjectFile(
  * document: the same check and rejection path applies to storage and uploads. */
 export function startDraftLifecycle(): void {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    lastDownloaded = localStorage.getItem(SAVED_KEY);
-    replace(raw, false);
+    load();
+    // Every edit writes the whole draft, so a tab that kept an old copy would
+    // write it over another tab's edits.
+    window.addEventListener("storage", load);
   } catch {
     publish({
       ...snapshot,

@@ -39,7 +39,12 @@ import { PeriodThumbs } from "./PeriodThumbs";
 import { sameYearWindow, yearWindowLabel } from "./period";
 import type { ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
-import { createCatalogRead, createProject, distinct } from "./reactive";
+import {
+  createCatalogRead,
+  createProject,
+  createReloadReset,
+  distinct,
+} from "./reactive";
 import { yearSpan } from "./study_window";
 import addBarStyles from "./ui/AddBar.module.css";
 import { Button, buttonClass } from "./ui/Button";
@@ -158,6 +163,12 @@ export function VariableCoverage(props: {
   const [period, setPeriod] = createSignal<ProjectStudyWindow | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [done, setDone] = createSignal<"added" | "removed" | null>(null);
+  // A column staged to add is staged to remove once another tab has added it.
+  createReloadReset(() => {
+    setSelected(new Set<string>());
+    setError(null);
+    setDone(null);
+  });
   // A bound table is read whole for the days its releases share: there a source
   // takes only the releases it names, releaseless rows included. A table with
   // parallel files is read before a press, which names a file's releases.
