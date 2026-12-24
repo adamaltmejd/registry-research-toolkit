@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "2f7f8909cb5b369785f5d3e977f90acb876d7cbb32beacf0bc1f728f72de5edc" },
+    "project": { "project_hash": "59563309703af7d35e5f4c533ff4bcd0f6a693a1d70db98f2d131bef25ca21b2" },
     "entries": [
       {
         "source": "lisa",
@@ -55,6 +55,15 @@
         "variable": "scb/lisa/slutdatum",
         "period": { "start": "2020-01-01", "end": "2021-01-01" },
         "spelling": "Slutdatum"
+      },
+      {
+        "source": "lisa",
+        "binding": 16,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/kontroll",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Kontroll"
       }
     ],
     "row_keys": []

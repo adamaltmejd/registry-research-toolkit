@@ -134,8 +134,9 @@ Four choices need judgment:
   flag, and draws before `null_rate`. A date column's special values (`segments`) are
   drawn on its missing draws, so add their share to `null_rate`.
   For a yes/no flag whose "no" is an empty cell (its codes are `1` and `NULL`, `blank` or
-  `.`), the mock draws "yes" on nearly every row: set `null_rate` to the share of "no"
-  (on a text column that draws `blank` or `.` as written, also `"weights": {"1": 1}`).
+  `.`), the mock draws "yes" on nearly every row: set `null_rate` to the share of "no".
+  On a text column also set `"codes": [{ "code": "1" }]`, or the mock writes `blank` or
+  `.` as a word (on a manual column, remove that code from `manual.codes` instead).
 
 Read [mock-rules.md](references/mock-rules.md) before writing key pools (events such as a
 hospital stay that join across files), `weights`, `quantiles`, `codes_from` lookups,
@@ -153,8 +154,9 @@ from the described package, and state it as the binding's `stored.name`: the two
 one column. Leave them if the delivery really holds both.
 
 `compile` also warns of a column it fills with made-up values (stdout, exit 0), naming
-where the fix goes. `codes_unstated`: a coded column without a code list, common for
-diagnosis and ATC columns; write its codes in the rules. `date_unstated`: a date held as
+where the fix goes. `codes_unstated`: a coded column without a code for a value (no list,
+as is common for diagnosis and ATC columns, or missing-value codes alone, which may then
+be all the mock draws); write its codes in the rules. `date_unstated`: a date held as
 text or a number with nothing stating how it is written; read that from the described
 package or ask the researcher, never guess. Fix those the analysis uses and tell the
 researcher about the rest.

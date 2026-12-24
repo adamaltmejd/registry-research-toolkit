@@ -37,6 +37,14 @@
         "table": "scb/lisa/individer",
         "period": { "start": "2020-01-01", "end": "2021-01-01" },
         "type": "date"
+      },
+      {
+        "variable": "scb/lisa/kontroll",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "integer",
+        "coded": "yes",
+        "value_set": { "hash": "v2" }
       }
     ],
     "next_cursor": null

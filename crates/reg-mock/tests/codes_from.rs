@@ -8,8 +8,9 @@
 //! `codes` and `codes_from` coexist, lets `codes_from` replace a manual column's
 //! `manual.codes`, or allows `codes_from` on an identifier fails here. So does a compile
 //! that draws made-up values without saying so (`expected_warnings.json`): a linked column
-//! without codes or a catalog date held as text with no encoding left unwarned, or a
-//! warning on a column whose codes, encoding or date quantiles the user has stated.
+//! without codes, a coded number column listing only `.` or a catalog date held as text
+//! with no encoding left unwarned, or a warning on a column whose codes, encoding or date
+//! quantiles the user has stated.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};

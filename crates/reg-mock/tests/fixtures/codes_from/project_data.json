@@ -75,7 +75,8 @@
           "variable": "scb/lisa/slutdatum",
           "display_name": "Slutdatum",
           "stored": { "type": "int32" }
-        }
+        },
+        { "variable": "scb/lisa/kontroll", "display_name": "Kontroll" }
       ]
     }
   ]

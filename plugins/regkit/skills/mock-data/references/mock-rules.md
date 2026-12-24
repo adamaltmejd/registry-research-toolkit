@@ -101,6 +101,9 @@ Column rules for what the catalog alone does not give. Names and codes are examp
   draws, so `null_rate` is their share. Where the catalog lists none and the delivery has
   them, state them on the binding (not on a steward's catalog source):
   `"stored": { "special_values": [{ "code": "YYYYMM00" }, { "code": "YYYY0000" }] }`.
+  These forms need a text or number column with a `yyyymmdd` or `date` encoding and no
+  code list: where the catalog states no encoding, add `stored.date_encoding`, and where
+  the mock would write a native date, a text or number `stored.type` too.
 
 ## Key pools
 

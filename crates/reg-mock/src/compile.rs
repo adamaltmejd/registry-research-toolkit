@@ -3935,11 +3935,12 @@ pub(crate) fn amount(column: &SpecColumn) -> bool {
         && column.key_attribute.is_none()
 }
 
-/// Advisory warnings on columns the mock fills with made-up values though the catalog
-/// says what they hold (`compile`, stdout, exit 0), one per source and column, where the
-/// rules or the project go:
+/// Advisory warnings on columns the mock has no real value for though the catalog says
+/// what they hold (`compile`, stdout, exit 0), one per source and column, where the rules
+/// or the project go:
 /// - `date_unstated`: a catalog date held as text or a number, with no date encoding;
-/// - `codes_unstated`: a coded column with no codes to draw from.
+/// - `codes_unstated`: a coded column with no code for a value, and a catalog date drawn
+///   from missing-value codes alone.
 fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warning>) {
     let mut seen = BTreeSet::new();
     for b in built {
@@ -3952,27 +3953,35 @@ fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warn
             .zip(&b.column_sources)
             .zip(&b.column_meta)
         {
-            // A role, an encoding or codes fix what the column draws.
+            // A role, or a code for a value, fixes what the column draws.
             if is_protected_column(column)
                 || column.attribute.is_some()
                 || column.key.is_some()
                 || column.key_attribute.is_some()
-                || column.encoding.is_some()
-                || crate::spec::drawable_codes(&column.codes).next().is_some()
+                || crate::spec::non_sentinel_codes(&column.codes)
+                    .next()
+                    .is_some()
             {
                 continue;
             }
             let Ok(kind) = Kind::of(column, file_format) else {
                 continue;
             };
-            if dates::native(kind) {
+            let missing_only = crate::generate::draws_codes(&b.file, column, file_format);
+            // Else an encoding or a native date draws days.
+            if !missing_only && (column.encoding.is_some() || dates::native(kind)) {
                 continue;
             }
             let name = &column.name;
-            let (code, message) = if meta.catalog_type_class == Some(CatalogSemanticClass::Date) {
-                // An encoding the catalog states and the column cannot use has its own
-                // warning; date quantiles draw dates without one.
-                if meta.catalog_encoding || column.quantile_scale == Some(QuantileScale::Date) {
+            let catalog_date = meta.catalog_type_class == Some(CatalogSemanticClass::Date);
+            let (code, message) = if catalog_date && !missing_only {
+                // A boolean takes no encoding. An encoding the catalog states and the
+                // column cannot use has its own warning; date quantiles draw dates
+                // without one.
+                if kind == Kind::Bool
+                    || meta.catalog_encoding
+                    || column.quantile_scale == Some(QuantileScale::Date)
+                {
                     continue;
                 }
                 let (held, drawn) = if kind == Kind::Text {
@@ -3995,20 +4004,25 @@ fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warn
                          {advice}"
                     ),
                 )
-            } else if let Some(links) = &meta.coded {
+            } else if meta.coded.is_some() || catalog_date {
+                let links: Vec<&str> = meta.coded.iter().flatten().map(String::as_str).collect();
                 let linked = if links.is_empty() {
                     String::new()
                 } else {
-                    let links: Vec<&str> = links.iter().map(String::as_str).collect();
                     format!(" (linked to {})", links.join(", "))
+                };
+                let drawn = if missing_only {
+                    "only its missing-value codes"
+                } else {
+                    "made-up values"
                 };
                 (
                     "codes_unstated",
                     format!(
-                        "{name} is coded in the catalog{linked} but has no code list, so the \
-                         mock draws made-up values (first in {file}): state its codes with \
-                         `codes` or `codes_from` in mock_rules.json, spelled as the delivery \
-                         writes them, with `weights` for their shares"
+                        "{name} is coded in the catalog{linked} but no code for a value is \
+                         listed, so the mock draws {drawn} (first in {file}): state its codes \
+                         with `codes` or `codes_from` in mock_rules.json, spelled as the \
+                         delivery writes them, with `weights` for their shares"
                     ),
                 )
             } else {

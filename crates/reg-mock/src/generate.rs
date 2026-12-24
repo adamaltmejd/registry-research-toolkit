@@ -735,6 +735,12 @@ fn of_type(code: &str, kind: Kind) -> bool {
     }
 }
 
+/// Whether `column` draws its values from its code list: a list of missing-value codes
+/// alone is drawn where the column's type holds them.
+pub(crate) fn draws_codes(file: &SpecFile, column: &SpecColumn, format: ExtractFormat) -> bool {
+    !Pool::of(file, column, format).codes.is_empty()
+}
+
 /// An identifier, a unit key or the row's year: never missing.
 fn keyed(column: &SpecColumn) -> bool {
     column.identifier
