@@ -36,6 +36,7 @@ between years, one entry covers them all; an entry written exactly wins.
 | `zero_rate` | probability that the row is forced to 0: a count most persons lack (days of unemployment), a rare 0/1 flag | integer or decimal columns only, never an identifier, attribute or column with a date encoding; a coded column needs a code 0 |
 | `weights` | `{code: share}`, optional `"(other)"` | see below |
 | `quantiles` | `p10`, `p25`, `p50`, `p75`, `p90` | see below |
+| `min` | the least value a `quantiles` draw takes | see below |
 | `codes` | replaces the catalog's codes | not on a manual column: edit the project's |
 | `codes_from` | codes from a project CSV, `{ "file": "lookup/sjukhus.csv", "column": "kod", "label": "namn" }` (`label` optional) | see below |
 
@@ -59,12 +60,18 @@ Rules for one column must not conflict.
   `datetime`, or a `yyyymmdd` or `date` encoding; as day numbers since `1970-01-01`, not
   `YYYYMMDD`) column piecewise
   linearly between the five quantiles, the outer slopes extended into the tails and the
-  tails clamped to the storage bounds. An integer stays integral on float storage, and a
+  tails clamped to the storage bounds. On a numeric column whose quantiles are all 0 or
+  more, no value is below 0: where the lower slope would go under, the row draws 0, as a
+  day count or an amount must. State `min` for a variable that does go below 0 (a net
+  result). An integer stays integral on float storage, and a
   date in non-native storage (`int32`, `text`) is written in the column's encoding,
   `YYYYMMDD` without one. `zero_rate` and
   `null_rate` draw first, matching `describe_data.R`'s non-missing, non-zero quantiles.
   The values are finite, non-decreasing and within the column's storage and format range.
   Never on a coded, identifier, row or carried key, attribute, packed or pool column.
+- **`min`** replaces that floor of 0: a draw below `min` is written as `min`. It is a
+  finite number no greater than `p10`, within the column's storage and format range, and
+  only beside numeric `quantiles` (not date ones).
 - **`codes_from`** reads a UTF-8 CSV with a header, relative to `mock_rules.json` and
   inside its folder (so under `.regkit/mock/`; no absolute path or `..`). Codes keep file
   order. No empty list, blank, duplicate, malformed or quoted code, unterminated quoting
@@ -72,6 +79,26 @@ Rules for one column must not conflict.
   `compile` copies the codes into `mock_spec.json`, so `generate` reads no lookup file and
   nothing leaves the project. On a manual column it is allowed only when
   `project_data.json` states no `manual.codes`.
+
+## Filtered columns
+
+A column under a binding's code `filter` draws only codes the filter keeps. Where the
+catalog lists no codes for the column, it draws the filter's `codes` as written and,
+under each prefix, the codes of the classification the catalog links, which `reg-mock
+fetch` saves (`prefixes/` in the answers):
+
+- the most specific ones: `F320`, not the level `F32` over it;
+- as the delivery writes them: without the dot where the catalog says the column is
+  written so, else as the classification writes them;
+- no longer than the column's length, where the catalog or a recorded `stored.type`
+  states one. A column that holds fewer positions than its classification (three-position
+  diagnoses) and states no length draws longer codes: record its `stored.type`, or state
+  its `codes`.
+
+A prefix with no such code (no classification linked, none under it, or answers saved
+without them) is drawn as written, and `compile` warns `prefix_codes_unavailable`. State
+the delivery's codes with `codes` or `codes_from` then: code that selects longer codes is
+not tested otherwise.
 
 ## Recipes
 

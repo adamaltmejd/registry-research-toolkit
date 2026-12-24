@@ -43,9 +43,21 @@ pub struct Answers {
     pub segments: Vec<Segment>,
     /// Value set hash → its codes, in the catalog's order.
     pub values: BTreeMap<String, Vec<Code>>,
+    /// Classification version → the codes its saved searches found (`prefixes/`).
+    pub classified: Classified,
     /// The project `fetch` sent for them ([`FETCHED_PROJECT`]); `None` for answers saved
     /// by hand.
     pub sent: Option<ProjectData>,
+}
+
+/// A classification's codes under the filter prefixes `fetch` searched for, by code.
+pub type Classified = BTreeMap<String, BTreeMap<String, ClassCode>>;
+
+pub struct ClassCode {
+    pub label: Option<String>,
+    pub sentinel: bool,
+    /// The code one level up, in a hierarchical classification.
+    pub parent: Option<String>,
 }
 
 /// The file beside the saved answers that holds the project they were fetched for.
@@ -53,7 +65,7 @@ pub(crate) const FETCHED_PROJECT: &str = "fetched_project.json";
 
 /// Read a directory of saved answers: `order.json` (`POST /api/project/order`) or
 /// `manifest.json` (`POST /api/project/materialize`), and every page under
-/// `segments/` and `values/`.
+/// `segments/`, `values/` and `prefixes/`.
 ///
 /// # Errors
 ///
@@ -131,6 +143,7 @@ pub fn load_answers(dir: &Path) -> Result<Answers, Refusal> {
             ));
         }
     }
+    let classified = load_classified(&dir.join("prefixes"), &mut generations)?;
     let mut generations = generations.into_iter();
     let generation = generations.next().unwrap_or_default();
     if generations.next().is_some() {
@@ -145,8 +158,36 @@ pub fn load_answers(dir: &Path) -> Result<Answers, Refusal> {
         order,
         segments,
         values,
+        classified,
         sent: read_sent(&dir.join(FETCHED_PROJECT)),
     })
+}
+
+/// The classification searches saved under `dir`, as one code list a classification.
+fn load_classified(dir: &Path, generations: &mut BTreeSet<String>) -> Result<Classified, Refusal> {
+    let mut classified = Classified::new();
+    for (path, page) in pages::<ValuesPage>(dir, generations, |p| p.next_cursor.as_deref())? {
+        let Some(classification) = page.value_set.classification else {
+            return Err(Refusal::new(
+                "answer_invalid",
+                path.display().to_string(),
+                "not a values answer for a classification; save the response document \
+                 unchanged",
+            ));
+        };
+        let codes = classified.entry(classification).or_default();
+        for item in page.items {
+            codes.insert(
+                item.code,
+                ClassCode {
+                    label: item.label,
+                    sentinel: item.sentinel,
+                    parent: item.parent,
+                },
+            );
+        }
+    }
+    Ok(classified)
 }
 
 /// The project `fetch` saved beside its answers. One that cannot be read leaves only the
@@ -557,7 +598,9 @@ pub(crate) fn compile_built(
         rules_dir,
         format,
         &mut codes_cache,
+        &answers.classified,
         &mut refusals,
+        &mut warnings,
     );
     let files: Vec<SpecFile> = built.iter().map(|b| b.file.clone()).collect();
     let (keys, key_checks) = compile_keys(
@@ -1377,6 +1420,7 @@ impl<'a> Context<'a> {
             zero_rate: None,
             weights: None,
             quantiles: None,
+            min: None,
             quantile_scale: None,
             packed: None,
         };
@@ -1855,6 +1899,7 @@ impl<'a> Context<'a> {
             zero_rate: None,
             weights: None,
             quantiles: None,
+            min: None,
             quantile_scale: None,
             packed: None,
         };
@@ -2073,6 +2118,7 @@ fn year_column(
         zero_rate: None,
         weights: None,
         quantiles: None,
+        min: None,
         quantile_scale: None,
         packed: None,
     })
@@ -2599,7 +2645,7 @@ pub(crate) fn apply_file_delivery(
 /// Apply each source's `unit`, `unit_key`, `delivery` (`path`, `file`, `files`, `layout`,
 /// `period`) from `project_data.json` and its mock choices (`population`, `rows_per_unit`,
 /// `columns`) from `mock_rules.json`.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 fn apply_rules(
     built: &mut [Built],
     project: &ProjectData,
@@ -2607,7 +2653,9 @@ fn apply_rules(
     rules_dir: &Path,
     format: ExtractFormat,
     codes_cache: &mut CodesCache,
+    classified: &Classified,
     refusals: &mut Vec<Refusal>,
+    warnings: &mut Vec<Warning>,
 ) {
     let lookup_codes = resolve_code_rules(built, project, rules, rules_dir, codes_cache, refusals);
     let names = ColumnNames::new(built);
@@ -2637,6 +2685,8 @@ fn apply_rules(
     }
     let mut used = BTreeSet::new();
     let mut dotted_rules = BTreeSet::new();
+    // (source, column) → the prefixes any of its files draws as written.
+    let mut unlisted_prefixes: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
@@ -2835,6 +2885,10 @@ fn apply_rules(
                     refusals,
                 );
             }
+            // Not beside refused quantiles, which would add a second refusal for `min`.
+            column.min = column_rules
+                .min
+                .filter(|_| column.quantiles.is_some() || column_rules.quantiles.is_none());
             let stated_codes = if !entered
                 && column_rules.key.is_none()
                 && column_rules.key_attribute.is_none()
@@ -2880,9 +2934,18 @@ fn apply_rules(
         }
         let file_format = file.effective_format(format);
         if let Some(filter) = &file.code_filter
-            && let Some(column) = file.columns.iter_mut().find(|c| c.name == filter.column)
+            && let Some(i) = file.columns.iter().position(|c| c.name == filter.column)
         {
-            admit(column, filter, file_format);
+            let column = &mut file.columns[i];
+            let unlisted = admit(column, &column_meta[i], filter, file_format, classified);
+            if !unlisted.is_empty() {
+                for source in &column_sources[i] {
+                    unlisted_prefixes
+                        .entry((source.clone(), column.name.clone()))
+                        .or_default()
+                        .extend(unlisted.iter().cloned());
+                }
+            }
         }
         let file_at = file.display_stem();
         for (column, meta) in file.columns.iter_mut().zip(column_meta.iter()) {
@@ -2899,6 +2962,9 @@ fn apply_rules(
                 refusals.push(refusal);
             }
         }
+    }
+    for ((source, column), prefixes) in &unlisted_prefixes {
+        warnings.push(prefix_warning(source, column, prefixes));
     }
     for source in &project.sources {
         check_matched_source(
@@ -3906,6 +3972,13 @@ pub(crate) fn check_quantiles(
     refusals: &mut Vec<Refusal>,
 ) {
     let Some(q) = column.quantiles else {
+        if column.min.is_some() {
+            refusals.push(Refusal::new(
+                "quantiles_invalid",
+                at(),
+                "min requires quantiles on this column",
+            ));
+        }
         if column.quantile_scale.is_some() {
             refusals.push(Refusal::new(
                 "quantiles_invalid",
@@ -3947,6 +4020,17 @@ pub(crate) fn check_quantiles(
         ));
     }
     if let Some(kind) = kind {
+        if let Some(min) = column.min
+            && !(scale != Some(QuantileScale::Date) && min.is_finite() && min <= q.p10)
+        {
+            refusals.push(Refusal::new(
+                "quantiles_invalid",
+                at(),
+                "min applies to numeric quantiles and is a finite number no greater than p10",
+            ));
+            return;
+        }
+        let values: Vec<f64> = values.iter().copied().chain(column.min).collect();
         check_quantile_bounds(column, kind, format, scale, &values, at, refusals);
     }
 }
@@ -3956,7 +4040,7 @@ fn check_quantile_bounds(
     kind: Kind,
     format: ExtractFormat,
     scale: Option<QuantileScale>,
-    values: &[f64; 5],
+    values: &[f64],
     at: &dyn Fn() -> String,
     refusals: &mut Vec<Refusal>,
 ) {
@@ -5154,23 +5238,46 @@ fn check_filter_storage(
 /// A column under a code filter draws only codes the filter keeps, and is never
 /// missing, so that few generated rows fail the filter (the generator drops those). A
 /// documented list with no kept code stays as it is: none of its rows survive, as none
-/// of the runner's would. Without a list (no value set), it draws the filter's codes and
-/// prefixes as written that its storage holds (none of `999` in a `tinyint`), and with
-/// none left draws as without a filter, every row then dropped. simplify: a prefix is drawn as itself, not completed to a
-/// longer code; complete it from the classification if a pipeline checks code lengths.
-fn admit(column: &mut SpecColumn, filter: &manifest::CodeFilter, format: ExtractFormat) {
+/// of the runner's would. Without a list (no value set), it draws the filter's codes as
+/// written and, under each prefix, the linked classification's codes ([`codes_under`]),
+/// those its storage holds (none of `999` in a `tinyint`); with none left it draws as
+/// without a filter, every row then dropped. A prefix with no such code is drawn as
+/// written and returned.
+fn admit(
+    column: &mut SpecColumn,
+    meta: &BuiltColumnMeta,
+    filter: &manifest::CodeFilter,
+    format: ExtractFormat,
+    classified: &Classified,
+) -> Vec<String> {
+    let mut unlisted = Vec::new();
     if column.codes.is_empty() {
-        column.codes = filter
-            .codes
-            .iter()
-            .chain(&filter.prefixes)
-            .filter(|code| crate::generate::holds(column, format, code))
-            .map(|code| Code {
-                code: code.clone(),
-                label: None,
-                sentinel: false,
-            })
-            .collect();
+        let plain = |code: &String| Code {
+            code: code.clone(),
+            label: None,
+            sentinel: false,
+        };
+        let mut codes: Vec<Code> = filter.codes.iter().map(plain).collect();
+        for prefix in &filter.prefixes {
+            let found = codes_under(prefix, column, meta, format, classified);
+            if found.is_empty() {
+                codes.push(plain(prefix));
+                // A role or a key, not the codes, fixes what such a column draws.
+                if column.attribute.is_none()
+                    && column.key.is_none()
+                    && column.key_attribute.is_none()
+                {
+                    unlisted.push(prefix.clone());
+                }
+            } else {
+                codes.extend(found);
+            }
+        }
+        let mut seen = BTreeSet::new();
+        codes.retain(|c| {
+            crate::generate::holds(column, format, &c.code) && seen.insert(c.code.clone())
+        });
+        column.codes = codes;
     } else {
         let integer = integer_filtered(column);
         if column.codes.iter().any(|c| filter.admits(&c.code, integer)) {
@@ -5178,6 +5285,91 @@ fn admit(column: &mut SpecColumn, filter: &manifest::CodeFilter, format: Extract
         }
     }
     column.null_rate = Some(0.0);
+    unlisted
+}
+
+/// The most specific codes under `prefix` in the classifications the column links, as the
+/// delivery writes them (without dots where the catalog says so), no longer than the
+/// column's length, and that it holds. A code another of them extends, or names as its
+/// parent, is a level, not a delivered value (`F32` over `F320`, a block `F30-F39`).
+fn codes_under(
+    prefix: &str,
+    column: &SpecColumn,
+    meta: &BuiltColumnMeta,
+    format: ExtractFormat,
+    classified: &Classified,
+) -> Vec<Code> {
+    let width = column
+        .storage
+        .as_ref()
+        .and_then(|s| s.length)
+        .or(column.length)
+        .and_then(|w| usize::try_from(w).ok())
+        .filter(|w| *w > 0);
+    let mut out = BTreeMap::new();
+    for codes in meta
+        .coded
+        .iter()
+        .flatten()
+        .filter_map(|c| classified.get(c))
+    {
+        let fitting: BTreeMap<String, (&str, &ClassCode)> = codes
+            .iter()
+            .filter_map(|(code, info)| {
+                let mut written = code.clone();
+                if meta.undotted {
+                    written.retain(|c| c != '.');
+                }
+                let fits = !info.sentinel
+                    && written.starts_with(prefix)
+                    && width.is_none_or(|w| written.chars().count() <= w)
+                    && crate::generate::holds(column, format, &written);
+                fits.then_some((written, (code.as_str(), info)))
+            })
+            .collect();
+        let parents: BTreeSet<&str> = fitting
+            .values()
+            .filter_map(|(_, info)| info.parent.as_deref())
+            .collect();
+        // In sorted order a code's extensions follow it directly.
+        let mut sorted = fitting.iter().peekable();
+        while let Some((written, (code, info))) = sorted.next() {
+            let extended = sorted
+                .peek()
+                .is_some_and(|(next, _)| next.starts_with(written.as_str()));
+            if !extended && !parents.contains(code) {
+                out.insert(written.clone(), info.label.clone());
+            }
+        }
+    }
+    out.into_iter()
+        .map(|(code, label)| Code {
+            code,
+            label,
+            sentinel: false,
+        })
+        .collect()
+}
+
+/// The warning on a filtered column drawn as the prefixes themselves.
+fn prefix_warning(source: &str, column: &str, prefixes: &BTreeSet<String>) -> Warning {
+    Warning {
+        code: "prefix_codes_unavailable",
+        at: format!("/sources/{source}/columns/{column}"),
+        message: format!(
+            "no codes are available under the filter prefix(es) {} of {column} in some or all \
+             of its files, so the mock \
+             draws the prefix itself there and code that selects longer codes is not tested: run \
+             `reg-mock fetch` again, or, where the catalog links no classification with \
+             codes under them, state the delivery's codes with `codes` or `codes_from` in \
+             mock_rules.json",
+            prefixes
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
+        ),
+    }
 }
 
 /// Whether a code filter on `column` compares numbers: on integer or float held storage, or

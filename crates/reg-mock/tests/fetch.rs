@@ -1,7 +1,7 @@
 //! `reg-mock fetch` against a stub catalog on a local port (the network is the process
 //! boundary). It must wait out the rate limit's 429, follow `next_cursor` to the last
 //! page, and replace the answers saved before with exactly the layout `compile` reads
-//! (DESIGN.md, "Compile"), then not ask again for a value set it holds from the same
+//! (DESIGN.md, "Compile"), with the classification codes under a filter prefix, then not ask again for a value set it holds from the same
 //! catalog. A regression that gives up on a 429, saves only a first page, names pages
 //! otherwise, leaves a stale page behind, asks for held values again, or keeps a held page
 //! of another generation or one that is not its set's whole answer fails here.
@@ -115,7 +115,8 @@ fn fetch_saves_every_page_after_a_rate_limit() {
             String::from_utf8_lossy(&run.stderr)
         );
         let mut saved = BTreeMap::new();
-        for dir in [out.clone(), out.join("segments"), out.join("values")] {
+        for sub in ["", "segments", "values", "prefixes"] {
+            let dir = out.join(sub);
             for entry in std::fs::read_dir(&dir).expect("written") {
                 let path = entry.expect("an entry").path();
                 if path.is_file() {
@@ -132,9 +133,10 @@ fn fetch_saves_every_page_after_a_rate_limit() {
 
     assert_eq!(fetch(answers.clone()), expected);
     // The value pages are held: a catalog that would not answer for them is not asked.
+    // A prefix search is asked again.
     let without_values = answers
         .iter()
-        .filter(|(call, _)| call[0] != "values")
+        .filter(|(call, _)| call[1].get("value_set").is_none())
         .cloned()
         .collect();
     assert_eq!(fetch(without_values), expected);

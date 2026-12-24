@@ -707,6 +707,7 @@ impl Carry<'_> {
     /// `weights`, and `codes` when a file of the column lacks a published code; returns
     /// the published rows of missing-value codes, `None` when a code's count is
     /// suppressed.
+    #[allow(clippy::too_many_lines)]
     fn codes(&mut self, rule: &mut ColumnRules) -> Option<Missing> {
         let mut published = Vec::new();
         for (code, &rows) in &self.figures.codes {
@@ -799,8 +800,14 @@ impl Carry<'_> {
             }
             list.retain(|code| held(&code.code));
             rule.codes = Some(list);
-            // A coded column takes no quantiles.
+            // A coded column takes no quantiles, and `min` only goes beside them.
             rule.quantiles = None;
+            if let Some(min) = rule.min.take() {
+                self.note(
+                    "min_dropped",
+                    format!("`min` {min} is dropped: the column is drawn from codes"),
+                );
+            }
         }
         match self.figures.codes.get(OTHER_WEIGHT_KEY) {
             // Absent is none; suppressed leaves every named code's share unknown.
@@ -996,12 +1003,15 @@ impl Carry<'_> {
             p75,
             p90,
         };
+        // A published p10 below `min` says the delivery goes lower than the rule did.
+        let min = rule.min.filter(|&min| min <= p10);
         // What compile would refuse in any of the column's files.
         let mut refusals = Vec::new();
         let mut dated = false;
         for held in &self.group.columns {
             let mut column = held.column.clone();
             column.quantiles = Some(quantiles);
+            column.min = min;
             column.quantile_scale = None;
             if let Some(codes) = &rule.codes {
                 column.codes.clone_from(codes);
@@ -1030,6 +1040,13 @@ impl Carry<'_> {
             );
         } else {
             rule.quantiles = Some(quantiles);
+            if let (Some(old), None) = (rule.min, min) {
+                self.note(
+                    "min_dropped",
+                    format!("`min` {old} is dropped: the published p10 {p10} is below it"),
+                );
+            }
+            rule.min = min;
         }
     }
 }
