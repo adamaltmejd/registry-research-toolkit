@@ -327,7 +327,27 @@ fn validate_csv(
     if layout.encoding == TextEncoding::Utf8 && layout.quote == Quote::Needed {
         return Ok(());
     }
-    csv(&mut std::io::sink(), file_name, columns, table, layout)
+    let mut scratch = Vec::new();
+    let mut check = |column: &SpecColumn, text: &str, is_data: bool| {
+        scratch.clear();
+        push_field(&mut scratch, text, layout, is_data).map_err(|message| {
+            let at = format!("{file_name}/{}", column.name);
+            Refusal::new("code_invalid", at, message)
+        })
+    };
+    if layout.header {
+        for column in columns {
+            check(column, &column.name, false)?;
+        }
+    }
+    for row in &table.rows {
+        for (cell, column) in row.iter().zip(columns) {
+            if let Cell::Text(text) = cell {
+                check(column, text, true)?;
+            }
+        }
+    }
+    Ok(())
 }
 
 /// Write a delimited text table in `layout`. With [`TextLayout::default`], the bytes
