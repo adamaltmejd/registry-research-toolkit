@@ -259,6 +259,7 @@
 "6a071635e42d463b28cd9be9cf7b9f23bc8e5cc16352929c356276142d1490a5":{"objects":[],"subjects":{"count":1,"locators_sha256":"112bff3de03fababab099031a91d29220f260fdc05bd399337a18998c76f5542","variable":"obduktion"}},
 "6a0ff3cfb39ed079a3fe7698b2e62401d3e32a043b34c5d34a0227c694c881a0":{"objects":[],"subjects":{"count":1,"locators_sha256":"590b8288f93281eef73905d4f568887bc576b191cc2041d6e394c865c77f8f91","variable":"substans-1"}},
 "6a7d6641fcdeddab5515da0d7a29b9aff283f9b72d613c8512d15494fffee5b7":{"objects":[],"subjects":{"count":1,"locators_sha256":"5b3b2c4dbc90b0a920980a95d53f60620636cde8badee667a4e75480bdabb587","variable":"substans-42"}},
+"6aa1354585d536f0b439ee582643f54f711e6087f264643b2e7126cd009f60f0":{"objects":[],"subjects":{"count":2,"locators_sha256":"f25ab540922255ab43968367128e96f615697f06082941ebebdf4029aa692d42","variable":"underliggande-dodsorsak"}},
 "6b6e9ffe4059761d25dad8367b0904f3bc477728bc41680f3a22ba679957bace":{"objects":[],"subjects":{"count":1,"locators_sha256":"0401a8d572527782657adc9961aba55bfa2fa23e6838e9513694b32a569e33af","variable":"substans-9"}},
 "6bb29be17e88c973854023ef42749e596b6e8592bf40fa268e0793b594b9857f":{"objects":[],"subjects":{"count":1,"locators_sha256":"39fc89cc68d2560fee2984959155d4a6f3f11643b250ed2461ec265aa8e72218","variable":"substans-14"}},
 "6bee0ee5518580d1a1097777e2cd15272b2b99d8a7b121b363fd0e8c0894df5d":{"objects":[],"subjects":{"count":1,"locators_sha256":"890627ae5a0b913926e663dd00f83e6f33b991b346392594c2f8cde8637140d4","variable":"substans-47"}},
