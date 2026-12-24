@@ -262,7 +262,11 @@ function Tools() {
       <Commands label="Homebrew install command">
         <code>brew install adamaltmejd/tap/regkit</code>
       </Commands>
-      <p>On Windows, use WSL and install with Homebrew there.</p>
+      <p>
+        On Linux without Homebrew, ask your agent to run the plugin's{" "}
+        <code>scripts/install.sh</code>. On Windows, use WSL and install with
+        Homebrew there.
+      </p>
     </section>
   );
 }
