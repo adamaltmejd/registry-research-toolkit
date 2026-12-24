@@ -93030,8 +93030,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:bmi-body-mass-index"
-fields = { "description" = "Body mass index (BMI), förhållandet mellan vikt och längd: vikten i kilo delad med längden i meter i kvadrat. Från 2006 beräknat från urvalspersonens egna uppgifter om längd och vikt, inte från mätning. Värdet ska divideras med 10 för att få BMI med en decimal." }
-evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's definition states the division by 10 without limiting years, for every delivery. Formula and self-reporting are unchanged from the earlier text. Checked against the raw SCB export of 2026-12-07.\ncatalog:variable_text:55083:3652:4383\ncatalog:variable_text:55083:9496:11688\ncatalog:variable_text:55083:11688:13879\ncatalog:variable_text:55083:13879:15340\ncatalog:variable_text:55083:15340:15706"
+fields = { "description" = "Body mass index (BMI), förhållandet mellan vikt och längd: vikten i kilo delad med längden i meter i kvadrat. Från 2006 beräknat från urvalspersonens egna uppgifter om längd och vikt, inte från mätning. 1980–1981 och 2002–2012 ska värdet divideras med 10 för att få BMI med en decimal. För 1996–2001 är det inte fastställt om värdet redan är skalat." }
+evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The export repeats one definition with the division by 10 for every delivery, but types the 1996-2001 columns decimal, so they may already be scaled. The division stands where a year's own text states it (operational definitions 1980-1981 and 2012; le0101_do_2005.pdf and le0101_do_2007.pdf, BMI with 1 decimal; their formula's factor 1000000 would give two and is taken as a typo) or the column is typed integer under that definition (2002-2012). Formula and self-reporting are unchanged from the earlier text. Checked against the raw SCB export of 2026-12-07.\ncatalog:variable_text:55083:3652:4383\ncatalog:variable_text:55083:9496:11688\ncatalog:variable_text:55083:11688:13879\ncatalog:variable_text:55083:13879:15340\ncatalog:variable_text:55083:15340:15706"
 
 [[statement]]
 kind = "set"
@@ -150003,3 +150003,15 @@ kind = "set"
 subject = "var:lattvin-antal-cl-per-gang"
 fields = { "description" = "Hur många centiliter lättvin urvalspersonen brukar dricka varje gång; ett glas räknas som 20 cl. Frågan ställs till den som inte drack förra veckan eller vars förra vecka avvek från det vanliga. Endast direkt intervjuade." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). The export's note of 2004-2005 says number of glasses; ulf9734.pdf and ulf_2004.pdf record centilitres.\ncatalog:variable_text:57788:9496:10227\ncatalog:variable_text:57788:12418:13149"
+
+[[statement]]
+kind = "set"
+subject = "individer-16-74-ar-ulf: HA0470 @1975,1977 where key = 'v11499'"
+fields = { "definition" = "Om urvalsperson under de senaste 3 månaderna har behandlats av kiropraktor, homeopat eller liknande. (Endast direkt intervjuade.)" }
+evidence = "Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The export's definition of HA0470 is HA0471's (another question, the last 12 months). ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months, and the export's definition of HA0050 for the same years says three months."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: HA0470 @1980..1981 where key = 'v11499'"
+fields = { "definition" = "Om urvalsperson under de senaste 3 månaderna har behandlats av kiropraktor, homeopat eller liknande. (Endast direkt intervjuade.)" }
+evidence = "Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The export's definition of HA0470 is HA0471's (another question, the last 12 months). ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months, and the export's definition of HA0050 for the same years says three months."
