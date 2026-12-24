@@ -146,3 +146,9 @@ kind = "assert"
 subject = "table:nvr"
 fact = { entity = "table", fields = { description = "Alla vaccinationer i Nationella vaccinationsregistret (tabellerna covid-19 och barnvaccinationer är delmängder av dem), med vaccin, vaccintyp, dosnummer (endast covid-19), satsnummer, vaccinationsdatum, utförande vårdenhet och ansvarig vårdgivare. Täckning: barnvaccinationer från 2013, covid-19 från 2021, pneumokock (riskgrupper) från 2022 och tuberkulos från 2025." } }
 evidence = "Registerbeskrivning (catalog/source/transcriptions/fohm/registers.csv: nvr): \"Nationellt register över vaccinationer inom de nationella vaccinationsprogrammen och mot covid-19. Täckning: barnvaccinationer fr.o.m. 2013, covid-19 fr.o.m. 2021, pneumokock (riskgrupper) fr.o.m. 2022, tuberkulos fr.o.m. 2025.\" Kolumner och dosnummer: catalog/source/transcriptions/fohm/nvr.csv. Tabellen nvr omfattar alla vaccinationer; tabellerna covid-19 och barnvaccinationer är delmängder."
+
+[[statement]]
+kind = "set"
+subject = "var:vaccintyp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. The holder's transcribed variable list states it not sensitive."

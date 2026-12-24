@@ -32509,3 +32509,9 @@ kind = "set"
 subject = "individregister: BLA03REG @2006..2008"
 fields = { value_set = "a55241baa66c1d4b5990e2e34899215b5d0b9d0c10fbeeafcebbbef3c25aa2d0" }
 evidence = "COS decision 2026-12-24 (#3107). SCB's list holds a numeric coding (0-87) and the LA03 codes (LA0301-LA0406) of the same areas; the float(53) and int column cannot hold the LA codes. The list SCB states for BLA03REGH in the same register has the same numeric codes for the same areas."
+
+[[statement]]
+kind = "set"
+subject = "var:btvdiag"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

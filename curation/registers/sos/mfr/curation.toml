@@ -3247,3 +3247,903 @@ subject = "mfr-fok: {bdiag1,bdiag2,bdiag3,bdiag4,bdiag5,bdiag6,bdiag7,bdiag8} @1
 fields = { classification = "class/icd/icd-10-se" }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Medicinska födelseregistret (MFR)_webb.xlsx: 'Metadata - Variabelnivå' rows 221, 232, 234-239 (in subject order)\nThe child's diagnosis codes 'enligt svenska versionen av ICD'. The ICD column (row 263): ICD-10 from 1997, in Skåne from 1998.\nYear windows inside an occurrence (#2749, maintainer rulings 2026-12-07): each window lies within its occurrence."
 caveat = "1997 stays unbound: Skåne coded ICD-9 that year and the rest of the country ICD-10 (rows 106, 263). The record's ICD column states which edition its codes use."
+
+[[statement]]
+kind = "set"
+subject = "var:acidos"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:akupunkt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:amnioanm"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annansml"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:astma"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atc"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-12"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-barnet-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-12"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardskod-forlosta-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barn-doda-0-6-dygn-antal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-diagnoskod-bk-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bdiagnos"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:behandlingsmetod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:blastocyst"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:cervix"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diabetes"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-1-12-den-forlosta"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-12"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-13"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-14"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-15"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-16"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-17"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-18"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-19"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-20"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-barnet-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-12"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-forlosta-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-graviditet-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-graviditet-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-graviditet-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:diagnoskod-graviditet-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodfod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:elekakut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:elektiv-eller-ej-elektiv-kejsarnsitt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:embryon"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:epilepsi"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsavslut-kejsarsnitt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsavslut-tang"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsoperation"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsstart-induktion"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsstart-kejsarsnitt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningsstart-spontant"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:fosterdiagnostik-amniocentes"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:fosterdiagnostik-chorionvillibiopsi"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:fosterdiagnostik-chorionvillibiopsi-anmarkning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:fosterskada-kromosomavvikelse"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:friskt-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:genomgatt-kejsarsnitt-tidigare"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hjmass"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hyperton"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hypnos"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:infilt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:klitoris"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kvaddlar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kvitamin"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:latt-for-tiden-sga"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:lustgas"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:markering-kejsarnitt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:narkos"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:njursjuk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofriabef"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofriann"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofribarn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofriiatg"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofriicsi"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofrikiru"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ofristim"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:parabl"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:penthran"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:perinealklipp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:perineum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:petidin"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:rektum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sedativa"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sfinkter"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sle"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-bad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-ej-farmakologisk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-epidural"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-ingen"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-pudendus"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:smartlindring-tens"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:spgrav"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:spinal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sugklock"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sugmark"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tangmark"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tiddodf"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tidsdod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tidspoab"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tidxgrav"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tung-for-tiden-lga"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ulcolit"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:upplivningsatgarder-intubation"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:upplivningsatgarder-ventilation-pa-mask"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:urinvinf"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vagina"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an injury. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vaginal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure. Socialstyrelsen states no sensitivity."

@@ -32592,3 +32592,15 @@ kind = "set"
 subject = "individregister: TLONT @1998,2001"
 fields = { "operational_definition" = "Härledd variabel enligt följande;\nkontant bruttolön mm, tjänst minus sociala förmåner plus (kostnadsersättning, tjänst) minus avdrag för tjänsteresor minus övriga kostnadsavdrag som överstiger 1000 kr, tjänst." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. The rows differ only in one pair of brackets.\ncatalog:variable_text:32387:1826:2191\ncatalog:variable_text:32387:9131:10227\ncatalog:variable_text:32387:10227:10592\ncatalog:variable_text:32387:10592:11323\ncatalog:variable_text:32387:11323:11688\ncatalog:variable_text:32387:11688:13879\ncatalog:variable_text:32387:13879:16071"
+
+[[statement]]
+kind = "set"
+subject = "var:bmedal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedas"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

@@ -162,3 +162,9 @@ kind = "set"
 subject = "handlagda: var:lopnummer-biverkningsrapport"
 fields.row_key = true
 evidence = "Row key: lopnummer-biverkningsrapport identifies a row: it is the report id, several rows per report make it not unique, and the person id and names are attributes (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:atc-kod-4-pos"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. The holder's transcribed variable list states it not sensitive."

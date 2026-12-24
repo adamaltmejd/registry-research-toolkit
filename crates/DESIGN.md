@@ -417,6 +417,12 @@ exists says which kind of disease it is. Being in a health register does not by 
 make a variable sensitive. Where a source states the flag otherwise, a
 `set sensitive = false` statement quotes it and cites this rule.
 
+`set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
+death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
+Socialstyrelsen's and SCB's health answers included where the source states no mark or "not
+sensitive": a source's flag answers its own question. The list is not complete, so an
+unmarked variable can still be sensitive.
+
 **Time.**
 
 - Periods are half-open day intervals with a display grain: year, half, quarter, month,
