@@ -2,6 +2,7 @@ import { createMemo, createSignal, Show } from "solid-js";
 import { errMessage } from "./api";
 import { focusAfterRemoval } from "./focus_after_removal";
 import type { ProjectData, ProjectSource } from "./project_data";
+import { createReloadReset } from "./reactive";
 import {
   commitSourceEdit,
   removalRemovesSource,
@@ -22,6 +23,7 @@ export interface Removal {
  * `error` is why the last one did not. */
 export function createSourceEdit() {
   const [error, setError] = createSignal<string | null>(null);
+  createReloadReset(() => setError(null));
   const edit = (candidate: ProjectData): boolean => {
     try {
       commitSourceEdit(candidate);
@@ -55,6 +57,9 @@ export function SourceRemoval(props: {
   /** The card went with its source. */
   onRemoved: () => void;
 }) {
+  // The question names a column by its place in the file, which another tab's
+  // edit can move.
+  createReloadReset(() => props.onCancel());
   // The last question stays readable while the dialog closes.
   const asked = createMemo<Removal | null>(
     (before) => props.removing ?? before ?? null,
