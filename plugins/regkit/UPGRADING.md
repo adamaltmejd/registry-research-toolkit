@@ -1292,8 +1292,10 @@ cell: `scb/arbetsorsakade-besvar/kontaktl`, `scb/gyst/insamlingsmetod`,
 A mock column under a `filter` prefix, with no codes of its own, now draws the linked
 classification's codes under the prefix (`F320`, `F321`) instead of the prefix itself
 (`F32`). Run `reg-mock fetch`, `compile` and `generate` again. `weights` in
-`mock_rules.json` that name a prefix are refused (`weights_code_unknown`): name the codes
-now drawn (`mock_spec.json` lists them), or state `codes`. Analysis code that matched the
+`mock_rules.json` that name a prefix are refused (`weights_code_unknown`), and a refused
+`compile` writes no spec: take the column's `weights` out, run `compile`, read the codes
+now drawn in `mock_spec.json`, and put `weights` back naming those (or state `codes`
+beside the old weights). Analysis code that matched the
 prefix exactly (`code == "F32"`) now matches nothing on the mock, as on real data: match
 the start of the code.
 

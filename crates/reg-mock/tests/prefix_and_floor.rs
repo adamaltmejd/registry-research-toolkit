@@ -4,8 +4,9 @@
 //! filter's prefixes though the saved searches hold codes under them, draws a level, a
 //! block or a code longer than the column instead of the most specific ones, keeps the
 //! dots of a column written without them, says nothing about a prefix without codes,
-//! extends a quantile tail below 0, or ignores `min` fails here. Oracle: the fixture's
-//! codes and `plugins/regkit/skills/mock-data/references/mock-rules.md`.
+//! extends a quantile tail below 0, or ignores `min` (in a draw, or one above `p10` in
+//! compile) fails here. Oracle: the fixture's codes and rules and
+//! `plugins/regkit/skills/mock-data/references/mock-rules.md`.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -78,5 +79,23 @@ fn draws_codes_under_a_prefix_and_no_negative_amounts() {
     let drawn: BTreeSet<&str> = column("HDIA").collect();
     assert_eq!(drawn, BTreeSet::from(["F320", "F323", "F329", "Z99"]));
     assert!(amounts("DAYS").all(|v| v >= 0.0));
+    // The extended tail reaches -1.67, so `min` -1 binds.
+    assert!(amounts("BALANCE").all(|v| v >= -1.0));
     assert!(amounts("BALANCE").any(|v| v < 0.0));
+
+    let refused = Command::new(env!("CARGO_BIN_EXE_reg-mock"))
+        .arg("compile")
+        .arg("--project")
+        .arg(fixture.join("project_data.json"))
+        .arg("--rules")
+        .arg(fixture.join("rules_min_over_p10.json"))
+        .arg("--answers")
+        .arg(fixture.join("answers"))
+        .arg("--out")
+        .arg(out.join("refused.json"))
+        .output()
+        .expect("runs reg-mock compile");
+    let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");
+    assert_eq!(body["refusals"][0]["code"], "quantiles_invalid");
+    assert_eq!(body["refusals"][0]["at"], "sos_par_par_ov_2020/DAYS");
 }

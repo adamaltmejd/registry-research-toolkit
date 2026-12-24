@@ -1536,6 +1536,8 @@ fn draw_quantiles(
         || matches!(kind, Kind::Int32 | Kind::Int64 | Kind::Decimal(_, 0));
     // The extended lower tail must not turn a day count or another amount negative.
     let floor = column.min.or((quantiles.p10 >= 0.0).then_some(0.0));
+    // Rounding must not take a draw back under a fractional floor.
+    let floor = floor.map(|f| if integer_scale { f.ceil() } else { f });
     let raw = quantiles.sample(rng.unit());
     let raw = floor.map_or(raw, |floor| raw.max(floor));
     let val = if integer_scale { raw.round() } else { raw };
@@ -1564,7 +1566,12 @@ fn draw_quantiles(
                 whole * unit_scale
             } else {
                 let max_units = 10i128.pow(u32::from(precision)) - 1;
-                let scaled = (val * 10f64.powi(i32::from(scale))).round();
+                let unit_scale = 10f64.powi(i32::from(scale));
+                let mut scaled = (val * unit_scale).round();
+                // A floor with more decimals than the storage rounds up.
+                if floor.is_some_and(|f| scaled / unit_scale < f) {
+                    scaled += 1.0;
+                }
                 #[allow(clippy::cast_precision_loss)]
                 let max_f = max_units as f64;
                 if scaled >= max_f {

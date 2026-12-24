@@ -2685,7 +2685,8 @@ fn apply_rules(
     }
     let mut used = BTreeSet::new();
     let mut dotted_rules = BTreeSet::new();
-    let mut unlisted_prefixes = BTreeSet::new();
+    // (source, column) → the prefixes any of its files draws as written.
+    let mut unlisted_prefixes: BTreeMap<(String, String), BTreeSet<String>> = BTreeMap::new();
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
@@ -2937,11 +2938,12 @@ fn apply_rules(
         {
             let column = &mut file.columns[i];
             let unlisted = admit(column, &column_meta[i], filter, file_format, classified);
-            for source in &column_sources[i] {
-                if !unlisted.is_empty()
-                    && unlisted_prefixes.insert((source.clone(), column.name.clone()))
-                {
-                    warnings.push(prefix_warning(source, &column.name, &unlisted));
+            if !unlisted.is_empty() {
+                for source in &column_sources[i] {
+                    unlisted_prefixes
+                        .entry((source.clone(), column.name.clone()))
+                        .or_default()
+                        .extend(unlisted.iter().cloned());
                 }
             }
         }
@@ -2960,6 +2962,9 @@ fn apply_rules(
                 refusals.push(refusal);
             }
         }
+    }
+    for ((source, column), prefixes) in &unlisted_prefixes {
+        warnings.push(prefix_warning(source, column, prefixes));
     }
     for source in &project.sources {
         check_matched_source(
@@ -5347,17 +5352,22 @@ fn codes_under(
 }
 
 /// The warning on a filtered column drawn as the prefixes themselves.
-fn prefix_warning(source: &str, column: &str, prefixes: &[String]) -> Warning {
+fn prefix_warning(source: &str, column: &str, prefixes: &BTreeSet<String>) -> Warning {
     Warning {
         code: "prefix_codes_unavailable",
         at: format!("/sources/{source}/columns/{column}"),
         message: format!(
-            "no codes are available under the filter prefix(es) {} of {column}, so the mock \
-             draws the prefix itself and code that selects longer codes is not tested: run \
+            "no codes are available under the filter prefix(es) {} of {column} in some or all \
+             of its files, so the mock \
+             draws the prefix itself there and code that selects longer codes is not tested: run \
              `reg-mock fetch` again, or, where the catalog links no classification with \
              codes under them, state the delivery's codes with `codes` or `codes_from` in \
              mock_rules.json",
-            prefixes.join(", ")
+            prefixes
+                .iter()
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
     }
 }
