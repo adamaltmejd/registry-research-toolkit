@@ -15401,7 +15401,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per c
 [[statement]]
 kind = "set"
 subject = "var:samarbete-konsulter-ovriga-lander"
-fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig. Privata FoU-institut räknas till konsulter och privata laboratorier i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig." }
 evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
@@ -15491,7 +15491,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per c
 [[statement]]
 kind = "set"
 subject = "var:samarbete-kunder-ovriga-lander"
-fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig." }
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till och med undersökningen 2004–2006 ingår Kina och Indien; från 2006–2008 redovisas de för sig. Avser kunder i alla sektorer; från 2010–2012 redovisas kunder i privat och offentlig sektor för sig." }
 evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
@@ -15761,7 +15761,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per c
 [[statement]]
 kind = "set"
 subject = "var:samarbete-offentliga-kunder-ovriga-lander"
-fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland." }
+fields = { "description" = "Anger om företaget hade innovationssamarbete med kunder eller klienter från offentliga sektorn lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Offentlig sektor omfattar staten, kommuner, landsting och deras förbund samt ålderspensionssystemet utom premiepensionsdelen." }
 evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
@@ -15851,7 +15851,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per c
 [[statement]]
 kind = "set"
 subject = "var:samarbete-privata-fou-institut-ovriga-lander"
-fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder. Dit hör till exempel industriforskningsinstitut. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland." }
+fields = { "description" = "Anger om företaget hade innovationssamarbete med privata FoU-institut lokaliserade i övriga länder. Dit räknas även europeiska länder utanför listan för övriga Europa, till exempel Ryssland. Till privata FoU-institut hör till exempel industriforskningsinstitut." }
 evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
