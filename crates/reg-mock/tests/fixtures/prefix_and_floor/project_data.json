@@ -1,0 +1,23 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.70.0",
+  "catalog": "global",
+  "name": "Prefix filter and quantile floor fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "par",
+      "table": "sos/par/par-ov",
+      "period": [2020],
+      "unit": "person",
+      "bindings": [
+        {
+          "variable": "sos/par/huvuddiagnoskod",
+          "filter": { "prefixes": ["F32", "Z99"] }
+        },
+        { "manual": { "column": "DAYS", "type": "decimal" } },
+        { "manual": { "column": "BALANCE", "type": "decimal" } }
+      ]
+    }
+  ]
+}

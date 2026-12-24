@@ -1,0 +1,18 @@
+{
+  "data": {
+    "project": { "project_hash": "546bac59e20a6ee094103d27d00620b7018e2f9a50c33caca89539496b69d9e1" },
+    "entries": [
+      {
+        "source": "par",
+        "binding": 0,
+        "table": "sos/par/par-ov",
+        "release": null,
+        "variable": "sos/par/huvuddiagnoskod",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "HDIA"
+      }
+    ],
+    "row_keys": []
+  },
+  "meta": { "generation": "g1" }
+}
