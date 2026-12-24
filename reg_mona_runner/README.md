@@ -162,14 +162,6 @@ own fields. The console can hold row values too: a failure prints the full R or
 database message, which can quote a value, between marker lines that say so. Don't copy
 or screenshot that block off MONA.
 
-## Tests
-
-The automated testthat suite — run by `bash scripts/gate.sh r` (or by hand with
-`Rscript -e 'testthat::test_dir("reg_mona_runner/tests/testthat")'`) — covers only the
-refusals and validation that fire before the database, and the rounding of the census's
-published counts; it needs no database. Extraction and the census's SQL are verified by
-a manual run on MONA.
-
 ## Census
 
 `census.R` collects, once per delivery, every database fact the steward's holdings build
@@ -279,28 +271,14 @@ A `census` object in the steward's `extract-config.json` (`extract.R` ignores it
 
 ### A new table in a delivery
 
-Years are published only for declared period columns, and a table that is new in a
-delivery has no declaration when the census first runs. If the delivery documents
-already name a new multi-year table and its year column, add it to `periods` before the
-run, and the first run counts its years. Otherwise the census publishes nothing that
-points to the period column: it profiles date shapes on declared period columns only.
-
-The person updating the steward's `holdings.toml` for the new tables asks the user which
-column and encoding hold each new multi-year table's period, with what the documents
-say. With that answer and the documents' years the entry is
-complete, and the next census run, with the column added to `periods`, counts the
-years, and the holdings build after that rerun compares them with the authored delivery
-years. Spell tables are skipped: the census counts spell start years and a spell can
-cover later years. If neither the user nor the documents know
-the column and encoding, a rerun cannot help: the entry waits until someone identifies
-them.
+Years are counted only for declared `periods`. For a new multi-year table, add its period
+column to `periods` before the census run if the delivery documents name it. Otherwise
+ask the user which column and encoding hold its period, complete the `holdings.toml`
+entry with that answer, and add the column to `periods` before the next census run. If
+nobody knows, a rerun cannot help and the entry waits. Spell tables need none: the census
+counts spell start years, and a spell can cover later years.
 
 ### What the files protect
 
-They hold names, SQL types and counts, no value, no minimum or maximum, no length.
-Every count is rounded up to the next multiple of 10, and a true 0 is published as 0
-(maintainer ruling 2026-11-27, #2680): 0 means none, 10 means 1 to 10. There is no cell
-key and no salt. The counts describe columns and value shapes; rows per year are
-published only for the declared period columns, so a year is a table's delivery period,
-never a person's date. The research output that the export
-gate checks keeps the cell key (`reg_export_gate/DESIGN.md`).
+The files hold names, SQL types and counts: no value, minimum, maximum or length. Every
+count is rounded up to the next multiple of 10; 0 stays 0.

@@ -24,16 +24,6 @@ DATE_TYPES <- c(
   "smalldatetime",
   "datetimeoffset"
 )
-NUMBER_TYPES <- c(
-  "tinyint",
-  "smallint",
-  "int",
-  "bigint",
-  "decimal",
-  "numeric",
-  "float",
-  "real"
-)
 TEXT_TYPES <- c("char", "varchar", "nchar", "nvarchar")
 INT_TYPES <- c("tinyint", "smallint", "int")
 STRING_TYPES <- c(TEXT_TYPES, "text", "ntext")
@@ -48,17 +38,6 @@ FLOAT_TYPES <- c("float", "real")
 # other at build time. Single precision (real, float(1..24)) is refused: above
 # 2^24 it has already merged distinct keys.
 LOPNR_TYPES <- c(INT_TYPES, "bigint", "decimal", "numeric", "float", STRING_TYPES)
-
-# The storage classes fact expressions dispatch on across dialects.
-STORAGE_CLASSES <- c(
-  "integer",
-  "exact",
-  "float",
-  "padded_text",
-  "text",
-  "long_text",
-  "date"
-)
 
 # ---- Dialect shims ---------------------------------------------------------------
 #
@@ -114,7 +93,7 @@ DIALECTS <- list(
     padded_text <- c("char", "nchar")
 
     list(
-      # Map from SQL Server INFORMATION_SCHEMA DATA_TYPE to STORAGE_CLASSES.
+      # Map from SQL Server INFORMATION_SCHEMA DATA_TYPE to storage class.
       types = c(
         tsql_map(INTEGER_TYPES, "integer"),
         tsql_map(EXACT_TYPES, "exact"),
@@ -125,7 +104,7 @@ DIALECTS <- list(
         tsql_map(DATE_TYPES, "date")
       ),
       # Integer/exact storage types that period_key and date predicates do not read.
-      non_period_numbers = setdiff(c(INTEGER_TYPES, EXACT_TYPES, FLOAT_TYPES), NUMBER_TYPES),
+      non_period_numbers = c("bit", "money", "smallmoney"),
       lopnr_storage_ok = function(type, precision = NA_integer_) {
         type %in% LOPNR_TYPES && !(type == "float" && !is.na(precision) && precision <= 24)
       },
@@ -216,9 +195,7 @@ DIALECTS <- list(
         } else {
           paste0(col, " COLLATE Latin1_General_BIN2")
         }
-      },
-      # Identifier quoting for plain SQL.
-      quote_ident = function(name) paste0("[", gsub("]", "]]", name, fixed = TRUE), "]")
+      }
     )
   }),
   duckdb = local({
@@ -388,16 +365,9 @@ dialect_type <- function(type, d) {
   if (is.function(d$normalize_type)) d$normalize_type(type) else type
 }
 
-storage_class <- function(type, max_length = NA_integer_, dialect = "tsql") {
+storage_class <- function(type, dialect = "tsql") {
   d <- fact_dialect(dialect)
-  cls <- unname(d$types[dialect_type(type, d)])
-  if (is.na(cls)) {
-    return(NA_character_)
-  }
-  if (cls == "text" && !is.na(max_length) && max_length == -1L) {
-    return("long_text")
-  }
-  cls
+  unname(d$types[dialect_type(type, d)])
 }
 
 lopnr_storage_ok <- function(type, precision = NA_integer_, dialect = "tsql") {
