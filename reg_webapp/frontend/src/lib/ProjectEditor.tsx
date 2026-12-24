@@ -562,7 +562,12 @@ function Check(props: {
           </Show>
         </Show>
         <Show when={settled() && listed().length > 0}>
-          <ul class={styles.issues} aria-label="Problems and warnings">
+          <ul
+            class={styles.issues}
+            aria-label={
+              verdict() === "ready" ? "Notes" : "Problems and warnings"
+            }
+          >
             <For each={listed()} keyed={issueId}>
               {(issue) => (
                 <Show

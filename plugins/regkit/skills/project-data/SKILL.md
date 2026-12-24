@@ -106,7 +106,8 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    disk"), rather than passing the document to `order`. When `reg-mock` cannot make the
    call (not installed, an installed one with no `order` yet, which exits 64, no network,
    no credential), pass the document to the `order` tool. Report the warnings to the user.
-   Then run it once with `--operation order` and report its `sensitive_variables` note.
+   Then run it once with `--operation order` (the tool's `operation: "order"`) and report
+   its `sensitive_variables` note.
    - A code list that changes version over the years (municipality codes, say) gives no
      warning: each order entry names its years' version in `classification`, and a
      `form_change` info says when the codes change.

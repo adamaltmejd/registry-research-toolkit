@@ -1574,11 +1574,12 @@ grow new visual language meanwhile.
   project page"). The row stays as an empty live region, taking no space and no gap,
   so the next verdict lands in a region the page already had (new rule, proposed
   by the implementer). Every check that orders carries the `info` finding "Sensitive
-  personal data", so a ready project's Check section lists that note with no verdict
-  row. A check that did not run is an `err` row with Retry. While a newer check runs,
-  the verdict, its list and "What will be delivered" keep the previous check's answer
-  (not a check that did not run) with `aria-busy`; the banner's plain `text-muted` "Checking" shows in its place only
-  when there is none, or when a table or column was added, removed or moved since, so
+  personal data", so a ready project's Check section lists that note, in a list named
+  "Notes", with no verdict row. A check that did not run is an `err` row with Retry.
+  While a newer check runs, the verdict, its list and "What will be delivered" keep the
+  previous check's answer (not a check that did not run) with `aria-busy`; the banner's
+  plain `text-muted` "Checking" shows in its place only when there is none, or when a
+  table or column was added, removed or moved since, so
   the earlier findings would sit on the wrong card. A draft with no tables is "Empty"
   and is not checked. "What will be delivered" is the order the catalog would serve,
   shown only when the project can be ordered: per table its name and years, each column
