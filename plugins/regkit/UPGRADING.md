@@ -1182,7 +1182,7 @@ columns and years. A successful validation does not show that the project still 
 
 These `binding.variable` suffixes were removed. In a suffix, `<place>` is by the column's last digit:
 `1` `sverige`, `2` `ovriga-europa`, `3` `usa`, `4` `kina-indien`, `5` `ovriga-lander`. The old
-suffixes ended `sverige` for `1` and `platskolumn-<digit>` for the others.
+`cis2002-*` suffixes ended `sverige` for `1` and `platskolumn-<digit>` for the others.
 
 | Removed id (under `scb/innovation-foretag/`)          | Columns      | Replacement id                                |
 | ---------------------------------------------------- | ------------ | --------------------------------------------- |
@@ -1200,7 +1200,7 @@ The old name of the `CO7x` ids was wrong: in 2014–2016 the column is private R
 research institutes are `CO8x`. Check any analysis that relied on the name.
 
 The catalog now also has cooperation columns for 2002–2014 (for 2008–2010 not `CO5x`). Do not
-pool a column across waves by its name: `CO7x` is public research institutes through 2006–2008 and private
+pool a column across waves by its name: `CO7x` is public research institutes through 2008–2010 and private
 R&D institutes from 2010–2012, and other ids cover a wider group or place in early waves (the variable's
 description says which). The `CONA` ids and the 2000–2002 ids did not change.
 

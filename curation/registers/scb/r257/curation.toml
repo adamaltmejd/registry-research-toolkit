@@ -15365,7 +15365,7 @@ evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per c
 [[statement]]
 kind = "set"
 subject = "var:samarbete-konsulter-kina-indien"
-fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien. Privata FoU-institut räknas hit i undersökningen 2002–2004 och troligen även i 2004–2006 och 2006–2008; från 2010–2012 redovisas de för sig." }
+fields = { "description" = "Anger om företaget hade innovationssamarbete med konsulter eller privata laboratorier lokaliserade i Kina eller Indien. Privata FoU-institut räknas troligen hit i undersökningen 2006–2008; från 2010–2012 redovisas de för sig." }
 evidence = "Maintainer go-ahead 2026-12-24 (#2515): partner type and place per column follow the questionnaire of each wave, SCB's concordance of variable names over time (UF0315 Kvalitetsdeklaration CIS2020, bilaga 2) and, for 2002–2008, SCB's seven-class partner list; inputs catalog/evidence/scb-cis/."
 
 [[statement]]
