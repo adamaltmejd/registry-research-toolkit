@@ -10,7 +10,7 @@ use utoipa::ToSchema;
 use utoipa::openapi::{RefOr, Schema, schema::AnyOfBuilder};
 
 use super::families::{self, FamilyRow};
-use super::shape::{self, ValueSetRef};
+use super::shape::{self, ValueSet};
 use super::{
     Cache, Components, Operation, Param, Params, Server, Type, component, cursor, hash, limit, refs,
 };
@@ -113,7 +113,7 @@ pub struct ValueItemsPage {
     items: Vec<ValueItem>,
     #[schema(required = true)]
     next_cursor: Option<String>,
-    value_set: ValueSetRef,
+    value_set: ValueSet,
     /// The items matching `q` in the whole set; the set's size without `q`.
     total: i64,
 }
@@ -130,7 +130,7 @@ pub struct ValueFamilies {
 #[derive(Serialize, ToSchema)]
 pub struct ValueFamily {
     /// The family's lists, in the order they were asked for.
-    value_sets: Vec<ValueSetRef>,
+    value_sets: Vec<ValueSet>,
     /// The distinct codes over the family's lists, or among the rows matching `q`.
     codes: i64,
     /// The codes with a row that not every list of the family holds.
@@ -148,7 +148,7 @@ pub struct ValueFamily {
 
 #[derive(Serialize, ToSchema)]
 pub struct ValueSetsPage {
-    items: Vec<ValueSetRef>,
+    items: Vec<ValueSet>,
     #[schema(required = true)]
     next_cursor: Option<String>,
 }
@@ -474,7 +474,7 @@ fn content(
     Ok(serde_json::to_value(ValueItemsPage {
         items,
         next_cursor,
-        value_set: shape::value_set_ref(conn, valueset_id)?,
+        value_set: shape::value_set(conn, valueset_id)?,
         total,
     })
     .expect("a page serializes"))
@@ -521,7 +521,7 @@ type Item = (i64, Option<i64>, bool);
 struct Listed {
     origin: usize,
     id: i64,
-    set: ValueSetRef,
+    set: ValueSet,
     /// Its items' pair keys (the code's text id above the label's), sorted, each with
     /// its sentinel flag; `None` for a hierarchical set, which is not merged.
     items: Option<Vec<(u64, bool)>>,
@@ -589,7 +589,7 @@ fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
             // A hierarchical set has its size and no rows.
             let codes = match lists[members[0]].items {
                 Some(_) => i64::try_from(codes).expect("a count fits i64"),
-                None => lists[members[0]].set.n_items,
+                None => lists[members[0]].set.set.n_items,
             };
             ValueFamily {
                 value_sets: members.iter().map(|&m| lists[m].set.clone()).collect(),
@@ -626,7 +626,7 @@ fn listed(server: &Server, hashes: &[&str], texts: &mut Texts) -> Result<Vec<Lis
         lists.push(Listed {
             origin,
             id,
-            set: shape::value_set_ref(&origins[origin], id)?,
+            set: shape::value_set(&origins[origin], id)?,
             items: None,
         });
     }
@@ -636,7 +636,7 @@ fn listed(server: &Server, hashes: &[&str], texts: &mut Texts) -> Result<Vec<Lis
             .prepare("SELECT code_text, label_text, sentinel FROM vs_item WHERE valueset_id = ?")?;
         let mut items: Vec<(usize, Vec<Item>)> = Vec::new();
         for (at, list) in lists.iter().enumerate() {
-            if list.origin == origin && !list.set.hierarchical {
+            if list.origin == origin && !list.set.set.hierarchical {
                 let rows = read
                     .query_map([list.id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
                     .collect::<rusqlite::Result<_>>()?;
@@ -763,7 +763,7 @@ fn pair(server: &Server, conn: &Connection, params: &Params, code: &str) -> Resu
     });
     let items = page
         .into_iter()
-        .map(|(_, id)| shape::value_set_ref(conn, id))
+        .map(|(_, id)| shape::value_set(conn, id))
         .collect::<Result<_, _>>()?;
     Ok(serde_json::to_value(ValueSetsPage { items, next_cursor }).expect("a page serializes"))
 }

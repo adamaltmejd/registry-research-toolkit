@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::{Value, json};
 use utoipa::ToSchema;
 
-use super::shape::{ValueSetRef, value_set_ref};
+use super::shape::{self, ValueSetNames, ValueSetRef, value_set};
 use super::{
     Cache, HeldClip, Operation, Param, Params, Period, Server, Type, component, cursor, refs,
 };
@@ -21,7 +21,8 @@ pub const OPERATIONS: &[Operation] = &[
         paths: &["/api/schema/{ref}"],
         tool: Some("schema"),
         description: "The columns of a table, a register or a variable's tables over a period, \
-            with type, length, value set, role and row key.",
+            with type, length, value set, role and row key. A line's value set is named in \
+            `value_set_names`, by hash.",
         params: &[
             Param::required("ref", Type::Ref),
             Param::optional("period", Type::Period),
@@ -56,6 +57,9 @@ pub struct SchemaPage {
     items: Vec<SchemaLine>,
     #[schema(required = true)]
     next_cursor: Option<String>,
+    /// The names of the value sets the page's lines refer to, by hash.
+    #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
+    value_set_names: ValueSetNames,
 }
 
 /// One variable under one column name in one table.
@@ -94,6 +98,9 @@ pub struct Diff {
     /// The request's `to`.
     to: String,
     tables: Vec<DiffTable>,
+    /// The names of the value sets the lines and changes refer to, by hash.
+    #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
+    value_set_names: ValueSetNames,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -354,7 +361,12 @@ impl Line {
         )
     }
 
-    fn shape(self, server: &Server, origins: &[Connection]) -> Result<SchemaLine, Error> {
+    fn shape(
+        self,
+        server: &Server,
+        origins: &[Connection],
+        value_set_names: &mut ValueSetNames,
+    ) -> Result<SchemaLine, Error> {
         let conn = &origins[self.origin];
         Ok(SchemaLine {
             table: self.table,
@@ -366,7 +378,8 @@ impl Line {
             length: self.length,
             value_set: self
                 .valueset_id
-                .map_or(Ok(None), |id| value_set_ref(conn, id).map(Some))?,
+                .map_or(Ok(None), |id| value_set(conn, id).map(Some))?
+                .map(|set| set.filed(value_set_names)),
             role: self.role,
             row_key: self.row_key,
             state: self.state,
@@ -439,11 +452,17 @@ fn schema(server: &Server, params: &Params) -> Result<Value, Error> {
             ),
         ))
     });
+    let mut value_set_names = ValueSetNames::default();
     let items = rest
         .into_iter()
-        .map(|l| l.shape(server, &origins))
+        .map(|l| l.shape(server, &origins, &mut value_set_names))
         .collect::<Result<_, _>>()?;
-    Ok(serde_json::to_value(SchemaPage { items, next_cursor }).expect("SchemaPage serializes"))
+    Ok(serde_json::to_value(SchemaPage {
+        items,
+        next_cursor,
+        value_set_names,
+    })
+    .expect("SchemaPage serializes"))
 }
 
 /// One line per variable at a period: the one with the latest start.
@@ -460,7 +479,12 @@ fn by_variable(lines: Vec<Line>) -> BTreeMap<String, Line> {
 
 /// The changes between a variable's lines at the two periods, in the order spelling,
 /// type, length, value set.
-fn changes(origins: &[Connection], from: &Line, to: &Line) -> Result<Vec<DiffChange>, Error> {
+fn changes(
+    origins: &[Connection],
+    from: &Line,
+    to: &Line,
+    value_set_names: &mut ValueSetNames,
+) -> Result<Vec<DiffChange>, Error> {
     let mut out = Vec::new();
     if from.spelling != to.spelling {
         out.push(DiffChange {
@@ -485,20 +509,21 @@ fn changes(origins: &[Connection], from: &Line, to: &Line) -> Result<Vec<DiffCha
     }
     // A value set is content-addressed: compare hashes, since the two lines' ids may
     // belong to different origins whose names for the same set differ.
-    let set = |line: &Line| -> Result<Value, Error> {
-        line.valueset_id.map_or(Ok(Value::Null), |id| {
-            Ok(
-                serde_json::to_value(value_set_ref(&origins[line.origin], id)?)
-                    .expect("ValueSetRef serializes"),
-            )
-        })
+    let set = |line: &Line| {
+        line.valueset_id
+            .map(|id| value_set(&origins[line.origin], id))
+            .transpose()
     };
     let (before, after) = (set(from)?, set(to)?);
-    if before.get("hash") != after.get("hash") {
+    if before.as_ref().map(|v| &v.set.hash) != after.as_ref().map(|v| &v.set.hash) {
+        let mut side = |set: Option<shape::ValueSet>| {
+            serde_json::to_value(set.map(|v| v.filed(value_set_names)))
+                .expect("ValueSetRef serializes")
+        };
         out.push(DiffChange {
             field: "value_set",
-            from: before,
-            to: after,
+            from: side(before),
+            to: side(after),
         });
     }
     Ok(out)
@@ -519,6 +544,7 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         "diff",
     )?;
     let mut tables = Vec::new();
+    let mut value_set_names = ValueSetNames::default();
     for table in &scope.tables {
         let one = std::slice::from_ref(table);
         let before = by_variable(lines(server, &origins, one, from)?);
@@ -526,9 +552,9 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         let (mut removed, mut changed, mut unchanged) = (Vec::new(), Vec::new(), 0);
         for (variable, line) in before {
             match after.remove(&variable) {
-                None => removed.push(line.shape(server, &origins)?),
+                None => removed.push(line.shape(server, &origins, &mut value_set_names)?),
                 Some(now) => {
-                    let differences = changes(&origins, &line, &now)?;
+                    let differences = changes(&origins, &line, &now, &mut value_set_names)?;
                     if differences.is_empty() {
                         unchanged += 1;
                     } else {
@@ -542,7 +568,7 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         }
         let added = after
             .into_values()
-            .map(|line| line.shape(server, &origins))
+            .map(|line| line.shape(server, &origins, &mut value_set_names))
             .collect::<Result<Vec<_>, _>>()?;
         let summary = DiffSummary {
             added: added.len(),
@@ -563,6 +589,7 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
         from: params["from"].to_owned(),
         to: params["to"].to_owned(),
         tables,
+        value_set_names,
     })
     .expect("Diff serializes"))
 }

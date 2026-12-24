@@ -1425,9 +1425,9 @@ Rules:
   `{"items": [...], "next_cursor": ...}`. A list bounded by the request or the entity is
   a plain array. Cursors bind to the generation, so a stale cursor fails loudly. No
   offsets.
-  One exception (#2708): `show` pages a register's `variables`, a list bounded by the
-  register that the SPA needs whole (it filters it client-side), and ULF alone has over
-  7,000. With `limit` a provider lists each register briefly (fqid, name, one period
+  One exception (#2708): `show` pages a register's `variables` (and a table's), a list
+  bounded by the entity that the SPA needs whole (it filters a register's client-side);
+  ULF alone has over 7,000. With `limit` a provider lists each register briefly (fqid, name, one period
   string, `table_count`, `variable_count`). Over HTTP no `limit` is the whole summary: a
   register's, and a provider's registers with their descriptions, periods and counts.
   The MCP tool sends `limit` 100 when the agent gives none, declared on the parameter
@@ -1436,6 +1436,12 @@ Rules:
   the absent value differs by transport. `variable_count` gives the whole count.
   A classification's `variables` page the same way, except that without `limit` there
   are none: the site shows a classification's versions and codes, not its users.
+- **A fact repeated over an answer's rows is sent once** (an agent pays for every
+  byte). A value set's names are in the answer's `value_set_names`, by hash, not on each
+  `segments` or `schema` row; a population definition is in `population_definitions`,
+  which a release's population points into; `coverage_end_unstated` is one finding per
+  source, table and days, its variables in `related_fqids`; and in a table's `show`,
+  single days a year apart (registers stated per 31 December) are one `yearly` period.
 - **List rows are folded by the server** (maintainer, 2026-12-22; #2555). `rows` at a
   register or provider ref answers each register's variable list as browse draws it: a
   variable set is one row carrying its served members' slugs and names, so a filter can

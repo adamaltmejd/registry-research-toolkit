@@ -28,7 +28,7 @@
         "/sources/2/bindings/0",
         "/sources/2/bindings/0",
         "/sources/3/bindings/0",
-        "/sources/4/bindings/0",
+        "/sources/4",
         "/sources/5",
         "/sources/5/bindings/0",
         "/sources/6/bindings/0"
@@ -48,7 +48,7 @@
         "demo/rep/gammal",
         "demo/rep/gammal",
         "demo/nam/belopptot",
-        "demo/opn/y",
+        null,
         null,
         "demo/und/ink",
         "demo/rep/ny"
@@ -58,7 +58,7 @@
         "Gammal kod",
         "Gammal kod",
         "Belopp",
-        "Värde",
+        null,
         null,
         "Inkomst",
         "Ny kod"
@@ -93,6 +93,7 @@
         {"start": "2018-01-01", "end": "2020-01-01"},
         null
       ],
+      "/data/issues/4/related_fqids": ["demo/opn/y"],
       "/data/issues/*/successor_fqid": [
         null,
         null,

@@ -1,0 +1,8 @@
+{
+  "note": "`sp3/a` is delivered per 31 December of 2015 to 2017 and of 2019, one day each, and each release states its populations. `show`: a run of one day a year in consecutive years is one period with `yearly: true`, from the first day to the day after the last, and 2019 stands alone past the missing 2018 as a plain day; fails if a table's or a variable's days are served one period a day, the run crosses the missing year or a single day is marked `yearly`. `coverage`: each population definition is served once, in the order first used, and a population points at it by `definition_index`, 2019 back at the first after 2017 used the second; fails if a definition is repeated, an index points at another or a population without a definition gets one.",
+  "fixture": "spans",
+  "requests": [
+    {"operation": "show", "path": "/api/catalog/demo/sp3/a"},
+    {"operation": "coverage", "path": "/api/coverage/demo/sp3"}
+  ]
+}

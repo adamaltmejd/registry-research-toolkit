@@ -24,3 +24,13 @@
 {"kind":"occurrence","provider":"demo","register":"sp","table":"b","release":"b2020","column":"Id","source_key":"id","label":"Löpnummer","dtype":"char","length":10,"identifier":true}
 {"kind":"occurrence","provider":"demo","register":"sp","table":"b","release":"b2020","column":"Antal","source_key":"antal","label":"Antal","dtype":"int","length":5}
 {"kind":"occurrence","provider":"demo","register":"sp2","table":"","column":"Kon","source_key":"kon","label":"Kön","dtype":"char","length":1,"from":"2015-01-01","to":"2016-12-31"}
+{"kind":"register","provider":"demo","register":"sp3","name":"Årsdagsregistret"}
+{"kind":"table","provider":"demo","register":"sp3","table":"a","name":"Årsdagar"}
+{"kind":"release","provider":"demo","register":"sp3","table":"a","release":"d2015","name":"31 december 2015","from":"2015-12-31","to":"2015-12-31","grain":"day","edition":"final","populations":[{"name":"Alla","definition":"Folkbokförda 31 december.","day":"2015-12-31"}]}
+{"kind":"occurrence","provider":"demo","register":"sp3","table":"a","release":"d2015","column":"Bef","source_key":"bef","label":"Befolkning","dtype":"int","length":7}
+{"kind":"release","provider":"demo","register":"sp3","table":"a","release":"d2016","name":"31 december 2016","from":"2016-12-31","to":"2016-12-31","grain":"day","edition":"final","populations":[{"name":"Alla","definition":"Folkbokförda 31 december.","day":"2016-12-31"}]}
+{"kind":"occurrence","provider":"demo","register":"sp3","table":"a","release":"d2016","column":"Bef","source_key":"bef","label":"Befolkning","dtype":"int","length":7}
+{"kind":"release","provider":"demo","register":"sp3","table":"a","release":"d2017","name":"31 december 2017","from":"2017-12-31","to":"2017-12-31","grain":"day","edition":"final","populations":[{"name":"Alla","definition":"Folkbokförda 1 november.","day":null}]}
+{"kind":"occurrence","provider":"demo","register":"sp3","table":"a","release":"d2017","column":"Bef","source_key":"bef","label":"Befolkning","dtype":"int","length":7}
+{"kind":"release","provider":"demo","register":"sp3","table":"a","release":"d2019","name":"31 december 2019","from":"2019-12-31","to":"2019-12-31","grain":"day","edition":"final","populations":[{"name":"Alla","definition":"Folkbokförda 31 december.","day":null},{"name":"Nyfödda","definition":null,"day":null}]}
+{"kind":"occurrence","provider":"demo","register":"sp3","table":"a","release":"d2019","column":"Bef","source_key":"bef","label":"Befolkning","dtype":"int","length":7}

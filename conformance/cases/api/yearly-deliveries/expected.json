@@ -1,0 +1,28 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/spans": [
+        {"start": "2015-12-31", "end": "2018-01-01", "yearly": true},
+        {"start": "2019-12-31", "end": "2020-01-01"}
+      ],
+      "/data/variables/*/fqid": ["demo/sp3/bef"],
+      "/data/variables/0/periods": [
+        {"start": "2015-12-31", "end": "2018-01-01", "yearly": true},
+        {"start": "2019-12-31", "end": "2020-01-01"}
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/tables/0/releases/*/populations": [
+        [{"name": "Alla", "definition_index": 0, "ref_day": "2015-12-31"}],
+        [{"name": "Alla", "definition_index": 0, "ref_day": "2016-12-31"}],
+        [{"name": "Alla", "definition_index": 1, "ref_day": null}],
+        [{"name": "Alla", "definition_index": 0, "ref_day": null}, {"name": "Nyfödda", "definition_index": null, "ref_day": null}]
+      ],
+      "/data/population_definitions": ["Folkbokförda 31 december.", "Folkbokförda 1 november."]
+    }
+  }
+]
