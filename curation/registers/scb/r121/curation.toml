@@ -32029,18 +32029,6 @@ evidence = "Samma kolumn har en annan ägare i en tidigare observerad period.\nc
 
 [[statement]]
 kind = "set"
-subject = "var:in-och-upplaning-fran-allmanheten"
-fields = { "sets" = ["in-och-upplaning-fran-allmanheten"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"In- och upplåning från allmänheten\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24967:18993:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:in-och-upplaning-fran-allmanheten"
-fields = { "tags" = ["finance"] }
-evidence = "Samma kolumn har en annan ägare i en tidigare observerad period.\ncatalog:occurrence:160650\ncatalog:occurrence:161286"
-
-[[statement]]
-kind = "set"
 subject = "var:inackorderingsbidrag"
 fields = { "sets" = ["studiehjalp-inackorderingstillagg-och-inackorderingsbidrag"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Studiehjälp, inackorderingstillägg och inackorderingsbidrag\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24976:16801:17167"
@@ -82131,12 +82119,6 @@ evidence = "#2102 same-label cluster 'In- och upplåning från allmänheten' (2 
 
 [[statement]]
 kind = "set"
-subject = "var:in-och-upplaning-fran-allmanheten"
-fields = { "label" = "In- och upplåning från allmänheten (block A)" }
-evidence = "#2102 same-label cluster 'In- och upplåning från allmänheten' (2 variables): judged different meaning, high confidence; Opdefs: VD8 avser block D, VA18 avser block A."
-
-[[statement]]
-kind = "set"
 subject = "var:inbetalning-skogsskade-upphovsmannakonto"
 fields = { "label" = "Inbetalning till skogs-/ skogsskade-/ upphovsmannakonto (V0177)" }
 evidence = "#2102 same-label cluster 'Inbetalning till skogs-/ skogsskade-/ upphovsmannakonto' (3 variables): judged different meaning, low confidence; V0177 and V0845 are concurrent in 2000-2007 and V7707 follows from 2007; no text says how they relate, so raw codes."
@@ -92188,7 +92170,7 @@ evidence = "Nyckeln v39788 delas av många skattesatskolumner; operationaliserin
 [[statement]]
 kind = "set"
 subject = "var:stodomrade"
-fields = { "description" = "Anger om personen hör till ett stödområde: 1 ja, 2 nej, 3 uppgift saknas, 0 okänt." }
+fields = { "description" = "Anger om personen hör till ett stödområde för jordbruksstöd: 1 ja, 2 nej, 3 uppgift saknas, 0 okänt." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Checked against the raw SCB export of 2026-12-07. BRSTOD 2004-2005 is documented as 'Stödområde' / 'Geografisk indelning för jordbruksstöd' with yes/no codes (#3121). Residence in area A is stated for BSTODA 2006 and for FASIT's BRSTOD 2007-2012 (codes 0/1), not for these years.\ncurrent-scb-inputs.zip/Registerinformation.csv:row=791406 (r15613)\ncurrent-scb-inputs.zip/Registerinformation.csv:row=107684 (r18232)"
 
 [[statement]]
@@ -118397,7 +118379,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "set:sjuk-och-aktivitetsersattning"
-fields = { "description" = "Personens sjukersättning och aktivitetsersättning, inkomstrelaterad eller som garantiersättning, var för sig och sammanlagt: belopp i kronor, andel eller grad, även för vilande ersättning, antal månader och slutdatum. För 2016 finns även antagandeinkomsten för ersättningen." }
+fields = { "description" = "Personens sjukersättning och aktivitetsersättning, inkomstrelaterad eller som garantiersättning, var för sig och sammanlagt: belopp i kronor, andel eller grad, även för vilande ersättning, antal månader, slutdatum och antagandeinkomst för ersättningen." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Checked against the raw SCB export of 2026-12-07. ZSAINK 2016 is documented as the assumed income (Antagandeinkomst), which FASIT's export also gives for ZSAINK 2006-2024, while FRIDA's 2016 benefit sum is in TSA. It is an income basis, not the benefit paid.\ncatalog:occurrence:191949\ncatalog:occurrence:192676"
 
 [[statement]]
@@ -122570,8 +122552,8 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 [[statement]]
 kind = "set"
 subject = "punktskatter-for-energi: v712_118 @2007..2012 where key = 'v26300'"
-fields = { "variable" = "avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-117" }
-evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Checked against the raw SCB export of 2026-12-07. Every other V712 deduction block lists MK1, MK2, MK3, marked low-taxed oil, unmarked low-taxed oil, motor LPG, other LPG and other fuels, and this block does so as 112-119 in 2007-2012: V712_115 is the marked oil (its own 2012 operational definition says so; the 2007-2011 text repeats V712_116's), V712_116 the unmarked oil, V712_117 motor LPG, V712_118 the other LPG (tonnes, like V712_117) and V712_119 the other fuels (m3). From 2013 the form numbers them 115 unmarked, 116 motor LPG, 117 other LPG, 118 other fuels, 119 marked.\ncatalog:occurrence:195690\ncatalog:occurrence:196308\ncatalog:occurrence:196826\ncatalog:occurrence:197344\ncatalog:occurrence:197846\ncatalog:occurrence:198355\ncatalog:occurrence:198855"
+fields = { "variable" = "avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118-2007" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: change only what the sources settle; two different quantities never share an id). No name, definition or operational text of the V712_118 rows of 2007-2012 names a fuel. In those years the fuels V712_118 later holds (other fuels, m3) stand under V712_119, so these years are a different column use; the export states only the unit ton, which is not enough to say which fuel."
 
 [[statement]]
 kind = "set"
@@ -122764,3 +122746,27 @@ kind = "set"
 subject = "var:lopnummer-deklarationsblanketter"
 fields = { "definition" = "Löpnummer vid fler deklarationsblanketter av samma typ från ett företag" }
 evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our own curation). Checked against the raw SCB export of 2026-12-07. V7014 is one column: the serial number for several forms of the same type (2013-2014 by name, 2023-2024 by operational definition 'Numrering vid flera antal'). V0146 of 2000 is another column whose texts say only numbering.\ncatalog:occurrence:164438\ncatalog:occurrence:164588\ncatalog:occurrence:160447\ncatalog:occurrence:167626"
+
+[[statement]]
+kind = "set"
+subject = "var:avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118-2007"
+fields = { "sets" = ["avdrag-metallurgiska-processer"] }
+evidence = "Maintainer delegation 2026-12-23 (night curation: change only what the sources settle; two different quantities never share an id). No name, definition or operational text of the V712_118 rows of 2007-2012 names a fuel. In those years the fuels V712_118 later holds (other fuels, m3) stand under V712_119, so these years are a different column use; the export states only the unit ton, which is not enough to say which fuel."
+
+[[statement]]
+kind = "set"
+subject = "var:avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118-2007"
+fields = { "label" = "Avdr. för skatt på bränsle, metallurgiska processer (V712_118)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: change only what the sources settle; two different quantities never share an id). No name, definition or operational text of the V712_118 rows of 2007-2012 names a fuel. In those years the fuels V712_118 later holds (other fuels, m3) stand under V712_119, so these years are a different column use; the export states only the unit ton, which is not enough to say which fuel."
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: va18 @2022..2024 where key = 'v27607'"
+fields = { "variable" = "upplaning-fran-allmanheten-block-a" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: one column with one meaning is one id, #2709). Finansbolag VA18 is block A's deposits and borrowing from the public in 2007-2020, and SCB's operational definition of 2022-2024 reads \"Avser block A\".\ncatalog:occurrence:177297\ncatalog:occurrence:177674\ncatalog:occurrence:178053"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: va18 @2022..2024 where key = 'v27607'"
+fields = { "label" = "In- och upplåning från allmänheten, block A" }
+evidence = "Maintainer delegation 2026-12-23 (night curation: one column with one meaning is one id, #2709). Finansbolag VA18 is block A's deposits and borrowing from the public in 2007-2020, and SCB's operational definition of 2022-2024 reads \"Avser block A\".\ncatalog:occurrence:177297\ncatalog:occurrence:177674\ncatalog:occurrence:178053"
