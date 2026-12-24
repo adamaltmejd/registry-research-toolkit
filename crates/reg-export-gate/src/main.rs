@@ -269,12 +269,11 @@ fn run(command: &Command) -> Result<Option<Vec<u8>>, Refusal> {
 
 /// `help`, `-h` or `--help` alone, or as a mode's first argument. Nothing else is
 /// scanned for them.
-fn help() -> bool {
-    let args: Vec<OsString> = std::env::args_os().skip(1).take(2).collect();
+fn help(args: &[OsString]) -> bool {
     let is_flag = |a: &OsString| a == "-h" || a == "--help";
-    match &args[..] {
+    match args {
         [only] => is_flag(only) || only == "help",
-        [mode, flag] => {
+        [mode, flag, ..] => {
             ["check", "review", "check-config", "source-hash", "stock"]
                 .iter()
                 .any(|m| mode == m)
@@ -321,9 +320,8 @@ fn hash(mut args: impl Iterator<Item = OsString>) -> ExitCode {
 /// `stock --out DIR`: the stock files in DIR and their names on stdout, exit 0;
 /// 2 for usage (an empty DIR too) or when a file cannot be written (no path is
 /// echoed).
-fn stock(args: impl Iterator<Item = OsString>) -> ExitCode {
-    let args: Vec<OsString> = args.collect();
-    let [flag, dir] = &args[..] else {
+fn stock(args: &[OsString]) -> ExitCode {
+    let [flag, dir] = args else {
         return usage();
     };
     if flag != "--out" || dir.is_empty() {
@@ -350,25 +348,22 @@ fn main() -> ExitCode {
     // (which defers to this one): the default hook prints the message, and a
     // message can quote a value.
     std::panic::set_hook(Box::new(|_| {}));
-    if help() {
+    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    if help(&args) {
         let _ = std::io::stdout().write_all(USAGE.as_bytes());
         return ExitCode::SUCCESS;
     }
-    // The version a receipt names, which a server config pins.
-    if std::env::args_os().skip(1).eq(["--version"]) {
-        println!("reg-export-gate {}", env!("CARGO_PKG_VERSION"));
-        return ExitCode::SUCCESS;
+    match args.first().and_then(|m| m.to_str()) {
+        // The version a receipt names, which a server config pins.
+        Some("--version") if args.len() == 1 => {
+            println!("reg-export-gate {}", env!("CARGO_PKG_VERSION"));
+            return ExitCode::SUCCESS;
+        }
+        Some("source-hash") => return hash(args.into_iter().skip(1)),
+        Some("stock") => return stock(&args[1..]),
+        _ => {}
     }
-    if std::env::args_os()
-        .nth(1)
-        .is_some_and(|m| m == "source-hash")
-    {
-        return hash(std::env::args_os().skip(2));
-    }
-    if std::env::args_os().nth(1).is_some_and(|m| m == "stock") {
-        return stock(std::env::args_os().skip(2));
-    }
-    let Some(command) = parse(std::env::args_os().skip(1)) else {
+    let Some(command) = parse(args.into_iter()) else {
         return usage();
     };
     // The library catches the check's panics; this catches the rest.

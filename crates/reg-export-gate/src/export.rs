@@ -19,7 +19,9 @@ use reg_core::sha256_hex;
 
 use crate::disclosure::{Published, Suppressed};
 use crate::structure::MAX_RECORD_BYTES;
-use crate::{Caps, Code, ColumnType, Finding, Policy, RECEIPT, Refusal, Schema, Source, VERSION};
+use crate::{
+    Caps, Code, ColumnType, Finding, GATE, Gate, Policy, RECEIPT, Refusal, Schema, Source, VERSION,
+};
 
 pub(crate) const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The receipt format this gate writes, and the only one a baseline verifies under.
@@ -133,6 +135,19 @@ fn write_new(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     options.open(path)?.write_all(bytes)
 }
 
+/// Each file a receipt lists, by name and entry, or `None` if there is no list
+/// or a name in it is not a data file's.
+pub(crate) fn listed(doc: &Value) -> Option<Vec<(&str, &Value)>> {
+    doc.get("files")?
+        .as_array()?
+        .iter()
+        .map(|f| {
+            let name = f.get("name")?.as_str()?;
+            crate::schema::is_file_name(name).then_some((name, f))
+        })
+        .collect()
+}
+
 /// The data file names a gate receipt lists, or `None` if `path` is not one.
 fn receipt_files(path: &Path) -> Option<Vec<String>> {
     // Opened as staging files are: never through a link, never blocking.
@@ -143,17 +158,8 @@ fn receipt_files(path: &Path) -> Option<Vec<String>> {
     if doc.get("format").and_then(Value::as_str) != Some(RECEIPT_FORMAT) {
         return None;
     }
-    let files = doc.get("files")?.as_array()?;
-    if files.is_empty() {
-        return None;
-    }
-    files
-        .iter()
-        .map(|f| {
-            let name = f.get("name")?.as_str()?;
-            crate::schema::is_file_name(name).then(|| name.to_owned())
-        })
-        .collect()
+    let files = listed(&doc)?;
+    (!files.is_empty()).then(|| files.iter().map(|(name, _)| (*name).to_owned()).collect())
 }
 
 /// Removes the prior export in `output`, or an empty folder there, before
@@ -253,12 +259,6 @@ fn rewrite(file: &Published) -> Option<Vec<u8>> {
 }
 
 #[derive(Serialize)]
-struct Gate {
-    implementation: &'static str,
-    version: &'static str,
-}
-
-#[derive(Serialize)]
 struct Pinned<'a> {
     name: &'a str,
     version: i32,
@@ -332,10 +332,7 @@ pub(crate) fn rewritten(
     let receipt = Receipt {
         format: RECEIPT_FORMAT,
         format_version: RECEIPT_VERSION,
-        gate: Gate {
-            implementation: "rust",
-            version: VERSION,
-        },
+        gate: GATE,
         schema: Pinned {
             name: &schema.name,
             version: schema.version,
@@ -394,13 +391,6 @@ pub(crate) fn place(target: &Path, files: &[(String, Vec<u8>)]) -> Result<(), Re
     written
 }
 
-/// The caps in effect, as the report names them.
-#[derive(Serialize)]
-struct ReportCaps {
-    max_file_bytes: u64,
-    max_rows: u64,
-}
-
 /// One schema file's sizes in the report: sizes and a row count, never a value.
 #[derive(Debug, Serialize)]
 pub(crate) struct FileSize {
@@ -432,20 +422,12 @@ impl Sizes {
 }
 
 #[derive(Serialize)]
-struct ReportFinding<'a> {
-    file: Option<&'a str>,
-    column: Option<&'a str>,
-    position: Option<usize>,
-    rule: &'a str,
-}
-
-#[derive(Serialize)]
 struct Report<'a> {
     gate_version: &'static str,
     result: &'static str,
     code: Option<&'static str>,
-    findings: Vec<ReportFinding<'a>>,
-    caps: Option<ReportCaps>,
+    findings: &'a [Finding],
+    caps: Option<Caps>,
     files: &'a [FileSize],
 }
 
@@ -479,21 +461,8 @@ pub(crate) fn write_report(
         gate_version: VERSION,
         result: if refusal.is_some() { "refused" } else { "pass" },
         code: refusal.map(|r| r.code.as_str()),
-        findings: refusal.map_or_default(|r| {
-            r.findings
-                .iter()
-                .map(|f| ReportFinding {
-                    file: f.file.as_deref(),
-                    column: f.column.as_deref(),
-                    position: f.position,
-                    rule: f.rule,
-                })
-                .collect()
-        }),
-        caps: sizes.caps.map(|c| ReportCaps {
-            max_file_bytes: c.bytes,
-            max_rows: c.rows,
-        }),
+        findings: refusal.map_or_default(|r| r.findings.as_slice()),
+        caps: sizes.caps,
         files: &sizes.files,
     };
     if !std::fs::symlink_metadata(&dir).is_ok_and(|m| m.is_dir()) {

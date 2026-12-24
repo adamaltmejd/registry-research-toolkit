@@ -22,12 +22,15 @@ use arrow_array::types::{Date32Type, Float64Type, Int32Type, Int64Type};
 use arrow_array::{Array, ArrayRef};
 use arrow_schema::DataType;
 use bytes::Bytes;
+use reg_core::issue::iso_day;
 use reg_core::{is_sha256_hex, sha256_hex};
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use crate::structure::{self, Caps, Outcome};
-use crate::{Code, File, Finding, Policy, RECEIPT, Refusal, Role, Schema, VERSION, schema};
+use crate::{
+    Code, File, Finding, GATE, Gate, Policy, RECEIPT, Refusal, Role, Schema, export, schema,
+};
 
 const REVIEW_FORMAT: &str = "reg-export-gate/review";
 const RENDER_FORMAT: &str = "reg-export-gate/review-render";
@@ -39,17 +42,6 @@ pub struct Baseline {
     pub folder: PathBuf,
     pub receipt: String,
 }
-
-#[derive(Serialize)]
-struct Gate {
-    implementation: &'static str,
-    version: &'static str,
-}
-
-const GATE: Gate = Gate {
-    implementation: "rust",
-    version: VERSION,
-};
 
 #[derive(Serialize)]
 struct BaselineState {
@@ -107,20 +99,6 @@ pub(crate) enum Cell {
     Date(i32),
 }
 
-/// Days since 1970-01-01 as `YYYY-MM-DD` (the proleptic Gregorian calendar).
-fn iso_date(days: i32) -> String {
-    let z = i64::from(days) + 719_468;
-    let era = z.div_euclid(146_097);
-    let doe = z.rem_euclid(146_097);
-    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let day = doy - (153 * mp + 2) / 5 + 1;
-    let month = if mp < 10 { mp + 3 } else { mp - 9 };
-    let year = yoe + era * 400 + i64::from(month <= 2);
-    format!("{year:04}-{month:02}-{day:02}")
-}
-
 impl Cell {
     /// The render's JSON for a value: an integer as decimal digits in a
     /// string (no reader loses an `int64`), a double as its shortest decimal
@@ -139,7 +117,7 @@ impl Cell {
             }
             Cell::Text(v) => Value::String(v.clone()),
             Cell::Bool(v) => Value::Bool(*v),
-            Cell::Date(v) => Value::String(iso_date(*v)),
+            Cell::Date(v) => Value::String(iso_day(i64::from(*v))),
         }
     }
 }
@@ -370,22 +348,16 @@ fn verify(folder: &Path, receipt: &str) -> Option<(Value, HashMap<String, Vec<u8
     let doc: Value = serde_json::from_slice(&bytes).ok()?;
     // Its format version too: an export of another receipt format is not this
     // gate's to compare, and its rows show as new.
-    if doc.get("format").and_then(Value::as_str) != Some(crate::export::RECEIPT_FORMAT)
-        || doc.get("format_version").and_then(Value::as_u64) != Some(crate::export::RECEIPT_VERSION)
+    if doc.get("format").and_then(Value::as_str) != Some(export::RECEIPT_FORMAT)
+        || doc.get("format_version").and_then(Value::as_u64) != Some(export::RECEIPT_VERSION)
     {
         return None;
     }
-    let listed: Vec<(String, String)> = doc
-        .get("files")?
-        .as_array()?
-        .iter()
-        .map(|f| {
-            let name = f.get("name")?.as_str()?;
-            let hash = f.get("sha256")?.as_str()?;
-            schema::is_file_name(name).then(|| (name.to_owned(), hash.to_owned()))
-        })
+    let listed: Vec<(&str, &str)> = export::listed(&doc)?
+        .into_iter()
+        .map(|(name, f)| Some((name, f.get("sha256")?.as_str()?)))
         .collect::<Option<_>>()?;
-    let mut names: Vec<&str> = listed.iter().map(|(n, _)| n.as_str()).collect();
+    let mut names: Vec<&str> = listed.iter().map(|(n, _)| *n).collect();
     names.push(RECEIPT);
     if names.iter().collect::<HashSet<_>>().len() != names.len() {
         return None;
@@ -402,11 +374,11 @@ fn verify(folder: &Path, receipt: &str) -> Option<(Value, HashMap<String, Vec<u8
     }
     let mut files = HashMap::new();
     for (name, hash) in listed {
-        let bytes = ok(&name)?;
+        let bytes = ok(name)?;
         if sha256_hex(&bytes) != hash {
             return None;
         }
-        files.insert(name, bytes);
+        files.insert(name.to_owned(), bytes);
     }
     Some((doc, files))
 }
