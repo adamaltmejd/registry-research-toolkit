@@ -4122,3 +4122,45 @@ kind = "set"
 subject = "set:kopplingsanordning"
 fields = { "description" = "Fordonets kopplingsanordning för att kunna kopplas ihop med en släpvagn. Variablerna anger vilka kopplingsmöjligheter fordonet har, eller, när det finns två olika kopplingar, typen av den första respektive den andra kopplingen." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar gäller koppling till släpvagn; skillnaden är samlad uppgift eller uppdelning på första och andra kopplingen.\ncatalog:variable_text:19546:4017:4018\ncatalog:variable_text:19547:10956:10957\ncatalog:variable_text:19548:10956:10957"
+
+[[statement]]
+kind = "set"
+subject = "bussar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "lastbilar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "motorcyklar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "personbilar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "slapvagnar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "terrangskotrar: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "traktorer: Kaross @1997-12-31..1998-12-31"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The body codes are letter pairs (AA sedan, AB halvkombi, ...); SCB declares the column char(2) in the other years. Its integer Datatyp for 1997-1998 is wrong."

@@ -13608,3 +13608,9 @@ kind = "set"
 subject = "var:lopnummer"
 fields.identifier = true
 evidence = "Identifier: Löpnummer (Inträdet på arbetsmarknaden bland gymnasieavgångna och högskoleexaminerade) is a person-level löpnummer, a pseudonymised personal key; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnummer.\""
+
+[[statement]]
+kind = "set"
+subject = "hogskolestuderande: UtlSvBakg_grov @2017-01-01..2021-06-30"
+fields = { sentinels = ["-"] }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). - is labelled 'Ospecificerad': a missing marker, not a background category."

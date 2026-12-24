@@ -210,3 +210,15 @@ kind = "set"
 subject = "var:namn-juridiska-enheten"
 fields.identifier = true
 evidence = "Identifier: Namn, juridiska enheten names a firm or other organisation (legal unit, employer, owner or respondent); a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Den juridiska enhetens officiella namn.\""
+
+[[statement]]
+kind = "set"
+subject = "tjansteforetagens-forbrukning: registerstatus @2010..2011"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The status list has codes that differ only by leading zeros (06 and 6) and codes above 255 (0501), which the declared tinyint or int cannot hold; SCB declares the column varchar(3) for 2012-2014."
+
+[[statement]]
+kind = "set"
+subject = "tjansteforetagens-forbrukning: uppgiftstatus @2010..2011"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The status list has codes that differ only by leading zeros (01 and 1) and codes above 255 (0501), which the declared tinyint or int cannot hold; SCB declares the column varchar(3) for 2012-2014."

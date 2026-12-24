@@ -918,3 +918,9 @@ kind = "set"
 subject = "var:kontaktperson"
 fields.identifier = true
 evidence = "Identifier: Kontaktperson is a person's name; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Namn på kontaktperson\""
+
+[[statement]]
+kind = "set"
+subject = "nybyggnad-av-bostader: HusTyp @2009"
+fields = { value_set = "7c38a3fc8ae8273578f68e441600a215940e41d9b1f49497c95351329c2446cb" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). 2009 attaches F (flerbostadshus) and S (småhus), the list of the char column HusKat, to the int column HusTyp, which holds 11-40 as listed for 2008 and 2010-2024."

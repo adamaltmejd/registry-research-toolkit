@@ -2053,3 +2053,117 @@ kind = "set"
 subject = "set:tillagg-avdrag-for-institutionsboende-i-glesbygd"
 fields = { "description" = "Tillägg eller avdrag för institutionsboende i glesbygd, i kronor per invånare. Variablerna avser beräkning efter landareal respektive tätortsgrad." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma text; de skiljer sig åt i underlag (landareal respektive tätortsgrad).\ncatalog:variable_text:41484:16071:18262"
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: BA @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: BF @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: EE @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: EK @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: ES @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: FT @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: HA @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: HT @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: HU @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: HV @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: IM @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: IN_ @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: NA @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: NB @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: RL @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: SA @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: TE @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: VF @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: VO @2020..2022"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."

@@ -2946,3 +2946,15 @@ kind = "set"
 subject = "var:uenr"
 fields.identifier = true
 evidence = "Identifier: UENR is a person-level löpnummer, a pseudonymised personal key; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"UENR - individuella id-nr\""
+
+[[statement]]
+kind = "set"
+subject = "gymnasieungdomars-studieintresse: Alder @2011-07-01..2012-06-30"
+fields = { coded = false }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is an age in years; the list labels ages and its open class '101+' (101-120 år) is not a value float(53) can hold."
+
+[[statement]]
+kind = "set"
+subject = "gymnasieungdomars-studieintresse: Insamling @2021-07-01..2022-06-30"
+fields = { sentinels = ["-"] }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). - is labelled 'Ej svar', as 0 is in the same list: a missing marker."

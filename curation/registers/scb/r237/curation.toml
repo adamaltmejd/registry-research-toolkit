@@ -150015,3 +150015,27 @@ kind = "set"
 subject = "individer-16-84-ar-ulf: HA0470 @1980..1981 where key = 'v11499'"
 fields = { "definition" = "Om urvalsperson under de senaste 3 månaderna har behandlats av kiropraktor, homeopat eller liknande. (Endast direkt intervjuade.)" }
 evidence = "Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The export's definition of HA0470 is HA0471's (another question, the last 12 months). ulf19804.pdf and ulf19814.pdf (fråga 67 c) ask HA0470 about treatment by a chiropractor, homeopath or the like in the last three months, and the export's definition of HA0050 for the same years says three months."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY4364 @1998..2000"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). NYK83 codes are zero-padded and include X11-X32 (military, unidentified, students); the same column in the years without a code list holds the same codes."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY4356 @1998..2000"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). NYK83 codes are zero-padded and include X11-X32 (military, unidentified, students); the same column in the years without a code list holds the same codes."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY4363 @1998..2000"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). NYK83 codes are zero-padded and include X11-X32 (military, unidentified, students); the same column in the years without a code list holds the same codes."
+
+[[statement]]
+kind = "set"
+subject = "individer-16-84-ar-ulf: SY4365 @1998..2000"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). NYK83 codes are zero-padded and include X11-X32 (military, unidentified, students); the same column in the years without a code list holds the same codes."

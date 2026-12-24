@@ -6519,3 +6519,9 @@ kind = "set"
 subject = "set:yrke-i-huvudsysslan"
 fields = { "description" = "Personens yrke i huvudsysslan enligt Standard för svensk yrkesklassificering (SSYK), på 1-, 2-, 3- respektive 4-siffernivå." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna är samma yrkesklassificering på olika siffernivåer; SSYK anges uttryckligen för tre av fyra.\ncatalog:variable_text:12420:16071:16436\ncatalog:variable_text:12444:16071:16436\ncatalog:variable_text:12445:16071:16436\ncatalog:variable_text:12446:16071:16436"
+
+[[statement]]
+kind = "set"
+subject = "arbetsorsakade-besvar: KontaktL @2001..2004"
+fields = { sentinels = ["O"] }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). O is labelled 'Okänt värde': a missing marker, not an answer."

@@ -13667,3 +13667,9 @@ kind = "set"
 subject = "var:lopnr"
 fields.identifier = true
 evidence = "Identifier: Löpnummer (LOPNR) is a löpnummer whose SCB object type is Hushåll, in the table Hushåll 1999-2001 (SCB Registerinformation, column LOPNR, VarId 2179: definition \"Löpnummer.\"); nothing states it is a plain row number (maintainer ruling 2026-11-28, #2677: a bare Löpnummer with the unit unstated is an identifier unless it is a plain row number; flag-more only)."
+
+[[statement]]
+kind = "set"
+subject = "hushall-1999-2001: UBKOEN @1999..2001"
+fields = { value_set = "fbb0272fd75f50f380f272c3dac045caa823d0d5eaad6e05cdf3e96ff4b7be81" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). SCB attaches its union list 'Kön alfa-num' (1/K and 2/M) to a numeric column, which holds 1 = man, 2 = kvinna only."

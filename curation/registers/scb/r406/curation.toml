@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "larare-utanfor-yrket: Kon @2022"
+fields = { value_set = "fbb0272fd75f50f380f272c3dac045caa823d0d5eaad6e05cdf3e96ff4b7be81" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). SCB attaches its union list 'Kön alfa-num' (1/K and 2/M) to a numeric column, which holds 1 = man, 2 = kvinna only."

@@ -18689,3 +18689,15 @@ kind = "set"
 subject = "aku-april-2005-dec-2020: ISCEDNivaTot @2014..2016"
 fields = { "operational_definition" = "Utbildningens nivå enligt ISCED2011. Kombination av registeruppgifter och egen insamling." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row names the sources; the other names the same sources and what is measured.\ncatalog:variable_text:10919:16071:17167\ncatalog:variable_text:10919:17167:20819"
+
+[[statement]]
+kind = "set"
+subject = "aku-1987-mars-2005: AlNYK83 @1996"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The delivery's codes include X1-X3 (militärt arbete, ej identifierbara yrken, studerande) and zero-padded NYK83 codes; the other years of the column are char(2). SCB's Datatyp for 1996 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "aku-1987-mars-2005: BiNYK83 @1996"
+fields = { type = "text" }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The delivery's codes include X1-X3 (militärt arbete, ej identifierbara yrken, studerande) and zero-padded NYK83 codes; the other years of the column are char(2). SCB's Datatyp for 1996 is wrong."
