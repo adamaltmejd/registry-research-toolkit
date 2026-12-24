@@ -41,7 +41,7 @@
 # cursor encodes (generation_id, last key), so a cursor from another generation is
 # `stale_cursor`.
 
-api_version = "9.0.0"
+api_version = "10.0.0"
 
 [[operation]]
 name = "search"
@@ -92,8 +92,8 @@ registers, each with its description and counts: `variable_count`, and `row_coun
 the rows its list has once each set's variables are one (`rows`). Where the provider's \
 lists together have at most 200 rows, each register also carries its `rows`. A \
 register pages its \
-variables (#2708): `limit` and `cursor` page them in fqid order, with `variable_count` \
-over every page and `next_cursor`. A classification or a version of it counts the \
+variables (#2708), and so does a table: `limit` and `cursor` page them in fqid order, \
+with `variable_count` over every page and `next_cursor`. A classification or a version of it counts the \
 variables that use it (`variable_count`) and lists them only under `limit`, paged the \
 same way, each as fqid, name, `period` (the days its rows carry the classification, one \
 string in the period grammar) and `versions` (those the rows carry), its rows being \
@@ -102,8 +102,8 @@ string in the period grammar) and `versions` (those the rows carry), its rows be
 (fqid, name, `period` as one string in the period grammar, `table_count`, \
 `variable_count`, no description or variables). Cursors bind to `show` and decode \
 before the ref resolves, so a cursor of an earlier generation is stale_cursor even when \
-its register is gone. Without `limit` a register is whole over HTTP, since the SPA \
-filters it client-side; the MCP tool \
+its register is gone. Without `limit` a register or a table is whole over HTTP, since the SPA \
+reads it whole; the MCP tool \
 sends `limit` 100 unless given (`Param::mcp_default`), the one operation default that \
 differs by transport. `limit` is validated on every kind but bounds only these; a `cursor` on \
 any other kind, the class index included, or on a classification without `limit`, is \
@@ -135,7 +135,7 @@ name = "segments"
 http = ["GET /api/segments/{ref}"]
 tool = "segments"
 params = { ref = "ref", variable = "string[]?", period = "period?", table = "ref?", value_set_name = "string?", evidence = "boolean?", limit = "limit?", cursor = "cursor?" }
-result = "Page<Segment>"
+result = "Page<Segment> plus `value_set_names` and, with `evidence`, `population_definitions`"
 errors = ["invalid_ref", "not_found", "retired_ref", "table_is_register", "ambiguous_ref", "invalid_period", "invalid_cursor", "stale_cursor"]
 note = """A variable's one per-period list: per table, column name and period one row, \
 `ORDER BY start, table, release, column, file, variable`, offset-paged. In a table whose \
@@ -237,7 +237,7 @@ name = "schema"
 http = ["GET /api/schema/{ref}"]
 tool = "schema"
 params = { ref = "ref", period = "period?", table = "ref?", limit = "limit?", cursor = "cursor?" }
-result = "Page<SchemaLine>"
+result = "Page<SchemaLine> plus `value_set_names`"
 errors = ["invalid_ref", "not_found", "retired_ref", "table_is_register", "ambiguous_ref", "invalid_period", "invalid_cursor", "stale_cursor"]
 note = """One line per (table, release, variable, folded spelling) over `period` (schema §2.1, \
 "Schema of a table"): for a table (`segment_table`), a register's tables, or one \
@@ -250,7 +250,7 @@ name = "diff"
 http = ["GET /api/diff/{ref}"]
 tool = "schema"
 params = { ref = "ref", from = "period", to = "period", table = "ref?" }
-result = "Diff"
+result = "Diff {fqid, from, to, tables, value_set_names?}"
 errors = ["invalid_ref", "not_found", "retired_ref", "table_is_register", "ambiguous_ref", "invalid_period"]
 note = """A table's or a register's schema at two periods, joined on variable \
 (schema §2.1, "Schema diff"): one side only is added or removed; a different spelling, \
@@ -366,6 +366,7 @@ fields = "object; the code's fields in errors.toml"
 [shape.Period]
 start = "string | null; ISO day, inclusive; null = meta open_start (a timeless period)"
 end = "string | null; ISO day, exclusive; null = meta open_end (end not stated)"
+yearly = "true?; only on a table's `spans` and variable `periods` in `show` (a DayPeriod): not every day of the period but one day a year, `start`'s month and day, the last being the day before `end`; consecutive single days a year apart are served so"
 note = """Every result period is half-open, `[start, end)` (schema §0). A request \
 `period` stays the project grammar (`2018`, `2015..2019`); a period is never a \
 `{from, to}` year pair in a result."""
@@ -374,7 +375,7 @@ note = """Every result period is half-open, `[start, end)` (schema §0). A reque
 hash = "string; valueset.hash"
 n_items = "integer"
 hierarchical = "boolean"
-names = "[string]; the names sources give it (valueset_name)"
+names = "[string]; the names sources give it (valueset_name); absent on a row's reference (segments and schema lines, diff, a set's member segments), where the answer's `value_set_names` {hash: [names]} has them once"
 classification = "string | null; the curated classification version's ref (null until D)"
 
 [shape.SearchHit]
@@ -404,15 +405,16 @@ register list), provider (registers [{fqid, name, period}]), register \
 (name, description, period, tables [{fqid, name, role, implicit, timeless, \
 cadence, period, shared_release_days? (as on the table; an implicit table's only route)}], variables [{fqid, name, period}], unplaced [release names]), table \
 (name, description, register, role, implicit, timeless, cadence, spans \
-[Period], releases? [Release] (not on a steward), shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; on a steward too), row_keys [{fqid, spelling, period}]), variable (name, \
+[DayPeriod], variables [{fqid, name, periods [DayPeriod], databases?}] (paged as a register's), \
+variable_count, next_cursor, releases? [Release] (not on a steward), population_definitions? [string], shared_release_days? [{period, releases [name]}] (the days two primary releases share, when any; on a steward too), row_keys [{fqid, spelling, period}]), variable (name, \
 optional description, register, period, special_values [{code, label?}] and sets/tags [{fqid, name}] when non-empty, \
 optional evidence {texts, source_only, spellings, statements, documents}), \
 set (name, optional description, register, ordered axes [{id, label}], \
-members [{fqid, name, columns [{table, spelling, periods [Period]}], facets [{axis, value, label}]}] sorted by axis values then name, \
+members [{fqid, name, segments [Segment], facets [{axis, value, label}]}] sorted by axis values then name, value_set_names?, \
 tags [{fqid, name}] unioned across members), \
 classification_family (name, kind, publisher, versions [{fqid, label, period}]) and \
 classification_version (family, label, period, value_set ValueSetRef, levels). \
-Registers list their tables and variables unpaged. Paired roots and provider \
+Paired roots and provider \
 summaries also list the steward's own providers and registers. A paired catalog lists \
 only what the steward holds: providers, registers, tables, variables and set members \
 without an accepted placement are left out, and a set left empty is dropped. There, \
@@ -426,7 +428,7 @@ edition = "\"final\" | \"unstated\" | \"preliminary\""
 qualifier = "string; \"\" = none"
 primary = "boolean | null; null when unparsed"
 parse_state = "\"parsed\" | \"unparsed\" | \"curated\""
-populations = "[{name, definition, ref_day}]"
+populations = "[{name, definition_index, ref_day}]; `definition_index` points into the answer's `population_definitions`, which holds each definition once"
 
 [shape.Segment]
 note = "A fact the catalog does not state is absent, never null: `coded` unknown and `state` clear are left out too."
@@ -449,7 +451,7 @@ sensitive = "boolean?"
 identifier = "boolean?"
 role = "\"time_start\" | \"time_stop\" | \"time_point\" | \"measure\" | \"code\" | \"label\""
 state = "\"ambiguous\" | \"preliminary\"?"
-evidence = "with `evidence` only: [{release (Release | null), period, spelling, label, source_key, status, overrides [{field, value, prov, statement {file, line} | null, rule | null, source_value}]}]"
+evidence = "with `evidence` only: [{release (Release | null), period, spelling, label, source_key, status, overrides [{field, value, prov, statement {file, line} | null, rule | null, source_value}]}]; the releases' `definition_index` points into the page's `population_definitions`"
 
 [shape.ValueItem]
 code = "string; may be \"\" (a real item)"
@@ -469,6 +471,7 @@ fqid = "string"
 kind = "\"register\" | \"table\" | \"variable\""
 period = "Period; the hull"
 tables = "[{fqid, name, spans [Period], gaps? [{period, reason}], releases? [Release] (table and register refs)}]"
+population_definitions = "[string]?; the definitions the releases' populations point into"
 
 [shape.SchemaLine]
 table = "string"
@@ -505,7 +508,7 @@ variable = "string | null; fqid"
 table = "string | null; fqid"
 period = "Period | null"
 successor_fqid = "string | null; the successor a `variable_replaced` finding names, or the successor table an undated succession names (`table_succession_undated`)"
-related_fqids = "[string], absent when empty; the other variables a `period_clipped` finding names as having data on its days, in message order"
+related_fqids = "[string], absent when empty; the other variables a finding is about: those a `period_clipped` names as having data on its days, in message order, or those a `coverage_end_unstated` covers (one finding per source, table and period, at the source's path, its `variable` null), in request order"
 
 [shape.NamedIssue]
 note = "An `Issue` with the names of the catalog entities it is about, as `validate`, `order` and `order_blocked` serve it; the MONA order file carries the bare `Issue`."

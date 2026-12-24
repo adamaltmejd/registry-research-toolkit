@@ -1,9 +1,16 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
+import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref } from "./catalog";
+import { catalogNameRead } from "./catalog_names";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
-import { createCatalogName, createCatalogNames } from "./reactive";
+import {
+  createCatalogName,
+  createCatalogNames,
+  createCatalogRead,
+} from "./reactive";
+import { Disclosure } from "./ui/Disclosure";
 import { rise } from "./ui/rise";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
@@ -90,6 +97,7 @@ function createFindingText(
   return {
     place,
     variable,
+    names,
     /** The variable's name: the catalog's, else the server's. */
     variableName: () =>
       variable().value ?? names().get(place().variable ?? "") ?? null,
@@ -102,6 +110,45 @@ function createFindingText(
       return at === undefined || !includeSource ? null : sourcePeriodLabel(at);
     },
   };
+}
+
+/** The columns of a finding that covers several of a table's, whose message does
+ * not list them: behind a button above four, so they do not bury the card. */
+function RelatedVariables(props: {
+  refs: readonly string[];
+  names: ReadonlyMap<string, string>;
+}) {
+  const loading = createCatalogRead(() =>
+    props.refs.some((ref) => catalogNameRead(ref).loading),
+  );
+  const list = () =>
+    props.refs
+      .map((ref) => props.names.get(ref) ?? "Name unavailable")
+      .join("; ");
+  return (
+    <Show
+      when={!loading()}
+      fallback={
+        <div aria-label="Variable names" aria-busy="true">
+          <Skeleton />
+        </div>
+      }
+    >
+      <Show
+        when={props.refs.length > 4}
+        fallback={
+          <span>{`${props.refs.length === 1 ? "Variable" : "Variables"}: ${list()}`}</span>
+        }
+      >
+        <Disclosure
+          buttonClass={pageStyles.disclosureButton}
+          label={`${props.refs.length} variables`}
+        >
+          {() => <span>{list()}</span>}
+        </Disclosure>
+      </Show>
+    </Show>
+  );
 }
 
 /** A plain link to a finding that sits on a table card: it scrolls to the
@@ -146,7 +193,7 @@ export function LocatedIssue(props: {
   /** On a table's card, which holds the controls a message asks for. */
   onCard?: boolean;
 }) {
-  const { place, variable, variableName, table, plain, period } =
+  const { place, variable, variableName, table, names, plain, period } =
     createFindingText(
       () => props.issue,
       () => props.raw,
@@ -204,6 +251,15 @@ export function LocatedIssue(props: {
           <span class={styles.message}>
             {plain(pageMessage(props.issue, !!props.onCard))}
           </span>
+          {/* A `period_clipped` names its related variables in its message. */}
+          <Show
+            when={
+              props.issue.code === "coverage_end_unstated" &&
+              props.issue.related_fqids
+            }
+          >
+            {(refs) => <RelatedVariables refs={refs()} names={names()} />}
+          </Show>
           <Show when={props.issue.successor_fqid}>
             {(fqid) => (
               <Show

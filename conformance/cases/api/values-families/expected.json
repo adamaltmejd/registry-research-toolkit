@@ -2,14 +2,10 @@
   {
     "status": 200,
     "json": {
-      "/data/items/*/value_set/names": [
-        [
-          "poang18"
-        ],
-        [
-          "poang20"
-        ]
-      ]
+      "/data/value_set_names": {
+        "5b7a6f0d7d84c092417c88c487f505c25cc7e9417bb99945466016c68b511ffe": ["poang18"],
+        "a16b8fb63a9acb1ff1f747b9f01e0928e961fdb1c343d2c515b1bd1bb15e4429": ["poang20"]
+      }
     }
   },
   {

@@ -73,5 +73,18 @@
     "status": 409,
     "json": {"/error/code": "stale_cursor"},
     "keys": {"/error/fields": ["generation"]}
-  }
+  },
+  {
+    "status": 200,
+    "json": {"/data/variables/*/fqid": ["demo/reg2/lopnr"], "/data/variable_count": 2}
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/variables/*/fqid": ["demo/reg2/storlek"],
+      "/data/variable_count": 2,
+      "/data/next_cursor": null
+    }
+  },
+  {"status": 422, "json": {"/error/code": "invalid_cursor"}}
 ]

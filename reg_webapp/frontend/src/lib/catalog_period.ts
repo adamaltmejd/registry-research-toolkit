@@ -1,4 +1,4 @@
-import type { CatalogPeriod } from "./api";
+import type { CatalogPeriod, DayPeriod } from "./api";
 import {
   type Interval,
   overlapIntervals,
@@ -168,6 +168,22 @@ export function sourcePeriodLabel(period: unknown): string | null {
       (first.endsWith("-07-01") && last.endsWith("-06-30")),
   );
   return whole ? daysLabel(intervals) : intervals.map(exactText).join(", ");
+}
+
+/** The periods of a table's `show` as the days they state: a `yearly` one is its
+ * `start`'s day in each year, the last the day before `end`. */
+export function daysOf(periods: readonly DayPeriod[]): CatalogPeriod[] {
+  return periods.flatMap(({ start, end, yearly }) => {
+    if (!yearly || start === null || end === null) return [{ start, end }];
+    const days: CatalogPeriod[] = [];
+    let next = "";
+    for (let year = Number(start.slice(0, 4)); next < end; year++) {
+      const day = `${year}${start.slice(4)}`;
+      next = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+      days.push({ start: day, end: next });
+    }
+    return days;
+  });
 }
 
 /** The years of several catalog periods, joined where they meet. Segments

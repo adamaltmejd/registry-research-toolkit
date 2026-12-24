@@ -1508,7 +1508,10 @@ grow new visual language meanwhile.
   project's verdict, a finding no card holds (a file that fails the structure check, a
   finding about the whole project) is listed in full, and each warning or problem a card
   holds has a plain link that scrolls to it and focuses it; a card's notes (level info)
-  change no verdict and get no link.
+  change no verdict and get no link. A finding that covers several of a table's columns
+  names them ("Variable:" for one), more than four behind an "N variables" disclosure;
+  until the names land it shows a `Skeleton`, then "Name unavailable" for one still
+  missing (new rule, proposed by the implementer).
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
   with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
   ghost "Discard", which asks first in a `Dialog` ("Download project_data.json first…", or

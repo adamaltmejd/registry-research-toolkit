@@ -9,7 +9,7 @@ use utoipa::ToSchema;
 
 use super::refs::{self, Entity};
 use super::segments::{self, Segment};
-use super::shape::{self, Release, ValueSetRef};
+use super::shape::{self, DayPeriod, Definitions, Release, ValueSet, ValueSetNames};
 use super::show_evidence::{self, VariableEvidence};
 use reg_core::SpecialValue;
 use reg_core::days::Span;
@@ -35,13 +35,17 @@ pub const OPERATIONS: &[Operation] = &[
         at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it \
         uses the classification (`period`) and the versions it uses (`versions`); its \
         rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications \
-        with their versions. No `ref` lists the providers, each with its registers. A register lists its \
-        variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and \
-        `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set \
+        with their versions. No `ref` lists the providers, each with its registers. A register or a \
+        table lists its variables in fqid order, `limit` at a time from `cursor`, with \
+        `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a \
+        year: `start`, then the same month and day each year, the last the day before `end`. \
+        Its releases' populations point into `population_definitions` by `definition_index`. \
+        A set's segments name their value sets in `value_set_names`, by hash. With `limit` a \
+        register leaves out its sets' member lists (`show` of the set \
         has them). With `limit` a provider lists each register briefly (fqid, name, period, \
         `table_count`, `variable_count`); `show` the register for its variables. The MCP \
         tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a \
-        register, and of a provider its registers with their descriptions and counts, a \
+        register or a table, and of a provider its registers with their descriptions and counts, a \
         classification's variables aside. \
         `search` with `register=<ref>` finds a register's variables by name. Variables show \
         curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
@@ -217,18 +221,27 @@ pub enum Show {
         timeless: bool,
         #[schema(required = true)]
         cadence: Option<String>,
-        spans: Vec<Period>,
+        spans: Vec<DayPeriod>,
         /// Absent when none, and on a data holder's catalog.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         releases: Vec<Release>,
+        /// Each population definition the releases point to (`definition_index`), once.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        population_definitions: Vec<String>,
         /// Days two or more of the table's releases both deliver: an order over them names
         /// the releases to use (`releases` on the project source). Absent when none. Served
         /// on a data holder's catalog too: the order names these releases there as well.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         shared_release_days: Vec<ShowSharedDays>,
         row_keys: Vec<ShowRowKey>,
-        /// The variables in this table, each over the years it has here.
+        /// The variables in this table in fqid order, each over the years it has here: the
+        /// page asked for, or all without `limit`.
         variables: Vec<ShowTableVariable>,
+        /// How many variables the table has, over every page.
+        variable_count: usize,
+        /// The cursor of the next page of `variables`; null on the last.
+        #[schema(required = true)]
+        next_cursor: Option<String>,
         /// The table's series breaks and its releases'. Absent when none.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         series_breaks: Vec<ShowSeriesBreak>,
@@ -248,6 +261,9 @@ pub enum Show {
         register: String,
         axes: Vec<ShowSetAxis>,
         members: Vec<ShowSetMember>,
+        /// The names of the value sets the members' segments refer to, by hash.
+        #[serde(skip_serializing_if = "ValueSetNames::is_empty")]
+        value_set_names: ValueSetNames,
         /// The union of the members' tags, in public-id order.
         tags: Vec<ShowMembership>,
     },
@@ -308,7 +324,7 @@ pub enum Show {
         name: String,
         /// The version's validity.
         period: Period,
-        value_set: ValueSetRef,
+        value_set: ValueSet,
         family: ShowMembership,
         /// The line it belongs to, in a classification with several.
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -334,7 +350,7 @@ pub struct ShowTableVariable {
     fqid: String,
     name: String,
     /// The periods its segments here cover, merged, in start order. Gaps stay gaps.
-    periods: Vec<Period>,
+    periods: Vec<DayPeriod>,
     /// On a data holder with several databases, those periods per database that holds
     /// the variable here, in config order (`coverage`'s rule).
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -346,7 +362,7 @@ pub struct ShowTableVariable {
 pub struct ShowTableDatabase {
     /// The database's id, as `steward_config.spaces` lists it.
     space: String,
-    periods: Vec<Period>,
+    periods: Vec<DayPeriod>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -383,7 +399,7 @@ pub struct ShowClassVersion {
     name: String,
     /// The version's validity.
     period: Period,
-    value_set: ValueSetRef,
+    value_set: ValueSet,
     /// The line it belongs to, in a classification with several.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
@@ -617,8 +633,8 @@ pub struct ShowSetFacet {
 
 fn show(server: &Server, params: &Params) -> Result<Value, Error> {
     let evidence = flag(params, "evidence")?;
-    // `limit` is checked on every kind, though only a register's and a classification's
-    // `variables` are paged and a provider turns brief under it. A cursor continues those
+    // `limit` is checked on every kind, though only a register's, a table's and a
+    // classification's `variables` are paged and a provider turns brief under it. A cursor continues those
     // pages only (a classification has none without `limit`): elsewhere it is
     // invalid_parameter, once its generation is checked before the ref resolves
     // (a cursor whose register a later generation dropped is stale_cursor).
@@ -660,7 +676,7 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
         Some(value) => {
             let entity = refs::resolve(&conn, value)?;
             let paged = match entity.kind.as_str() {
-                "register" => true,
+                "register" | "table" => true,
                 "class_family" | "class_version" => limit.is_some(),
                 _ => false,
             };
@@ -677,7 +693,7 @@ fn show(server: &Server, params: &Params) -> Result<Value, Error> {
             match entity.kind.as_str() {
                 "provider" => provider(server, limit.is_some(), &conn, &entity)?,
                 "register" => register(server, params, &paging, &conn, &entity)?,
-                "table" => table(server, &conn, &entity)?,
+                "table" => table(server, params, &paging, &conn, &entity)?,
                 "variable" => variable(server, &conn, &entity, evidence)?,
                 "set" => set(server, &conn, &entity)?,
                 "class_family" => class_family(server, params, &paging, &conn, &entity)?,
@@ -1356,7 +1372,13 @@ fn register_variables(
     )?)
 }
 
-fn table(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Error> {
+fn table(
+    server: &Server,
+    params: &Params,
+    paging: &cursor::Paging,
+    conn: &Connection,
+    entity: &Entity,
+) -> Result<Show, Error> {
     type Head = (
         String,
         Option<String>,
@@ -1386,16 +1408,30 @@ fn table(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Er
         },
     )?;
     let spans = match server.catalog.held_spans("table", &entity.pid) {
-        Some(held) => held.iter().map(|&(s, e)| server.period(s, e)).collect(),
-        None => rows(
-            conn,
-            "SELECT start, end FROM tbl_span WHERE table_id = ? ORDER BY start",
-            [entity.id],
-            |row| Ok(server.period(row.get(0)?, row.get(1)?)),
-        )?,
+        Some(held) => shape::day_periods(server, held),
+        None => shape::day_periods(
+            server,
+            &rows(
+                conn,
+                "SELECT start, end FROM tbl_span WHERE table_id = ? ORDER BY start",
+                [entity.id],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )?,
+        ),
     };
     let row_keys = row_keys(server, conn, &entity.pid)?;
+    // simplify: every variable is built, then paged; a table has hundreds. Page the ids
+    // first, as a register does, if one reaches thousands.
     let variables = table_variables(server, conn, &entity.pid)?;
+    let variable_count = variables.len();
+    let (variables, next_cursor) = paging.page(server, params, variables);
+    let mut definitions = Definitions::default();
+    // The provider's releases are not the steward's files (maintainer 2026-11-04).
+    let releases = if server.catalog.steward().is_some() {
+        vec![]
+    } else {
+        shape::releases(server, conn, entity.id, &mut definitions)?
+    };
     Ok(Show::Table {
         fqid: entity.pid.clone(),
         name,
@@ -1406,17 +1442,15 @@ fn table(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Er
         timeless,
         cadence,
         spans,
-        // The provider's releases are not the steward's files (maintainer 2026-11-04).
-        releases: if server.catalog.steward().is_some() {
-            vec![]
-        } else {
-            shape::releases(server, conn, entity.id)?
-        },
+        releases,
+        population_definitions: definitions.into_vec(),
         // The release names an order must give (`releases`), so a steward serves
         // them too, unlike the releases themselves.
         shared_release_days: shared_days(server, conn, entity.id)?,
         row_keys,
         variables,
+        variable_count,
+        next_cursor,
         series_breaks: series_breaks(server, conn, "table", entity.id)?,
         not_orderable: server.not_orderable(&entity.pid),
     })
@@ -1505,12 +1539,7 @@ fn table_variables(
             spans_of.entry(fqid.clone()).or_default().push(days);
         }
     }
-    let periods = |spans: Vec<Span>| -> Vec<Period> {
-        reg_core::days::merge(spans)
-            .into_iter()
-            .map(|(start, end)| server.period(start, end))
-            .collect()
-    };
+    let periods = |spans: Vec<Span>| shape::day_periods(server, &reg_core::days::merge(spans));
     let names = refs::names(server, spans_of.keys().map(String::as_str))?;
     spans_of
         .into_iter()
@@ -1583,7 +1612,7 @@ fn class_family(
                 fqid,
                 name,
                 period: server.period(start, end),
-                value_set: shape::value_set_ref(conn, valueset)?,
+                value_set: shape::value_set(conn, valueset)?,
                 part,
             })
         })
@@ -1641,7 +1670,7 @@ fn class_version(
         fqid: entity.pid.clone(),
         name,
         period: server.period(start, end),
-        value_set: shape::value_set_ref(conn, valueset)?,
+        value_set: shape::value_set(conn, valueset)?,
         family: ShowMembership {
             fqid: family,
             name: family_name,
@@ -2011,7 +2040,8 @@ fn set(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Erro
             })
         },
     )?;
-    let mut members = set_members(server, conn, entity)?;
+    let mut value_set_names = ValueSetNames::default();
+    let mut members = set_members(server, conn, entity, &mut value_set_names)?;
     members.sort_by(|(_, a), (_, b)| by_axes(&axes, a, b));
     // The curated description, else one every member states alike, is sent once.
     let description = description.or_else(|| {
@@ -2048,6 +2078,7 @@ fn set(server: &Server, conn: &Connection, entity: &Entity) -> Result<Show, Erro
         register,
         axes,
         members: members.into_iter().map(|(_, member)| member).collect(),
+        value_set_names,
         tags,
     })
 }
@@ -2058,6 +2089,7 @@ fn set_members(
     server: &Server,
     conn: &Connection,
     entity: &Entity,
+    value_set_names: &mut ValueSetNames,
 ) -> Result<Vec<(i64, ShowSetMember)>, Error> {
     let mut texts = conn.prepare(
         "SELECT l.body, d.body FROM variable v
@@ -2093,7 +2125,7 @@ fn set_members(
     // simplify: one segments list per member; batch by variable id if a set reaches
     // hundreds of members.
     for (id, member) in &mut members {
-        member.segments = segments::all(server, &origins, &member.fqid)?;
+        member.segments = segments::all(server, &origins, &member.fqid, value_set_names)?;
         member.facets = facets
             .query_map(rusqlite::params![entity.id, *id], |row| {
                 Ok(ShowSetFacet {

@@ -9,7 +9,7 @@ use serde::Serialize;
 use serde_json::Value;
 use utoipa::ToSchema;
 
-use super::shape::{self, Release};
+use super::shape::{self, Definitions, Release};
 use super::{Cache, Operation, Param, Params, Period, Server, Type, component, refs};
 use crate::{Error, rows};
 
@@ -18,7 +18,8 @@ pub const OPERATIONS: &[Operation] = &[Operation {
     paths: &["/api/coverage/{ref}"],
     tool: Some("coverage"),
     description: "Which years a register, table or variable exists: per table its periods, gaps \
-        (with reason) and releases.",
+        (with reason) and releases. A release's population points into \
+        `population_definitions` by `definition_index`.",
     params: &[Param::required("ref", Type::Ref)],
     cache: Cache::Minute,
     run: coverage,
@@ -32,6 +33,9 @@ pub struct Coverage {
     /// Its whole span.
     period: Period,
     tables: Vec<CoverageTable>,
+    /// Each population definition the releases point to (`definition_index`), once.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    population_definitions: Vec<String>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -123,6 +127,7 @@ fn coverage(server: &Server, params: &Params) -> Result<Value, Error> {
     })?;
     let variable = hit.kind == "variable";
     let mut tables = Vec::new();
+    let mut definitions = Definitions::default();
     for (id, fqid, name) in rows {
         let (table_spans, table_gaps, releases) = if variable {
             (
@@ -156,7 +161,7 @@ fn coverage(server: &Server, params: &Params) -> Result<Value, Error> {
                      WHERE subject_kind = 'table' AND subject_id = ? ORDER BY start",
                     [id],
                 )?,
-                shape::releases(server, &conn, id)?,
+                shape::releases(server, &conn, id, &mut definitions)?,
             )
         };
         tables.push(CoverageTable {
@@ -173,6 +178,7 @@ fn coverage(server: &Server, params: &Params) -> Result<Value, Error> {
         kind: hit.kind,
         period: server.period(hull.0, hull.1),
         tables,
+        population_definitions: definitions.into_vec(),
     })
     .expect("Coverage serializes"))
 }
@@ -258,6 +264,7 @@ fn held(
         kind: hit.kind,
         period: server.period(start, end),
         tables,
+        population_definitions: vec![],
     })
     .expect("Coverage serializes"))
 }

@@ -7,7 +7,7 @@
   "paths": {
     "/api/catalog": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show_without_ref",
         "parameters": [
           {
@@ -87,7 +87,7 @@
     },
     "/api/catalog/{ref}": {
       "get": {
-        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`; with `limit` it leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+        "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
         "operationId": "show",
         "parameters": [
           {
@@ -227,7 +227,7 @@
     },
     "/api/coverage/{ref}": {
       "get": {
-        "description": "Which years a register, table or variable exists: per table its periods, gaps (with reason) and releases.",
+        "description": "Which years a register, table or variable exists: per table its periods, gaps (with reason) and releases. A release's population points into `population_definitions` by `definition_index`.",
         "operationId": "coverage",
         "parameters": [
           {
@@ -712,7 +712,7 @@
     },
     "/api/project/materialize": {
       "post": {
-        "description": "The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings; or `order_blocked` listing every problem.",
+        "description": "The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
         "operationId": "materialize_order",
         "requestBody": {
           "content": {
@@ -775,7 +775,7 @@
     },
     "/api/project/order": {
       "post": {
-        "description": "What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings; or `order_blocked` listing every problem.",
+        "description": "What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
         "operationId": "order",
         "requestBody": {
           "content": {
@@ -838,7 +838,7 @@
     },
     "/api/project/validate": {
       "post": {
-        "description": "Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed.",
+        "description": "Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed. `coverage_end_unstated` is one finding per table and period, its variables in `related_fqids`.",
         "operationId": "validate",
         "requestBody": {
           "content": {
@@ -1037,7 +1037,7 @@
     },
     "/api/schema/{ref}": {
       "get": {
-        "description": "The columns of a table, a register or a variable's tables over a period, with type, length, value set, role and row key.",
+        "description": "The columns of a table, a register or a variable's tables over a period, with type, length, value set, role and row key. A line's value set is named in `value_set_names`, by hash.",
         "operationId": "schema",
         "parameters": [
           {
@@ -1260,7 +1260,7 @@
     },
     "/api/segments/{ref}": {
       "get": {
-        "description": "A variable's columns over time: per table, column name and period one row, in time order, with the provider's wording and the form (type, value set, flags) where stated. A change of form or wording starts a new row. On a data holder's catalog, also its columns and files over the years it holds. A table ref with `variable` (up to 200 variables) lists those variables' rows in that table, in one list. `evidence=true` adds the deliveries behind each row and the curated values that replaced the provider's.",
+        "description": "A variable's columns over time: per table, column name and period one row, in time order, with the provider's wording and the form (type, value set, flags) where stated. A change of form or wording starts a new row. A row's `value_set` is named in `value_set_names`, by hash. On a data holder's catalog, also its columns and files over the years it holds. A table ref with `variable` (up to 200 variables) lists those variables' rows in that table, in one list. `evidence=true` adds the deliveries behind each row and the curated values that replaced the provider's.",
         "operationId": "segments",
         "parameters": [
           {
@@ -1763,6 +1763,13 @@
             "$ref": "#/components/schemas/Period",
             "description": "Its whole span."
           },
+          "population_definitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Each population definition the releases point to (`definition_index`), once."
+          },
           "tables": {
             "type": "array",
             "items": {
@@ -1856,6 +1863,34 @@
           }
         }
       },
+      "DayPeriod": {
+        "type": "object",
+        "description": "A period of days, or a run of single days a year apart (`yearly`).",
+        "required": [
+          "start",
+          "end"
+        ],
+        "properties": {
+          "end": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO day, exclusive; `null` for an open end."
+          },
+          "start": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ISO day, inclusive; `null` for an open start."
+          },
+          "yearly": {
+            "type": "boolean",
+            "description": "Present and `true` when this is not every day of the period but one day a year:\nthe day of `start`, then the same month and day each following year. The last of\nthem is the day before `end`."
+          }
+        }
+      },
       "Diff": {
         "type": "object",
         "required": [
@@ -1881,6 +1916,10 @@
           "to": {
             "type": "string",
             "description": "The request's `to`."
+          },
+          "value_set_names": {
+            "$ref": "#/components/schemas/ValueSetNames",
+            "description": "The names of the value sets the lines and changes refer to, by hash."
           }
         }
       },
@@ -2856,7 +2895,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The other variables a `period_clipped` finding names as having data on its\ndays (the same delivered column, or linked by succession), in the order its\nmessage names them. Absent when none."
+            "description": "The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, or those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them. Absent when none."
           },
           "source": {
             "type": [
@@ -3391,15 +3430,17 @@
         "description": "One population a release states.",
         "required": [
           "name",
-          "definition",
+          "definition_index",
           "ref_day"
         ],
         "properties": {
-          "definition": {
+          "definition_index": {
             "type": [
-              "string",
+              "integer",
               "null"
-            ]
+            ],
+            "description": "The population's definition, as an index into the answer's\n`population_definitions`; `null` when none is stated.",
+            "minimum": 0
           },
           "name": {
             "type": "string"
@@ -4615,6 +4656,10 @@
               "string",
               "null"
             ]
+          },
+          "value_set_names": {
+            "$ref": "#/components/schemas/ValueSetNames",
+            "description": "The names of the value sets the page's lines refer to, by hash."
           }
         }
       },
@@ -4987,6 +5032,17 @@
               "$ref": "#/components/schemas/NotOrderable"
             },
             "description": "On a data holder's catalog, when the list names a table (a table ref, or a\nvariable ref with `table`) that the holder holds in files no order can draw on\nyet, whether or not other files of it are orderable: those files, their years and\nwhy. Absent otherwise."
+          },
+          "population_definitions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "With `evidence`, each population definition the deliveries' releases point to\n(`definition_index`), once."
+          },
+          "value_set_names": {
+            "$ref": "#/components/schemas/ValueSetNames",
+            "description": "The names of the value sets the page's rows refer to, by hash."
           }
         }
       },
@@ -5155,6 +5211,8 @@
               "spans",
               "row_keys",
               "variables",
+              "variable_count",
+              "next_cursor",
               "kind"
             ],
             "properties": {
@@ -5185,12 +5243,26 @@
               "name": {
                 "type": "string"
               },
+              "next_cursor": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The cursor of the next page of `variables`; null on the last."
+              },
               "not_orderable": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/NotOrderable"
                 },
                 "description": "As on `ShowTable`."
+              },
+              "population_definitions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "Each population definition the releases point to (`definition_index`), once."
               },
               "register": {
                 "type": "string",
@@ -5229,18 +5301,23 @@
               "spans": {
                 "type": "array",
                 "items": {
-                  "$ref": "#/components/schemas/Period"
+                  "$ref": "#/components/schemas/DayPeriod"
                 }
               },
               "timeless": {
                 "type": "boolean"
+              },
+              "variable_count": {
+                "type": "integer",
+                "description": "How many variables the table has, over every page.",
+                "minimum": 0
               },
               "variables": {
                 "type": "array",
                 "items": {
                   "$ref": "#/components/schemas/ShowTableVariable"
                 },
-                "description": "The variables in this table, each over the years it has here."
+                "description": "The variables in this table in fqid order, each over the years it has here: the\npage asked for, or all without `limit`."
               }
             }
           },
@@ -5294,6 +5371,10 @@
                   "$ref": "#/components/schemas/ShowMembership"
                 },
                 "description": "The union of the members' tags, in public-id order."
+              },
+              "value_set_names": {
+                "$ref": "#/components/schemas/ValueSetNames",
+                "description": "The names of the value sets the members' segments refer to, by hash."
               }
             }
           },
@@ -5498,7 +5579,7 @@
                 "description": "The versions it directly succeeds, in fqid order."
               },
               "value_set": {
-                "$ref": "#/components/schemas/ValueSetRef"
+                "$ref": "#/components/schemas/ValueSet"
               },
               "variable_count": {
                 "type": "integer",
@@ -5661,7 +5742,7 @@
             "description": "Whether any served variable uses this version, over every page."
           },
           "value_set": {
-            "$ref": "#/components/schemas/ValueSetRef"
+            "$ref": "#/components/schemas/ValueSet"
           }
         }
       },
@@ -6073,7 +6154,7 @@
           "periods": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Period"
+              "$ref": "#/components/schemas/DayPeriod"
             }
           },
           "space": {
@@ -6107,7 +6188,7 @@
           "periods": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/Period"
+              "$ref": "#/components/schemas/DayPeriod"
             },
             "description": "The periods its segments here cover, merged, in start order. Gaps stay gaps."
           }
@@ -6544,7 +6625,7 @@
           "value_sets": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ValueSetRef"
+              "$ref": "#/components/schemas/ValueSet"
             },
             "description": "The family's lists, in the order they were asked for."
           }
@@ -6622,18 +6703,53 @@
             "description": "The items matching `q` in the whole set; the set's size without `q`."
           },
           "value_set": {
-            "$ref": "#/components/schemas/ValueSetRef"
+            "$ref": "#/components/schemas/ValueSet"
           }
+        }
+      },
+      "ValueSet": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ValueSetRef"
+          },
+          {
+            "type": "object",
+            "required": [
+              "names"
+            ],
+            "properties": {
+              "names": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        ],
+        "description": "A value set by its hash, with the names sources gave it."
+      },
+      "ValueSetNames": {
+        "type": "object",
+        "description": "The names sources gave each value set an answer's rows refer to, by hash; a value set\nwithout a name has no entry.",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "uniqueItems": true
+        },
+        "propertyNames": {
+          "type": "string"
         }
       },
       "ValueSetRef": {
         "type": "object",
-        "description": "A value set by its hash, with the names sources gave it.",
+        "description": "A value set by its hash, as a row refers to it: the names sources gave it are in the\nanswer's `value_set_names`.",
         "required": [
           "hash",
           "n_items",
           "hierarchical",
-          "names",
           "classification"
         ],
         "properties": {
@@ -6653,12 +6769,6 @@
           "n_items": {
             "type": "integer",
             "format": "int64"
-          },
-          "names": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
           }
         }
       },
@@ -6672,7 +6782,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ValueSetRef"
+              "$ref": "#/components/schemas/ValueSet"
             }
           },
           "next_cursor": {
