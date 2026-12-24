@@ -30,35 +30,32 @@ pub(super) struct Anchor<'a> {
     pub base: &'a dyn Fn(IssueLevel, String) -> Issue,
 }
 
-/// A table's breaks, its releases' and its register's, keyed by subject kind.
-fn table(conn: &Connection, table: i64) -> Result<BTreeMap<&'static str, Vec<Stored>>, Error> {
-    let mut by = BTreeMap::new();
-    for (kind, sql) in [
-        (
-            "table",
-            "SELECT b.at, t.body, NULL, NULL, NULL FROM series_break b
+/// A table's breaks with its releases', and its register's.
+fn table(conn: &Connection, table: i64) -> Result<(Vec<Stored>, Vec<Stored>), Error> {
+    let mut own = load(
+        conn,
+        "SELECT b.at, t.body, NULL, NULL, NULL FROM series_break b
                LEFT JOIN text t ON t.id = b.text_id
              WHERE b.subject_kind = 'table' AND b.subject_id = ?1",
-        ),
-        (
-            "table",
-            "SELECT b.at, t.body, n.body, x.start, x.end FROM series_break b
-               JOIN release x ON x.id = b.subject_id JOIN text n ON n.id = x.name_text
-               LEFT JOIN text t ON t.id = b.text_id
-             WHERE b.subject_kind = 'release' AND x.table_id = ?1",
-        ),
-        (
-            "register",
-            "SELECT b.at, t.body, NULL, NULL, NULL FROM series_break b
-               JOIN tbl g ON g.register_id = b.subject_id AND g.id = ?1
-               LEFT JOIN text t ON t.id = b.text_id
-             WHERE b.subject_kind = 'register'",
-        ),
-    ] {
-        let found = load(conn, sql, table)?;
-        by.entry(kind).or_insert_with(Vec::new).extend(found);
-    }
-    Ok(by)
+        table,
+    )?;
+    own.extend(load(
+        conn,
+        "SELECT b.at, t.body, n.body, x.start, x.end FROM series_break b
+           JOIN release x ON x.id = b.subject_id JOIN text n ON n.id = x.name_text
+           LEFT JOIN text t ON t.id = b.text_id
+         WHERE b.subject_kind = 'release' AND x.table_id = ?1",
+        table,
+    )?);
+    let register = load(
+        conn,
+        "SELECT b.at, t.body, NULL, NULL, NULL FROM series_break b
+           JOIN tbl g ON g.register_id = b.subject_id AND g.id = ?1
+           LEFT JOIN text t ON t.id = b.text_id
+         WHERE b.subject_kind = 'register'",
+        table,
+    )?;
+    Ok((own, register))
 }
 
 /// A variable's own breaks (its id in `conn`).
@@ -188,7 +185,7 @@ pub(super) fn source(
     let mut found = Vec::new();
     let mut registers: BTreeMap<&str, (Vec<Stored>, Vec<Interval>)> = BTreeMap::new();
     for s in serving {
-        let mut by = table(conn, s.table.id)?;
+        let (own, of_register) = table(conn, s.table.id)?;
         let base = |level, message| issue(level, &s.table.pid, message);
         found.extend(met(
             &Anchor {
@@ -196,12 +193,12 @@ pub(super) fn source(
                 pid: &s.table.pid,
                 base: &base,
             },
-            &by.remove("table").unwrap_or_default(),
+            &own,
             &s.requested,
         ));
         let register = registers.entry(&s.table.register).or_default();
         if register.0.is_empty() {
-            register.0 = by.remove("register").unwrap_or_default();
+            register.0 = of_register;
         }
         register.1.extend(s.requested.iter().cloned());
     }

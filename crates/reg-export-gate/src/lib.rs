@@ -16,24 +16,32 @@ mod structure;
 
 use std::path::Path;
 
+use serde::Serialize;
+
 pub use review::{Baseline, PAGE_ROWS, View, render};
+pub use schema::stale_pin_note;
 pub use schema::{
     Bound, CellKey, Column, ColumnType, File, Policy, PtableRow, Role, STOCK, Schema, SchemaRef,
 };
 pub use source::{Source, source_hash};
-
-/// The line beside a `setup` refusal when the project pins another version of
-/// the stock schema than this gate reads, for the caller to show.
-#[must_use]
-pub fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<String> {
-    schema::stale_pin_note(schema, policy)
-}
 pub use structure::{Caps, MAX_DECODED_BYTES, MAX_RECORD_BYTES};
 
 /// The receipt's reserved name: never a data file, never in staging.
 pub const RECEIPT: &str = "receipt.json";
 /// The gate version every receipt and report records.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+/// The gate, as receipts, reviews and renders name it.
+#[derive(Serialize)]
+struct Gate {
+    implementation: &'static str,
+    version: &'static str,
+}
+
+const GATE: Gate = Gate {
+    implementation: "rust",
+    version: VERSION,
+};
 
 /// The refusal category: the one thing a failed check tells the agent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -76,7 +84,7 @@ impl Code {
 /// One located finding. `file` and `column` are names the schema declares (or
 /// the receipt's); an undeclared file or column is located by its 1-based
 /// `position`, since its name is the author's and can be a value.
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize)]
 pub struct Finding {
     pub file: Option<String>,
     pub column: Option<String>,

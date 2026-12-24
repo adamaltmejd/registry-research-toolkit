@@ -4,7 +4,7 @@ use reg_core::project::SourcePeriod;
 use reg_core::render;
 use serde_json::{Value, json};
 
-// Fails if the wire shaping (`from_wire`, `to_wire`), the one-period structural check,
+// Fails if the wire shaping (`from_wire`), the one-period structural check,
 // the days a source period requests, its year spans or their render change: a list
 // member read as a range, a grammar year left a string, an unsorted list accepted,
 // day-adjacent members left apart.
@@ -25,8 +25,6 @@ fn source_period_matches_corpus() {
                 let shaped = SourcePeriod::from_wire(wire.as_str().expect("a wire string"));
                 got.insert("from_wire".into(), json!(shaped));
             }
-            let wire = SourcePeriod::from_shape(period).and_then(|p| p.to_wire());
-            got.insert("wire".into(), json!(wire));
             match SourcePeriod::from_value(period).map(|p| (p.intervals(), p.year_spans())) {
                 Ok((Ok(intervals), years)) => {
                     if let Some(days) = &intervals {

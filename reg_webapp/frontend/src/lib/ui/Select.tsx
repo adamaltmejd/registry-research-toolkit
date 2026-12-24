@@ -7,6 +7,7 @@ import {
   SelectValue,
 } from "@ui-sdk/solid/select";
 import { createSignal, For } from "solid-js";
+import { rise } from "./rise";
 import styles from "./Select.module.css";
 
 interface Common {
@@ -73,14 +74,7 @@ export function Select(
           <SelectValue class={styles.value} />
           <span aria-hidden="true">▾</span>
         </SelectTrigger>
-        <SelectContent
-          sideOffset={8}
-          class={(state) => [
-            styles.popover,
-            styles.list,
-            state.open ? "motion-rise-in" : "motion-rise-out",
-          ]}
-        >
+        <SelectContent sideOffset={8} class={rise(styles.popover, styles.list)}>
           <For each={props.options} keyed={(option) => option.id}>
             {(option) => (
               <SelectItem value={option().id} class={styles.option}>

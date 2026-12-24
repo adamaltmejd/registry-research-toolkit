@@ -3,16 +3,13 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fs::File;
-use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
-use sha2::{Digest, Sha256};
 use utoipa::ToSchema;
 
 use reg_core::days::Span;
-use reg_core::hex;
 use reg_core::issue::Period;
 
 use crate::ops::refs::Entity;
@@ -112,15 +109,9 @@ impl NotOrderable {
                  ordered. Ask the data holder."
             }
         };
-        let holds = serde_json::from_str::<Vec<serde_json::Value>>(keys)
-            .unwrap_or_default()
-            .iter()
-            .filter_map(|key| {
-                Some(Hold {
-                    hold: key["hold"].as_str()?.to_owned(),
-                    follow_up: key["follow_up"].as_str().map(str::to_owned),
-                })
-            })
+        let holds = reg_core::placement::key_holds(keys)
+            .into_iter()
+            .map(|(hold, follow_up)| Hold { hold, follow_up })
             .collect();
         Self {
             file,
@@ -245,9 +236,6 @@ impl Possession {
                JOIN held.holding_route r ON r.holding_id = h.id
              ORDER BY r.table_pid, 2"
         ))?;
-        let mut periods = conn.prepare(
-            "SELECT start, end FROM held.holding_period WHERE holding_id = ? ORDER BY start, end",
-        )?;
         let found = query
             .query_map([], |r| {
                 Ok((
@@ -260,11 +248,13 @@ impl Possession {
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         for (table, file, reason, keys, holding) in found {
-            let spans = reg_core::days::merge(
-                periods
-                    .query_map([holding], |r| Ok((r.get(0)?, r.get(1)?)))?
-                    .collect::<rusqlite::Result<Vec<Span>>>()?,
-            );
+            let spans = reg_core::days::merge(crate::rows(
+                conn,
+                "SELECT start, end FROM held.holding_period WHERE holding_id = ?
+                 ORDER BY start, end",
+                [holding],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )?);
             // A table a placement holds is served over its placements; its blocked
             // files are listed, not rolled up.
             if !self.tables.contains_key(&table) {
@@ -466,17 +456,7 @@ fn steward_meta(meta: &BTreeMap<String, String>) -> Result<(), &'static str> {
 }
 
 fn file_digest(path: &Path) -> std::io::Result<String> {
-    let mut file = File::open(path)?;
-    let mut hash = Sha256::new();
-    let mut buffer = vec![0_u8; 65_536];
-    loop {
-        let count = file.read(&mut buffer)?;
-        if count == 0 {
-            break;
-        }
-        hash.update(&buffer[..count]);
-    }
-    Ok(hex(&hash.finalize()))
+    Ok(reg_core::sha256_reader(File::open(path)?)?.0)
 }
 
 impl Catalog {
@@ -554,10 +534,8 @@ impl Catalog {
         if meta.get("catalog_sha256") != Some(&digest) {
             return Err(refuse("catalog file digest does not match"));
         }
-        let mut pair = Sha256::new();
-        pair.update(catalog.meta("generation_id").as_bytes());
-        pair.update(generation.as_bytes());
-        catalog.generation = hex(&pair.finalize());
+        catalog.generation =
+            reg_core::sha256_hex(format!("{}{generation}", catalog.meta("generation_id")));
         catalog.holdings = Some(Holdings {
             path,
             meta,
@@ -575,15 +553,17 @@ impl Catalog {
         let conn = self.connect()?;
         self.attach_holdings(&conn)?;
         let possession = Possession::read(&conn)?;
-        let mut query = conn.prepare("SELECT id, name FROM held.holding_space ORDER BY ord")?;
-        let spaces = query
-            .query_map([], |r| {
+        let spaces = crate::rows(
+            &conn,
+            "SELECT id, name FROM held.holding_space ORDER BY ord",
+            [],
+            |r| {
                 Ok(Space {
                     id: r.get(0)?,
                     name: r.get(1)?,
                 })
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
+            },
+        )?;
         if spaces.is_empty() {
             return Err(Error::internal("Holdings declare no linkage space."));
         }
@@ -787,6 +767,17 @@ impl Catalog {
             .transpose()
     }
 
+    /// The databases a read over both goes through: the catalog, then on a steward its
+    /// holdings.
+    ///
+    /// # Errors
+    /// `catalog_unavailable` for an unreadable file.
+    pub(crate) fn origins(&self) -> Result<Vec<Connection>, Error> {
+        let mut origins = vec![self.connect()?];
+        origins.extend(self.connect_holdings()?);
+        Ok(origins)
+    }
+
     /// Resolve the database origin before using any local row id. Exact public ids
     /// take precedence over names; a bare name in both origins stays ambiguous. In
     /// steward mode an entity the steward does not hold is `not_found` (`serves`).
@@ -838,8 +829,7 @@ impl Catalog {
         value: &str,
         admits: fn(&Self, &str, &str) -> bool,
     ) -> Result<Connection, Error> {
-        let mut origins = vec![self.connect()?];
-        origins.extend(self.connect_holdings()?);
+        let mut origins = self.origins()?;
         let conn = origins.swap_remove(origin_for_ref(&origins, value)?);
         if self.holdings.is_some() {
             let entity = crate::ops::refs::resolve(&conn, value)?;

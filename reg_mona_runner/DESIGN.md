@@ -286,13 +286,13 @@ an encoding (a date column read as `year`) is refused before any query rather th
 guessed.
 
 **Manual columns** (2026-12-17; [../crates/DESIGN.md](../crates/DESIGN.md), "Manual columns").
-Manifest version 9 adds the column role `manual`, a null `variable` on its references and
-the column's `declined`. A manual column is selected, checked for storage drift and
-written by its server storage like any other: the stated type is never read on MONA.
-The only new behaviour is the `manual` console line ("Console").
+A column of role `manual` has a null `variable` on its references and may carry
+`declined`. It is selected, checked for storage drift and written by its server storage
+like any other: the stated type is never read on MONA. The only difference is the
+`manual` console line ("Console").
 
 **Spell overlap** (#2608; [../crates/DESIGN.md](../crates/DESIGN.md), "Spell overlap").
-Manifest version 8 adds `row_filter.end_column`, a spell table's end. A range then keeps
+`row_filter.end_column` names a spell table's end. A range then keeps
 a row when `start <= to` and (`end IS NULL OR end >= from`), the end read by the same
 `period_key` as the start, so blank or unreadable text is NULL, an open spell, and kept.
 An absent bound drops its test; a range without `to` tests `start IS NOT NULL`, so a
@@ -305,8 +305,7 @@ code filter is ANDed as before. `filter` in `run_log.csv` names both columns
 refused at the manifest check.
 
 **Code filter** (#2604; [../crates/DESIGN.md](../crates/DESIGN.md), "Row filters by
-code"). Manifest version 6 adds `code_filter`, in the one `WHERE` the extract and the
-pre-count share:
+code"). `code_filter` goes in the one `WHERE` the extract and the pre-count share:
 
 `code_filter = {column, codes[], prefixes[]}` is ANDed with the period filter. Each
 entry is a bound parameter: `col = @pN` for a code (`varchar` or `nvarchar` like the
@@ -321,7 +320,7 @@ which takes exact codes of at most 18 digits only, or `float`, which takes those
 2^53 in magnitude; anything else is refused before any query. A column marked `lopnr` is refused: a key is not a code. `rows_without_period` counts rows that pass the code filter and lack a period
 value. `filter` in `run_log.csv` names the code filter after the period filter
 (`ATC: 1 code, 2 prefixes`); `rows` is the rows kept. On a column the order marks `packed`
-(its separator; manifest version 7), an entry matches any code of the value:
+(its separator), an entry matches any code of the value:
 `CAST(@s AS max) + v + @s + N'.' LIKE '%' s c s '%'` for a code,
 `CAST(@s AS max) + v LIKE '%' s p '%'` for a prefix, the separator `@s` bound once more
 and counted toward the 2,100 ([../crates/DESIGN.md](../crates/DESIGN.md), "Packed
@@ -525,8 +524,7 @@ Stable; the process exits with the code of the first order, in name order, that 
 needs, in one incremental pass (#2680, maintainer rulings 2026-11-27). Which facts those
 are, which steward field each fills and which build step reads it is the fact list in
 [../crates/DESIGN.md](../crates/DESIGN.md), "Steward facts". This section is the
-platform side. It replaced `key_check.R` (a counts-only check of key-like base-table
-columns, 2026-11-26) and the storage query a coordinator ran by hand.
+platform side.
 
 - **A separate script beside `extract.R`**, uploaded alone and sharing the steward's
   `extract-config.json`: its `base`, its `odbc` connection and a `census` object (COS

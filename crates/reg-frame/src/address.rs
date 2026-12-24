@@ -295,19 +295,11 @@ fn expand(text: &str) -> Result<Vec<String>, String> {
     if body.contains("..") {
         return Err("brace ranges are not supported; list the spellings".to_owned());
     }
-    let choices = if body.contains(',') {
-        if body.split(',').any(str::is_empty) {
-            return Err("brace list items must not be empty".to_owned());
-        }
-        body.split(',').map(str::to_owned).collect()
-    } else {
-        if body.is_empty() {
-            return Err("brace list items must not be empty".to_owned());
-        }
-        vec![body.to_owned()]
-    };
+    if body.split(',').any(str::is_empty) {
+        return Err("brace list items must not be empty".to_owned());
+    }
     let mut result = Vec::new();
-    for choice in choices {
+    for choice in body.split(',') {
         for expanded in expand(&format!("{prefix}{choice}{suffix}"))? {
             result.push(expanded);
             if result.len() > 10_000 {

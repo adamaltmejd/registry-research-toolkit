@@ -19,7 +19,7 @@ use std::path::Path;
 use reg_frame::{Frame, Item, Locator, Occurrence, Record, Register, Table, ValueSet};
 use serde::Deserialize;
 
-use crate::{ReadError, ReadOutput, config, error, name_key, nonblank};
+use crate::{ReadError, ReadOutput, error, name_key, nonblank};
 
 const REGISTERS: &[&str] = &["register", "name", "description", "from", "to"];
 const TABLES: &[&str] = &["register", "table", "name", "description", "from", "to"];
@@ -45,14 +45,6 @@ const CODES: &[&str] = &["code", "label"];
 pub struct Config {
     /// Transcribed `data_type` → the frame's normalized type.
     pub types: BTreeMap<String, String>,
-}
-
-impl Config {
-    /// # Errors
-    /// An unreadable or invalid config file.
-    pub fn load(path: &Path) -> Result<Self, ReadError> {
-        config(path)
-    }
 }
 
 /// Read the transcription directory `dir` (`rel`, relative to the inputs root) of

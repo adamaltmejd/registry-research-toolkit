@@ -84,9 +84,7 @@ export function CatalogNodeView(props: {
           />
         );
       default:
-        return (
-          <StatusRow tone="info">Not ported to the current API yet</StatusRow>
-        );
+        return null;
     }
   };
   return (

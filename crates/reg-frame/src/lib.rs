@@ -257,6 +257,11 @@ pub struct RowText {
 }
 
 impl Occurrence {
+    /// `locator`, then `also`: every input row that states the occurrence.
+    pub fn locators(&self) -> impl Iterator<Item = &Locator> + Clone {
+        std::iter::once(&self.locator).chain(&self.also)
+    }
+
     /// States the operational definition and unit of a column-year from the values of its
     /// source `rows`, blanks already left out (`crates/DESIGN.md`, "Row texts"). Texts
     /// equal by [`reg_core::wording_key`] are one, spelled as the first of them by bytes.

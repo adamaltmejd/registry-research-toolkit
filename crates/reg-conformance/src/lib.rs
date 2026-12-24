@@ -71,19 +71,11 @@ pub fn reg_build() -> PathBuf {
 }
 
 /// Every file under `dir`, relative to it and `/`-separated, in byte order; symlinks
-/// are followed. `skip_dot` skips dotfiles, as `reg-build` does for a pinned directory.
-fn files(
-    dir: &Path,
-    prefix: &str,
-    skip_dot: bool,
-    out: &mut BTreeSet<String>,
-) -> Result<(), String> {
+/// are followed.
+fn files(dir: &Path, prefix: &str, out: &mut BTreeSet<String>) -> Result<(), String> {
     for entry in fs::read_dir(dir).map_err(|e| format!("{}: {e}", dir.display()))? {
         let entry = entry.map_err(|e| e.to_string())?;
         let name = entry.file_name().to_string_lossy().into_owned();
-        if skip_dot && name.starts_with('.') {
-            continue;
-        }
         let rel = if prefix.is_empty() {
             name
         } else {
@@ -91,7 +83,7 @@ fn files(
         };
         let path = entry.path();
         if path.is_dir() {
-            files(&path, &rel, skip_dot, out)?;
+            files(&path, &rel, out)?;
         } else if path.is_file() {
             out.insert(rel);
         }
@@ -115,7 +107,7 @@ pub fn tree_digest(root: &Path) -> Result<String, String> {
         return sha256_file(root);
     }
     let mut paths = BTreeSet::new();
-    files(root, "", false, &mut paths)?;
+    files(root, "", &mut paths)?;
     let lines = paths
         .iter()
         .map(|rel| Ok(format!("{rel}\0{}\n", sha256_file(&root.join(rel))?)))
@@ -273,7 +265,7 @@ impl Drop for Scratch {
 /// When a file cannot be read or written.
 pub fn copy_tree(from: &Path, to: &Path) -> Result<(), String> {
     let mut paths = BTreeSet::new();
-    files(from, "", false, &mut paths)?;
+    files(from, "", &mut paths)?;
     for rel in paths {
         let target = to.join(&rel);
         if let Some(parent) = target.parent() {
@@ -365,36 +357,15 @@ pub fn lock_steward(root: &Path) -> Result<(), String> {
     .map(drop)
 }
 
-/// The steward checkout at `directory/steward`, pinned (`pin_steward`).
+/// The steward checkout at `directory/steward`, pinned (including a refusal case's
+/// mutations): write `steward.toml` naming every consumed input, have `reg-build pin`
+/// fill in the digests and commit it all in a fresh git repository with an `origin`,
+/// which `reg-build holdings` records.
 ///
 /// # Errors
-/// When the base cannot be built or a git step fails.
+/// When the base cannot be built, an input cannot be pinned or a git step fails.
 pub fn pinned_holdings(directory: &Path) -> Result<Holdings, String> {
     let root = directory.join("steward");
-    pin_steward(&root)?;
-    Ok(Holdings {
-        base: cached_reader_artifact(&holdings_case().join("base"))?,
-        root,
-    })
-}
-
-/// Copy the synthetic steward into `directory`, lock its curation against the cached
-/// base artifact and pin it.
-///
-/// # Errors
-/// When a copy, the lock or a git step fails.
-pub fn prepare_holdings(directory: &Path) -> Result<Holdings, String> {
-    lock_holdings(directory)?;
-    pinned_holdings(directory)
-}
-
-/// Pin the steward checkout at `root` (including a refusal case's mutations): write
-/// `steward.toml` with the digest of every consumed input and commit it all in a fresh
-/// git repository with an `origin`, which `reg-build holdings` records.
-///
-/// # Errors
-/// When an input cannot be read or a git step fails.
-pub fn pin_steward(root: &Path) -> Result<(), String> {
     let mut roles = vec![
         "scope.toml",
         "curation",
@@ -422,25 +393,7 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
     }
     let mut pins = String::new();
     for role in roles {
-        let path = root.join(role);
-        // `reg-build`'s digest of a consumed input: a file (or a directory of one
-        // file) is its own SHA-256, more files hash `path\tsha256\n` lines.
-        let digest = if path.is_dir() {
-            let mut paths = BTreeSet::new();
-            files(&path, "", true, &mut paths)?;
-            if let [only] = paths.iter().collect::<Vec<_>>()[..] {
-                sha256_file(&path.join(only))?
-            } else {
-                let lines = paths
-                    .iter()
-                    .map(|rel| Ok(format!("{rel}\t{}\n", sha256_file(&path.join(rel))?)))
-                    .collect::<Result<String, String>>()?;
-                reg_core::sha256_hex(lines)
-            }
-        } else {
-            sha256_file(&path)?
-        };
-        writeln!(pins, "\"{role}\" = \"{digest}\"").expect("write to String");
+        writeln!(pins, "\"{role}\" = \"\"").expect("write to String");
     }
     let mut inputs = String::from("[inputs]");
     if references {
@@ -458,7 +411,11 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
          [pins]\n{pins}"
     );
     fs::write(root.join("steward.toml"), config).map_err(|e| e.to_string())?;
-    let git = |args: &[&str]| run(Command::new("git").args(args).current_dir(root));
+    run(Command::new(reg_build())
+        .args(["pin", "--steward-repo"])
+        .arg(&root)
+        .args(["--config", "steward.toml"]))?;
+    let git = |args: &[&str]| run(Command::new("git").args(args).current_dir(&root));
     git(&["init", "--quiet"])?;
     git(&["config", "user.name", "Synthetic fixture"])?;
     git(&["config", "user.email", "fixture@example.invalid"])?;
@@ -479,7 +436,10 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
             "https://example.invalid/fixture/steward.git",
         ])?;
     }
-    Ok(())
+    Ok(Holdings {
+        base: cached_reader_artifact(&holdings_case().join("base"))?,
+        root,
+    })
 }
 
 /// Build the synthetic paired catalog into `out`: the holdings as
@@ -491,7 +451,8 @@ pub fn pin_steward(root: &Path) -> Result<(), String> {
 pub fn build_paired(out: &Path) -> Result<(), String> {
     fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
     let scratch = Scratch::new("paired")?;
-    let holdings = prepare_holdings(scratch.path())?;
+    lock_holdings(scratch.path())?;
+    let holdings = pinned_holdings(scratch.path())?;
     run(holdings
         .command()
         .arg("--out")

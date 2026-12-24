@@ -213,10 +213,7 @@ fn hits(data: &Value) -> usize {
 
 /// The refusal's code, as its error document names it.
 fn code(err: &Error) -> String {
-    serde_json::to_value(err).expect("Error serializes")["code"]
-        .as_str()
-        .expect("an error code")
-        .to_owned()
+    err.kind().spec().name.to_owned()
 }
 
 /// `text` cut to [`MAX_TEXT`] characters, then scrubbed. A value cut inside a person

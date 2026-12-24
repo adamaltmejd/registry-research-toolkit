@@ -12,11 +12,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::process::ExitCode;
 
 use reg_core::issue::iso_day;
-use rusqlite::{Connection, OpenFlags, Row};
+use rusqlite::{Connection, Row};
 use serde_json::{Value, json};
 
 mod holdings;
-use crate::error::Result;
+use crate::error::{Result, open_read_only};
 
 const USAGE: &str = "usage: reg-build diff [--holdings] OLD NEW [--json] [-n N]";
 /// Meta keys that differ on every release: shown, but never a difference.
@@ -26,7 +26,6 @@ const VOLATILE_META: [&str; 4] = [
     "builder_version",
     "curation_digest",
 ];
-const FTS_SHADOWS: [&str; 5] = ["_data", "_idx", "_docsize", "_config", "_content"];
 /// Codes listed per side for a value set whose code list changed.
 const CODES_SHOWN: usize = 10;
 
@@ -159,10 +158,7 @@ fn open(path: &str) -> Result<Connection> {
     if !std::path::Path::new(path).is_file() {
         return Err(format!("{path}: no such file").into());
     }
-    Ok(
-        Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
-            .map_err(|e| format!("{path}: {e}"))?,
-    )
+    Ok(open_read_only(path.as_ref()).map_err(|e| format!("{path}: {e}"))?)
 }
 
 fn query<T>(
@@ -267,29 +263,14 @@ fn quote_ident(name: &str) -> String {
 
 /// The ordinary tables of a catalog: no virtual (FTS) tables and no FTS shadow tables.
 fn ordinary_tables(conn: &Connection) -> Result<BTreeSet<String>> {
-    let defs: BTreeMap<String, String> = query(
+    Ok(query(
         conn,
-        "SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'",
-        |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)),
+        "SELECT name FROM pragma_table_list
+         WHERE schema = 'main' AND type = 'table' AND name NOT LIKE 'sqlite_%'",
+        |r| r.get(0),
     )?
     .into_iter()
-    .collect();
-    let virtuals: Vec<&String> = defs
-        .iter()
-        .filter(|(_, sql)| sql.starts_with("CREATE VIRTUAL"))
-        .map(|(name, _)| name)
-        .collect();
-    Ok(defs
-        .iter()
-        .filter(|(name, sql)| {
-            !sql.starts_with("CREATE VIRTUAL")
-                && !virtuals.iter().any(|v| {
-                    name.strip_prefix(v.as_str())
-                        .is_some_and(|s| FTS_SHADOWS.contains(&s))
-                })
-        })
-        .map(|(name, _)| name.clone())
-        .collect())
+    .collect())
 }
 
 /// Row counts per table; `skip` holds the one-sided tables of a cross-schema diff,

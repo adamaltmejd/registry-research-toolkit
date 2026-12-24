@@ -3,12 +3,9 @@
   align-items: baseline;
 }
 
-.field {
+.input {
   flex: 1;
   min-width: 0;
-}
-
-.input {
   box-sizing: border-box;
   width: 100%;
   padding: var(--space-1) var(--space-2);

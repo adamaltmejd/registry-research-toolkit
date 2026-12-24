@@ -4,7 +4,8 @@
 
 Prerequisites: rustup, which installs the **Rust** toolchain `rust-toolchain.toml` pins
 (`rustup toolchain install`), [bun](https://bun.sh) for the SPA, and for the gate
-`cargo-machete` and `shellcheck`.
+`cargo-machete`, `shellcheck`, `wasm-bindgen-cli` (the version in `Cargo.lock`), and for
+the `r` step the R and rv versions `scripts/gate.sh` pins.
 
 ```bash
 git clone https://github.com/adamaltmejd/registry-research-toolkit.git

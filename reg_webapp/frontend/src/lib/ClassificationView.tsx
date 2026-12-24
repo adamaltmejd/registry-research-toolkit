@@ -1,16 +1,17 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import type { ClassFamilyShow, Context } from "./api";
 import styles from "./CatalogNodeView.module.css";
+import { byPart } from "./catalog";
 import { catalogPeriodLabel } from "./catalog_period";
 import { LaneGraph } from "./LaneGraph";
 import type { LaneModel, LaneSpanModel } from "./lane_model";
 import { dataAxis } from "./period";
 import { createProject } from "./reactive";
-import { columnDateRuns, datedYearRuns, studyWindow } from "./study_window";
+import { columnDateRuns, datedYearRuns, yearSpan } from "./study_window";
 import { Definitions } from "./ui/Definitions";
 import { Panel } from "./ui/Panel";
 import { ValueSetCodes } from "./ValueSetCodes";
-import { windowBounds } from "./window_bounds";
+import { boundsSpan, windowBounds } from "./window_bounds";
 
 type Version = ClassFamilyShow["versions"][number];
 
@@ -27,13 +28,13 @@ export function ClassificationView(props: {
   context: Context | null;
 }) {
   const project = createProject();
-  const study = createMemo(() => studyWindow(project().draft));
+  const study = createMemo(() => project().draft?.window ?? null);
   const versions = createMemo(() => laneOrder(props.node.versions));
   // The axis reaches every version's start, past the catalog's years where a
   // version starts outside them (ICD-11, ICD-8 on a later-starting steward), so
   // every version has a span to pick (maintainer ruling, 2026-11-05).
   const bounds = createMemo((): readonly [number, number] => {
-    const { min, max } = windowBounds(props.context);
+    const [min, max] = boundsSpan(props.context);
     const starts = versions().flatMap((version) => startYear(version) ?? []);
     return [Math.min(min, ...starts), Math.max(max, ...starts)];
   });
@@ -110,10 +111,6 @@ export function ClassificationView(props: {
       })),
     ),
   );
-  const window = (): [number, number] | null => {
-    const years = study();
-    return years ? [years.from, years.to] : null;
-  };
   return (
     <article class={styles.page}>
       <Definitions
@@ -135,7 +132,7 @@ export function ClassificationView(props: {
         spans={spans()}
         edges={[]}
         axis={axis()}
-        window={window()}
+        window={yearSpan(study())}
         focusSpan={props.focus}
         hint="Click a version to see its codes."
         single
@@ -159,10 +156,7 @@ export function ClassificationView(props: {
 /** The versions part by part, each part where its first version starts, and
  * by start within a part: the lanes' order and the version picker's. */
 function laneOrder(versions: readonly Version[]): Version[] {
-  const parts = [...new Set(versions.map((version) => version.part ?? ""))];
-  return parts.flatMap((part) =>
-    versions.filter((version) => (version.part ?? "") === part),
-  );
+  return [...byPart(versions).values()].flat();
 }
 
 /** A version as the picker names it: its name, then its years unless the

@@ -57,7 +57,7 @@ pub struct Budget {
 /// The gate binary, pinned: its SHA-256 is checked before each gate run, and its
 /// version against every receipt. From `<state>/gate.json` ([`GatePin`]), written by
 /// `reg-run gate pin`.
-#[derive(Debug, Default, PartialEq)]
+#[derive(Debug, Default, PartialEq, Serialize)]
 pub struct GateBinary {
     pub binary: PathBuf,
     pub sha256: String,
@@ -172,13 +172,9 @@ impl Config {
                 config.state.display()
             )
         })?;
-        unshipped(&config.projects, &pin.stock, &pin.version)?;
+        unshipped(&config.projects, &pin.stock, &pin.gate.version)?;
         config.stock = pin.stock;
-        config.gate = GateBinary {
-            binary: pin.binary,
-            sha256: pin.sha256,
-            version: pin.version,
-        };
+        config.gate = pin.gate;
         Ok(config)
     }
 
@@ -192,7 +188,7 @@ impl Config {
             GateFile::Stock(name) => self
                 .stock
                 .iter()
-                .find(|s| s.file == kind && s.name == *name)
+                .find(|s| s.is(kind, name))
                 .map(|s| (GatePin::stock_path(&self.state, &s.sha256), Source::Stock)),
         }
     }
@@ -208,17 +204,13 @@ impl Config {
             GateFile::Path(path) => return (std::fs::read(path).ok(), Source::Path),
             GateFile::Stock(name) => name,
         };
-        let bytes = self
-            .stock
-            .iter()
-            .find(|s| s.file == kind && s.name == *name)
-            .and_then(|s| {
-                let bytes = std::fs::read(GatePin::stock_path(&self.state, &s.sha256)).ok()?;
-                let id = crate::project::identify(&bytes)?;
-                (sha256_hex(&bytes) == s.sha256
-                    && (id.file, id.name.as_str(), id.version) == (kind, name.as_str(), s.version))
-                    .then_some(bytes)
-            });
+        let bytes = self.stock.iter().find(|s| s.is(kind, name)).and_then(|s| {
+            let bytes = std::fs::read(GatePin::stock_path(&self.state, &s.sha256)).ok()?;
+            let id = crate::project::identify(&bytes)?;
+            (sha256_hex(&bytes) == s.sha256
+                && (id.file, id.name.as_str(), id.version) == (kind, name.as_str(), s.version))
+                .then_some(bytes)
+        });
         (bytes, Source::Stock)
     }
 
@@ -265,12 +257,10 @@ impl Config {
                 return Err(format!("project name is not a slug: {name:?}"));
             }
             plain_form(&format!("projects.{name}.data"), &project.data)?;
-            if let Some(output) = &project.output {
-                plain_form(&format!("projects.{name}.output"), output)?;
-            }
             // The job writes its output folder: never over the runner's state, and
             // never into the folder it reads.
             if let Some(output) = &project.output {
+                plain_form(&format!("projects.{name}.output"), output)?;
                 if overlaps(output, &self.state) {
                     return Err(format!(
                         "projects.{name}.output overlaps state: neither may hold the other"
@@ -314,16 +304,14 @@ impl Config {
                     plain_form(&format!("projects.{name}.{kind}"), path)?;
                 }
             }
-            if let Some(env) = &project.environment
-                && (env.sync.is_empty() || env.hosts.is_empty() || env.library_var.is_empty())
-            {
-                return Err(format!(
-                    "projects.{name}.environment: a sync command, hosts and a library variable"
-                ));
-            }
-            // The library variable is set after the job's own: it must not replace
-            // one (`REG_MODE=real`, say) or the scratch folders and `PATH`.
             if let Some(env) = &project.environment {
+                if env.sync.is_empty() || env.hosts.is_empty() || env.library_var.is_empty() {
+                    return Err(format!(
+                        "projects.{name}.environment: a sync command, hosts and a library variable"
+                    ));
+                }
+                // The library variable is set after the job's own: it must not replace
+                // one (`REG_MODE=real`, say) or the scratch folders and `PATH`.
                 let var = &env.library_var;
                 if var.contains(['=', '\0']) {
                     return Err(format!(
@@ -369,9 +357,7 @@ pub fn unshipped(
             [("schema", &project.schema), ("policy", &project.policy)]
                 .into_iter()
                 .filter_map(move |(kind, file)| match file {
-                    Some(GateFile::Stock(name))
-                        if !stock.iter().any(|s| s.file == kind && s.name == *name) =>
-                    {
+                    Some(GateFile::Stock(name)) if !stock.iter().any(|s| s.is(kind, name)) => {
                         Some(format!("projects.{p}.{kind} names stock {name}"))
                     }
                     _ => None,
@@ -446,7 +432,7 @@ impl GateBinary {
                 .iter()
                 .flatten()
                 .take(i)
-                .any(|t| t.file == s.file && t.name == s.name)
+                .any(|t| t.is(&s.file, &s.name))
             {
                 return Err(format!("stock lists {} {} twice", s.file, s.name));
             }
@@ -472,12 +458,18 @@ pub struct StockFile {
     pub sha256: String,
 }
 
+impl StockFile {
+    /// Whether this is the stock file of role `kind` named `name`.
+    pub(crate) fn is(&self, kind: &str, name: &str) -> bool {
+        self.file == kind && self.name == name
+    }
+}
+
 /// `<state>/gate.json`: the pinned gate binary and the stock files it ships.
 #[derive(Debug, PartialEq, Serialize)]
 pub struct GatePin {
-    pub binary: PathBuf,
-    pub sha256: String,
-    pub version: String,
+    #[serde(flatten)]
+    pub gate: GateBinary,
     pub stock: Vec<StockFile>,
 }
 
@@ -509,9 +501,7 @@ impl GatePin {
         };
         let pinned = GateBinary::from_text(&text).and_then(|(gate, stock)| {
             Ok(GatePin {
-                binary: gate.binary,
-                sha256: gate.sha256,
-                version: gate.version,
+                gate,
                 stock: stock.ok_or("no stock list (a pin from before stock files)")?,
             })
         });
@@ -559,9 +549,11 @@ impl GatePin {
         unshipped(projects, &list, &version)?;
         Ok(Staged {
             pin: GatePin {
-                binary,
-                sha256: sha256_hex(&bytes),
-                version,
+                gate: GateBinary {
+                    binary,
+                    sha256: sha256_hex(&bytes),
+                    version,
+                },
                 stock: list,
             },
             files,
@@ -574,12 +566,8 @@ impl GatePin {
     #[must_use]
     pub fn stock_line(&self, old: Option<&GatePin>) -> String {
         let before = |s: &StockFile| {
-            old.and_then(|o| {
-                o.stock
-                    .iter()
-                    .find(|t| t.file == s.file && t.name == s.name)
-            })
-            .map(|t| t.version)
+            old.and_then(|o| o.stock.iter().find(|t| t.is(&s.file, &s.name)))
+                .map(|t| t.version)
         };
         let mut parts: Vec<String> = self
             .stock
@@ -590,11 +578,7 @@ impl GatePin {
             })
             .collect();
         for t in old.map_or(&[][..], |o| &o.stock) {
-            if !self
-                .stock
-                .iter()
-                .any(|s| s.file == t.file && s.name == t.name)
-            {
+            if !self.stock.iter().any(|s| s.is(&t.file, &t.name)) {
                 parts.push(format!("{} {} {} → none", t.file, t.name, t.version));
             }
         }

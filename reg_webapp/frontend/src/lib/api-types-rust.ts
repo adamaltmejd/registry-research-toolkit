@@ -728,7 +728,7 @@ export interface components {
              */
             declined?: string;
             /**
-             * @description An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number (#2648). Absent: written in its storage type. Only true, never false or null.
+             * @description An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner writes it as int64 whatever its storage, and refuses a value that is no whole number. Absent: written in its storage type. Only true, never false or null.
              * @enum {boolean}
              */
             lopnr?: true;
@@ -844,7 +844,7 @@ export interface components {
         OrderClip: {
             /**
              * @description The requested days less the years with no delivery: a requested year delivered on
-             *     some day reads as ordered whole (#2392).
+             *     some day reads as ordered whole.
              */
             ordered: components["schemas"]["Period"][];
             requested: components["schemas"]["Period"][];
@@ -1757,7 +1757,7 @@ export interface components {
         ShowProviderEntry: components["schemas"]["ShowProviderRegister"] | components["schemas"]["ShowProviderRegisterBrief"];
         /**
          * @description A root provider, with its registers as its provider summary lists them, so the
-         *     root alone draws the whole register list (#2232).
+         *     root alone draws the whole register list.
          */
         ShowProviderRef: {
             fqid: string;

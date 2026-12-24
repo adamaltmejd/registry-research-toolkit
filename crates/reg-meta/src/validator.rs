@@ -13,7 +13,6 @@
 //! catalog at boot would outlast the entrypoint's readiness deadline.
 
 use std::fs::File;
-use std::io::Read;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -53,13 +52,10 @@ impl Validators {
                 reg_core::is_sha256_hex(&digest),
                 "{CONTENT_DIGEST_ENV} is not a SHA-256 hex digest"
             );
-            digest.into_bytes()
+            digest
         } else {
             let exe = std::env::current_exe().expect("the server binary's path");
-            let mut files = Sha256::new();
-            files.update(file_digest(&exe));
-            files.update(file_digest(server.catalog.path()));
-            files.finalize().to_vec()
+            reg_core::sha256_hex(file_digest(&exe) + &file_digest(server.catalog.path()))
         };
         Arc::new(Self {
             head: format!("{VERSION}-{}", server.catalog.generation()),
@@ -92,17 +88,10 @@ impl Validators {
     }
 }
 
-/// The SHA-256 of a file's bytes, read in 1 MiB blocks.
-fn file_digest(path: &Path) -> [u8; 32] {
-    let mut file = File::open(path).expect("open a served file");
-    let mut buffer = vec![0; 1 << 20];
-    let mut digest = Sha256::new();
-    loop {
-        match file.read(&mut buffer).expect("read a served file") {
-            0 => return digest.finalize().into(),
-            n => digest.update(&buffer[..n]),
-        }
-    }
+/// The SHA-256 of a file's bytes, as hex.
+fn file_digest(path: &Path) -> String {
+    let file = File::open(path).expect("open a served file");
+    reg_core::sha256_reader(file).expect("read a served file").0
 }
 
 /// A GET's validators: a 304 for an `If-None-Match` naming its `ETag`, before the

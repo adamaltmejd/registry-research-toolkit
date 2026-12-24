@@ -149,12 +149,7 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
                         .zip(r.to.as_ref())
                         .map(|(a, b)| (a.clone(), b.clone())),
                 ),
-                Record::Occurrence(o) => {
-                    let mut locators = vec![o.locator.clone()];
-                    locators.extend(o.also.iter().cloned());
-                    let period = context.period(o);
-                    (locators, period)
-                }
+                Record::Occurrence(o) => (o.locators().cloned().collect(), context.period(o)),
                 Record::ValueSet(v) => (vec![v.locator.clone()], None),
                 _ => return None,
             };
@@ -188,15 +183,7 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
                     .zip(fields.get("register").and_then(Value::as_str))
                     .and_then(|key| registers.get(&key))
                     .copied();
-                let slug = if handle.is_empty() {
-                    ledger
-                        .public
-                        .clone()
-                        .or_else(|| register.map(|r| r.register.clone()))
-                        .unwrap_or_default()
-                } else {
-                    ledger.table_slug(handle)
-                };
+                let slug = ledger.handle_slug(handle, register.map_or("", |r| &r.register));
                 fields.insert("table_slug".into(), Value::String(slug));
             }
             fields.insert(
@@ -232,12 +219,7 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
             fields.insert("table".into(), Value::String(String::new()));
             fields.insert(
                 "table_slug".into(),
-                Value::String(
-                    ledger
-                        .public
-                        .clone()
-                        .unwrap_or_else(|| register.register.clone()),
-                ),
+                Value::String(ledger.public_name(&register.register).to_owned()),
             );
             sources.push(Source {
                 fields: Arc::new(fields),
@@ -1147,7 +1129,7 @@ pub fn validate_assignments(
     assignments: &BTreeMap<crate::OccurrenceKey, String>,
 ) -> Result<(), AssignmentFailure> {
     let mut affected = BTreeSet::new();
-    crate::resolve_located(
+    crate::resolve_pass(
         records,
         ledger,
         &BTreeMap::new(),
@@ -1156,6 +1138,7 @@ pub fn validate_assignments(
         &[],
         &BTreeMap::new(),
         &mut affected,
+        true,
     )
     .map(|_| ())
     .map_err(|message| AssignmentFailure { message, affected })
@@ -1191,13 +1174,7 @@ pub fn variable_members(
             let variable = &resolved.variables[index];
             if variable.pinned {
                 let members = variables.entry(variable.slug.clone()).or_default();
-                let row = &occurrence.occurrence;
-                let identity = context.identity(row);
-                members.extend(
-                    std::iter::once(&row.locator)
-                        .chain(&row.also)
-                        .map(|at| crate::OccurrenceKey::new(identity.clone(), at)),
-                );
+                members.extend(context.keys(&occurrence.occurrence));
             }
         }
     }
@@ -2140,7 +2117,7 @@ pub fn apply_metadata(
         let row = &occurrence.occurrence;
         let identity = crate::OccurrenceIdentity::new(row, occurrence.source_period());
         let mut notice = None;
-        for at in std::iter::once(&row.locator).chain(&row.also) {
+        for at in row.locators() {
             let key = crate::OccurrenceKey::new(identity.clone(), at);
             for value in by_occurrence.get(&key).into_iter().flatten() {
                 match value {

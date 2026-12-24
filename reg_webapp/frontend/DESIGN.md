@@ -873,7 +873,7 @@ are proposals approved through that instruction, rather than individual rulings.
   the viewed catalog's first and last year (`/api/context` `period_span`): the slider
   shows no data, so its track stays the catalog's span and early years stay reachable. A
   new project starts at 2015 to the catalog's last year (the whole span when the catalog
-  ends before 2015); a window set while browsing carries over instead. It shades every
+  ends before 2015). It shades every
   `Timeline` and `LaneGraph` (a variable's, a group's, a classification's, a source
   timeline) the same way: one continuous, lighter `accent-soft` shade from the coverage
   row through the last lane, 8 px past each bound so it never sits tight on the spans'
@@ -1376,19 +1376,17 @@ are proposals approved through that instruction, rather than individual rulings.
 ## Elevation & Depth
 
 Depth is tonal, not cast. Paper under white surfaces, sunken wells one stop darker,
-hairline borders. Only floating layers — dialogs, popovers, the command palette, the
-drawer — cast the one shadow (`--elevation-float`); panes and banners cast nothing and
-are separated by hairlines. An ink scrim sits behind dialogs and the drawer at
+hairline borders. Only floating layers — dialogs, popovers, the command palette —
+cast the one shadow (`--elevation-float`); panes and banners cast nothing and
+are separated by hairlines. An ink scrim sits behind dialogs at
 `--scrim-opacity` (0.4). The scrim is the one pre-composited colour (`--scrim` already
 carries the opacity), because its overlay contains the dialog and an `opacity` on it
 would dim the dialog too. No glows, gradients, blobs, textures or glass.
 
-Two opacities, both named in `tokens.css` and not part of the front matter: a disabled
-control is `--opacity-disabled` (0.5), and a segment outside the study window is
-`--opacity-out-of-window` (0.45). Every other opacity literal is a defect.
+One opacity, named in `tokens.css` and not part of the front matter: a disabled
+control is `--opacity-disabled` (0.5). Every other opacity literal is a defect.
 
-Stacking runs bottom-up: in-page positioned bits (1-4), the mobile drawer's scrim
-(`--z-drawer-scrim`, 55) and the drawer itself (`--z-drawer`, 60), popovers and the
+Stacking runs bottom-up: in-page positioned bits (1-4), popovers and the
 palette (`--z-popover`, 65), then a modal dialog's scrim (`--z-dialog-scrim`, 70) and
 the dialog (`--z-dialog`, 71). A dialog is portalled to `<body>` and must name a layer
 above the shell — a modal the app can paint through is not a modal. The sticky top bar (10)
@@ -1412,15 +1410,14 @@ Motion explains where things come from; state changes are near-instant.
   the command palette (fade + 4 px rise from the trigger), disclosures (height), a
   status row appearing (fade + 4 px rise), the selection bar moving between column items
   (translate), skeleton-to-content (crossfade).
-- `--duration-slow` (320 ms, `--ease-out` / `--ease-in`): the drawer (translate from the
-  leading edge), a dialog (fade + scale from 98 %), a detail pane changing subject
-  (crossfade).
+- `--duration-slow` (320 ms, `--ease-out` / `--ease-in`): a dialog (fade + scale from
+  98 %), a detail pane changing subject (crossfade).
 - Nothing animates on page load. No springs, bounces, parallax or hover lifts. Under
   `prefers-reduced-motion: reduce` every transition becomes an opacity fade at
   `--duration-quick`, and the skeleton shimmer stops.
 - The transitions are named once in `src/lib/ui/motion.css` (`motion-rise-in`,
-  `motion-dialog-in`, `motion-fade-in`, `motion-slide-in`, `motion-disclose`,
-  `motion-quick`, each with its `-out`); a component applies a class rather than writing
+  `motion-dialog-in`, `motion-fade-in`, `motion-disclose`, the first three each with its
+  `-out`); a component applies a class rather than writing
   its own keyframes, and inherits the reduced-motion collapse.
 
 ## Components

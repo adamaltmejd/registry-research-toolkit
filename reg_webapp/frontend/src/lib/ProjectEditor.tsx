@@ -7,6 +7,7 @@ import {
   stewardConfig,
   triggerDownload,
 } from "./api";
+import { count, registerOf } from "./catalog";
 import {
   registerRead,
   retrySharedDaysRead,
@@ -32,8 +33,14 @@ import {
   isCatalogSource,
   type ProjectCatalogSource,
   type ProjectData,
+  type ProjectManualSource,
 } from "./project_data";
-import { type ProjectSnapshot, projectStore } from "./project_store";
+import {
+  openProjectFile,
+  type ProjectSnapshot,
+  projectStore,
+  startProject,
+} from "./project_store";
 import {
   createCatalogNames,
   createCatalogRead,
@@ -49,8 +56,7 @@ import { FileButton } from "./ui/FileButton";
 import { Select } from "./ui/Select";
 import { StatusRow } from "./ui/StatusRow";
 import { issueId, type ValidationIssue } from "./validation";
-import { openProjectFile, createProject as startProject } from "./window";
-import { windowBounds } from "./window_bounds";
+import { boundsSpan } from "./window_bounds";
 
 export function ProjectEditor(props: {
   context: Context | null;
@@ -152,7 +158,9 @@ export function ProjectEditor(props: {
                   required
                   value={current().name}
                   onInput={(event) =>
-                    projectStore.updateField("name", event.currentTarget.value)
+                    projectStore.updateField({
+                      name: event.currentTarget.value,
+                    })
                   }
                 />
               </div>
@@ -166,7 +174,9 @@ export function ProjectEditor(props: {
                         value={needsDatabase() ? null : database()}
                         options={options()}
                         onChange={(id) =>
-                          projectStore.updateField("linkage", { database: id })
+                          projectStore.updateField({
+                            linkage: { database: id },
+                          })
                         }
                       />
                     </div>
@@ -179,10 +189,9 @@ export function ProjectEditor(props: {
                     value={current().extract_format}
                     options={EXTRACT_FORMATS}
                     onChange={(format) =>
-                      projectStore.updateField(
-                        "extract_format",
-                        format as ProjectData["extract_format"],
-                      )
+                      projectStore.updateField({
+                        extract_format: format as ProjectData["extract_format"],
+                      })
                     }
                   />
                 </div>
@@ -277,8 +286,6 @@ export function ProjectEditor(props: {
 const NAME_REASON = "project-name-reason";
 /** The row that says why Download refuses, which the button points at. */
 const DATABASE_REASON = "project-database-reason";
-/** The verdict row. */
-const VERDICT_ROW = "project-verdict";
 /** Why "Generate order" is inert, beside it. */
 const ORDER_REASON = "project-order-reason";
 /** Why "Generate order" waits, by the verdict; `null` where it can be pressed.
@@ -428,8 +435,6 @@ function OrderFileRefusal(props: {
   );
 }
 
-const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-
 /** The verdict in the banner's words, then the findings no table card holds in
  * full and a plain link to each one a card holds. The banner's verdict link
  * lands here (`#project-checks`). */
@@ -530,9 +535,7 @@ function Check(props: {
         </Show>
         <Show when={verdict() === "checking"}>
           {/* The verdict word, plain as in the banner: no glyph, no tone. */}
-          <p id={VERDICT_ROW} class={styles.checking}>
-            {VERDICT_WORDS.checking}
-          </p>
+          <p class={styles.checking}>{VERDICT_WORDS.checking}</p>
         </Show>
         <Show when={answered()}>
           <Show
@@ -542,7 +545,6 @@ function Check(props: {
               // empty live region, so a later verdict lands in a region the page
               // had.
               <StatusRow
-                id={words() === null ? undefined : VERDICT_ROW}
                 tone={
                   words() === null
                     ? null
@@ -557,7 +559,6 @@ function Check(props: {
             }
           >
             <StatusRow
-              id={VERDICT_ROW}
               tone="error"
               live="alert"
               action={
@@ -589,7 +590,6 @@ function Check(props: {
   );
 }
 
-const registerOf = (table: string) => table.split("/").slice(0, 2).join("/");
 const columnKey = (table: string, variable: string) =>
   JSON.stringify([table, variable]);
 
@@ -686,10 +686,7 @@ function Sources(props: {
     props.draft.sources.filter(isCatalogSource),
   );
   const reads = createSourceReads(catalogSources);
-  const bounds = createMemo((): [number, number] => {
-    const { min, max } = windowBounds(props.context);
-    return [min, max];
-  });
+  const bounds = createMemo(() => boundsSpan(props.context));
   const axis = createMemo(() =>
     dataAxis(
       catalogSources().flatMap((source) => {
@@ -734,26 +731,18 @@ function Sources(props: {
             const at = source();
             return isCatalogSource(at) ? at : null;
           };
-          const manualSource = () => {
-            const at = source();
-            return isCatalogSource(at) ? null : at;
-          };
           return (
             <Show
               when={catalogSource()}
               fallback={
-                <Show when={manualSource()}>
-                  {(at) => (
-                    <ManualSourceCard
-                      draft={props.draft}
-                      source={at()}
-                      sourceIndex={index()}
-                      issues={props.issues}
-                      raw={props.raw}
-                      onRemoved={toHeading}
-                    />
-                  )}
-                </Show>
+                <ManualSourceCard
+                  draft={props.draft}
+                  source={source() as ProjectManualSource}
+                  sourceIndex={index()}
+                  issues={props.issues}
+                  raw={props.raw}
+                  onRemoved={toHeading}
+                />
               }
             >
               {(at) => {

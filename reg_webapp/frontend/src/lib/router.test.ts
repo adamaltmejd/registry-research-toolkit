@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { catalogHref } from "./catalog";
-import { onNavClick, parseRoute, type Route, router } from "./router";
+import { onNavClick, parseRoute, type Route } from "./router";
 
 describe("parseRoute", () => {
   it("decodes percent-encoded segments", () => {
@@ -108,49 +108,5 @@ describe("onNavClick", () => {
     // pushState-route to the SPA not-found instead of hitting the server.
     expect(clickAnchor("/api/project/validate").defaultPrevented).toBe(false);
     expect(clickAnchor("/openapi.json").defaultPrevented).toBe(false);
-  });
-});
-
-describe("router reactive query (A5.3b)", () => {
-  // The `router` singleton reads `window.location`; reset to a known URL before
-  // each case (jsdom's pushState updates `window.location`). Re-sync the signal
-  // via `navigate` so the singleton's `search` matches the reset location.
-  beforeEach(() => {
-    // Reset to a KNOWN location DIFFERENT from the target first, so the navigate
-    // below isn't a no-op (the guard compares the full URL) and actually re-syncs
-    // the singleton's reactive route/search regardless of where a prior test left
-    // it.
-    window.history.pushState({}, "", "/");
-    router.navigate("/catalog/scb/lisa/kon");
-  });
-  afterEach(() => {
-    window.history.pushState({}, "", "/");
-  });
-
-  it("returns null for a present-but-empty query param (?period=)", () => {
-    // An empty modifier is "no value" — A5.3b callers treat `?period=` as absent
-    // (the `|| null` in getQueryParam). Pin it so a regression to `""` is caught.
-    router.navigate("/catalog/scb/lisa/kon?period=");
-    expect(router.getQueryParam("period")).toBeNull();
-  });
-
-  it("updates `search` on a same-path/new-query navigation (NOT a no-op)", () => {
-    router.navigate("/catalog/scb/lisa/kon?period=2019");
-    expect(router.getQueryParam("period")).toBe("2019");
-    // Same pathname, different query — must update (the no-op guard compares the
-    // FULL url, so this is correctly NOT a no-op).
-    router.navigate("/catalog/scb/lisa/kon?period=2021");
-    expect(router.getQueryParam("period")).toBe("2021");
-  });
-
-  it("updates `search` on a popstate event, without moving the route (Y-65)", () => {
-    // Simulate a back/forward landing on a URL with a query: jsdom doesn't sync
-    // location from a synthetic popstate, so push the target URL first, then fire
-    // popstate (mirroring the browser's order: location changes, then the event).
-    const before = router.route;
-    window.history.pushState({}, "", "/catalog/scb/lisa/kon?period=2017");
-    window.dispatchEvent(new PopStateEvent("popstate"));
-    expect(router.getQueryParam("period")).toBe("2017");
-    expect(router.route).toBe(before);
   });
 });

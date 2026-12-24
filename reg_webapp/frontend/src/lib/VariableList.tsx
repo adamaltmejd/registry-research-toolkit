@@ -1,6 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js";
 import nodeStyles from "./CatalogNodeView.module.css";
-import { catalogHref, leafSlug, rankFilter, svCollator } from "./catalog";
+import { catalogHref, leafSlug, rankFilter, sortedFamilies } from "./catalog";
 import {
   CLASSIFICATIONS,
   CLASSIFICATIONS_LABEL,
@@ -198,13 +198,10 @@ function createClassificationColumn(
 ): () => Column | null {
   const families = createCatalogRead(classFamiliesRead);
   const items = createMemo((): ColumnItem[] =>
-    rankFilter(
-      [...(families().value ?? [])].sort((a, b) =>
-        svCollator.compare(a.name, b.name),
-      ),
-      needle(),
-      (family) => [family.name, leafSlug(family.fqid)],
-    ).map((family) => ({
+    rankFilter(sortedFamilies(families().value ?? []), needle(), (family) => [
+      family.name,
+      leafSlug(family.fqid),
+    ]).map((family) => ({
       id: family.fqid,
       name: family.name,
       href: catalogHref(family.fqid),

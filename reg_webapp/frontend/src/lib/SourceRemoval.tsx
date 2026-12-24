@@ -1,6 +1,13 @@
-import { createMemo, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
+import { errMessage } from "./api";
+import { focusAfterRemoval } from "./focus_after_removal";
 import type { ProjectData, ProjectSource } from "./project_data";
-import { removalRemovesSource } from "./source_edits";
+import {
+  commitSourceEdit,
+  removalRemovesSource,
+  removeBinding,
+  removeSource,
+} from "./source_edits";
 import { Button } from "./ui/Button";
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 
@@ -11,18 +18,42 @@ export interface Removal {
   label: string;
 }
 
-/** The question both cards ask before a table or a column leaves the project. */
+/** A card's edits of the project: `edit` commits one and says whether it did;
+ * `error` is why the last one did not. */
+export function createSourceEdit() {
+  const [error, setError] = createSignal<string | null>(null);
+  const edit = (candidate: ProjectData): boolean => {
+    try {
+      commitSourceEdit(candidate);
+      setError(null);
+      return true;
+    } catch (cause) {
+      setError(`The table was not changed. ${errMessage(cause)}`);
+      return false;
+    }
+  };
+  return { error, edit };
+}
+
+/** The question both cards ask before a table or a column leaves the project,
+ * and its removal. */
 export function SourceRemoval(props: {
   /** Null keeps the dialog closed. */
   removing: Removal | null;
   draft: ProjectData;
   source: ProjectSource;
+  sourceIndex: number;
   /** The table as the title names it; null while its name loads. */
   table: string | null;
   /** Why removing the last column takes the table too. */
   lastColumn: string;
   onCancel: () => void;
-  onRemove: (removal: Removal, removesSource: boolean) => void;
+  /** The card's `createSourceEdit`. */
+  edit: (candidate: ProjectData) => boolean;
+  /** The card's heading, which takes focus where the card stays. */
+  heading: () => HTMLElement | undefined;
+  /** The card went with its source. */
+  onRemoved: () => void;
 }) {
   // The last question stays readable while the dialog closes.
   const asked = createMemo<Removal | null>(
@@ -34,6 +65,22 @@ export function SourceRemoval(props: {
       at !== null &&
       (at.binding === null || removalRemovesSource(props.source, at.binding))
     );
+  };
+  const remove = () => {
+    const removal = props.removing;
+    if (!removal) return;
+    // Read before the commit, which can take the card away.
+    const { draft, sourceIndex, heading, onRemoved } = props;
+    const whole = removesSource();
+    props.onCancel();
+    const removed = props.edit(
+      removal.binding === null
+        ? removeSource(draft, sourceIndex)
+        : removeBinding(draft, sourceIndex, removal.binding),
+    );
+    if (!removed) return;
+    if (whole) onRemoved();
+    else focusAfterRemoval([heading]);
   };
   return (
     <ConfirmDialog
@@ -51,13 +98,7 @@ export function SourceRemoval(props: {
       actions={
         <>
           <Button onPress={() => props.onCancel()}>Cancel</Button>
-          <Button
-            variant="danger"
-            onPress={() => {
-              if (props.removing)
-                props.onRemove(props.removing, removesSource());
-            }}
-          >
+          <Button variant="danger" onPress={remove}>
             {removesSource() ? "Remove table" : "Remove column"}
           </Button>
         </>

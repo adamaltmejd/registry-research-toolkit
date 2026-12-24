@@ -24,7 +24,7 @@ import {
   stewardConfig,
 } from "./api";
 import paletteStyles from "./CommandPalette.module.css";
-import { rankFilter } from "./catalog";
+import { count, rankFilter } from "./catalog";
 import { ProjectBanner } from "./ProjectBanner";
 import {
   ACTIONS,
@@ -42,6 +42,7 @@ import { REGKIT_SITE } from "./site";
 import styles from "./TopBar.module.css";
 import { Button } from "./ui/Button";
 import { EntityPill } from "./ui/EntityPill";
+import { rise } from "./ui/rise";
 import { StatusRow } from "./ui/StatusRow";
 import { Wordmark } from "./Wordmark";
 
@@ -52,7 +53,7 @@ export const svgHref = (svg: string) =>
 
 /** The narrow register browser's button, wired by the shell that owns the
  * browser. */
-export interface RegisterBrowserButton {
+interface RegisterBrowserButton {
   open: boolean;
   /** The provider column's id. */
   controls: string;
@@ -149,7 +150,7 @@ export function TopBar(props: {
 function resultsAnnouncement(change: ListAnnouncement): string | null {
   if (change.type !== "results" || change.loading || change.count === 0)
     return null;
-  return `${change.count} ${change.count === 1 ? "result" : "results"}`;
+  return count(change.count, "result");
 }
 
 /** The search field and the palette under it (DESIGN.md → Layout → Top bar): for
@@ -289,10 +290,7 @@ function Search(props: { onChoose: () => void }) {
         side="bottom"
         align="start"
         sideOffset={4}
-        class={(state) => [
-          paletteStyles.popover,
-          state.open ? "motion-rise-in" : "motion-rise-out",
-        ]}
+        class={rise(paletteStyles.popover)}
       >
         <div class={paletteStyles.body}>
           <output

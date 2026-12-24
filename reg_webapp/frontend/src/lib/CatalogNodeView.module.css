@@ -44,7 +44,7 @@
 .disclosureButton svg {
   flex-shrink: 0;
 }
-.disclosure[data-open] > .disclosureHeading .disclosureButton svg {
+.disclosureButton[data-open] > svg {
   transform: rotate(90deg);
 }
 @media (hover: hover) {

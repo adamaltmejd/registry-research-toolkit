@@ -1,8 +1,6 @@
 import { createMemo, createSignal, Show } from "solid-js";
-import { errMessage } from "./api";
 import { sourcePeriodLabel } from "./catalog_period";
 import { CardFindings } from "./Finding";
-import { focusAfterRemoval } from "./focus_after_removal";
 import { LaneList } from "./LaneGraph";
 import type { LaneModel } from "./lane_model";
 import styles from "./ManualSource.module.css";
@@ -13,8 +11,7 @@ import type {
   ProjectManualSource,
 } from "./project_data";
 import sourceStyles from "./SourceCard.module.css";
-import { type Removal, SourceRemoval } from "./SourceRemoval";
-import { commitSourceEdit, removeBinding, removeSource } from "./source_edits";
+import { createSourceEdit, type Removal, SourceRemoval } from "./SourceRemoval";
 import { Button } from "./ui/Button";
 import { Panel } from "./ui/Panel";
 import { StatusRow } from "./ui/StatusRow";
@@ -101,7 +98,7 @@ export function ManualSourceCard(props: {
   onRemoved: () => void;
 }) {
   let heading: HTMLSpanElement | undefined;
-  const [error, setError] = createSignal<string | null>(null);
+  const { error, edit } = createSourceEdit();
   const [removing, setRemoving] = createSignal<Removal | null>(null);
   const title = () =>
     `${props.source.manual.provider}: ${props.source.manual.register}`;
@@ -172,22 +169,10 @@ export function ManualSourceCard(props: {
         table={title()}
         lastColumn="This is the table's last column. Removing it also removes the table from this project."
         onCancel={() => setRemoving(null)}
-        onRemove={({ binding }, removesSource) => {
-          const { draft, sourceIndex, onRemoved } = props;
-          setRemoving(null);
-          try {
-            commitSourceEdit(
-              binding === null
-                ? removeSource(draft, sourceIndex)
-                : removeBinding(draft, sourceIndex, binding),
-            );
-            setError(null);
-            if (removesSource) onRemoved();
-            else focusAfterRemoval([() => heading]);
-          } catch (cause) {
-            setError(`The table was not changed. ${errMessage(cause)}`);
-          }
-        }}
+        sourceIndex={props.sourceIndex}
+        edit={edit}
+        heading={() => heading}
+        onRemoved={props.onRemoved}
       />
     </Panel>
   );

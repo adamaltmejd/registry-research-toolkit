@@ -87,7 +87,7 @@ async fn stream(
         let opener = link.borrow_and_update().clone();
         let open = async {
             match opener {
-                Some(opener) => opener.relayed(socket).await.ok(),
+                Some(opener) => opener.named(socket.name()).await.ok(),
                 None => None,
             }
         };

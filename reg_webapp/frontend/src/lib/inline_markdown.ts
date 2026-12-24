@@ -47,14 +47,7 @@ export function parseInlineMarkdown(input: string): InlineSegment[] {
         emphasis: null,
       });
     }
-    const [escaped, linkText, href, strong, emStar, emUnderscore] = [
-      match[1],
-      match[2],
-      match[3],
-      match[4],
-      match[5],
-      match[6],
-    ];
+    const [, escaped, linkText, href, strong, emStar, emUnderscore] = match;
     segments.push({
       text: (escaped ?? linkText ?? strong ?? emStar ?? emUnderscore).replace(
         UNESCAPE,

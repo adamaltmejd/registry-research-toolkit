@@ -1,17 +1,17 @@
 //! The model columns of `aggregates` version 5, which some rules read by name
-//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 3" to "`aggregates`
-//! version 5"): a design rule, the residual degrees of freedom and the cluster
-//! count need to know which statistic is a rank or a supplied p-value, which
-//! count holds the estimation rows or the clusters, and which dimension names a
-//! second unit. A file holding a column of one of these names, of its role
-//! (a statistic, a count, or for `inference` and `unit` a dimension), gets its
-//! rules, whatever schema declares it.
+//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 5"): a design rule, the
+//! residual degrees of freedom and the cluster count need to know which
+//! statistic is a rank or a supplied p-value, which count holds the estimation
+//! rows or the clusters, and which dimension names a second unit. A file holding
+//! a column of one of these names, of its role (a statistic, a count, or for
+//! `inference` and `unit` a dimension), gets its rules, whatever schema declares
+//! it.
 
 use arrow_array::ArrayRef;
 
-use crate::Role;
 use crate::rules::{doubles, integers, strings};
 use crate::structure::Candidate;
+use crate::{ColumnType, Role};
 
 pub(crate) const RANK: &str = "rank";
 pub(crate) const CLUSTERS: &str = "clusters";
@@ -79,33 +79,28 @@ impl<'a> Model<'a> {
         Model { cand }
     }
 
-    fn array(&self, name: &str, role: Role) -> Option<&'a ArrayRef> {
+    /// The cells of the column `name`, if it has this type and role.
+    fn typed(&self, name: &str, ty: ColumnType, role: Role) -> Option<&'a ArrayRef> {
         let col = self.cand.spec.column(name)?;
-        (col.role == role).then(|| self.cand.array(name))
+        (col.ty == ty && col.role == role).then(|| self.cand.array(name))
     }
 
     /// An integer statistic's cells (`rank`, `restrictions`).
     pub(crate) fn integers(&self, name: &str) -> Option<Vec<Option<i64>>> {
-        let col = self.cand.spec.column(name)?;
-        (col.ty == crate::ColumnType::Integer)
-            .then(|| self.array(name, Role::Statistic).map(integers))
-            .flatten()
+        self.typed(name, ColumnType::Integer, Role::Statistic)
+            .map(integers)
     }
 
     /// A double statistic's cells.
     pub(crate) fn doubles(&self, name: &str) -> Option<Vec<Option<f64>>> {
-        let col = self.cand.spec.column(name)?;
-        (col.ty == crate::ColumnType::Double)
-            .then(|| self.array(name, Role::Statistic).map(doubles))
-            .flatten()
+        self.typed(name, ColumnType::Double, Role::Statistic)
+            .map(doubles)
     }
 
     /// The `inference` dimension's cells, if it is a string dimension.
     pub(crate) fn strings(&self, name: &str) -> Option<Vec<Option<&'a str>>> {
-        let col = self.cand.spec.column(name)?;
-        (col.ty == crate::ColumnType::String)
-            .then(|| self.array(name, Role::Dimension).map(strings))
-            .flatten()
+        self.typed(name, ColumnType::String, Role::Dimension)
+            .map(strings)
     }
 
     /// A gate-written count of this name.

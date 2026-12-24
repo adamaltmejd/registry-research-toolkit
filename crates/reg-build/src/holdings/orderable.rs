@@ -13,7 +13,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use reg_core::placement::{Placement, key_variables, placements_sql, select};
+use reg_core::placement::{Placement, key_holds, key_variables, placements_sql, select};
 use rusqlite::{Connection, named_params};
 use serde_json::{Value, json};
 
@@ -276,20 +276,6 @@ pub(crate) fn columns(db: &Connection) -> Result<Vec<Column>> {
         });
     }
     Ok(out)
-}
-
-/// The held entries of a table's pinned `key_requirements`: (hold reason, follow-up).
-fn key_holds(keys: &str) -> Vec<(String, Option<String>)> {
-    serde_json::from_str::<Vec<Value>>(keys)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|key| {
-            Some((
-                key["hold"].as_str()?.to_owned(),
-                key["follow_up"].as_str().map(str::to_owned),
-            ))
-        })
-        .collect()
 }
 
 /// Why a table is blocked as a whole, if it is: no orderable column and some gap. A

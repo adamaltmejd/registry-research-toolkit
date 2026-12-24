@@ -5,19 +5,20 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::manifest::{Encoding, Manifest};
-use reg_core::project::{ColumnType, DeliveryLayout, Source, StatisticsClass, Unit};
+use reg_core::project::{DeliveryLayout, Source, StatisticsClass, Unit};
 use serde::Serialize;
 use serde_json::Value;
 
 use crate::compile::{
     Answers, Built, CatalogSemanticClass, ColumnNames, Context, Order, Origin, apply_file_delivery,
-    binding_statistics, check_answers_hash, check_file_uniqueness, check_project,
-    check_steward_delivery, default_statistics_class, period_column_encoding,
+    binding_statistics, check_answers_hash, check_file_uniqueness, check_matched_source,
+    check_project, check_steward_delivery, default_statistics_class, period_column_encoding,
+    row_filtered_sources,
 };
 use crate::dates;
 use crate::generate::Kind;
 use crate::spec::{Attribute, Layout, SpecProject};
-use crate::{Refusal, Warning};
+use crate::{Refusal, Warning, distinct};
 
 /// Baked spec schema version embedded inside `describe_data.R`.
 pub const DESCRIBE_SPEC_VERSION: u32 = 2;
@@ -47,9 +48,8 @@ impl From<StatisticsClass> for DescribeStatistics {
 
 /// Which files `describe_data.R` reads for figures (`--figures`, `--structure-only`).
 /// Every other file gets its structure alone.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Figures {
-    #[default]
     All,
     /// The sources by name, each with the years chosen; no year means all of its files.
     /// No source: structure only.
@@ -181,10 +181,9 @@ pub struct DescribeColumn {
     pub special_values: Vec<String>,
 }
 
-/// Output of [`describe`]: the rendered ASCII-only `describe_data.R`, its baked spec, and
+/// Output of [`describe`]: the rendered ASCII-only `describe_data.R` and
 /// any advisory warnings (such as `statistics` overrides).
 pub struct DescribeOutput {
-    pub spec: DescribeSpec,
     pub script: String,
     pub warnings: Vec<Warning>,
 }
@@ -277,11 +276,7 @@ pub fn describe(
 
     let source_by_name: BTreeMap<&str, &Source> =
         project.sources.iter().map(|s| (s.name(), s)).collect();
-    let row_filtered_sources: BTreeSet<String> = built
-        .iter()
-        .filter(|b| b.has_row_filter)
-        .flat_map(|b| b.column_sources.iter().flatten().cloned())
-        .collect();
+    let row_filtered_sources = row_filtered_sources(&built);
     let mut matched_unit_key: BTreeSet<String> = BTreeSet::new();
     let mut matched_delivery_files: BTreeSet<(String, String)> = BTreeSet::new();
     let mut matched_period_col: BTreeSet<String> = BTreeSet::new();
@@ -345,10 +340,7 @@ pub fn describe(
         for (idx, col) in b.file.columns.iter().enumerate() {
             let meta = b.column_meta[idx];
             // Identifier evidence, apart from what only a key role says.
-            let mut is_identifier = meta.identifier
-                || col.identifier
-                || col.lopnr
-                || col.dtype == ColumnType::Identifier;
+            let mut is_identifier = meta.identifier || col.is_id();
             let col_srcs = &b.column_sources[idx];
             let origin = &b.column_origins[idx];
             for src_name in file_sources {
@@ -566,15 +558,7 @@ pub fn describe(
                         overrides.push((b, stat));
                     }
                 }
-                let distinct_overrides: Vec<StatisticsClass> = {
-                    let mut v = Vec::new();
-                    for &(_, s) in &overrides {
-                        if !v.contains(&s) {
-                            v.push(s);
-                        }
-                    }
-                    v
-                };
+                let distinct_overrides = distinct(overrides.iter().map(|&(_, s)| s));
                 if distinct_overrides.len() > 1 {
                     refusals.push(Refusal::new(
                         "column_statistics_disagree",
@@ -798,44 +782,16 @@ pub fn describe(
                 ),
             });
         }
-        if source.unit_key().is_some() && !matched_unit_key.contains(name) {
-            refusals.push(Refusal::new(
-                "unit_key_unknown",
-                format!("/sources/{name}/unit_key"),
-                "no file of this source has a column of this name",
-            ));
-        }
-        if !runner_sources.contains(name)
-            && let Some(map) = source.delivery().and_then(|d| d.files.as_ref())
-        {
-            for year in map.keys() {
-                if !matched_delivery_files.contains(&(name.to_owned(), year.clone())) {
-                    refusals.push(Refusal::new(
-                        "delivery_file_unknown",
-                        format!("/sources/{name}/delivery/files/{year}"),
-                        "this source emits no file for this year",
-                    ));
-                }
-            }
-        }
-        if !row_filtered_sources.contains(name)
-            && let Some(period) = source.delivery().and_then(|d| d.period.as_ref())
-        {
-            if !matched_period_col.contains(name) {
-                refusals.push(Refusal::new(
-                    "delivery_period_column_unknown",
-                    format!("/sources/{name}/delivery/period/column"),
-                    "no file of this source has a column of this name",
-                ));
-            }
-            if period.end_column.is_some() && !matched_period_end.contains(name) {
-                refusals.push(Refusal::new(
-                    "delivery_period_column_unknown",
-                    format!("/sources/{name}/delivery/period/end_column"),
-                    "no file of this source has a column of this name",
-                ));
-            }
-        }
+        check_matched_source(
+            source,
+            &runner_sources,
+            &row_filtered_sources,
+            &matched_unit_key,
+            &matched_delivery_files,
+            &matched_period_col,
+            &matched_period_end,
+            &mut refusals,
+        );
     }
 
     if !refusals.is_empty() {
@@ -852,11 +808,7 @@ pub fn describe(
         files,
     };
     let script = render_script(&spec);
-    Ok(DescribeOutput {
-        spec,
-        script,
-        warnings,
-    })
+    Ok(DescribeOutput { script, warnings })
 }
 
 /// Render `describe_data.R` with `spec` baked in as an ASCII-only R string literal.
@@ -891,18 +843,6 @@ fn json_to_ascii(json: &str) -> String {
 
 /// Format an ASCII string as an R double-quoted string literal.
 fn r_string_literal(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 16);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+    // `s` is serde_json output, which holds no raw control characters.
+    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }

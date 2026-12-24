@@ -96,14 +96,16 @@ enum Base {
 
 #[must_use]
 pub fn main(args: &[String]) -> u8 {
+    // Absolute before `run` changes into the repository root.
+    let absolute = |db: &str| std::path::absolute(db).unwrap_or_else(|_| db.into());
     let base = match args {
         [flag, tag, db] if flag == "--previous" => Base::Previous {
             tag: tag.clone(),
-            db: resolve(Path::new(db)),
+            db: absolute(db),
         },
         [flag, commit, db] if flag == "--candidate" => Base::Candidate {
             commit: commit.clone(),
-            db: resolve(Path::new(db)),
+            db: absolute(db),
         },
         [flag, commit] if flag == "--since" => Base::Since {
             commit: commit.clone(),
@@ -288,29 +290,6 @@ fn read_toml(path: &Path) -> Result<toml::Table, String> {
         .map_err(|e| format!("{}: {e}", path.display()))?
         .parse()
         .map_err(|e| format!("{}: {e}", path.display()))
-}
-
-/// Python's non-strict `Path.resolve()`: an absolute path with symlinks resolved as far
-/// as the path exists.
-fn resolve(path: &Path) -> PathBuf {
-    let absolute = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
-    let mut existing = absolute.as_path();
-    let mut rest = Vec::new();
-    loop {
-        if let Ok(real) = existing.canonicalize() {
-            return rest
-                .iter()
-                .rev()
-                .fold(real, |p: PathBuf, part| p.join(part));
-        }
-        match (existing.parent(), existing.file_name()) {
-            (Some(parent), Some(name)) => {
-                rest.push(name.to_owned());
-                existing = parent;
-            }
-            _ => return absolute,
-        }
-    }
 }
 
 /// Workspace package ids `root_name` reaches through normal and build deps. Fails

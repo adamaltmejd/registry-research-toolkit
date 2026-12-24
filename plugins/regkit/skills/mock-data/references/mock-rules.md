@@ -119,10 +119,10 @@ Constraints:
 
 ## Delivery facts, and entered-by-hand columns
 
-`rename` and `layout` are not rule fields: file names, subfolders, text layout, stored
-column names and types, period columns and `unit`/`unit_key` are on the sources and
-bindings of `project_data.json` (`project-data` skill,
-`references/delivered-data.md`). `compile` reads them there and refuses:
+Delivery facts (file names, subfolders, text layout, stored column names and types,
+period columns, `unit`/`unit_key`) are on the sources and bindings of
+`project_data.json` (`project-data` skill, `references/delivered-data.md`). `compile`
+reads them there and refuses:
 
 - sources that share a file and disagree on delivery, layout, period or column names, or
   two columns that resolve to one name;

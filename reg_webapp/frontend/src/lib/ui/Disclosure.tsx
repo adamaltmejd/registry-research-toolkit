@@ -11,7 +11,6 @@ import {
   Show,
   untrack,
 } from "solid-js";
-import { TreeChevron } from "./TreeChevron";
 
 /** A chevron button over a panel it opens. The closed panel stays findable by the
  * browser's find; a panel that is read or built only when opened shows its content
@@ -21,7 +20,6 @@ export function Disclosure(props: {
   /** The button in a heading, with this class; bare without one. */
   headingClass?: JSX.ClassValue;
   buttonClass: JSX.ClassValue;
-  "aria-label"?: string;
   /** The button's words. */
   label: JSX.Element;
   /** Between the button and the panel, shown open or closed. */
@@ -37,11 +35,16 @@ export function Disclosure(props: {
   const open = () => props.held || chosen();
   const opened = createMemo<boolean>((before) => before || open());
   const Button = () => (
-    <CollapsibleTrigger
-      class={props.buttonClass}
-      aria-label={props["aria-label"]}
-    >
-      <TreeChevron />
+    <CollapsibleTrigger class={props.buttonClass}>
+      {/* The host's CSS turns the chevron while it is open. */}
+      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+        <path
+          d="M6 3l5 5-5 5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+        />
+      </svg>
       {props.label}
     </CollapsibleTrigger>
   );

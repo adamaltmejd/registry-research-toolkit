@@ -1,5 +1,6 @@
 import type { LaneRow, LaneSegment, LaneSpanGeometryInput } from "./lane_graph";
 import type { ProjectStudyWindow } from "./project_data";
+import { axisPosition } from "./study_window";
 import type { ColumnState } from "./ui/types";
 
 /** One lane as data. The view draws the parts it flags (`action`, `below`), so
@@ -31,9 +32,6 @@ export interface LaneModel {
   /** Its relations as sentences, for a screen reader: the edges are drawn
    * only. */
   relations?: string[];
-  /** Columns the catalog knows but that were never delivered: no years to
-   * place, so they sit under the name. */
-  undelivered?: string[];
   /** A control beside the name that acts on this lane alone (the /project
    * source timeline's per-column remove). */
   action?: boolean;
@@ -148,14 +146,6 @@ export function joinParts(span: LaneSpanModel): LaneSpanModel {
   return { ...span, segments: parts };
 }
 
-/** A day on the axis's scale of years: 1 July 2018 is about 2018.5. */
-export function dayYear(day: string): number {
-  const year = Number(day.slice(0, 4));
-  const start = Date.UTC(year, 0, 1);
-  const length = Date.UTC(year + 1, 0, 1) - start;
-  return year + (Date.parse(`${day}T00:00:00Z`) - start) / length;
-}
-
 /** The breaks on the axis, one mark per day with every label it has. */
 export function breakMarks(
   breaks: readonly LaneBreak[],
@@ -163,13 +153,13 @@ export function breakMarks(
 ): { day: string; at: number; labels: string[] }[] {
   const byDay = new Map<string, string[]>();
   for (const b of breaks) {
-    const at = dayYear(b.day);
+    const at = axisPosition(b.day);
     if (at < axis[0] || at >= axis[1] + 1) continue;
     byDay.set(b.day, [...(byDay.get(b.day) ?? []), b.label]);
   }
   return [...byDay].sort().map(([day, labels]) => ({
     day,
-    at: dayYear(day),
+    at: axisPosition(day),
     labels,
   }));
 }

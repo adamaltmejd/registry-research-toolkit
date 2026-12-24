@@ -19,6 +19,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::fsx;
+use crate::locked;
 use crate::store::now;
 
 /// A session nobody ended ends this long after it was made.
@@ -311,9 +312,7 @@ impl Sessions {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Inner> {
-        self.inner
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        locked(&self.inner)
     }
 
     /// Writes `records` (those past the backstop dropped) and keeps them: on a failed

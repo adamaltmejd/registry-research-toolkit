@@ -409,9 +409,8 @@ is one folder per project and cache name, shared by every branch, and no longer 
 branch. No project file changes. Tell the user:
 
 1. A human moves the store to keep, once, with no run queued, awaiting start approval or
-   running, and deletes the old folders it no longer names:
-   [runner-human.md](skills/research/references/runner-human.md), "Moving to one store per
-   cache name". Without the move the next run computes everything again.
+   running, and deletes the old folders it no longer names ("Moving to one store per cache
+   name" below). Without the move the next run computes everything again.
 2. A branch's run now replaces what the others reuse. Before trying a change to an
    expensive step that may be thrown away, submit with `--cache <name>`
    (`reg-run submit <project> <ref> <job> --cache <name>`); a new name starts empty.
@@ -425,6 +424,40 @@ branch. No project file changes. Tell the user:
    (`cache = "<name>"`) and run the job. A human sees every store's size and date, and
    deletes stores, on the project's stores page
    ([runner-human.md](skills/research/references/runner-human.md), "Stores").
+
+### Moving to one store per cache name
+
+The old per-branch folders, `<state>/caches/<project>/<cache name>/<branch>/` (a `/` in a
+branch is written `%2F`), are no longer read. Move the one to keep: after
+`reg-run update <server>`, with no run of the project queued, awaiting start approval or
+running, and before submitting a new one. On the server, for each cache name:
+
+```sh
+cd <state>
+old=caches/<project>/<cache>
+du -sh "$old"/*                      # choose the folder to keep
+mkdir -p stores/<project>
+mv -T "$old/<keep>" stores/<project>/<cache> && ln -sT "$PWD/stores/<project>/<cache>" "$old/<keep>"
+grep -rho --include=meta "$old/[^/|*]*" stores/<project>/<cache> | sort -u
+```
+
+`mv -T` stops if `stores/<project>/<cache>` already holds something: a run has computed
+into it. Remove that folder first if its results are not wanted.
+
+The last command prints the old folders the kept store still names. A `format = "file"`
+target under `$REG_CACHE` records an absolute path, so `targets` finds it there; once the
+path is gone it is computed again. A target records its new path when it is next computed.
+The command reads the metadata of `targets` stores, in the folder or below it; a job that
+records paths some other way needs its own check.
+
+**Delete nothing the command prints.** Keep the link while it prints `$old/<keep>`, and any
+other folder it prints (a store first cloned from that branch's) until it no longer does.
+Delete the other folders one by one, by name:
+
+```sh
+ls "$old"
+rm -rf "$old/<other>"                # one the check did not print
+```
 
 ## After 0.121.0: check ULF bindings against their columns
 

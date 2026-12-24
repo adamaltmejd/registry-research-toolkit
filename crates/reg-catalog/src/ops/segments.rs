@@ -13,8 +13,8 @@ use utoipa::ToSchema;
 use super::shape::{self, Release, ValueSetRef};
 use super::show_evidence;
 use super::{
-    Cache, Operation, Param, Params, Period, Server, Type, component, cursor, days, flag, limit,
-    refs, same_name_wins,
+    Cache, HeldSegment, Operation, Param, Params, Period, Server, Type, component, cursor, days,
+    flag, limit, placed_days, refs,
 };
 use crate::holdings::NotOrderable;
 use crate::{Error, rows};
@@ -212,7 +212,7 @@ fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
     // simplify: the whole list is built, then paged; a variable has tens of rows and
     // a table read at most 200 variables' rows in one table. Page in SQL again if a
     // list reaches thousands.
-    let origins = origins(server, conn)?;
+    let origins = server.catalog.origins()?;
     let value_set_name = params.get("value_set_name").copied();
     let mut rows = Vec::new();
     for variable in &variables {
@@ -231,10 +231,12 @@ fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
         None => rows,
     };
     sort(&mut rows);
-    let mut page: Vec<Row> = rows.into_iter().skip(offset).take(limit + 1).collect();
-    let next_cursor = cursor::next(&mut page, limit, |_| {
-        Some(cursor::token(server, params, "", offset + limit, ""))
-    });
+    let paging = cursor::Paging {
+        limit: Some(limit),
+        offset,
+        extra: "",
+    };
+    let (page, next_cursor) = paging.page(server, params, rows);
     let items = served(server, &origins, page, evidence)?;
     let not_orderable = table
         .as_deref()
@@ -245,15 +247,6 @@ fn segments(server: &Server, params: &Params) -> Result<Value, Error> {
         not_orderable,
     })
     .expect("a page serializes"))
-}
-
-/// The origins a variable's list reads: `catalog` (the catalog's own connection), or on
-/// a data holder's catalog the catalog and its holdings.
-pub(super) fn origins(server: &Server, catalog: Connection) -> Result<Vec<Connection>, Error> {
-    Ok(match server.catalog.connect_holdings()? {
-        Some(extra) => vec![server.catalog.connect()?, extra],
-        None => vec![catalog],
-    })
 }
 
 /// A variable's whole list as `segments` serves it unnarrowed: every row, unpaged, in
@@ -285,7 +278,7 @@ pub(super) fn classified(
 /// On a steward catalog a variable must be one a request about `table` may name
 /// (`Catalog::resolve_in`), else it is `not_found`, as an unheld ref is.
 fn variable_pids(server: &Server, values: &[&str], table: &str) -> Result<Vec<String>, Error> {
-    let origins = origins(server, server.catalog.connect()?)?;
+    let origins = server.catalog.origins()?;
     let mut pids = values
         .iter()
         .map(|&value| {
@@ -598,24 +591,27 @@ fn held_rows(
         // The file reads its table's segments under release shadowing with its release
         // as the lane (crates/DESIGN.md, "Concurrent releases"): on a day two releases
         // share, a file of one never holds the other's segment.
-        let lanes = reg_core::days::shadow(
-            &in_table
-                .iter()
-                .map(|r| ((r.start, r.end), r.segment.release.as_deref()))
-                .collect::<Vec<_>>(),
-            release.as_deref(),
-        );
-        let read: Vec<Vec<reg_core::days::Span>> = lanes
-            .iter()
-            .map(|lane| reg_core::days::overlap(lane, &[(start, end)]))
-            .collect();
-        // The same column name wins per day, by name fold, as `HeldClip::served` holds.
         let folds: Vec<String> = in_table
             .iter()
             .map(|r| reg_core::fold_identity(&r.segment.column))
             .collect();
-        let folds: Vec<&str> = folds.iter().map(String::as_str).collect();
-        let held = same_name_wins(read, &folds, &reg_core::fold_identity(&column));
+        let segments: Vec<HeldSegment<'_>> = in_table
+            .iter()
+            .zip(&folds)
+            .map(|(r, fold)| {
+                (
+                    (r.start, r.end),
+                    r.segment.release.as_deref(),
+                    fold.as_str(),
+                )
+            })
+            .collect();
+        let held = placed_days(
+            &segments,
+            release.as_deref(),
+            &reg_core::fold_identity(&column),
+            (start, end),
+        );
         let mut parts: Vec<Row> = in_table
             .iter()
             .zip(held)

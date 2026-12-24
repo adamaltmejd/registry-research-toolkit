@@ -34,6 +34,16 @@ impl Ledger {
         self.public.as_deref().unwrap_or(register)
     }
 
+    /// The public slug of the table `handle`: the implicit table (`""`) takes the
+    /// register's public name.
+    pub(crate) fn handle_slug(&self, handle: &str, register: &str) -> String {
+        if handle.is_empty() {
+            self.public_name(register).to_owned()
+        } else {
+            self.table_slug(handle)
+        }
+    }
+
     /// A named table's public slug: its `tables` entry, else its slugified handle.
     #[must_use]
     pub fn table_slug(&self, handle: &str) -> String {

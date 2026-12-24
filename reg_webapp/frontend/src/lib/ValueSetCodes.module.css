@@ -10,8 +10,7 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
-.row,
-.trigger {
+.row {
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
@@ -63,28 +62,12 @@
   overflow-wrap: anywhere;
 }
 .trigger {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
+  composes: disclosureButton from "./CatalogNodeView.module.css";
 }
-.trigger svg {
-  flex-shrink: 0;
-}
-@media (hover: hover) {
-  .trigger:hover {
-    background: var(--surface-hover);
-  }
-}
-.trigger:focus-visible {
-  outline: none;
-  box-shadow: var(--focus-ring);
-}
-.branch[data-open] > .trigger svg {
-  transform: rotate(90deg);
+/* Doubled, so sheet order does not decide against the composed padding. */
+.trigger.trigger {
+  min-width: 0;
+  padding: var(--space-1) 0;
 }
 .children {
   margin-inline-start: var(--space-3);

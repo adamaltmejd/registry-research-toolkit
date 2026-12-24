@@ -15,7 +15,10 @@ use serde_json::Value;
 
 use crate::gate::{FileSize, Finding};
 use crate::project::Mismatch;
-use crate::protocol::{PROTOCOL_HEADER, RUNNER_PROTOCOL, VERSION, VERSION_HEADER};
+use crate::protocol::{
+    COMMIT_HEADER, JOB_HEADER, PROTOCOL_HEADER, RECEIPT_HEADER, RUNNER_PROTOCOL, VERSION,
+    VERSION_HEADER,
+};
 use crate::status::{CacheUse, Status, WaitReason, is_message};
 use crate::{fsx, gate, package};
 
@@ -245,9 +248,9 @@ impl Client {
         let entry = (|| {
             Some(ManifestEntry {
                 run: id,
-                job: header("reg-run-job")?,
-                commit: header("reg-run-commit")?,
-                receipt_sha256: header("reg-run-receipt-sha256")?,
+                job: header(JOB_HEADER)?,
+                commit: header(COMMIT_HEADER)?,
+                receipt_sha256: header(RECEIPT_HEADER)?,
             })
         })();
         let bytes = response

@@ -22,7 +22,7 @@ serde_json = "1.0.154"
 # runner forwards a cancel).
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "signal", "net", "process", "io-util", "sync", "time"] }
 toml = "1.1.8"
-# `reg-run submit` (and later `wait`): plain HTTP to a loopback forward, no TLS.
+# `reg-run submit` and `wait`: plain HTTP to a loopback forward, no TLS.
 ureq = { version = "3.5.1", default-features = false }
 # The agent API's OpenAPI document (`openapi.json`), as `reg-catalog` builds its own.
 utoipa = "6.0.0"

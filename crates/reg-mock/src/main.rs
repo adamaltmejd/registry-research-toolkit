@@ -260,19 +260,12 @@ fn read_rules(path: &Path) -> Rules {
 fn write_json(path: &Path, document: &impl serde::Serialize) {
     let mut text = serde_json::to_string_pretty(document).expect("a contract document serializes");
     text.push('\n');
-    std::fs::write(path, text).unwrap_or_else(|e| {
-        refuse(&[Refusal::new(
-            "io",
-            path.display().to_string(),
-            e.to_string(),
-        )])
-    });
+    std::fs::write(path, text).unwrap_or_else(|e| refuse(&[Refusal::io(path, &e)]));
 }
 
 fn read_json(path: &Path) -> Value {
     let at = path.display().to_string();
-    let bytes = std::fs::read(path)
-        .unwrap_or_else(|e| refuse(&[Refusal::new("io", at.clone(), e.to_string())]));
+    let bytes = std::fs::read(path).unwrap_or_else(|e| refuse(&[Refusal::io(path, &e)]));
     serde_json::from_slice(&bytes)
         .unwrap_or_else(|e| refuse(&[Refusal::new("json_invalid", at, e.to_string())]))
 }
@@ -387,8 +380,6 @@ fn run_describe(mut args: impl Iterator<Item = String>) -> ! {
     if !output.warnings.is_empty() {
         println!("{}", json!({ "warnings": output.warnings }));
     }
-    std::fs::write(&out, output.script).unwrap_or_else(|e| {
-        refuse(&[Refusal::new("io", out.display().to_string(), e.to_string())])
-    });
+    std::fs::write(&out, output.script).unwrap_or_else(|e| refuse(&[Refusal::io(&out, &e)]));
     std::process::exit(0);
 }

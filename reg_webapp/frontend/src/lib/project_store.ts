@@ -1,13 +1,16 @@
 /** One browser-local working document. Rejected input remains byte-for-byte
  * downloadable; only a document accepted by WASM enters the typed draft. */
-import { triggerDownload } from "./api";
+import { type Context, errMessage, triggerDownload } from "./api";
 import type { components } from "./api-types-rust";
+import { listeners } from "./listeners";
+import { clampYearWindow, sameYearWindow } from "./period";
 import {
   newProjectData,
   type ProjectData,
   type ProjectSeed,
 } from "./project_data";
 import { checkProject } from "./reg_core";
+import { defaultStudyWindow, windowBounds } from "./window_bounds";
 
 type Issue = components["schemas"]["Issue"];
 const STORAGE_KEY = "reg_webapp:project_data";
@@ -28,7 +31,7 @@ export interface ProjectSnapshot {
   dirty: boolean;
 }
 
-const listeners = new Set<() => void>();
+const changes = listeners();
 let snapshot: ProjectSnapshot = {
   draft: null,
   raw: null,
@@ -42,7 +45,7 @@ let lastDownloaded: string | null = null;
 
 function publish(next: ProjectSnapshot): void {
   snapshot = next;
-  for (const listener of listeners) listener();
+  changes.notify();
 }
 
 function replace(raw: string | null, persist: boolean): void {
@@ -70,28 +73,8 @@ function replace(raw: string | null, persist: boolean): void {
   });
 }
 
-function updateField<K extends keyof ProjectData>(
-  key: K,
-  value: ProjectData[K],
-): void;
-function updateField(fields: Partial<ProjectData>): void;
-function updateField(
-  key: keyof ProjectData | Partial<ProjectData>,
-  value?: ProjectData[keyof ProjectData],
-): void {
-  if (snapshot.draft === null) return;
-  const fields = typeof key === "string" ? { [key]: value } : key;
-  replace(
-    `${JSON.stringify({ ...snapshot.draft, ...fields }, null, 2)}\n`,
-    true,
-  );
-}
-
 export const projectStore = {
-  subscribe(listener: () => void): () => void {
-    listeners.add(listener);
-    return () => listeners.delete(listener);
-  },
+  subscribe: changes.subscribe,
   getSnapshot(): ProjectSnapshot {
     return snapshot;
   },
@@ -118,7 +101,14 @@ export const projectStore = {
     lastDownloaded = null;
     replace(null, true);
   },
-  updateField,
+  /** Write `fields` into the draft; one set to `undefined` leaves the file. */
+  updateField(fields: Partial<ProjectData>): void {
+    if (snapshot.draft === null) return;
+    replace(
+      `${JSON.stringify({ ...snapshot.draft, ...fields }, null, 2)}\n`,
+      true,
+    );
+  },
   download(): void {
     if (snapshot.raw === null) return;
     triggerDownload(
@@ -134,6 +124,49 @@ export const projectStore = {
     publish({ ...snapshot, dirty: false });
   },
 };
+
+/** Start a new project over the default study window (the top bar's and the
+ * project page's "Create a project"). */
+export function startProject(context: Context): void {
+  projectStore.newProject({
+    regkit_version: context.regkit_version,
+    catalog: context.catalog,
+    window: defaultStudyWindow(windowBounds(context)),
+  });
+}
+
+/** Open a project_data.json the reader chose (the project page's "Open
+ * project_data.json…" and the top bar's "Open a project…"). A saved window
+ * outside this deployment's catalog span is clamped into it at open, so the
+ * exported project never keeps decades the catalog cannot hold (#1037). A
+ * project drafted on another catalog is left as it is: its span is not this
+ * one's, and the check reports the mismatch. A file the browser cannot read
+ * opens nothing; /project shows why. */
+export async function openProjectFile(
+  file: File,
+  context: Context | null,
+): Promise<void> {
+  projectStore.setOpenError(null);
+  let text: string;
+  try {
+    text = await file.text();
+  } catch (error) {
+    // The browser's message may end in its own full stop.
+    const reason = errMessage(error).replace(/\.+$/, "");
+    projectStore.setOpenError(
+      `Could not read the file: ${reason}. Choose it again.`,
+    );
+    return;
+  }
+  projectStore.open(text);
+  const bounds = windowBounds(context);
+  const draft = projectStore.draft;
+  if (bounds.enforced && draft?.window && draft.catalog === context?.catalog) {
+    const window = clampYearWindow(draft.window, bounds.min, bounds.max);
+    if (!sameYearWindow(window, draft.window))
+      projectStore.updateField({ window });
+  }
+}
 
 /** Called after WASM initializes, before the app renders. Never migrate a stored
  * document: the same check and rejection path applies to storage and uploads. */

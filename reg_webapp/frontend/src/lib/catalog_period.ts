@@ -5,12 +5,24 @@ import {
   sourcePeriodIntervals,
 } from "./reg_core";
 
+/** `day` moved by `by` days. */
+export function shiftDay(day: string, by: number): string {
+  const moved = new Date(`${day}T00:00:00Z`);
+  moved.setUTCDate(moved.getUTCDate() + by);
+  return moved.toISOString().slice(0, 10);
+}
+
 /** Catalog periods are half-open; reg-core renders inclusive date intervals. */
 export function catalogLastDate(period: CatalogPeriod): string | null {
-  if (period.end === null) return null;
-  const last = new Date(`${period.end}T00:00:00Z`);
-  last.setUTCDate(last.getUTCDate() - 1);
-  return last.toISOString().slice(0, 10);
+  return period.end === null ? null : shiftDay(period.end, -1);
+}
+
+/** A catalog period's inclusive days, open ends as far as they go. */
+export function periodDays(period: CatalogPeriod): Interval {
+  return [
+    period.start ?? "0001-01-01",
+    catalogLastDate(period) ?? "9999-12-31",
+  ];
 }
 
 /** The part of a catalog period inside inclusive ISO `days` (ascending,
@@ -19,15 +31,10 @@ export function catalogPeriodWithin(
   period: CatalogPeriod,
   days: readonly Interval[],
 ): CatalogPeriod[] {
-  const last = catalogLastDate(period);
-  return overlapIntervals(
-    [[period.start ?? "0001-01-01", last ?? "9999-12-31"]],
-    days,
-  ).map(([first, end]) => {
-    const next = new Date(`${end}T00:00:00Z`);
-    next.setUTCDate(next.getUTCDate() + 1);
-    return { start: first, end: next.toISOString().slice(0, 10) };
-  });
+  return overlapIntervals([periodDays(period)], days).map(([first, end]) => ({
+    start: first,
+    end: shiftDay(end, 1),
+  }));
 }
 /** Inclusive ISO days, null for an open end. */
 type Days = readonly [string | null, string | null];
@@ -89,33 +96,25 @@ export function catalogPeriodLabel(period: CatalogPeriod): string | null {
   return daysLabel([catalogDays(period)]);
 }
 
-const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
+function dateFormat(options: Intl.DateTimeFormatOptions) {
+  const format = new Intl.DateTimeFormat("en-GB", {
+    ...options,
+    timeZone: "UTC",
+  });
+  return (day: string) => format.format(new Date(`${day}T00:00:00Z`));
+}
 
 /** One day in words: `15 October 2019`. */
-function dayText(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
-  return `${date} ${MONTHS[month - 1]} ${year}`;
-}
+const dayText = dateFormat({ day: "numeric", month: "long", year: "numeric" });
+/** A day's month in words: `May 2009`. */
+const monthText = dateFormat({ month: "long", year: "numeric" });
 
 /** A first day in words: its year when it starts one (`2022`), else its month
  * (`May 2009`), else the day. */
 export function startText(day: string): string {
   const [year, month, date] = day.split("-");
   if (month === "01" && date === "01") return year;
-  if (date === "01") return `${MONTHS[Number(month) - 1]} ${year}`;
+  if (date === "01") return monthText(day);
   return dayText(day);
 }
 
@@ -143,8 +142,7 @@ function exactText([first, last]: readonly [string, string]): string {
     if (from.endsWith("-01") && from.slice(0, 2) === to.slice(0, 2)) {
       const next = new Date(Date.UTC(Number(year), month, 1));
       next.setUTCDate(0);
-      if (next.toISOString().slice(0, 10) === last)
-        return `${MONTHS[month - 1]} ${year}`;
+      if (next.toISOString().slice(0, 10) === last) return monthText(first);
     }
     if (first === last) return dayText(first);
   }

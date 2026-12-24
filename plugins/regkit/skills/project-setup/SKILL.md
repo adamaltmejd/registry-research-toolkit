@@ -198,8 +198,8 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    The `Read` rule also covers Grep, Glob and the file commands Claude Code can parse.
    The `Bash` pattern matches the command text only, so it stops an accident (reaching
    for a token after a 401), not a deliberate one: a path built another way (`cd` into
-   the folder, a variable) evades it. The `Read` rule and this skill's rule are the main guard; both were
-   checked to hold in bypass mode. Codex has no per-project
+   the folder, a variable) evades it. The `Read` rule and this skill's rule are the main guard.
+   Codex has no per-project
    equivalent: its path read-deny (`deny_read`) is set in the human's own
    `requirements.toml`, not in the project, so say so to a Codex user and tell them not
    to give the agent that folder.

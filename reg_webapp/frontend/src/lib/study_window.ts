@@ -1,13 +1,13 @@
 import type { CatalogPeriod, CatalogSegment, RegisterShow } from "./api";
-import { catalogLastDate } from "./catalog_period";
-import type { ProjectData, ProjectStudyWindow } from "./project_data";
-import { addIsoMonths, type Interval, mergeIntervals } from "./reg_core";
+import { catalogLastDate, periodDays, segmentYears } from "./catalog_period";
+import type { ProjectStudyWindow } from "./project_data";
+import { addIsoMonths, mergeIntervals } from "./reg_core";
 
-/** No open project means no study band, even when browsing has a saved window. */
-export function studyWindow(
-  project: ProjectData | null,
-): ProjectStudyWindow | null {
-  return project?.window ?? null;
+/** A year window as a drawing takes it. */
+export function yearSpan(
+  window: ProjectStudyWindow | null,
+): [number, number] | null {
+  return window ? [window.from, window.to] : null;
 }
 
 /** Inclusive delivered years; an end the period leaves open is drawn to the
@@ -66,7 +66,7 @@ export function columnYearRuns(
 }
 
 /** A date's place on a drawing's axis, in years: 1 July 1990 is about 1990.5. */
-function axisPosition(date: string): number {
+export function axisPosition(date: string): number {
   const year = Number(date.slice(0, 4));
   const start = Date.UTC(year, 0, 1);
   const day = Date.parse(`${date}T00:00:00Z`) - start;
@@ -165,22 +165,19 @@ export function displayedPeriods(
   );
   for (const group of groups.values()) {
     const step = CADENCE_MONTHS[cadenceOf(group[0].table) ?? ""];
-    // Inclusive days, an open end as far as it goes; ISO days compare as text.
+    // ISO days compare as text.
     const days = group.map((segment) => {
       const period = snapshotYear(segment.period);
       if (period !== segment.period) shown.set(segment, period);
-      return {
-        segment,
-        period,
-        first: period.start ?? "0001-01-01",
-        last: catalogLastDate(period) ?? "9999-12-31",
-      };
+      return { segment, period, held: periodDays(period) };
     });
     if (!step) continue;
-    const deliveries = mergeIntervals(
-      days.map(({ first, last }): Interval => [first, last]),
-    );
-    for (const { segment, period, first, last } of days) {
+    const deliveries = mergeIntervals(days.map(({ held }) => held));
+    for (const {
+      segment,
+      period,
+      held: [first, last],
+    } of days) {
       if (period.start === null || period.end === null) continue;
       const delivery = deliveries.find(
         ([from, to]) => from <= first && last <= to,
@@ -213,19 +210,23 @@ export function datedYearRuns(
   );
 }
 
+/** A list row's bar and its years in words, from its periods. */
+export function periodBar(
+  periods: readonly CatalogPeriod[],
+  bounds: readonly [number, number],
+) {
+  const rows = periods.map((period) => ({ period }));
+  return { coverage: datedYearRuns(rows, bounds), years: segmentYears(rows) };
+}
+
 /** Table coverage, with open ends projected to catalog bounds only for drawing. */
 export function tableYears(
   table: RegisterShow["tables"][number] | undefined,
   bounds: [number, number],
 ): ProjectStudyWindow | null {
-  if (!table || table.timeless) return null;
-  const last = catalogLastDate(table.period);
-  return {
-    from: table.period.start
-      ? Number(table.period.start.slice(0, 4))
-      : bounds[0],
-    to: last ? Number(last.slice(0, 4)) : bounds[1],
-  };
+  return table && !table.timeless
+    ? (columnYearRuns([table], bounds)[0] ?? null)
+    : null;
 }
 
 /** A register list row's delivered years, as catalog periods. The variable's own

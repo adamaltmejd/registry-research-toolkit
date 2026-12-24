@@ -39,7 +39,7 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 2. **Find each variable with `search` and `show`, then its table with `segments` over the
    study period.**
    - To list the variables on one table, page `schema` (`ref` = the table, `period`,
-     `limit`, `cursor`); `show` on a large register returns everything at once.
+     `limit`, `cursor`).
    - A source is a `table` and a `period`. `table` is the table's public id,
      `<provider>/<register>/<table>`, or `<provider>/<register>` for a register with only
      its implicit table. A binding names a variable by FQID; its type is the catalog's

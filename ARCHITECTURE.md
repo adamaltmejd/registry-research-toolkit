@@ -359,15 +359,13 @@ The reader (`reg-catalog`, `reg-meta`) and the builder (`reg-build`) ship on dif
 cadences. These rules keep them coupled only through released artifacts.
 
 1. **Reader work develops against the pinned release.** G0 and the `rust` step run on
-   synthetic fixtures. Reader work needs no real-seed build. A reader-only change
-   deploys on push to main: `container-build.yml` bakes the newest release's assets.
+   synthetic fixtures. Reader work needs no real-seed build. Deploys are releases only:
+   a main push deploys nothing (`reg_webapp/DESIGN.md`, "Deployment").
 2. **Derived tables and schema.** A derived-table change ships only with the next
    release, because deploys bake released databases without deriving. Core-DDL changes
    the reader needs are batched into the next builder content release. The reader admits
-   only `reg_core::CATALOG_SCHEMA_VERSION` exactly. The deploy guard compares that
-   constant with the newest release's and fails closed on a mismatch or absence. After a
-   schema bump merges, deployments wait until the maintainer publishes its matching
-   release; a gap is allowed.
+   only `reg_core::CATALOG_SCHEMA_VERSION` exactly, and the deploy guard fails closed
+   when the code's constant differs from that of the release whose catalog it bakes.
 3. **Releases follow builder batches**, including schema and derived-index changes.
 
 ### Conformance suite

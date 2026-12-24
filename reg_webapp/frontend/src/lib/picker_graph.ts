@@ -3,7 +3,7 @@ import {
   bindingSources,
   columnRows,
   columnsInSource,
-  columnWindowPeriod,
+  deliveredInWindow,
   type FileOf,
   releaseFiles,
   releasesToName,
@@ -12,7 +12,7 @@ import {
   type VariableColumn,
 } from "./add_columns";
 import type { CatalogPeriod, CatalogSegment, Graph, VariableShow } from "./api";
-import { catalogHref } from "./catalog";
+import { catalogHref, registerOf } from "./catalog";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import { inDatabase, type Space } from "./databases";
 import {
@@ -25,7 +25,7 @@ import {
 import { periodCoverageUnion, periodWindowRelation } from "./period";
 import type { ProjectData, ProjectStudyWindow } from "./project_data";
 import { studyWindowInterval } from "./reg_core";
-import { columnDateRuns, columnYearRuns, studyWindow } from "./study_window";
+import { columnDateRuns, columnYearRuns } from "./study_window";
 import type { ColumnState } from "./ui/types";
 
 /** A variable's span, with the variable in that table it belongs to, the
@@ -69,8 +69,8 @@ export function variableSpans({
   sharedDays = new Map(),
   unreadable = new Set(),
   tableName = (table) => names.get(table) ?? "Table name unavailable",
-  displayed = (segment) => segment.period,
-  fileOf = () => "",
+  displayed,
+  fileOf,
 }: {
   columns: readonly VariableColumn[];
   variable: Pick<VariableShow, "fqid" | "name">;
@@ -98,13 +98,12 @@ export function variableSpans({
   unreadable?: ReadonlySet<string>;
   /** How the accessible name names a table. */
   tableName?: (table: string) => string;
-  /** The period a lane draws a segment over (`displayedPeriods`); the
-   * catalog's own by default. */
-  displayed?: (segment: CatalogSegment) => CatalogPeriod;
+  /** The period a lane draws a segment over (`displayedPeriods`). */
+  displayed: (segment: CatalogSegment) => CatalogPeriod;
   /** Each parallel file of a table is a lane of its own, under the table's. */
-  fileOf?: FileOf;
+  fileOf: FileOf;
 }): PickerSpan[] {
-  const study = studyWindow(project);
+  const study = project?.window ?? null;
   const tables = [...new Set(columns.map((column) => column.table))];
   return tables.flatMap((table) => {
     const binding = `${idPrefix}${table}`;
@@ -147,7 +146,7 @@ export function variableSpans({
         {
           drawn,
           absent,
-          inside: !absent && columnWindowPeriod(column, selection) !== null,
+          inside: !absent && deliveredInWindow(column, selection),
           taken: taken.some((served) => !!served.get(drawn.id)?.length),
         },
       ]),
@@ -437,7 +436,7 @@ export function variableSpans({
 /** One-hop succession on the coverage drawing; API subjects are the newer end. */
 export function successionLanes({
   focusSpans,
-  members = new Map(),
+  members,
   graph,
   neighbourColumns,
   names,
@@ -450,16 +449,16 @@ export function successionLanes({
   focusSpans: readonly LaneSpanModel[];
   /** The page's other subjects' spans (a group's other members): a relation
    * to one is drawn between the two lanes, with no neighbour lane. */
-  members?: ReadonlyMap<string, readonly LaneSpanModel[]>;
-  graph: Graph | null;
+  members: ReadonlyMap<string, readonly LaneSpanModel[]>;
+  graph: Graph;
   neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
   names: ReadonlyMap<string, string>;
   project: ProjectData | null;
   axis: [number, number];
   catalogBounds: [number, number];
   /** As `variableSpans` reads them. */
-  displayed?: (segment: CatalogSegment) => CatalogPeriod;
-  fileOf?: FileOf;
+  displayed: (segment: CatalogSegment) => CatalogPeriod;
+  fileOf: FileOf;
 }): {
   lanes: LaneModel[];
   spans: LaneSpanModel[];
@@ -471,7 +470,6 @@ export function successionLanes({
   const edges: LaneEdgeModel[] = [];
   const relations = new Map<string, string[]>();
   const byVariable = new Map<string, readonly LaneSpanModel[]>();
-  if (!graph) return { lanes, spans, edges, relations };
   for (const [fqid, memberSpans] of members) byVariable.set(fqid, memberSpans);
   byVariable.set(graph.focus, focusSpans);
   const nodes = new Map(graph.nodes.map((node) => [node.fqid, node]));
@@ -484,9 +482,8 @@ export function successionLanes({
       members.has(fqid)
     )
       continue;
-    const register = fqid.split("/").slice(0, 2).join("/");
-    const crossRegister =
-      register !== graph.focus.split("/").slice(0, 2).join("/");
+    const register = registerOf(fqid);
+    const crossRegister = register !== registerOf(graph.focus);
     const tableNames = new Map(
       columns.map((column) => {
         const tableName = names.get(column.table) ?? "Table name unavailable";
@@ -584,8 +581,5 @@ export function successionLanes({
     ]),
   );
   lanes.sort((a, b) => (firstYear.get(a.id) ?? 0) - (firstYear.get(b.id) ?? 0));
-  for (const lane of lanes) {
-    lane.relations = relations.get(lane.id);
-  }
   return { lanes, spans, edges, relations };
 }

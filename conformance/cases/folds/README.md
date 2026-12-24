@@ -22,20 +22,5 @@ symbols appear as is.
 
 ## Provenance
 
-The generated files are frozen data. They were written by a generator, since deleted,
-from the retired Python reader (`reg_meta.queries` and `str.lower`), so expected values
-are the Python behavior `reg-core` must keep. They cannot be regenerated: a changed or
-added expected value is a hand edit and a content change, reviewed in the diff, with its
-source named in the commit.
-
-Selection per fold, as generated, over assigned scalars excluding private use:
-
-- every scalar the fold changes;
-- a seeded sample of 1,000 other scalars;
-- a seeded sample of scalars in four contexts: after `ΑΣ` and between `Α` and `Σ`
-  (`Final_Sigma`), before ` x` and padded with spaces (token boundaries, strip);
-- 300 seeded random strings and a fixed list of edge inputs, among them `straße`, `ﬁlm`
-  and `ＡＢＣ`.
-
-Python's UCD (16.0 in Python 3.14) is older than `reg-core`'s (18.0). Any input holding
-a character Python leaves unassigned, or U+0295 (Ll in 16.0, Lo in 17.0), is excluded.
+The generated files are frozen: change an expected value only by hand, naming its source
+in the commit. Inputs hold no character unassigned before Unicode 17.0, nor U+0295.

@@ -47,7 +47,3 @@
     )
   );
 }
-.slider[data-disabled] .thumb {
-  opacity: var(--opacity-disabled);
-  cursor: default;
-}

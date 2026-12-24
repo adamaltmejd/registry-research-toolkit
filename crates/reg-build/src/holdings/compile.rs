@@ -56,8 +56,11 @@ pub(super) fn segments(db: &Connection) -> Result<Vec<Segment>> {
     )
 }
 
+/// The refusal of a period list outside the grammar.
+const BAD_PERIOD: &str = "inventory_window_invalid: invalid period spelling";
+
 /// The ISO bounds of each period of a comma-separated list.
-fn bounds(value: &str) -> Result<Vec<(String, String)>> {
+pub(super) fn bounds(value: &str) -> Result<Vec<(String, String)>> {
     value
         .split(',')
         .map(|token| {
@@ -65,16 +68,13 @@ fn bounds(value: &str) -> Result<Vec<(String, String)>> {
                 .trim()
                 .parse::<reg_core::Period>()
                 .map(reg_core::Period::iso_bounds)
-                .map_err(|_| "inventory_window_invalid: invalid period spelling".into())
+                .map_err(|_| BAD_PERIOD.into())
         })
         .collect()
 }
 
 pub(super) fn periods(value: &str) -> Result<Vec<Span>> {
-    let spans = bounds(value)?
-        .iter()
-        .map(|(lo, hi)| (crate::emit::start(lo), crate::emit::end(hi)))
-        .collect();
+    let spans = reg_core::placement::period_spans(value).map_err(|_| BAD_PERIOD)?;
     Ok(days::merge(spans))
 }
 

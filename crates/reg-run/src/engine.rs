@@ -8,7 +8,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
-use std::sync::{Arc, Mutex, MutexGuard, RwLock};
+use std::sync::{Arc, Mutex, RwLock};
 use std::time::{Duration, Instant};
 
 use reg_core::sha256_hex;
@@ -18,6 +18,7 @@ use crate::config::{Config, GateBinary, GateFile, Source};
 use crate::folders::{Folders, Key, run_folders, running_folders};
 use crate::fsx::{self, utf8};
 use crate::gate::{self, Check};
+use crate::locked;
 use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
 use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
@@ -92,7 +93,7 @@ struct Hold {
 }
 
 /// How `POST /hold` treats live runs (DESIGN.md, "Package installs").
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HoldMode {
     /// Hold the queue and wait until nothing runs (default, and non-interactive).
@@ -175,10 +176,6 @@ pub struct Engine {
     rendering: Mutex<()>,
     /// Held for the life of the process: one runner per state folder.
     _owner: fs::File,
-}
-
-fn locked<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
 /// Whether a package install's tunnel listens on the server (`reg-run packages`'
@@ -369,13 +366,8 @@ impl Engine {
     pub fn watched(&self, id: u64) -> Option<Watched> {
         let runs = locked(&self.runs);
         let run = runs.get(&id)?;
-        let status = run.status;
-        let reason = if status == Status::Queued {
-            locked(&self.wait_reasons).get(&id).cloned()
-        } else {
-            None
-        };
-        Some((status, reason, run.message.clone(), run.earlier.clone()))
+        let reason = self.wait_reason(run);
+        Some((run.status, reason, run.message.clone(), run.earlier.clone()))
     }
 
     /// Run `id` and, when `queued`, why the most recent scheduler pass did not start
@@ -384,11 +376,7 @@ impl Engine {
     pub fn run_with_wait(&self, id: u64) -> Option<(Run, Option<WaitReason>)> {
         let runs = locked(&self.runs);
         let run = runs.get(&id)?.clone();
-        let reason = if run.status == Status::Queued {
-            locked(&self.wait_reasons).get(&id).cloned()
-        } else {
-            None
-        };
+        let reason = self.wait_reason(&run);
         Some((run, reason))
     }
 
@@ -397,15 +385,17 @@ impl Engine {
     #[must_use]
     pub fn runs_with_wait(&self) -> Vec<(Run, Option<WaitReason>)> {
         let runs = locked(&self.runs);
-        let reasons = locked(&self.wait_reasons);
         runs.values()
-            .map(|r| {
-                let reason = (r.status == Status::Queued)
-                    .then(|| reasons.get(&r.id).cloned())
-                    .flatten();
-                (r.clone(), reason)
-            })
+            .map(|r| (r.clone(), self.wait_reason(r)))
             .collect()
+    }
+
+    /// Why the last scheduler pass did not start `run`, while it is `queued`. Called
+    /// under the runs lock, so the pass cannot change between runs.
+    fn wait_reason(&self, run: &Run) -> Option<WaitReason> {
+        (run.status == Status::Queued)
+            .then(|| locked(&self.wait_reasons).get(&run.id).cloned())
+            .flatten()
     }
 
     fn save(&self, run: &Run) {
@@ -1310,13 +1300,10 @@ impl Engine {
         }
         let id = match (active, id) {
             (Some(h), Some(id)) if h.id == id => id,
-            _ => {
-                let mut bytes = [0u8; 8];
-                fs::File::open("/dev/urandom")
-                    .and_then(|mut f| io::Read::read_exact(&mut f, &mut bytes))
-                    .map_err(|_| HoldRefused::Error("runner_error"))?;
-                u64::from_le_bytes(bytes)
-            }
+            _ => fsx::random_hex(8)
+                .ok()
+                .and_then(|hex| u64::from_str_radix(&hex, 16).ok())
+                .ok_or(HoldRefused::Error("runner_error"))?,
         };
         match hold.as_mut() {
             // A renewal never shortens a sync's longer hold.
@@ -1727,7 +1714,9 @@ impl Engine {
         let mut memory: u64 = running().map(|r| r.memory).sum();
         // What a queued run waits behind: each running run, by its recorded folders, and
         // each queued run ahead of it that waits, by the config's.
-        let mut ahead: Vec<AheadEntry> = running().map(AheadEntry::from_running).collect();
+        let mut ahead: Vec<AheadEntry> = running()
+            .map(|r| AheadEntry::of(r, run_folders(r)))
+            .collect();
         // Probed only when a run waits to start.
         let held = runs.values().any(|r| r.status == Status::Queued) && self.held();
         let building = self.building_env();
@@ -1765,12 +1754,12 @@ impl Engine {
                 .is_some_and(|b| self.env_building_for(&config, run, b))
             {
                 reasons.insert(run.id, WaitReason::env_building());
-                ahead.push(AheadEntry::from_queued(run, key));
+                ahead.push(AheadEntry::of(run, Some(key)));
                 continue;
             }
             if let Some(reason) = blocker(run, &key, &ahead, &folders) {
                 reasons.insert(run.id, reason);
-                ahead.push(AheadEntry::from_queued(run, key));
+                ahead.push(AheadEntry::of(run, Some(key)));
                 continue;
             }
             if let Some(reason) = budget_reason(run, cpus, memory, &config.budget) {
@@ -1782,7 +1771,7 @@ impl Engine {
             if run.status == Status::Running {
                 cpus += run.cpus;
                 memory += run.memory;
-                ahead.push(AheadEntry::from_running(run));
+                ahead.push(AheadEntry::of(run, run_folders(run)));
             }
             self.save(run);
         }
@@ -2659,25 +2648,14 @@ struct AheadEntry {
 }
 
 impl AheadEntry {
-    fn from_running(run: &Run) -> AheadEntry {
+    fn of(run: &Run, folders: Option<Key>) -> AheadEntry {
         AheadEntry {
             id: run.id,
             project: run.project.clone(),
-            status: Status::Running,
+            status: run.status,
             cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
             export: run.export,
-            folders: run_folders(run),
-        }
-    }
-
-    fn from_queued(run: &Run, key: Key) -> AheadEntry {
-        AheadEntry {
-            id: run.id,
-            project: run.project.clone(),
-            status: Status::Queued,
-            cache: run.cache.clone().unwrap_or_else(|| run.job.clone()),
-            export: run.export,
-            folders: Some(key),
+            folders,
         }
     }
 }

@@ -211,62 +211,48 @@ impl<'c> HeldClip<'c> {
                 ))
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
-        let lines: Vec<_> = segments
-            .iter()
-            .map(|&(span, release, _)| (span, release))
-            .collect();
         let mut out = vec![Vec::new(); segments.len()];
         for (release, column, span, space) in placements {
             let column = reg_core::fold_identity(&column);
-            let read: Vec<Vec<reg_core::days::Span>> =
-                reg_core::days::shadow(&lines, release.as_deref())
-                    .iter()
-                    .map(|lane| reg_core::days::overlap(lane, &[span]))
-                    .collect();
-            let folds: Vec<&str> = segments.iter().map(|&(_, _, fold)| fold).collect();
-            for (held, days) in out.iter_mut().zip(same_name_wins(read, &folds, &column)) {
+            let placed = placed_days(segments, release.as_deref(), &column, span);
+            for (held, days) in out.iter_mut().zip(placed) {
                 held.extend(days.into_iter().map(|days| (space.clone(), days)));
             }
         }
         Ok(out)
     }
-
-    /// [`Self::served`] without databases, each segment's days merged.
-    pub(crate) fn served_days(
-        &mut self,
-        table: &str,
-        variable: &str,
-        segments: &[HeldSegment<'_>],
-    ) -> Result<Vec<Vec<reg_core::days::Span>>, Error> {
-        Ok(self
-            .served(table, variable, segments)?
-            .into_iter()
-            .map(|held| reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect()))
-            .collect())
-    }
 }
 
-/// The days a file whose column name folds to `column` holds of each segment it reads
-/// (`read`, aligned with the segments' name `folds`): the same column name wins per
-/// day, so a segment named otherwise keeps only the days no same-named one is read (a
-/// rename the file did not take). [`HeldClip::served`] and `segments`' held rows place
-/// by it.
-pub(crate) fn same_name_wins(
-    read: Vec<Vec<reg_core::days::Span>>,
-    folds: &[&str],
+/// The days one placement holds of each of `segments`: its file, of release `release` and
+/// with a column name that folds to `column`, over `span`. The file reads a segment under
+/// release shadowing, its release as the lane, and the same column name wins per day, so a
+/// segment named otherwise keeps only the days no same-named one is read (a rename the
+/// file did not take). [`HeldClip::served`] and `segments`' held rows place by it.
+pub(crate) fn placed_days(
+    segments: &[HeldSegment<'_>],
+    release: Option<&str>,
     column: &str,
+    span: reg_core::days::Span,
 ) -> Vec<Vec<reg_core::days::Span>> {
+    let lines: Vec<_> = segments
+        .iter()
+        .map(|&(span, release, _)| (span, release))
+        .collect();
+    let read: Vec<_> = reg_core::days::shadow(&lines, release)
+        .iter()
+        .map(|lane| reg_core::days::overlap(lane, &[span]))
+        .collect();
     let named = reg_core::days::merge(
         read.iter()
-            .zip(folds)
-            .filter(|&(_, fold)| *fold == column)
+            .zip(segments)
+            .filter(|&(_, &(_, _, fold))| fold == column)
             .flat_map(|(days, _)| days.iter().copied())
             .collect(),
     );
     read.into_iter()
-        .zip(folds)
-        .map(|(days, fold)| {
-            if *fold == column {
+        .zip(segments)
+        .map(|(days, &(_, _, fold))| {
+            if fold == column {
                 days
             } else {
                 reg_core::days::minus(&days, &named)
@@ -836,13 +822,4 @@ pub fn openapi(version: &str) -> OpenApi {
                 .build(),
         ))
         .build()
-}
-
-/// Serde's skip test for a flag shown only when set.
-#[expect(
-    clippy::trivially_copy_pass_by_ref,
-    reason = "serde passes a reference"
-)]
-pub(crate) fn is_false(flag: &bool) -> bool {
-    !flag
 }

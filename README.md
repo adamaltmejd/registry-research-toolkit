@@ -6,7 +6,7 @@ MONA](https://www.scb.se/mona) and private research servers.
   | Package                               | Description                                                                         |
   | ------------------------------------- | ----------------------------------------------------------------------------------- |
   | [`crates/`](crates/)                  | Rust: `reg-meta` server, `reg-build`, `reg-mock`, `reg-run` and `reg-export-gate`   |
-  | [`reg_webapp`](reg_webapp/)           | Rust server container and hosted MCP edge deployment                                |
+  | [`reg_webapp`](reg_webapp/)           | Server container, edge worker and catalog SPA                                       |
   | [`reg_mona_runner`](reg_mona_runner/) | `extract.R`, the extract runner a steward's data manager runs inside MONA           |
   | [`reg_export_gate`](reg_export_gate/) | `export_gate.R`, the check a MONA pipeline runs before anything is exported         |
   | [`plugins/`](plugins/)                | The `regkit` agent plugin                                                |
@@ -32,12 +32,13 @@ codex plugin add regkit@registry-research-toolkit
 ```
 
 The plugin connects to the hosted catalog MCP server at `https://regkit.se/mcp`
-(or a data steward's catalog, as a setting) and bundles five skills:
+and bundles five skills:
 `catalog-search`, which documents its tools, `project-data`, for a project's
 `project_data.json`, `mock-data`, for local mock data, `project-setup`, which sets up a
 research project folder, and `research`, for the work in it: analyses, mock runs,
-batches for MONA and gated exports. The plugin README's "Data stewards" section says
-when and how to use a steward's catalog.
+batches for MONA and gated exports. The plugin README's
+[Data stewards](plugins/regkit/README.md#data-stewards) section says how to add a
+steward's catalog to a project.
 
 ## Quick start
 
@@ -53,8 +54,8 @@ The global catalog is also browsable at <https://regkit.se>, whose start page
 introduces the toolkit.
 
 SWECOV's catalog, which answers from SWECOV's holdings, is at
-`https://data.swecov.se/mcp`. The agent plugin above does this for you (its catalog URL
-is a setting). SWECOV's catalog is also browsable at <https://data.swecov.se>.
+`https://data.swecov.se/mcp`. SWECOV's catalog is also browsable at
+<https://data.swecov.se>.
 
 ### Mock data
 
@@ -79,19 +80,16 @@ page shows for each asset, then:
 ```bash
 mkdir -p catalog
 zstd -d reg_meta.db.zst -o catalog/reg_meta.db
+mv reg-meta-x86_64-unknown-linux-gnu reg-meta && chmod +x reg-meta  # a source build is target/release/reg-meta
 ./reg-meta serve --db catalog --port 8000
 ```
 
 `serve` answers `/api/*`, `/openapi.json` and `/mcp` on `127.0.0.1` (`--host` changes
-it). The SPA is described in [`reg_webapp/DESIGN.md`](reg_webapp/DESIGN.md).
-
+it).
 
 ## Development
 
-Use isolated branches and pull requests. Run the relevant lint and test commands in
-[AGENTS.md](AGENTS.md) and see [CONTRIBUTING.md](CONTRIBUTING.md). A pull request merges
-on green CI, with an independent review where one is needed (AGENTS.md, "Git").
-Coordinate changes to main so only one integration advances it at a time.
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 

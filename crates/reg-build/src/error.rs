@@ -54,6 +54,11 @@ by_text!(
     reg_readers::ReadError
 );
 
+/// `path` opened read-only.
+pub fn open_read_only(path: &std::path::Path) -> rusqlite::Result<rusqlite::Connection> {
+    rusqlite::Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+}
+
 /// Every row of `sql` under `params`, mapped by `map`.
 pub fn rows<T>(
     db: &rusqlite::Connection,

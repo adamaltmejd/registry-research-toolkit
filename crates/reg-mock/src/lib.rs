@@ -22,6 +22,17 @@ use serde::Serialize;
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 
+/// The distinct items, in the order they first appear.
+fn distinct<T: PartialEq>(items: impl IntoIterator<Item = T>) -> Vec<T> {
+    let mut seen = Vec::new();
+    for item in items {
+        if !seen.contains(&item) {
+            seen.push(item);
+        }
+    }
+    seen
+}
+
 /// A contract document read from JSON, refusing a struct written as an array: serde
 /// reads `[a, b]` as `{"x": a, "y": b}` by position, which `deny_unknown_fields` does
 /// not catch. Every object of the read value must be an object in the input.
@@ -73,6 +84,12 @@ impl Refusal {
             at: at.into(),
             message: message.into(),
         }
+    }
+
+    /// `io`: `path` could not be read or written.
+    #[must_use]
+    pub fn io(path: &std::path::Path, error: &std::io::Error) -> Self {
+        Self::new("io", path.display().to_string(), error.to_string())
     }
 }
 

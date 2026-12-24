@@ -4,8 +4,8 @@ import type {
   RegisterShow,
   TableShow,
 } from "./api";
-import { catalogLastDate, catalogPeriodWithin } from "./catalog_period";
-import { periodCoverageUnion } from "./period";
+import { catalogPeriodWithin, periodDays, shiftDay } from "./catalog_period";
+import { coveragePeriod, periodCoverageUnion } from "./period";
 import {
   isCatalogBinding,
   isCatalogSource,
@@ -13,7 +13,6 @@ import {
   type ProjectCatalogSource,
   type ProjectData,
   type ProjectSource,
-  type ProjectSourcePeriod,
   type ProjectStudyWindow,
 } from "./project_data";
 import {
@@ -24,11 +23,10 @@ import {
   overlapIntervals,
   renderIntervals,
   serveIntervals,
-  sourcePeriodFromWire,
   sourcePeriodIntervals,
   studyWindowInterval,
 } from "./reg_core";
-import { removeBinding, removeSource } from "./source_edits";
+import { mapSource, removeBinding, removeSource } from "./source_edits";
 
 export type TablePeriodMetadata = Pick<
   RegisterShow["tables"][number],
@@ -153,10 +151,7 @@ export function bindingSources(
 }
 
 /** Inclusive days of a segment, open ends as far as they go. */
-const segmentDays = (segment: CatalogSegment): Interval => [
-  segment.period.start ?? "0001-01-01",
-  catalogLastDate(segment.period) ?? "9999-12-31",
-];
+const segmentDays = (segment: CatalogSegment) => periodDays(segment.period);
 
 /** Days two or more of a table's releases share, with those releases (`show`). */
 export type SharedDays = NonNullable<TableShow["shared_release_days"]>;
@@ -185,10 +180,7 @@ export function sourceReleaseNames(
 
 const EVERY_DAY: Interval = ["0001-01-01", "9999-12-31"];
 
-const sharedInterval = (days: SharedDays[number]): Interval => [
-  days.period.start ?? EVERY_DAY[0],
-  catalogLastDate(days.period) ?? EVERY_DAY[1],
-];
+const sharedInterval = (days: SharedDays[number]) => periodDays(days.period);
 
 /** The parallel file of each of `table`'s releases, by name: as the release's
  * rows in `segments` have it, else as the catalog lists it (`fileOf`). */
@@ -250,13 +242,6 @@ const sharesDays = (
       overlapIntervals([sharedInterval(each)], [...days]).length > 0,
   );
 
-/** `day` moved by `by` days. */
-function shiftDay(day: string, by: number): string {
-  const moved = new Date(`${day}T00:00:00Z`);
-  moved.setUTCDate(moved.getUTCDate() + by);
-  return moved.toISOString().slice(0, 10);
-}
-
 /** The days of `days` outside `taken`, both ascending and disjoint. */
 function daysOutside(
   days: readonly Interval[],
@@ -279,9 +264,6 @@ function sourceDays(source: ProjectCatalogSource): Interval[] | null {
   if ("error" in period) throw new Error(period.message);
   return period.intervals;
 }
-
-const daysPeriod = (days: readonly Interval[]): ProjectSourcePeriod =>
-  sourcePeriodFromWire(renderIntervals(days));
 
 /** What one of an add's tables delivers in parallel files, and what was
  * pressed there. */
@@ -316,7 +298,7 @@ function chooseFiles(
     const releases = names.filter((name) => sharesDays([name], shared, period));
     return {
       ...rest,
-      period: daysPeriod(period),
+      period: coveragePeriod(period),
       ...(releases.length ? { releases } : {}),
     };
   };
@@ -391,31 +373,25 @@ export function columnRows(
   columns: readonly VariableColumn[],
   periodOf: (segment: CatalogSegment) => CatalogPeriod,
 ): VariableColumn[][] {
-  const segmentDays = (segment: CatalogSegment): Interval => {
-    const period = periodOf(segment);
-    return [
-      period.start ?? "0001-01-01",
-      catalogLastDate(period) ?? "9999-12-31",
-    ];
-  };
+  const drawnDays = (segment: CatalogSegment) => periodDays(periodOf(segment));
   const first = (column: VariableColumn) =>
     column.segments.reduce(
       (least, segment) =>
-        segmentDays(segment)[0] < least ? segmentDays(segment)[0] : least,
+        drawnDays(segment)[0] < least ? drawnDays(segment)[0] : least,
       "9999-12-31",
     );
   const rows: VariableColumn[][] = [];
   for (const column of columns.toSorted((a, b) =>
     first(a) < first(b) ? -1 : first(a) > first(b) ? 1 : 0,
   )) {
-    const days = column.segments.map(segmentDays);
+    const days = column.segments.map(drawnDays);
     const free = rows.filter((placed) =>
       placed.every(
         (other) =>
           other.spelling === column.spelling ||
           other.segments.every(
             (segment) =>
-              overlapIntervals(days, [segmentDays(segment)]).length === 0,
+              overlapIntervals(days, [drawnDays(segment)]).length === 0,
           ),
       ),
     );
@@ -443,6 +419,12 @@ export function columnRows(
   return rows;
 }
 
+/** The calendar years `days` fall in, as whole years. */
+const calendarYears = ([start, end]: Interval): Interval => [
+  `${start.slice(0, 4)}-01-01`,
+  `${end.slice(0, 4)}-12-31`,
+];
+
 /** The whole years of a column's deliveries inside the add window: each
  * delivery's calendar years, cut to the window, so an add writes years, never
  * a date end (#2409), and keeps the gaps between deliveries. */
@@ -457,11 +439,10 @@ function columnWindowOverlap(
   for (const segment of column.segments) {
     const [start, end] = segmentDays(segment);
     if (start > end) continue;
-    const years: Interval = [
-      `${start.slice(0, 4)}-01-01`,
-      `${end.slice(0, 4)}-12-31`,
-    ];
-    const overlap = overlapIntervals([years], [requested]);
+    const overlap = overlapIntervals(
+      [calendarYears([start, end])],
+      [requested],
+    );
     if (overlap.length > 0) {
       segments.push(segment);
       intervals.push(...overlap);
@@ -470,17 +451,13 @@ function columnWindowOverlap(
   return { segments, intervals: mergeIntervals(intervals) };
 }
 
-/** The whole years delivered in the add window, retaining gaps between
- * deliveries. Timeless tables are handled from their metadata, never inferred
- * from open dates. */
-export function columnWindowPeriod(
+/** Whether the column is delivered in a year of the add window. Timeless tables
+ * are handled from their metadata, never inferred from open dates. */
+export function deliveredInWindow(
   column: VariableColumn,
   window: ProjectStudyWindow,
-): ProjectSourcePeriod | null {
-  const { intervals } = columnWindowOverlap(column, window);
-  return intervals.length > 0
-    ? sourcePeriodFromWire(renderIntervals(intervals))
-    : null;
+): boolean {
+  return columnWindowOverlap(column, window).intervals.length > 0;
 }
 
 /** An added binding: no `type`, so the order reads the catalog's (#2071); the
@@ -555,14 +532,7 @@ export function removeBindings(
 
 /** `days` as whole years, as an add writes them. */
 const wholeYears = (days: readonly Interval[]): Interval[] =>
-  mergeIntervals(
-    days.map(
-      ([start, end]): Interval => [
-        `${start.slice(0, 4)}-01-01`,
-        `${end.slice(0, 4)}-12-31`,
-      ],
-    ),
-  );
+  mergeIntervals(days.map(calendarYears));
 
 /** Take the parallel files `files` out of `table`'s sources: their names, and
  * the years only they supply, by the variables' `rows` and the table's shared
@@ -615,15 +585,10 @@ export function removeFiles(
         : kept;
       const next: ProjectCatalogSource = {
         ...rest,
-        ...(narrowed && left ? { period: daysPeriod(left) } : {}),
+        ...(narrowed && left ? { period: coveragePeriod(left) } : {}),
         ...(releases.length ? { releases } : {}),
       };
-      candidate = {
-        ...candidate,
-        sources: candidate.sources.map((each, at) =>
-          at === index ? next : each,
-        ),
-      };
+      candidate = mapSource(candidate, index, () => next);
     }
   }
   const checked = checkProject(JSON.stringify(candidate));
@@ -726,7 +691,7 @@ export function addColumns(
       const source: ProjectCatalogSource = {
         name: sourceName(sources, table),
         table,
-        period: requested.timeless ? "_default" : daysPeriod(asked),
+        period: requested.timeless ? "_default" : coveragePeriod(asked),
         bindings: [],
       };
       sources.push(source);
@@ -761,7 +726,7 @@ export function addColumns(
         const source: ProjectCatalogSource = {
           ...rest,
           name: sourceName(sources, table),
-          period: daysPeriod(fresh),
+          period: coveragePeriod(fresh),
           bindings: structuredClone(
             first.bindings.filter(
               (binding) =>
@@ -773,7 +738,7 @@ export function addColumns(
         joinPanels(first.name, source.name);
         takers.push(source);
       } else
-        first.period = periodCoverageUnion(first.period, daysPeriod(fresh));
+        first.period = periodCoverageUnion(first.period, coveragePeriod(fresh));
     }
     if (!chosen) continue;
     for (const source of takers) {

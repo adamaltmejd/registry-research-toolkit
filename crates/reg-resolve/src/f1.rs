@@ -230,13 +230,7 @@ pub(crate) fn changes(
         }
         for ((t, _), set) in carriers {
             let mut ordered: Vec<&ResolvedRelease> = set.iter().map(|&x| &releases[x]).collect();
-            ordered.sort_by_key(|x| {
-                (
-                    placed(&x.release),
-                    x.release.qualifier.clone(),
-                    x.release.release.clone(),
-                )
-            });
+            ordered.sort_by_key(|x| (placed(&x.release), x.release.release.clone()));
             for pair in ordered.windows(2) {
                 let (old, new) = (names(pair[0]), names(pair[1]));
                 if old != new {

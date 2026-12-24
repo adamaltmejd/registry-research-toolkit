@@ -106,7 +106,10 @@ fn project(params: &Params) -> Result<Value, Error> {
 /// The structural issues, then (when none is an error) the order check's findings.
 fn validate(server: &Server, params: &Params) -> Result<Value, Error> {
     let issues = match reg_core::project::check(&project(params)?) {
-        Err(result) => result.issues.into_iter().map(NamedIssue::unnamed).collect(),
+        // A structural issue names nothing in the catalog.
+        Err(result) => (result.issues.into_iter())
+            .map(|issue| NamedIssue::unnamed_issue(Issue::from(issue)))
+            .collect(),
         Ok(project) => match checked(server, &project)? {
             Ok(order) => order.findings,
             Err(findings) => named_issues(server, findings)?,
@@ -524,11 +527,6 @@ impl ToSchema for NamedIssue {
 }
 
 impl NamedIssue {
-    /// A structural issue, which names nothing in the catalog.
-    fn unnamed(issue: reg_core::ValidationIssue) -> Self {
-        Self::unnamed_issue(Issue::from(issue))
-    }
-
     /// A finding that names nothing in the catalog.
     fn unnamed_issue(issue: Issue) -> Self {
         Self {
@@ -720,7 +718,7 @@ pub struct OrderClip {
     variable_name: String,
     requested: Vec<Period>,
     /// The requested days less the years with no delivery: a requested year delivered on
-    /// some day reads as ordered whole (#2392).
+    /// some day reads as ordered whole.
     ordered: Vec<Period>,
 }
 
@@ -1455,13 +1453,8 @@ pub(super) fn entry_days(server: &Server, entries: &[OrderEntry]) -> Vec<Interva
         entries
             .iter()
             .map(|e| {
-                (
-                    e.period
-                        .start
-                        .clone()
-                        .unwrap_or_else(|| iso_day(server.open.0)),
-                    iso_day(e.period.end.as_deref().map_or(server.open.1, day) - 1),
-                )
+                let (lo, hi) = e.period.days(server.open);
+                interval(lo, hi)
             })
             .collect(),
     )

@@ -16,8 +16,8 @@ mod verify_mappings;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use crate::error::Result;
-use rusqlite::{Connection, OpenFlags, params};
+use crate::error::{Result, open_read_only as open};
+use rusqlite::{Connection, params};
 
 pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     let flags = flags(args)?;
@@ -58,7 +58,7 @@ pub(crate) fn run(args: impl Iterator<Item = String>) -> Result<()> {
     if std::iter::once(&out)
         .chain(report.iter())
         .chain(findings.iter())
-        .any(|path| path == &base || path.canonicalize().ok() == base.canonicalize().ok())
+        .any(|path| crate::emit::same_file(path, &base))
     {
         return Err("holdings_output_invalid: output must differ from base".into());
     }
@@ -257,13 +257,6 @@ pub(crate) fn pin_args(args: impl Iterator<Item = String>) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn open(path: &Path) -> Result<Connection> {
-    Ok(Connection::open_with_flags(
-        path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY,
-    )?)
-}
-
 pub(super) fn meta(db: &Connection, key: &str) -> Result<String> {
     Ok(db
         .query_row("SELECT value FROM meta WHERE key=?", [key], |r| r.get(0))
@@ -333,8 +326,9 @@ fn write(
     let base_digests = crate::emit::catalog_digests(base)?;
     let base_sha = base_digests.sha256;
     drop(semantic);
-    let topology: input::Topology = crate::toml_file(&input::path(root, &config.inputs.holdings)?)
-        .map_err(|_| "holdings_topology_invalid: malformed authored topology".to_owned())?;
+    let topology: input::Topology =
+        reg_readers::config(&input::path(root, &config.inputs.holdings)?)
+            .map_err(|_| "holdings_topology_invalid: malformed authored topology".to_owned())?;
     let held = reg_readers::holdings::read(
         &input::path(root, &config.inputs.storage_export)?,
         &input::path(root, &config.inputs.holdings_reader)?,

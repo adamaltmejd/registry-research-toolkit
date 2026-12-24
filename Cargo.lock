@@ -1489,7 +1489,6 @@ dependencies = [
  "rusqlite",
  "serde",
  "serde_json",
- "sha2",
  "toml",
  "utoipa",
 ]
@@ -1535,7 +1534,7 @@ dependencies = [
 
 [[package]]
 name = "reg-export-gate"
-version = "0.15.5"
+version = "0.15.6"
 dependencies = [
  "arrow-array",
  "arrow-schema",
@@ -1598,7 +1597,6 @@ dependencies = [
  "reg-frame",
  "serde",
  "serde_json",
- "sha2",
  "toml",
  "zip",
 ]

@@ -7,7 +7,7 @@ The runtime around it, including the semantic layer and the order manifest, is
 [../DESIGN.md](../DESIGN.md).
 
 `reg-core` also holds the FQID and period grammars, the text folds and the interval
-algebra. It does no IO, so the server, the MCP tools, the builder (`reg-build`) and the
+algebra. It opens no files or sockets, so the server, the MCP tools, the builder (`reg-build`) and the
 SPA (through `reg-core-wasm`) share one implementation of each. The FQID grammar
 includes `set/<provider>/<register>/<slug>` as a distinct presentation kind, disjoint
 from three-part table and variable refs. A set ref is valid for catalog discovery and

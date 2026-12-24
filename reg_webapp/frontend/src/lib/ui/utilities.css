@@ -1,12 +1,11 @@
-/* Shared cross-component utilities (#836).
+/* Shared cross-component utilities: plain global rules, imported once in
+   main.tsx after tokens.css and before every CSS Module, whose rules of the
+   same specificity therefore win.
 
    `.micro-label` — the label level (DESIGN.md → typography.label): the small,
    muted, SENTENCE-CASE label at normal tracking used for table headers, panel
    titles, rail section names and meta terms, composing the --micro-label-*
-   tokens. It's CROSS-component (Panel title, section labels, …), so it can't be component-owned the way a primitive's
-   `:global(.ui-btn)` is — it lives in a plain global stylesheet, imported once
-   in main.ts after tokens.css. Being a plain global file (NOT a CSS Module),
-   the rule is written directly — no `:global()` wrapper needed. */
+   tokens. */
 .micro-label {
   font-size: var(--micro-label-size);
   font-weight: var(--micro-label-weight);
@@ -17,8 +16,7 @@
    content in the accessibility tree (so roles/labels survive for screen readers)
    but clip it from sight. NOT display:none, which drops the roles. Uses the modern
    `clip-path: inset(50%)` form (over the legacy `clip: rect(…)`); `white-space:
-   nowrap` stops a clipped label reserving width. Second CROSS-component utility
-   here — like `.micro-label`, plain global rule (no `:global()` wrapper). */
+   nowrap` stops a clipped label reserving width. */
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -41,6 +39,17 @@
   hyphenate-limit-chars: auto 3 3;
   -webkit-hyphenate-limit-before: 3;
   -webkit-hyphenate-limit-after: 3;
+}
+
+/* A floating layer (DESIGN.md → Elevation): the one shadow, at the popover
+   layer. Composed by each popover and tooltip's module class. */
+.float {
+  z-index: var(--z-popover);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--elevation-float);
 }
 
 /* App-wide link and text roles.
@@ -67,26 +76,4 @@ a:not([class]):focus-visible,
   border-radius: var(--radius-sm);
   outline: none;
   box-shadow: var(--focus-ring);
-}
-
-/* `.locate-flash` — briefly rings a /project finding when the validation
-   panel's jump link lands on it; the panel toggles the class on the element. */
-.locate-flash {
-  animation: locate-flash calc(5 * var(--duration-slow)) var(--ease-out);
-}
-/* Reduced motion: the ring still says which card, without the fade. */
-@media (prefers-reduced-motion: reduce) {
-  .locate-flash {
-    animation: none;
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-}
-@keyframes locate-flash {
-  0%,
-  25% {
-    box-shadow: 0 0 0 2px var(--accent);
-  }
-  100% {
-    box-shadow: 0 0 0 2px transparent;
-  }
 }

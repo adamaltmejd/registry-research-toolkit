@@ -43,15 +43,10 @@
 }
 
 .popover {
-  z-index: var(--z-popover);
+  composes: float from global;
   box-sizing: border-box;
   min-width: var(--anchor-width);
   max-width: calc(100vw - var(--space-4) * 2);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: var(--elevation-float);
 }
 
 .list {

@@ -143,15 +143,6 @@ struct ScopeTable {
     locals: Vec<(usize, i64, Option<i64>)>,
 }
 
-/// The database origins a ref's lines are read from: the reference catalog and, in
-/// steward mode, the holdings, whose supplemental segments share public ids.
-fn origins(server: &Server, conn: Connection) -> Result<Vec<Connection>, Error> {
-    Ok(match server.catalog.connect_holdings()? {
-        Some(extra) => vec![server.catalog.connect()?, extra],
-        None => vec![conn],
-    })
-}
-
 /// The tables of `value`: a table, a register's tables (implicit included) or, when
 /// `variable_ok`, the tables a variable's segments are in, over every origin; in
 /// steward mode only held ones. `table` keeps one of them.
@@ -414,7 +405,7 @@ fn schema(server: &Server, params: &Params) -> Result<Value, Error> {
         None => (0, None),
     };
     let conn = server.catalog.connect_for_ref(params["ref"])?;
-    let origins = origins(server, server.catalog.connect_for_ref(params["ref"])?)?;
+    let origins = server.catalog.origins()?;
     let scope = scope(
         server,
         &conn,
@@ -517,7 +508,7 @@ fn diff(server: &Server, params: &Params) -> Result<Value, Error> {
     let from = super::days(params, "from")?.expect("a required parameter");
     let to = super::days(params, "to")?.expect("a required parameter");
     let conn = server.catalog.connect_for_ref(params["ref"])?;
-    let origins = origins(server, server.catalog.connect_for_ref(params["ref"])?)?;
+    let origins = server.catalog.origins()?;
     let scope = scope(
         server,
         &conn,
@@ -593,8 +584,9 @@ fn held_lines(held: &mut HeldClip<'_>, segments: Vec<Line>) -> Result<Vec<Line>,
             .iter()
             .map(|s| ((s.start, s.end), s.release.as_deref(), s.folded.as_str()))
             .collect();
-        let served = held.served_days(&table, &variable, &spans)?;
-        for (mut segment, days) in group.into_iter().zip(served) {
+        let served = held.served(&table, &variable, &spans)?;
+        for (mut segment, held) in group.into_iter().zip(served) {
+            let days = reg_core::days::merge(held.into_iter().map(|(_, span)| span).collect());
             if let (Some(first), Some(last)) = (days.first(), days.last()) {
                 segment.start = first.0;
                 segment.end = last.1;

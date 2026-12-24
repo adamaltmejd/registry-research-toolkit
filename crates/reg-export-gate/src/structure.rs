@@ -19,6 +19,7 @@ use arrow_array::{ArrayRef, new_empty_array};
 use arrow_schema::{DataType, Schema as ArrowSchema};
 use bytes::Bytes;
 use parquet::arrow::arrow_reader::{ArrowReaderOptions, ParquetRecordBatchReaderBuilder};
+use serde::Serialize;
 
 use crate::export::{FileSize, Sizes};
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Schema};
@@ -26,9 +27,11 @@ use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Schema};
 /// A data file's size caps: its bytes (a staging file and its rewrite) and its
 /// rows. The policy sets them (`max_file_bytes`, `max_rows`), each at most its
 /// [`Caps::CEILING`].
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct Caps {
+    #[serde(rename = "max_file_bytes")]
     pub bytes: u64,
+    #[serde(rename = "max_rows")]
     pub rows: u64,
 }
 
@@ -127,11 +130,6 @@ fn open(path: &Path) -> std::io::Result<std::fs::File> {
 /// if a project needs it.
 pub const MAX_RECORD_BYTES: u64 = 64 * 1024 * 1024;
 
-/// A staging or export data file's bytes ([`read_capped`] under the byte cap).
-pub(crate) fn read(path: &Path, caps: Caps) -> Outcome<Vec<u8>> {
-    read_capped(path, caps.bytes)
-}
-
 /// A receipt's or review's bytes ([`read_capped`] under the record cap).
 pub(crate) fn read_record(path: &Path) -> Outcome<Vec<u8>> {
     read_capped(path, MAX_RECORD_BYTES)
@@ -139,7 +137,7 @@ pub(crate) fn read_record(path: &Path) -> Outcome<Vec<u8>> {
 
 /// The file's bytes, read once from one handle checked to be a regular file,
 /// and never more than the cap plus one byte.
-fn read_capped(path: &Path, cap: u64) -> Outcome<Vec<u8>> {
+pub(crate) fn read_capped(path: &Path, cap: u64) -> Outcome<Vec<u8>> {
     let Ok(file) = open(path) else {
         return Outcome::Unreadable;
     };
@@ -300,7 +298,7 @@ pub(crate) fn check(
         let path = staging.join(&spec.name);
         // A stat beside the capped read: the report's size, never the check's.
         let staged_bytes = std::fs::symlink_metadata(&path).ok().map(|m| m.len());
-        let (rows, decoded) = match read(&path, caps) {
+        let (rows, decoded) = match read_capped(&path, caps.bytes) {
             Outcome::Ok(bytes) => decode_counted(&spec.staged(), Bytes::from(bytes), caps),
             Outcome::TooLarge => (None, Err(vec![Finding::file("too_large", &spec.name)])),
             Outcome::Unreadable => (None, Err(vec![Finding::file("unreadable", &spec.name)])),
@@ -358,7 +356,7 @@ pub(crate) fn read_folder(
         let bytes = if name == crate::RECEIPT {
             read_record(&path)
         } else {
-            read(&path, Caps::CEILING)
+            read_capped(&path, Caps::CEILING.bytes)
         };
         files.insert(name, bytes);
     }

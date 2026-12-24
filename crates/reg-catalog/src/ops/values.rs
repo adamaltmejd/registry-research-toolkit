@@ -234,7 +234,7 @@ fn values(server: &Server, params: &Params) -> Result<Value, Error> {
     } else {
         let valueset_id = match by_hash {
             Some(hash) => by_content(&conn, hash)?,
-            None => classification_set(&conn, params["classification"])?,
+            None => class_version(&conn, params["classification"])?.1,
         };
         content(server, &conn, params, valueset_id, level)?
     };
@@ -256,11 +256,6 @@ fn unknown_hash(hash: &str) -> Error {
         format!("No value set has hash {hash}."),
         vec![hash.into()],
     )
-}
-
-/// The id of the value set of the class version `given` names.
-fn classification_set(conn: &Connection, given: &str) -> Result<i64, Error> {
-    Ok(class_version(conn, given)?.1)
 }
 
 /// The pid of the class version `given` names, and its value set's id.
@@ -289,12 +284,7 @@ fn changes(
     from: &str,
 ) -> Result<Value, Error> {
     let limit = limit(params)?;
-    let after = position(server, params)?
-        .map(|p| {
-            p.parse::<usize>()
-                .map_err(|_| cursor::invalid("Cursor is malformed."))
-        })
-        .transpose()?;
+    let after = after_index(server, params)?;
     let (to_pid, to_set) = class_version(conn, to)?;
     let from_conn = server.catalog.connect_for_ref(from)?;
     let (from_pid, from_set) = class_version(&from_conn, from)?;
@@ -363,6 +353,16 @@ fn position(server: &Server, params: &Params) -> Result<Option<String>, Error> {
     Ok(cursor::start(server, params, "cursor", "", usize::MAX)?.map(|(_, position)| position))
 }
 
+/// The row index a list's cursor continues after.
+fn after_index(server: &Server, params: &Params) -> Result<Option<usize>, Error> {
+    position(server, params)?
+        .map(|p| {
+            p.parse()
+                .map_err(|_| cursor::invalid("Cursor is malformed."))
+        })
+        .transpose()
+}
+
 /// A value set's items in `ord` order (so an item's index is its `ord`), each with its
 /// parent's `ord`, the parent's code and, for a hierarchical set, its child count.
 ///
@@ -407,6 +407,12 @@ fn load_items(
     Ok(items)
 }
 
+/// Whether a `q`, folded to `needle`, finds a code or its label.
+fn matches(needle: &str, code: &str, label: Option<&str>) -> bool {
+    let holds = |text: &str| reg_core::fold_identity(text).contains(needle);
+    holds(code) || label.is_some_and(holds)
+}
+
 /// A value set's items in `ord` order, filtered, as a page with the set and `total`.
 fn content(
     server: &Server,
@@ -416,21 +422,13 @@ fn content(
     level: Option<i64>,
 ) -> Result<Value, Error> {
     let limit = limit(params)?;
-    let after = position(server, params)?
-        .map(|p| {
-            p.parse::<usize>()
-                .map_err(|_| cursor::invalid("Cursor is malformed."))
-        })
-        .transpose()?;
+    let after = after_index(server, params)?;
     let (n_items, hierarchical): (i64, bool) = conn.query_row(
         "SELECT n_items, hierarchical FROM valueset WHERE id = ?",
         [valueset_id],
         |row| Ok((row.get(0)?, row.get(1)?)),
     )?;
     let items = load_items(conn, valueset_id, hierarchical)?;
-    let parents: Vec<Option<usize>> = items.iter().map(|(_, parent)| *parent).collect();
-    let codes: Vec<String> = items.iter().map(|(item, _)| item.code.clone()).collect();
-
     let query = params.get("q").filter(|q| !q.is_empty());
     let selected: Vec<usize> = if let Some(q) = query {
         // A search reads the set flat, ignoring `level` and `parent`.
@@ -438,26 +436,22 @@ fn content(
         (0..items.len())
             .filter(|&ord| {
                 let item = &items[ord].0;
-                reg_core::fold_identity(&item.code).contains(&needle)
-                    || item
-                        .label
-                        .as_deref()
-                        .is_some_and(|l| reg_core::fold_identity(l).contains(&needle))
+                matches(&needle, &item.code, item.label.as_deref())
             })
             .collect()
     } else {
         // An empty `parent` is the roots, a code its first item's children; an unknown
         // code has none.
-        let parent = params
-            .get("parent")
-            .map(|parent| (!parent.is_empty()).then(|| codes.iter().position(|c| c == parent)));
+        let parent = params.get("parent").map(|parent| {
+            (!parent.is_empty()).then(|| items.iter().position(|(i, _)| i.code == *parent))
+        });
         (0..items.len())
             .filter(|&ord| {
                 level.is_none_or(|level| items[ord].0.level == level)
                     && match parent {
                         None => true,
-                        Some(None) => parents[ord].is_none(),
-                        Some(Some(Some(wanted))) => parents[ord] == Some(wanted),
+                        Some(None) => items[ord].1.is_none(),
+                        Some(Some(Some(wanted))) => items[ord].1 == Some(wanted),
                         Some(Some(None)) => false,
                     }
             })
@@ -536,12 +530,7 @@ struct Listed {
 /// The value sets `value_sets` as families, each with a page of its merged table.
 fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
     let limit = limit(params)?;
-    let after = position(server, params)?
-        .map(|p| {
-            p.parse::<usize>()
-                .map_err(|_| cursor::invalid("Cursor is malformed."))
-        })
-        .transpose()?;
+    let after = after_index(server, params)?;
     let mut hashes = params.list("value_sets").to_vec();
     if hashes.iter().any(|hash| !reg_core::is_sha256_hex(hash)) {
         return Err(Error::invalid_parameter("value_sets"));
@@ -571,13 +560,7 @@ fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
                 Some(needle) => {
                     let found: Vec<FamilyRow> = items
                         .into_iter()
-                        .filter(|row| {
-                            reg_core::fold_identity(&row.code).contains(needle)
-                                || row
-                                    .label
-                                    .as_deref()
-                                    .is_some_and(|l| reg_core::fold_identity(l).contains(needle))
-                        })
+                        .filter(|row| matches(needle, &row.code, row.label.as_deref()))
                         .collect();
                     let codes = found.iter().map(|row| &row.code);
                     let codes = codes.collect::<HashSet<_>>().len();
@@ -623,8 +606,7 @@ fn merged(server: &Server, params: &Params) -> Result<Value, Error> {
 
 /// The value sets with `hashes`, in order, each from the origin that has it.
 fn listed(server: &Server, hashes: &[&str], texts: &mut Texts) -> Result<Vec<Listed>, Error> {
-    let mut origins = vec![server.catalog.connect()?];
-    origins.extend(server.catalog.connect_holdings()?);
+    let origins = server.catalog.origins()?;
     let mut lists = Vec::with_capacity(hashes.len());
     for &hash in hashes {
         let mut found = None;

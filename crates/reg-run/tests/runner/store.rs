@@ -152,12 +152,11 @@ while [ ! -e "$REG_CACHE/go" ]; do sleep 0.05; done; cp fixture/*.parquet "$REG_
     );
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
     let store = server.root.join("state/stores/p/main");
+    // Until `path` is there, and not empty if it is a file.
     let wait_for = |path: &Path| {
-        let deadline = Instant::now() + Duration::from_secs(10);
-        while fs::metadata(path).map_or(true, |m| m.is_file() && m.len() == 0) {
-            assert!(Instant::now() < deadline, "{}", path.display());
-            std::thread::sleep(Duration::from_millis(20));
-        }
+        until(&path.display().to_string(), || {
+            fs::metadata(path).is_ok_and(|m| !m.is_file() || m.len() > 0)
+        });
     };
     wait_for(&store.join("left"));
     let socket = server.root.join("agent.sock");

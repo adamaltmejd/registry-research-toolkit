@@ -20,6 +20,8 @@ use std::time::{Duration, Instant};
 use nix::sys::signal::{Signal, killpg};
 use nix::unistd::Pid;
 
+use crate::locked;
+
 /// How often a wait looks at the stop flag and ssh.
 const SLICE: Duration = Duration::from_millis(50);
 /// How long a login that ended unanswered waits for its stdout reader to reach the
@@ -398,10 +400,7 @@ impl Tail {
             for line in BufReader::new(pipe).split(b'\n').map_while(Result::ok) {
                 let raw = line.len() + 1;
                 let line = line.strip_suffix(b"\r").unwrap_or(&line);
-                shared
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner)
-                    .hear(String::from_utf8_lossy(line).into_owned(), raw);
+                locked(&shared).hear(String::from_utf8_lossy(line).into_owned(), raw);
             }
         });
         Tail {
@@ -411,9 +410,7 @@ impl Tail {
     }
 
     fn heard(&self) -> std::sync::MutexGuard<'_, Heard> {
-        self.heard
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
+        locked(&self.heard)
     }
 
     /// Whether the reader stopped: the pipe closed, or failed.

@@ -16,6 +16,17 @@ pub(crate) struct Curated {
     pub external: Vec<crate::external::Relation>,
 }
 
+/// A refused statement: its hash, and why at its file and line under `code`.
+fn refusal(
+    hash: String,
+    statement: &LocatedStatement,
+    code: &str,
+    reason: &str,
+) -> (String, String) {
+    let path = statement.path.display();
+    (hash, format!("{path}:{}: {code}: {reason}", statement.line))
+}
+
 fn relation_kind(relation: reg_frame::statement::Relation) -> &'static str {
     match relation {
         reg_frame::statement::Relation::Continues => "continues",
@@ -61,6 +72,13 @@ fn endpoints(
         .enumerate()
         .find(|(_, r)| r.register.provider == provider && r.register.register == register)
         .ok_or("unresolved local register")?;
+    let table_at = |slug: &str| {
+        resolved
+            .tables
+            .iter()
+            .position(|t| t.slug.as_deref().unwrap_or(&resolved.public) == slug)
+            .ok_or("unresolved table endpoint")
+    };
     match address.parse::<Address>()? {
         Address::Variable(variable) => resolved
             .variables
@@ -68,26 +86,12 @@ fn endpoints(
             .position(|v| v.slug == variable)
             .map(|v| vec![Entity::Variable(ri, v)])
             .ok_or_else(|| "unresolved variable endpoint".into()),
-        Address::Table(slug) => {
-            let table = resolved
-                .tables
-                .iter()
-                .find(|t| t.slug.as_deref().unwrap_or(&resolved.public) == slug)
-                .ok_or("unresolved table endpoint")?;
-            super::Index::new(registers).entities(&reg_frame::Endpoint {
-                table: Some(table.table.table.clone()),
-                ..reg_frame::Endpoint::new("table", provider, Some(register))
-            })
-        }
+        Address::Table(slug) => Ok(vec![Entity::Table(ri, table_at(&slug)?)]),
         Address::Set(_) => {
             Err("sets are presentation only and cannot be relation endpoints".into())
         }
         Address::Release { table, handle } => {
-            let t = resolved
-                .tables
-                .iter()
-                .position(|t| t.slug.as_deref().unwrap_or(&resolved.public) == table)
-                .ok_or("unresolved table endpoint")?;
+            let t = table_at(&table)?;
             resolved
                 .releases
                 .iter()
@@ -192,14 +196,11 @@ pub(crate) fn curate(
                         .statements
                         .push(crate::curation::statement_row(root, statement)?);
                 }
-                Err(reason) => result.refusals.push((
-                    hash,
-                    format!(
-                        "{}:{}: curated-series-break: {reason}",
-                        statement.path.display(),
-                        statement.line
-                    ),
-                )),
+                Err(reason) => {
+                    result
+                        .refusals
+                        .push(refusal(hash, statement, "curated-series-break", &reason));
+                }
             }
             continue;
         }
@@ -251,14 +252,11 @@ pub(crate) fn curate(
                         .statements
                         .push(crate::curation::statement_row(root, statement)?);
                 }
-                Err(reason) => result.refusals.push((
-                    hash,
-                    format!(
-                        "{}:{}: curated-link: {reason}",
-                        statement.path.display(),
-                        statement.line
-                    ),
-                )),
+                Err(reason) => {
+                    result
+                        .refusals
+                        .push(refusal(hash, statement, "curated-link", &reason));
+                }
             }
             continue;
         }
@@ -280,14 +278,11 @@ pub(crate) fn curate(
             pairs(kind, &subjects, &objects)
         });
         match matched {
-            Err(reason) => result.refusals.push((
-                hash.clone(),
-                format!(
-                    "{}:{}: curated-link: {reason}",
-                    statement.path.display(),
-                    statement.line
-                ),
-            )),
+            Err(reason) => {
+                result
+                    .refusals
+                    .push(refusal(hash, statement, "curated-link", &reason));
+            }
             Ok(pairs) => {
                 for (subject, object) in pairs {
                     for (at, end) in validity(at.as_ref()) {
@@ -426,15 +421,8 @@ fn refuse(
     reason: &str,
 ) {
     let hash = rel.statement.as_ref().expect("curated relation");
-    let statement = origins[hash];
-    result.refusals.push((
-        hash.clone(),
-        format!(
-            "{}:{}: curated-link: {reason}",
-            statement.path.display(),
-            statement.line
-        ),
-    ));
+    let refused = refusal(hash.clone(), origins[hash], "curated-link", reason);
+    result.refusals.push(refused);
 }
 
 fn overlap(
@@ -484,14 +472,11 @@ fn check_conflicts(
                 && overlap((&left.start, &left.end), (&right.start, &right.end))
             {
                 for relation in [left, right] {
-                    let statement = origins[relation.statement.as_str()];
-                    result.refusals.push((
+                    result.refusals.push(refusal(
                         relation.statement.clone(),
-                        format!(
-                            "{}:{}: curated-link: overlapping curated relations for one subject",
-                            statement.path.display(),
-                            statement.line
-                        ),
+                        origins[relation.statement.as_str()],
+                        "curated-link",
+                        "overlapping curated relations for one subject",
                     ));
                 }
             }

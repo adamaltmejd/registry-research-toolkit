@@ -193,9 +193,7 @@ impl Status {
     pub fn needs_human(self) -> bool {
         matches!(self, Status::AwaitingStartApproval | Status::AwaitingReview)
     }
-}
 
-impl Status {
     /// Every status code, in the contract's order.
     #[must_use]
     pub fn all() -> &'static [Status] {

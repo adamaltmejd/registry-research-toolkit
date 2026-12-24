@@ -5,19 +5,6 @@ import solid from "@solidjs/vite-plugin";
 import { type HtmlTagDescriptor, loadEnv, type Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-// vite.config.ts runs under Node; read the env via globalThis so we don't pull a
-// @types/node dep for one lookup. REG_META_SERVER_URL repoints the dev /api proxy at
-// the Rust server (`reg-meta serve`) so concurrent instances (parallel worktrees /
-// PR lanes) can each target their own port — see
-// .agents/skills/run-reg-webapp "Parallel instances".
-const runtimeProcess = (
-  globalThis as {
-    process?: { env?: Record<string, string | undefined> };
-  }
-).process;
-const rustServerUrl =
-  runtimeProcess?.env?.REG_META_SERVER_URL ?? "http://127.0.0.1:8001";
-
 /** VITE_SITE=regkit builds regkit.se (src/lib/site.ts): any other value is a
  * typo that would quietly build a steward's app, so the build refuses it. Read
  * as the client reads it (the shell's env over the `.env` files), so the
@@ -105,27 +92,28 @@ export default defineConfig(({ mode }) => ({
   // UI SDK's Solid notes: the app and the parts share one copy of the core.
   optimizeDeps: { exclude: ["@ui-sdk/core"] },
   server: {
-    // Dev proxy: the Rust server answers every /api route.
+    // Dev proxy: the Rust server answers every /api route. REG_META_SERVER_URL
+    // repoints it, so concurrent instances (parallel worktrees / PR lanes) can
+    // each target their own port — see .agents/skills/run-reg-webapp "Parallel
+    // instances".
     proxy: {
       "/api": {
-        target: rustServerUrl,
+        target:
+          loadEnv(mode, ".", "REG_META_SERVER_URL").REG_META_SERVER_URL ??
+          "http://127.0.0.1:8001",
         changeOrigin: true,
       },
     },
-    // Unit tests read cross-package oracles, which Vite refuses outside the
-    // allowed roots (default: this package): the server fold's corpus
-    // (reg_core.test.ts), reg-core's structural corpus (reg_core.test.ts,
-    // validation.test.ts), the server's unsupported-version case, the period
-    // grammar corpora and the interval algebra's golden cases
-    // (reg_core.test.ts). Allow those directories, not the whole repo. A
+    // reg_core.test.ts reads cross-package oracles, which Vite refuses outside
+    // the allowed roots (default: this package): reg-core's structural corpus,
+    // source-period corpus and interval golden cases, and the server's
+    // unsupported-version case. Allow those directories, not the whole repo. A
     // single-file entry does not work here: Vite compares it against the id
     // with its `?raw` query attached.
     fs: {
       allow: [
         ".",
-        "../../conformance/cases/folds",
         "../../conformance/cases/api/validate-unsupported-schema-version",
-        "../../conformance/cases/grammar",
         "../../crates/reg-core/tests/project",
         "../../crates/reg-core/tests/interval",
       ],
@@ -135,15 +123,7 @@ export default defineConfig(({ mode }) => ({
   // the `flows` user journeys (reg_webapp/dev/journeys.sh), not here.
   test: {
     environment: "jsdom",
-    include: [
-      "src/lib/router.test.ts",
-      "src/lib/platform.test.ts",
-      "src/lib/catalog_period.test.ts",
-      "src/lib/period.test.ts",
-      "src/lib/inline_markdown.test.ts",
-      "src/lib/reg_core.test.ts",
-      "src/lib/order_choice.test.ts",
-    ],
+    include: ["src/**/*.test.ts"],
     setupFiles: ["./src/test-setup.unit.ts"],
   },
 }));

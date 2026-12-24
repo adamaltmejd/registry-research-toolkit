@@ -13,9 +13,11 @@
  * (`appType: 'spa'`), so `bun run dev` deep-links work.
  */
 
+import { listeners } from "./listeners";
+
 /** The parsed current route. `home` is `/` (the start page, #675);
  * `catalog-node` carries the FQID path after `/catalog/`; `project` is the
- * authoring surface (A5.3c); `not-found` is anything else. `/catalog` itself
+ * authoring surface; `not-found` is anything else. `/catalog` itself
  * is no page: it is `home`, and the router rewrites the address to `/`
  * (maintainer 2026-11-11, #2403). */
 export type Route =
@@ -91,25 +93,14 @@ function entryId(): string {
 /** The current location as a vanilla store, read with `createRoute`
  * (`reactive.ts`). A module-level singleton: one router per SPA. */
 class Router {
-  /** The location this router is showing, in two halves. `route` moves only when
-   * the PATHNAME does: `parseRoute` is pure in the pathname, so a query-only
-   * navigation keeps the route OBJECT, not just an equal one. That identity
-   * matters as much as the value: handing consumers a structurally equal
-   * replacement invalidates every route-derived prop, which refetched the
-   * query-independent catalog node and remounted the article around the leaf's
-   * period card, dropping the researcher's keyboard focus to the document body
-   * mid-Apply (Y-65). */
+  /** `route` moves only when the PATHNAME does, so a query or hash navigation
+   * keeps the route OBJECT, not just an equal one: a structurally equal
+   * replacement would invalidate every route-derived prop. */
   #pathname = (redirectCatalogRoot(), window.location.pathname);
   #route: Route = parseRoute(this.#pathname);
-  /** The `?query` string (with leading `?`, or empty). DISTINCT from `route`,
-   * which is keyed on the PATHNAME only: the resolution state lives in the query
-   * (A5.3b's single source of truth — deep-linkable / shareable /
-   * back-forward-correct), and it is what a same-path/new-`?period` navigation
-   * moves. */
-  #search = window.location.search;
   #entry = entryId();
   #popped = false;
-  #listeners = new Set<() => void>();
+  #changes = listeners();
 
   constructor() {
     window.addEventListener("popstate", () => {
@@ -134,44 +125,25 @@ class Router {
     return this.#route;
   }
 
-  get search(): string {
-    return this.#search;
-  }
+  /** Register a change listener; returns its removal. */
+  subscribe = this.#changes.subscribe;
 
-  /** Register a change listener; returns its removal. An arrow property, so it
-   * can be handed on unbound. */
-  subscribe = (listener: () => void): (() => void) => {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
-  };
-
-  private emit(): void {
-    for (const listener of this.#listeners) listener();
-  }
-
-  /** Re-sync both halves off `window.location` — the one place that reads the
-   * browser's location, called from the popstate handler AND from `go` after its
-   * push — and notify once if anything moved. An unchanged pathname keeps
-   * the route object, so everything keyed on it survives an Apply on the catalog
-   * leaf's period control untouched. */
+  /** Re-sync off `window.location` (from the popstate handler and from
+   * `navigate` after its push) and notify if the pathname moved. */
   private syncLocation(): void {
     redirectCatalogRoot();
     this.#entry = entryId();
-    const { pathname, search } = window.location;
-    if (pathname === this.#pathname && search === this.#search) {
+    const { pathname } = window.location;
+    if (pathname === this.#pathname) {
       return;
     }
-    if (pathname !== this.#pathname) {
-      this.#pathname = pathname;
-      this.#route = parseRoute(pathname);
-    }
-    this.#search = search;
-    this.emit();
+    this.#pathname = pathname;
+    this.#route = parseRoute(pathname);
+    this.#changes.notify();
   }
 
   /** Navigate to `url` (path + optional `?query`/`#hash`) via pushState (no
-   * reload). A no-op when already at the full `url` (path + query + hash) — so a
-   * same-path/new-query navigation is correctly NOT a no-op. An arrow property,
+   * reload). A no-op when already at the full `url`. An arrow property,
    * so it can be handed on unbound. `replace` swaps the
    * current entry instead, for a control that commits on every step (a slider
    * key press) and must not leave one Back entry per step. A push to another
@@ -194,13 +166,6 @@ class Router {
     this.syncLocation();
     if (newPage) window.scrollTo(0, 0);
   };
-
-  /** Read a query parameter off `search`. Returns the decoded value, or `null`
-   * when absent OR present-but-empty (`?period=`) — an empty modifier is "no
-   * value", and callers treat it as absent. */
-  getQueryParam(name: string): string | null {
-    return new URLSearchParams(this.#search).get(name) || null;
-  }
 }
 
 export const router = new Router();
@@ -258,7 +223,6 @@ export function onNavClick(event: MouseEvent): void {
     return;
   }
   event.preventDefault();
-  // Preserve query + hash so deep-link refinements (A5.3b's `?period`/`?variant`)
-  // survive the pushState navigation rather than being silently dropped.
+  // Preserve query + hash rather than silently dropping them.
   router.navigate(anchor.pathname + anchor.search + anchor.hash);
 }

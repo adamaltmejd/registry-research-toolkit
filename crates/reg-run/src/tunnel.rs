@@ -38,7 +38,9 @@ use tokio::net::{TcpListener, TcpStream, UnixStream};
 use tokio::sync::{mpsc, oneshot, watch};
 
 use crate::config::Config;
+use crate::locked;
 use crate::protocol::{RUNNER_PROTOCOL, VERSION};
+use crate::sessions::REFUSED;
 use crate::ssh::{Failure, Login, NOISE_MAX, Remote};
 use crate::store::Store;
 
@@ -59,8 +61,6 @@ const ANSWER_MAX: u64 = 64 << 10;
 /// What the server answers `listen` with, and the end of the listener.
 const LISTENING: &str = "listening";
 const CLOSED: &str = "closed";
-/// The start of a request's answer that says why the server cannot give it.
-const REFUSED: &str = "refused: ";
 
 /// The runner socket a relayed stream goes to.
 #[derive(Clone, Copy)]
@@ -70,7 +70,7 @@ pub enum Socket {
 }
 
 impl Socket {
-    fn name(self) -> &'static str {
+    pub(crate) fn name(self) -> &'static str {
         match self {
             Socket::Human => "human",
             Socket::Agent => "agent",
@@ -199,10 +199,6 @@ impl Opener {
         Ok(channel)
     }
 
-    pub(crate) async fn relayed(&self, socket: Socket) -> io::Result<Channel> {
-        self.named(socket.name()).await
-    }
-
     /// A request's answer: the stream named `name`, closed for writing, read to its end.
     async fn request(&self, name: &str) -> io::Result<String> {
         let mut channel = self.named(name).await?;
@@ -214,10 +210,6 @@ impl Opener {
             .await?;
         Ok(answer)
     }
-}
-
-fn yamux_config() -> yamux::Config {
-    yamux::Config::default()
 }
 
 /// Drives `connection` until it ends: opens the streams asked for through `opens`, and
@@ -279,17 +271,11 @@ struct Server {
 
 impl Server {
     fn saw(&self) {
-        *self
-            .seen
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = Instant::now();
+        *locked(&self.seen) = Instant::now();
     }
 
     fn idle(&self) -> Duration {
-        self.seen
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .elapsed()
+        locked(&self.seen).elapsed()
     }
 
     fn socket(&self, socket: Socket) -> PathBuf {
@@ -339,7 +325,8 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
             seen: Mutex::new(Instant::now()),
             listening: AtomicBool::new(false),
         });
-        let connection = yamux::Connection::new(pipes, yamux_config(), yamux::Mode::Server);
+        let connection =
+            yamux::Connection::new(pipes, yamux::Config::default(), yamux::Mode::Server);
         let answering = server.clone();
         let driven = drive(connection, opens, move |stream| {
             tokio::spawn(answer(Channel(stream), answering.clone()));
@@ -515,10 +502,6 @@ pub struct Tunnel {
     proxy: Arc<Mutex<Option<SocketAddr>>>,
 }
 
-fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
-    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
-}
-
 impl Tunnel {
     /// Logs in to `server` and waits for `reg-run tunnel`'s preamble ([`Login::wait`]:
     /// reg-run's timers, `touch` for each signature asked). A preamble of another
@@ -548,7 +531,7 @@ impl Tunnel {
             opener.clone(),
             opens,
         ));
-        login.wait(touch, stopped, &mut |_| match &*lock(&opening) {
+        login.wait(touch, stopped, &mut |_| match &*locked(&opening) {
             Opening::Reading | Opening::Ended => None,
             Opening::Answered(protocol, _) if *protocol == RUNNER_PROTOCOL => Some(Ok(())),
             Opening::Answered(protocol, version) => Some(Err(Failure::Refused(
@@ -575,7 +558,7 @@ impl Tunnel {
     /// # Errors
     /// Why it closed.
     pub fn check(&mut self) -> Result<(), Failure> {
-        let broken = lock(&self.broken).clone();
+        let broken = locked(&self.broken).clone();
         let Some(why) = broken else {
             return self.login.check();
         };
@@ -709,7 +692,7 @@ impl Tunnel {
     /// # Errors
     /// When the server did not open it.
     pub fn listen(&self, proxy: SocketAddr) -> Result<Listening<'_>, String> {
-        *lock(&self.proxy) = Some(proxy);
+        *locked(&self.proxy) = Some(proxy);
         let opened = self.handle.block_on(async {
             let mut channel = self.opener.named("listen").await?;
             let mut answer = String::new();
@@ -772,7 +755,7 @@ impl Listening<'_> {
             .block_on(async { tokio::time::timeout(timeout, closing).await });
         match answer {
             Ok(Ok(answer)) if answer.trim() == CLOSED => {
-                *lock(&self.tunnel.proxy) = None;
+                *locked(&self.tunnel.proxy) = None;
                 Ok(())
             }
             Ok(Ok(answer)) => Err(format!("the server answered {:?}", answer.trim())),
@@ -797,13 +780,13 @@ async fn run(
     let mut pipes = match Pipes::new(read, write) {
         Ok(pipes) => pipes,
         Err(e) => {
-            *lock(&broken) = Some(format!("the tunnel's pipes: {e}"));
+            *locked(&broken) = Some(format!("the tunnel's pipes: {e}"));
             return;
         }
     };
     let preamble = preamble(&mut pipes.read).await;
     let answered = matches!(preamble, Opening::Answered(p, _) if p == RUNNER_PROTOCOL);
-    *lock(&opening) = preamble;
+    *locked(&opening) = preamble;
     if !answered {
         return;
     }
@@ -818,10 +801,10 @@ async fn run(
             }
         }
     });
-    let connection = yamux::Connection::new(pipes, yamux_config(), yamux::Mode::Client);
+    let connection = yamux::Connection::new(pipes, yamux::Config::default(), yamux::Mode::Client);
     let ended = drive(connection, opens, move |stream| {
         // Only `packages`' proxy takes a stream from the server, while it listens.
-        if let Some(to) = *lock(&proxy) {
+        if let Some(to) = *locked(&proxy) {
             tokio::spawn(async move {
                 if let Ok(mut proxy) = TcpStream::connect(to).await {
                     let _ = tokio::io::copy_bidirectional(&mut Channel(stream), &mut proxy).await;
@@ -831,7 +814,7 @@ async fn run(
     })
     .await;
     pings.abort();
-    *lock(&broken) = Some(match ended {
+    *locked(&broken) = Some(match ended {
         Ok(()) => "the server ended it".to_owned(),
         Err(e) => e.to_string(),
     });

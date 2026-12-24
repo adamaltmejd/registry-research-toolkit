@@ -21,7 +21,7 @@ use std::path::Path;
 use reg_frame::{Doc, DocSection, DocSubject, Endpoint, Frame, Locator, Record};
 use serde::Deserialize;
 
-use crate::{ReadError, ReadOutput, config, error, name_key};
+use crate::{ReadError, ReadOutput, error, name_key, names_in};
 
 /// `curation/readers/markdown.toml`.
 #[derive(Debug, Deserialize)]
@@ -47,28 +47,12 @@ struct Frontmatter {
     source: String,
 }
 
-impl MarkdownConfig {
-    /// # Errors
-    /// An unreadable or invalid config file.
-    pub fn load(path: &Path) -> Result<Self, ReadError> {
-        config(path)
-    }
-}
-
 /// `curation/readers/pdf-list.toml`.
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PdfListConfig {
     /// The document-list file's name.
     list: String,
-}
-
-impl PdfListConfig {
-    /// # Errors
-    /// An unreadable or invalid config file.
-    pub fn load(path: &Path) -> Result<Self, ReadError> {
-        config(path)
-    }
 }
 
 /// The sources file.
@@ -132,17 +116,10 @@ pub fn markdown(
     register: &str,
     config: &MarkdownConfig,
 ) -> Result<ReadOutput, ReadError> {
-    let dir = root.join(rel);
     let sources_path = format!("{rel}/{}", config.sources);
     let sources: Sources = config_at(root, &sources_path)?;
-    let mut names: Vec<String> = std::fs::read_dir(&dir)
-        .map_err(|e| error(rel, e.to_string()))?
-        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter(|name| {
-            !name.starts_with('.') && Path::new(name).extension().is_some_and(|e| e == "md")
-        })
-        .collect();
-    names.sort();
+    let mut names = names_in(root, rel, "md")?;
+    names.retain(|name| !name.starts_with('.'));
     let mut out = ReadOutput::default();
     out.files.push(sources_path.clone());
     let mut records = Vec::new();

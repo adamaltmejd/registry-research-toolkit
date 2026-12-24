@@ -3,20 +3,11 @@
 //!
 //! It reads the raw JSON tree, not the [`crate::project`] types, because it must
 //! report on documents those types cannot hold, and it accumulates every issue rather
-//! than stopping at the first. Issues come out in the Python validator's order.
+//! than stopping at the first.
 //!
 //! Each message is a fixed template filled with the offending values; a quoted value
 //! is a string in single quotes, each character but `"` escaped with Rust's
-//! `char::escape_debug` (not Python `repr`). The oracle is
-//! `crates/reg-core/tests/project/corpus/`, whose cases pin the quoting and these
-//! other intentional differences from the retired Python validator:
-//!
-//! - Periods go through the period grammar, so an int year outside 1900..=2099 is an
-//!   `invalid_period`, and list bounds are calendar-exact (February ends on the 28th
-//!   in a common year).
-//! - FQID segments are exactly `[A-Za-z0-9_-]+`; Python's `$` also let one trailing
-//!   newline through.
-//! - An int is a JSON integer that fits `i64`.
+//! `char::escape_debug`. The oracle is `crates/reg-core/tests/project/corpus/`.
 //!
 //! `"_default"` is a period like any other here: whether it fits the table is a catalog
 //! rule (`period_default_on_dated_table`).
@@ -121,7 +112,7 @@ impl Issues {
     }
 }
 
-/// `key`'s value unless absent or `null` (Python's `dict.get(key) is None`).
+/// `key`'s value unless absent or `null`.
 fn get<'a>(map: &'a Map<String, Value>, key: &str) -> Option<&'a Value> {
     map.get(key).filter(|v| !v.is_null())
 }
@@ -160,11 +151,6 @@ fn jp_escape(token: &str) -> String {
     token.replace('~', "~0").replace('/', "~1")
 }
 
-/// An int: a JSON integer that fits `i64` (never a bool or a float).
-fn int(v: &Value) -> Option<i64> {
-    v.as_i64()
-}
-
 fn check_unexpected_keys(
     map: &Map<String, Value>,
     allowed: &[&str],
@@ -172,7 +158,7 @@ fn check_unexpected_keys(
     label: &str,
     issues: &mut Issues,
 ) {
-    // `serde_json::Map` iterates in key order, as Python's `sorted(...)` does.
+    // `serde_json::Map` iterates in key order, so these issues come out sorted.
     for key in map.keys().filter(|k| !allowed.contains(&k.as_str())) {
         issues.error(
             "unexpected_field",
@@ -287,7 +273,7 @@ fn classification_fqid(s: &str) -> bool {
 /// A period endpoint: an int year or a period-token string, through the grammar.
 fn endpoint(v: &Value) -> Option<PeriodToken> {
     match v {
-        Value::Number(_) => PeriodToken::parse(&int(v)?.to_string()),
+        Value::Number(_) => PeriodToken::parse(&v.as_i64()?.to_string()),
         Value::String(s) => PeriodToken::parse(s),
         _ => None,
     }
@@ -327,7 +313,7 @@ fn check_period(period: &Value, path: String, issues: &mut Issues) {
         return;
     }
     let message = match period {
-        Value::Number(_) if int(period).is_some() => {
+        Value::Number(_) if period.is_i64() => {
             format!("period year {period} must be from 1900 to 2099")
         }
         Value::String(s) => format!(
@@ -527,7 +513,7 @@ fn check_window(window: Option<&Value>, issues: &mut Issues) {
         let Some(value) = required(map, field, "/window", &label, issues) else {
             continue;
         };
-        *year = int(value);
+        *year = value.as_i64();
         if year.is_none() {
             issues.error(
                 "invalid_field_type",
@@ -961,16 +947,13 @@ fn check_manual_binding<'a>(
 
 /// Optional closed `unit` and `unit_key` on a source.
 fn check_unit(source: &Map<String, Value>, base: &str, issues: &mut Issues) {
-    let has_unit = match source.get("unit") {
-        None => false,
-        Some(Value::Null) => {
-            issues.error(
-                "invalid_field_type",
-                format!("{base}/unit"),
-                "source 'unit' must not be null when present".into(),
-            );
-            false
-        }
+    match source.get("unit") {
+        None => {}
+        Some(Value::Null) => issues.error(
+            "invalid_field_type",
+            format!("{base}/unit"),
+            "source 'unit' must not be null when present".into(),
+        ),
         Some(Value::String(u)) => {
             if Unit::parse(u).is_none() {
                 issues.error(
@@ -982,20 +965,14 @@ fn check_unit(source: &Map<String, Value>, base: &str, issues: &mut Issues) {
                         q(u)
                     ),
                 );
-                false
-            } else {
-                true
             }
         }
-        Some(_) => {
-            issues.error(
-                "invalid_field_type",
-                format!("{base}/unit"),
-                "source 'unit' must be a string".into(),
-            );
-            false
-        }
-    };
+        Some(_) => issues.error(
+            "invalid_field_type",
+            format!("{base}/unit"),
+            "source 'unit' must be a string".into(),
+        ),
+    }
     match source.get("unit_key") {
         None => {}
         Some(Value::Null) => issues.error(
@@ -1004,7 +981,7 @@ fn check_unit(source: &Map<String, Value>, base: &str, issues: &mut Issues) {
             "source 'unit_key' must not be null when present".into(),
         ),
         Some(Value::String(k)) if !k.trim().is_empty() => {
-            if !has_unit && !source.contains_key("unit") {
+            if !source.contains_key("unit") {
                 issues.error(
                     "unit_key_without_unit",
                     format!("{base}/unit_key"),
@@ -1715,19 +1692,15 @@ struct Panels<'a> {
     panel_ids: Vec<(&'a str, usize)>,
 }
 
-/// The source names (a duplicated name once), when `/sources` is an array.
+/// The source names, when `/sources` is an array.
 fn source_names(sources: Option<&Value>) -> Option<Vec<&str>> {
-    let mut names: Vec<&str> = Vec::new();
-    for name in sources?
-        .as_array()?
-        .iter()
-        .filter_map(|source| source.get("name").and_then(Value::as_str))
-    {
-        if !names.contains(&name) {
-            names.push(name);
-        }
-    }
-    Some(names)
+    Some(
+        sources?
+            .as_array()?
+            .iter()
+            .filter_map(|source| source.get("name").and_then(Value::as_str))
+            .collect(),
+    )
 }
 
 fn check_panels(panels: Option<&Value>, sources: Option<&Value>, issues: &mut Issues) {

@@ -3,10 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
 
 use crate::error::Result;
-use crate::timing::Laps;
 use reg_frame::Record;
 use reg_readers::curation::LocatedStatement;
 use reg_resolve::curation::{Premise, SourcePremise, variable_level_setter};
@@ -452,7 +450,7 @@ fn ledger(
 ) -> Result<reg_resolve::Ledger> {
     let path = super::ledger_path(root, provider, register);
     let mut ledger: reg_resolve::Ledger = if path.is_file() {
-        super::toml_file(&path)?
+        reg_readers::config(&path)?
     } else {
         reg_resolve::Ledger::default()
     };
@@ -930,15 +928,20 @@ pub(super) struct Sentinels {
     pub inventory: Option<reg_frame::Locator>,
 }
 
-/// Classification exemptions describe observed column sets, never the canonical book.
-fn bound_sentinels(records: &[Record], applied: &mut Applied) -> Result<Vec<String>> {
-    let sets = records
+/// Each value set by its hash; of several records with one hash the last stands.
+fn value_sets(records: &[Record]) -> BTreeMap<&str, &reg_frame::ValueSet> {
+    records
         .iter()
         .filter_map(|record| match record {
             Record::ValueSet(set) => Some((set.hash.as_str(), set)),
             _ => None,
         })
-        .collect::<BTreeMap<_, _>>();
+        .collect()
+}
+
+/// Classification exemptions describe observed column sets, never the canonical book.
+fn bound_sentinels(records: &[Record], applied: &mut Applied) -> Result<Vec<String>> {
+    let sets = value_sets(records);
     let mut bindings = BTreeMap::<_, BTreeSet<_>>::new();
     for claim in applied
         .overrides
@@ -963,8 +966,8 @@ fn bound_sentinels(records: &[Record], applied: &mut Applied) -> Result<Vec<Stri
             .chain(occurrence.classification_windows.iter().map(|w| &w.version));
         for class in classes {
             let class = class.as_str();
-            let statements = std::iter::once(&occurrence.locator)
-                .chain(&occurrence.also)
+            let statements = occurrence
+                .locators()
                 .filter_map(|at| bindings.get(&(at, class)))
                 .flatten()
                 .copied()
@@ -1040,13 +1043,7 @@ fn sentinel_conflicts(
     records: &[Record],
     applied: &Applied,
 ) -> Result<(BTreeSet<String>, Vec<String>)> {
-    let sets = records
-        .iter()
-        .filter_map(|record| match record {
-            Record::ValueSet(set) => Some((set.hash.as_str(), set)),
-            _ => None,
-        })
-        .collect::<BTreeMap<_, _>>();
+    let sets = value_sets(records);
     let classes = applied
         .classifications
         .iter()
@@ -1333,7 +1330,6 @@ fn field_application(
     premise: &Premise,
     locators: &BTreeMap<&reg_frame::Locator, Vec<usize>>,
     root: &Path,
-    laps: &mut Laps,
 ) -> Result<(
     Vec<usize>,
     Vec<FieldDelta>,
@@ -1352,11 +1348,9 @@ fn field_application(
         .iter()
         .map(|i| records[*i].clone())
         .collect::<Vec<_>>();
-    laps.lap("field copy");
     let at = statement_locator(root, statement)?;
     let mut applied =
         reg_resolve::curation::apply::apply(&source, ledger, &statement.statement, &at, premise)?;
-    laps.lap("field apply");
     // Unchanged dependency records need no merge; retaining them repeats source text
     // once per setter. Keep metadata and provenance even when no record changed. A
     // changed record keeps only its changed fields, not both full copies (#2196).
@@ -1372,7 +1366,6 @@ fn field_application(
             deltas.push(field_delta(&before, &after)?);
         }
     }
-    laps.lap("field delta");
     Ok((changed_indices, deltas, applied))
 }
 
@@ -1758,13 +1751,11 @@ fn run_selected(
             result.delivered = delivered_names(&records);
         }
         let stage_start = std::time::Instant::now();
-        let mut setup = Laps::new();
         let shared = if statements.iter().any(|s| phase(&s.statement) == stage) {
             reg_resolve::curation::SharedSources::new(&records)
         } else {
             reg_resolve::curation::SharedSources::default()
         };
-        setup.lap("shared sources");
         // Evaluate every register, even when recording only selected locks: linked
         // premises must see the same curated facts as an ordinary build.
         let mut accepted = Vec::new();
@@ -1782,7 +1773,6 @@ fn run_selected(
                     .collect::<Vec<_>>(),
             );
         }
-        setup.lap("source keys");
         // Borrowed from `records`, which the group loop below only reads.
         let registers = by_register(&records);
         let mut locators = BTreeMap::<_, Vec<_>>::new();
@@ -1802,7 +1792,6 @@ fn run_selected(
                 }
             }
         }
-        setup.lap("index");
         // Registers are evaluated against the same snapshot, on threads in the two stages
         // where that pays (#2920), and their results are merged in register order.
         let work = groups
@@ -1828,10 +1817,6 @@ fn run_selected(
             Phase::Fields | Phase::Relations => crate::parallel::cores().min(WORKERS),
             _ => 1,
         };
-        let evaluate_start = Instant::now();
-        // Summed over the workers.
-        let mut evaluate = Laps::new();
-        let mut largest = (Duration::ZERO, String::new());
         if matches!(stage, Phase::Fields | Phase::Sentinels) {
             // A register's members depend only on its own rows' assignments, so every
             // register's are resolved first and every statement then reads them all.
@@ -1841,27 +1826,22 @@ fn run_selected(
                     workers,
                     || (),
                     |(), work| -> Result<_> {
-                        let mut laps = Laps::new();
                         let mut members = BTreeMap::new();
                         if work.statements.iter().any(|s| {
                             matches!(s.statement, reg_frame::statement::Statement::Set { .. })
                         }) {
                             let source = register_source(&registers, work.provider, work.register);
-                            laps.lap("source");
                             members = reg_resolve::curation::variable_members(
                                 &source,
                                 work.ledger,
                                 &result.variables,
                             )?;
-                            laps.lap("variable members");
                         }
-                        Ok((members, laps))
+                        Ok(members)
                     },
                 );
             for register_members in members {
-                let (members, laps) = register_members?;
-                evaluate.add(&laps);
-                for (variable, members) in members {
+                for (variable, members) in register_members? {
                     for member in members {
                         result
                             .variables
@@ -1876,8 +1856,6 @@ fn run_selected(
             workers,
             ReferenceCache::default,
             |reference_cache, work| -> Result<_> {
-                let start = Instant::now();
-                let mut laps = Laps::new();
                 let mut evaluation = Evaluation::default();
                 let Work {
                     provider,
@@ -1888,7 +1866,6 @@ fn run_selected(
                     old,
                 } = *work;
                 let source = register_source(&registers, provider, register);
-                laps.lap("source");
                 let content = statements.iter().map(|s| &s.statement).collect::<Vec<_>>();
                 let references = references(
                     reference_cache,
@@ -1902,7 +1879,6 @@ fn run_selected(
                     retired,
                     base,
                 )?;
-                laps.lap("references");
                 let resolutions = reg_resolve::curation::resolve(
                     &source,
                     ledger,
@@ -1911,7 +1887,6 @@ fn run_selected(
                     &result.variables,
                     &shared,
                 );
-                laps.lap("statement resolve");
                 for (statement, resolution) in statements.iter().copied().zip(resolutions) {
                     let at = location(statement);
                     let resolved = match resolution {
@@ -1936,7 +1911,6 @@ fn run_selected(
                             &resolved.premise,
                             &locators,
                             root,
-                            &mut laps,
                         ) {
                             Ok(application) => {
                                 evaluation
@@ -1987,7 +1961,6 @@ fn run_selected(
                             premises.get(&(provider, register)),
                         );
                     }
-                    laps.lap("premise check");
                     // Field-stage statements apply from `applications`, so later readers
                     // need only each subject's coordinates (#2196).
                     let premise = if fields_stage {
@@ -1996,7 +1969,6 @@ fn run_selected(
                         resolved.premise
                     };
                     evaluation.accepted.push((statement, premise));
-                    laps.lap("premise coordinates");
                 }
                 if stage == Phase::Fields {
                     crate::sets::memberships(
@@ -2016,19 +1988,13 @@ fn run_selected(
                                 })
                         }),
                     )?;
-                    laps.lap("memberships");
                 }
                 drop((source, references));
-                laps.lap("drop");
-                Ok((evaluation, laps, start.elapsed()))
+                Ok(evaluation)
             },
         );
         for (work, outcome) in work.iter().zip(evaluations) {
-            let (evaluation, laps, spent) = outcome?;
-            evaluate.add(&laps);
-            if spent > largest.0 {
-                largest = (spent, format!("{}/{}", work.provider, work.register));
-            }
+            let evaluation = outcome?;
             let (provider, register) = (work.provider, work.register);
             accepted.extend(
                 evaluation
@@ -2047,11 +2013,8 @@ fn run_selected(
                     .extend(evaluation.premises);
             }
         }
-        let evaluated_in = evaluate_start.elapsed();
-        let mut apply = Laps::new();
         // The evaluation indexes end with the group loop; the applications below can peak.
         drop((work, registers, locators, shared));
-        apply.lap("drop indexes");
         accepted.sort_by_cached_key(|(s, ..)| {
             use reg_frame::statement::{AssertFact, Statement};
             let dependency = match &s.statement {
@@ -2075,7 +2038,6 @@ fn run_selected(
             };
             (dependency, publication_identity(s))
         });
-        apply.lap("sort");
         if stage == Phase::Facts {
             // Code lists are definitions consumed by occurrence assertions. Their
             // subject attachment follows occurrences, including newly asserted ones.
@@ -2087,7 +2049,6 @@ fn run_selected(
                     records.push(Record::ValueSet(set));
                 }
             }
-            apply.lap("value sets");
         }
         // Identity assignments share the phase snapshot and never rewrite facts.
         let mut assignments = BTreeMap::new();
@@ -2110,11 +2071,9 @@ fn run_selected(
                     );
                 }
             }
-            apply.lap("assignments");
         }
         let mut slots = structural_stage.then(|| Slots::new(std::mem::take(&mut records)));
         let mut release_moves = Vec::new();
-        apply.lap("slots");
         for (statement, premise, provider, register) in accepted {
             let (_, ledger, _) = &locks[&(provider, register)];
             let locator = statement_locator(root, statement)?;
@@ -2127,7 +2086,6 @@ fn run_selected(
             if stage == Phase::Relations {
                 result.links.push(((*statement).clone(), premise.clone()));
             }
-            apply.lap("statement source");
             let application = match stage {
                 Phase::Variables => assignments
                     .remove(&publication_identity(statement))
@@ -2153,11 +2111,6 @@ fn run_selected(
                     &premise,
                 ),
             };
-            apply.lap(if fields_stage {
-                "merge fields"
-            } else {
-                "statement apply"
-            });
             let application = application.and_then(|applied| {
                 if stage == Phase::Moves {
                     reg_resolve::curation::apply::rekey(
@@ -2179,7 +2132,6 @@ fn run_selected(
                         &source,
                         &applied.records,
                     ));
-                    apply.lap("move rekey");
                 }
                 Ok(applied)
             });
@@ -2236,14 +2188,12 @@ fn run_selected(
             if let Some(slots) = &mut slots {
                 slots.replace(provider, register, hash, applied.records);
             }
-            apply.lap("collect");
         }
         if let Some(slots) = slots {
             records = slots.into_records();
         }
         reg_resolve::curation::apply::follow_release_moves(&release_moves, &mut records);
         reg_resolve::curation::apply::merge_emptied_tables(&release_moves, &mut records);
-        apply.lap("rebuild records");
         if fields_stage && !field_snapshot.is_empty() {
             if stage == Phase::Fields {
                 // Conflict checks retain the field phase view; links see final identities.
@@ -2309,7 +2259,6 @@ fn run_selected(
                     }
                 }
             }
-            apply.lap("rekey");
         }
         if stage == Phase::Variables {
             let registers = by_register(&records);
@@ -2343,28 +2292,8 @@ fn run_selected(
             if !conflicts.is_empty() {
                 break;
             }
-            apply.lap("validate assignments");
         }
         crate::timing::done(&format!("curation stage {stage:?}"), stage_start);
-        setup.report(
-            &format!("curation stage {stage:?} setup"),
-            setup.total(),
-            "",
-        );
-        evaluate.report(
-            &format!("curation stage {stage:?} evaluate"),
-            evaluated_in,
-            &format!(
-                " (workers {workers}, parts summed over them, largest register {} {:.1}s)",
-                largest.1,
-                largest.0.as_secs_f64()
-            ),
-        );
-        apply.report(
-            &format!("curation stage {stage:?} apply"),
-            apply.total(),
-            "",
-        );
     }
     let t = std::time::Instant::now();
     if !result.links.is_empty() {
@@ -2387,9 +2316,7 @@ fn run_selected(
                     message: message.clone(),
                 })
                 .collect::<Vec<_>>();
-            if record {
-                refusal_findings(&messages, record)?;
-            }
+            refusal_findings(&messages, record)?;
             let refused = linked
                 .refusals
                 .iter()
@@ -2650,13 +2577,13 @@ fn run_selected(
 pub(super) fn complete_findings(
     root: &Path,
     retired: &[crate::retired::Retired],
-    records: &[Record],
-    applied: &Applied,
-    resolved: Option<Vec<reg_resolve::Resolved>>,
+    applied: &mut Applied,
     base: Option<&crate::external::Context>,
 ) -> Result<Vec<reg_resolve::Resolved>> {
     let t = std::time::Instant::now();
-    let mut resolved = match resolved {
+    let precomputed = applied.resolved.take();
+    let records = &applied.records;
+    let mut resolved = match precomputed {
         Some(resolved) => resolved,
         None => resolve_catalog(root, retired, records, applied)?,
     };
@@ -2692,22 +2619,14 @@ pub(super) fn resolve_catalog(
     records: &[Record],
     applied: &Applied,
 ) -> Result<Vec<reg_resolve::Resolved>> {
-    let sets = records
-        .iter()
-        .filter_map(|r| match r {
-            Record::ValueSet(v) => Some((v.hash.as_str(), v)),
-            _ => None,
-        })
-        .collect();
+    let sets = value_sets(records);
     // `set sentinels` only: a classification's exemptions are bound after the first
     // resolve here, and its sets are never typed by the integer-code rule.
     let declared = sentinel_codes(applied.sentinels.iter().filter(|s| s.inventory.is_none()));
     // One register's copy at a time, not a second copy of every record.
-    let mut largest = (Duration::ZERO, String::new());
-    let resolved = by_register(records)
+    by_register(records)
         .into_iter()
         .map(|((provider, register), source)| {
-            let start = std::time::Instant::now();
             let source = source.into_iter().cloned().collect::<Vec<_>>();
             let ledger = ledger(root, provider, register, retired)?;
             let mut resolved = reg_resolve::resolve(
@@ -2721,20 +2640,9 @@ pub(super) fn resolve_catalog(
             )?;
             reg_resolve::curation::apply_metadata(&mut resolved, &applied.metadata)?;
             reg_resolve::description_default::apply(&mut resolved);
-            drop(source);
-            let spent = start.elapsed();
-            if spent > largest.0 {
-                largest = (spent, format!("{provider}/{register}"));
-            }
             Ok(resolved)
         })
-        .collect::<Result<Vec<_>>>()?;
-    eprintln!(
-        "reg-build: timing resolve catalog largest register {} {:.1}s",
-        largest.1,
-        largest.0.as_secs_f64()
-    );
-    Ok(resolved)
+        .collect()
 }
 
 pub(super) fn statement_row(

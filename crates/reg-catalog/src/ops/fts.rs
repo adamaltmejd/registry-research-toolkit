@@ -5,17 +5,6 @@ use crate::Error;
 /// The longest `q` accepted, in characters.
 const MAX_QUERY: usize = 200;
 
-/// The FTS5 expression of a user query `q`: its [`terms`] joined by spaces (AND). `None`
-/// when `q` has no letter or digit.
-///
-/// # Errors
-///
-/// [`terms`]'s.
-pub fn query(q: &str) -> Result<Option<String>, Error> {
-    let terms = terms(q)?;
-    Ok((!terms.is_empty()).then(|| terms.join(" ")))
-}
-
 /// The terms of a user query `q`: each maximal run of Unicode letters and digits becomes
 /// a quoted prefix term (`"tok"*`), so FTS operators in `q` are inert. Each term is a
 /// whole FTS5 expression of its own.

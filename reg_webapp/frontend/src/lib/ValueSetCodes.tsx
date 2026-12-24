@@ -1,12 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import {
-  type Accessor,
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Show,
-} from "solid-js";
+import { createEffect, createMemo, createSignal, For, Show } from "solid-js";
 import {
   type FamilyRow,
   getValueFamilies,
@@ -160,29 +153,16 @@ function FamilyPage(props: {
     return page;
   });
   return (
-    <div class={styles.panel}>
-      <Show when={pages.items().length > 0}>
-        <ul
-          ref={pages.listRef}
-          tabindex={-1}
-          aria-label="Codes"
-          class={[pageStyles.plainList, styles.list, styles.familyList]}
-        >
-          <For each={pages.items()}>
-            {(row) => (
-              <li class={[styles.row, styles.familyRow]}>
-                <FamilyRowText row={row} where={props.where(row)} />
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-      <PagesFoot
-        pages={pages}
-        what="Codes"
-        empty={<NoCodes query={props.query} />}
-      />
-    </div>
+    <CodeList
+      pages={pages}
+      class={styles.familyList}
+      query={props.query}
+      row={(row) => (
+        <li class={[styles.row, styles.familyRow]}>
+          <FamilyRowText row={row} where={props.where(row)} />
+        </li>
+      )}
+    />
   );
 }
 
@@ -275,7 +255,6 @@ function CodeText(props: { item: ValueItem; showLevel?: boolean }) {
 function Branch(props: { item: ValueItem; subject: ValuesSubject }) {
   return (
     <Disclosure
-      class={styles.branch}
       buttonClass={styles.trigger}
       label={<CodeText item={props.item} />}
     >
@@ -351,18 +330,28 @@ function createPages<Item>(
   };
 }
 
-/** Under a paged list: loading, a failed page with Retry, or the empty state;
- * then "Show more" while pages remain. */
-function PagesFoot(props: {
-  pages: ReturnType<typeof createPages>;
-  /** What did not load, capitalised: "Codes". */
-  what: string;
-  empty: JSX.Element;
+/** A paged list of codes, and under it: loading, a failed page with Retry, or
+ * the empty state; then "Show more" while pages remain. */
+function CodeList<Item>(props: {
+  pages: ReturnType<typeof createPages<Item>>;
+  /** The list's own class, beside the shared ones. */
+  class?: string;
+  query: string;
+  row: (item: Item) => JSX.Element;
 }) {
-  const page: Accessor<{ loading: boolean; error: string | null }> = () =>
-    props.pages.page();
+  const page = () => props.pages.page();
   return (
-    <>
+    <div class={styles.panel}>
+      <Show when={props.pages.items().length > 0}>
+        <ul
+          ref={(element) => props.pages.listRef(element)}
+          tabindex={-1}
+          aria-label="Codes"
+          class={[pageStyles.plainList, styles.list, props.class]}
+        >
+          <For each={props.pages.items()}>{(item) => props.row(item)}</For>
+        </ul>
+      </Show>
       <Show
         when={!page().loading}
         fallback={
@@ -374,11 +363,13 @@ function PagesFoot(props: {
         <Show
           when={page().error}
           fallback={
-            <Show when={props.pages.items().length === 0}>{props.empty}</Show>
+            <Show when={props.pages.items().length === 0}>
+              <NoCodes query={props.query} />
+            </Show>
           }
         >
           <StatusRow tone="error" live="alert">
-            {`${props.what} did not load (${page().error}). `}
+            {`Codes did not load (${page().error}). `}
             <Button onPress={() => props.pages.retry()}>Retry</Button>
           </StatusRow>
         </Show>
@@ -392,7 +383,7 @@ function PagesFoot(props: {
           Show more
         </Button>
       </Show>
-    </>
+    </div>
   );
 }
 
@@ -422,44 +413,28 @@ function CodePage(props: {
     return page;
   });
   return (
-    <div class={styles.panel}>
-      <Show when={pages.items().length > 0}>
-        <ul
-          ref={pages.listRef}
-          tabindex={-1}
-          aria-label="Codes"
-          class={[pageStyles.plainList, styles.list]}
-        >
-          <For each={pages.items()}>
-            {(item) => (
-              <li>
-                <Show
-                  when={
-                    props.hierarchical &&
-                    !props.query &&
-                    (item.child_count ?? 0) > 0
-                  }
-                  fallback={
-                    <div class={styles.row}>
-                      <CodeText
-                        item={item}
-                        showLevel={props.hierarchical && !!props.query}
-                      />
-                    </div>
-                  }
-                >
-                  <Branch item={item} subject={props.subject} />
-                </Show>
-              </li>
-            )}
-          </For>
-        </ul>
-      </Show>
-      <PagesFoot
-        pages={pages}
-        what="Codes"
-        empty={<NoCodes query={props.query} />}
-      />
-    </div>
+    <CodeList
+      pages={pages}
+      query={props.query}
+      row={(item) => (
+        <li>
+          <Show
+            when={
+              props.hierarchical && !props.query && (item.child_count ?? 0) > 0
+            }
+            fallback={
+              <div class={styles.row}>
+                <CodeText
+                  item={item}
+                  showLevel={props.hierarchical && !!props.query}
+                />
+              </div>
+            }
+          >
+            <Branch item={item} subject={props.subject} />
+          </Show>
+        </li>
+      )}
+    />
   );
 }

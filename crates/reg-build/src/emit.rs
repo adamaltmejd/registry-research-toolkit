@@ -9,6 +9,7 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::io::Read as _;
 use std::path::Path;
 
 use reg_frame::ValueSet;
@@ -16,7 +17,7 @@ use reg_resolve::Resolved;
 use reg_resolve::provenance::{FinalValue, Origin, Subject as ProvenanceSubject};
 
 use crate::docs::Document;
-use crate::error::Result;
+use crate::error::{Result, open_read_only};
 use crate::link::{self, Entity};
 use rusqlite::Connection;
 use rusqlite::types::ValueRef;
@@ -309,7 +310,7 @@ pub(crate) fn staged_into(
 /// A catalog of another schema, SQLite or builder version, a SQLite failure, or a
 /// failed post-write check.
 pub fn restamp(source: &Path, version: &str, out: &Path) -> Result<()> {
-    let db = Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let db = open_read_only(source)?;
     crate::verify::schema_version(&db)
         .map_err(|e| format!("{}: {e}: rebuild", source.display()))?;
     let meta = |key: &str| -> Result<String> {
@@ -372,7 +373,7 @@ pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
     if std::fs::metadata(&wal).is_ok_and(|m| m.len() > 0) {
         return Err(refuse_wal());
     }
-    let db = Connection::open_with_flags(path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?;
+    let db = open_read_only(path)?;
     let mode: String = db.query_row("PRAGMA journal_mode", [], |r| r.get(0))?;
     if mode.eq_ignore_ascii_case("wal") {
         return Err(refuse_wal());
@@ -408,17 +409,20 @@ pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
     let root = u64::try_from(root).unwrap_or(0);
     let mut exact = Sha256::new();
     let mut normalized = Sha256::new();
-    let mut page = vec![0_u8; usize::try_from(page_size)?];
+    let mut page = Vec::new();
     let mut number = 0_u64;
     loop {
-        let read =
-            read_full(&mut file, &mut page).map_err(|e| format!("{}: {e}", path.display()))?;
+        page.clear();
+        let read = (&mut file)
+            .take(page_size)
+            .read_to_end(&mut page)
+            .map_err(|e| format!("{}: {e}", path.display()))?;
         if read == 0 {
             break;
         }
         number += 1;
-        exact.update(&page[..read]);
-        if read != page.len() {
+        exact.update(&page);
+        if read as u64 != page_size {
             layout = false;
             continue;
         }
@@ -444,7 +448,7 @@ pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
                 }
             }
         } else {
-            normalized.update(&page[..read]);
+            normalized.update(&page);
         }
     }
     layout &= number == page_count;
@@ -452,21 +456,6 @@ pub(crate) fn catalog_digests(path: &Path) -> Result<CatalogDigests> {
         sha256: reg_core::hex(&exact.finalize()),
         normalized: layout.then(|| reg_core::hex(&normalized.finalize())),
     })
-}
-
-/// Fill `buffer` from `file` unless it ends first; the bytes read.
-pub(crate) fn read_full(file: &mut std::fs::File, buffer: &mut [u8]) -> std::io::Result<usize> {
-    use std::io::Read as _;
-    let mut filled = 0;
-    while filled < buffer.len() {
-        match file.read(&mut buffer[filled..]) {
-            Ok(0) => break,
-            Ok(n) => filled += n,
-            Err(e) if e.kind() == std::io::ErrorKind::Interrupted => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(filled)
 }
 
 /// Whether `a` and `b` name one file: equal paths, or paths that resolve to one.
@@ -495,8 +484,7 @@ pub(crate) fn rewrite_meta(
         return Err(format!("{}: the output is the source", out.display()).into());
     }
     let cookie: i64 =
-        Connection::open_with_flags(source, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)?
-            .query_row("PRAGMA schema_version", [], |r| r.get(0))?;
+        open_read_only(source)?.query_row("PRAGMA schema_version", [], |r| r.get(0))?;
     let name = out
         .file_name()
         .map_or_else(String::new, |n| n.to_string_lossy().into_owned());

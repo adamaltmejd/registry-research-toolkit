@@ -14,7 +14,7 @@
 
 use std::ffi::OsStr;
 use std::fs;
-use std::io::{IsTerminal as _, Write as _};
+use std::io::IsTerminal as _;
 use std::os::unix::ffi::OsStrExt as _;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -193,16 +193,6 @@ fn plain(word: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'-' | b'_'))
 }
 
-/// `script` run by `sh` on the server; a failure is named `what`.
-fn remote(
-    c: &mut Shell,
-    what: &str,
-    script: &str,
-    stopped: &dyn Fn() -> bool,
-) -> Result<String, String> {
-    c.run(what, script, stopped)
-}
-
 fn gh(args: &[&str]) -> Result<String, String> {
     let out = Command::new("gh")
         .args(args)
@@ -318,7 +308,8 @@ fi"#;
 /// Only a host without systemd, or a unit systemd does not find, is run by hand; a
 /// unit that cannot be inspected, or is in any other state, stops it.
 fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side, String> {
-    let out = remote(c, "reading reg-run and its unit", READ, stopped)
+    let out = c
+        .run("reading reg-run and its unit", READ, stopped)
         .map_err(|e| format!("{e}\nupdate could not read {server}'s reg-run or its unit"))?;
     let uname = out.lines().next().unwrap_or_default();
     let target = target(uname).ok_or_else(|| {
@@ -345,8 +336,7 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
             }
         };
     let config = served_config(&out, server, unit, &home)?;
-    let text = remote(
-        c,
+    let text = c.run(
         "reading the config",
         &format!("cat -- {}", quote(&config)),
         stopped,
@@ -541,8 +531,7 @@ fn gate_pin(
     let pin = GateBinary::path(state).display().to_string();
     // A marker line whenever anything is at the path, a dangling link included, so
     // that only an absent file is "no pin yet"; an empty or unreadable one fails.
-    let pinned = remote(
-        c,
+    let pinned = c.run(
         "reading the gate pin",
         &format!(
             "f={}; if [ -e \"$f\" ] || [ -L \"$f\" ]; then echo {PIN_MARK}; cat -- \"$f\"; fi",
@@ -676,8 +665,7 @@ fn upload(
     let what = format!("copying {name}");
     let sha256 = reg_core::sha256_hex(bytes);
     let dir = format!(r#""$HOME/{LIB}/{version}""#);
-    let made = remote(
-        c,
+    let made = c.run(
         &what,
         &format!("set -e; mkdir -p {dir}; mktemp {dir}/.{name}.tmp.XXXXXXXX"),
         stopped,
@@ -687,8 +675,7 @@ fn upload(
         _ => return Err(format!("{what}: mktemp on the server printed {made:?}")),
     };
     let copied = c.append(&what, &temp, bytes, stopped).and_then(|()| {
-        remote(
-            c,
+        c.run(
             &what,
             &format!(
                 r#"set -e
@@ -700,7 +687,7 @@ chmod 755 {temp}; mv -f {temp} {dir}/{name}"#
     });
     if copied.is_err() {
         // Best effort: the connection may be what failed.
-        let _ = remote(c, &what, &format!("rm -f {temp}"), stopped);
+        let _ = c.run(&what, &format!("rm -f {temp}"), stopped);
     }
     copied.map(drop)
 }
@@ -809,17 +796,8 @@ fn ask(
 
 /// Asks y/N; a Ctrl-C or an empty line is a no.
 fn confirm(question: &str, stop: &std::sync::atomic::AtomicBool) -> Result<bool, String> {
-    print!("{question} [y/N] ");
-    std::io::stdout().flush().map_err(|e| e.to_string())?;
-    let Some(answered) = signal::until_stopped(stop, || {
-        let mut answer = String::new();
-        std::io::stdin().read_line(&mut answer).map(|_| answer)
-    }) else {
-        println!();
-        return Ok(false);
-    };
-    let answer = answered.map_err(|e| e.to_string())?;
-    Ok(matches!(answer.trim(), "y" | "Y" | "yes"))
+    let answer = signal::prompt(&format!("{question} [y/N] "), stop)?;
+    Ok(answer.is_some_and(|a| matches!(a.trim(), "y" | "Y" | "yes")))
 }
 
 /// The release's `reg-run` and gate for `target`, and the gate's version (from its
@@ -909,7 +887,7 @@ kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d
 kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
 kept"#
     );
-    remote(c, "keeping the old reg-run", &keep, stopped)
+    c.run("keeping the old reg-run", &keep, stopped)
         .map_err(|e| format!("{e}\nnothing switched"))?;
     Ok(format!("{}/{LIB}/{version}/reg-run", side.home))
 }
@@ -1146,13 +1124,8 @@ pub fn update(server: &str) -> Result<(), String> {
             .filter(|_| gate_moves)
             .map(|g| (pinned(g), g.version.clone())),
     };
-    remote(
-        &mut c,
-        "recording the rollback",
-        &previous.record(),
-        &stopped,
-    )
-    .map_err(|e| format!("{e}\nnothing switched or pinned"))?;
+    c.run("recording the rollback", &previous.record(), &stopped)
+        .map_err(|e| format!("{e}\nnothing switched or pinned"))?;
     let undo = if previous.run.is_some() || previous.gate.is_some() {
         format!("To undo: reg-run update {server} --rollback")
     } else {
@@ -1217,15 +1190,10 @@ pub fn rollback(server: &str) -> Result<(), String> {
         run: None,
         gate: None,
     };
-    remote(
-        &mut c,
-        "removing the rollback record",
-        &done.record(),
-        &stopped,
-    )
-    .map_err(|e| {
-        format!("{e}\n{server} is rolled back, but ~/{PREVIOUS} remains: remove it there")
-    })?;
+    c.run("removing the rollback record", &done.record(), &stopped)
+        .map_err(|e| {
+            format!("{e}\n{server} is rolled back, but ~/{PREVIOUS} remains: remove it there")
+        })?;
     next(server, &side, &change);
     Ok(())
 }

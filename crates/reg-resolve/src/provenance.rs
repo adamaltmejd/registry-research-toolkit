@@ -82,27 +82,14 @@ fn override_bit(field: &str) -> i64 {
     .map_or(0, |bit| 1 << bit)
 }
 
-fn matches(
-    claim: &Claim,
-    provider: Option<&str>,
-    register: Option<&str>,
-    table: Option<&str>,
-    period: Option<&Interval>,
-) -> bool {
-    let claim = &claim.change;
+/// Whether a claim's period, if it states one, meets `period`. Candidates are already the
+/// subject's own: a claim is looked up by its coordinates or its locator.
+fn reaches(claim: &Claim, period: Option<&Interval>) -> bool {
     claim
-        .provider
-        .as_deref()
-        .is_none_or(|p| Some(p) == provider)
-        && claim
-            .register
-            .as_deref()
-            .is_none_or(|r| Some(r) == register)
-        && claim.table.as_deref().is_none_or(|t| Some(t) == table)
-        && claim
-            .period
-            .as_ref()
-            .is_none_or(|p| period.is_some_and(|other| reg_core::intersect(p, other).is_some()))
+        .change
+        .period
+        .as_ref()
+        .is_none_or(|p| period.is_some_and(|other| reg_core::intersect(p, other).is_some()))
 }
 
 fn field_values<'a>(
@@ -186,15 +173,11 @@ pub fn finalize(
             None,
         ));
         result.values.extend(field_values(
-            candidates.into_iter().flatten().copied().filter(|c| {
-                matches(
-                    c,
-                    Some(&register.provider),
-                    Some(&register.register),
-                    None,
-                    Some(&resolved.coverage),
-                )
-            }),
+            candidates
+                .into_iter()
+                .flatten()
+                .copied()
+                .filter(|c| reaches(c, Some(&resolved.coverage))),
             &Subject::Register(ri),
             &serde_json::to_value(register).expect("register serializes"),
             Some(&resolved.coverage),
@@ -228,15 +211,11 @@ pub fn finalize(
                 Some(table.table.as_str()),
             ));
             result.values.extend(field_values(
-                candidates.into_iter().flatten().copied().filter(|c| {
-                    matches(
-                        c,
-                        Some(&table.provider),
-                        Some(&table.register),
-                        Some(&table.table),
-                        Some(&period),
-                    )
-                }),
+                candidates
+                    .into_iter()
+                    .flatten()
+                    .copied()
+                    .filter(|c| reaches(c, Some(&period))),
                 &Subject::Table(ri, ti),
                 &serde_json::to_value(table).expect("table serializes"),
                 Some(&period),
@@ -258,13 +237,7 @@ pub fn finalize(
             result.values.extend(field_values(
                 candidates.into_iter().flatten().copied().filter(|c| {
                     c.change.release.as_deref() == Some(release.release.as_str())
-                        && matches(
-                            c,
-                            Some(&release.provider),
-                            Some(&release.register),
-                            Some(&release.table),
-                            period.as_ref(),
-                        )
+                        && reaches(c, period.as_ref())
                 }),
                 &Subject::Release(ri, xi),
                 &serde_json::to_value(release).expect("release serializes"),
@@ -274,8 +247,8 @@ pub fn finalize(
         for (oi, occurrence) in resolved.occurrences.iter().enumerate() {
             let source = &occurrence.occurrence;
             let subject = Subject::Occurrence(ri, oi);
-            let candidates = std::iter::once(&source.locator)
-                .chain(&source.also)
+            let candidates = source
+                .locators()
                 .filter_map(|at| by_locator.get(&("occurrence", at)))
                 .flatten()
                 .copied()
@@ -327,12 +300,12 @@ pub fn finalize(
             let mut mask = values
                 .iter()
                 .fold(0, |mask, value| mask | override_bit(&value.field));
+            let render = |p: &Interval| reg_core::render(std::slice::from_ref(p));
             if occurrence.stated.is_some()
                 && occurrence.status == "used"
                 && (occurrence.whole.is_none() || occurrence.whole == occurrence.period)
             {
                 if mask & override_bit("period") == 0 {
-                    let render = |p: &Interval| reg_core::render(std::slice::from_ref(p));
                     values.push(FinalValue {
                         subject: subject.clone(),
                         field: "period".into(),
@@ -347,7 +320,6 @@ pub fn finalize(
                 && occurrence.whole != occurrence.period
                 && mask & override_bit("period") == 0
             {
-                let render = |p: &Interval| reg_core::render(std::slice::from_ref(p));
                 values.push(FinalValue {
                     subject: subject.clone(),
                     field: "period".into(),
@@ -437,7 +409,7 @@ pub fn finalize(
                 .into_iter()
                 .flatten()
                 .copied()
-                .filter(|c| matches(c, None, None, None, Some(&class.period))),
+                .filter(|c| reaches(c, Some(&class.period))),
             &Subject::ClassVersion(class.family.clone(), class.version.clone()),
             &serde_json::json!(class.facts(classes)),
             Some(&class.period),

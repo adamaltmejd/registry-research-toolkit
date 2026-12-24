@@ -14,6 +14,7 @@ import {
   variableColumns,
 } from "./add_columns";
 import { type Context, errMessage, type OrderCheck, reportPicks } from "./api";
+import { count, registerOf } from "./catalog";
 import {
   graphRead,
   groupGraphReads,
@@ -24,11 +25,7 @@ import {
   segmentsRead,
   sharedDaysReads,
 } from "./catalog_names";
-import {
-  type CoverageInput,
-  type CoverageSubject,
-  coverageModel,
-} from "./coverage_model";
+import { type CoverageSubject, coverageModel } from "./coverage_model";
 import { LaneGraph } from "./LaneGraph";
 import type { LaneBreak } from "./lane_model";
 import { PeriodThumbs } from "./PeriodThumbs";
@@ -36,12 +33,12 @@ import { sameYearWindow, yearWindowLabel } from "./period";
 import type { ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import { createCatalogRead, createProject, distinct } from "./reactive";
+import { yearSpan } from "./study_window";
 import addBarStyles from "./ui/AddBar.module.css";
 import { Button, buttonClass } from "./ui/Button";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import styles from "./VariableCoverage.module.css";
-import pageStyles from "./VariableView.module.css";
 
 const failed = (reads: Record<string, Read<unknown>>) =>
   Object.values(reads).some((read) => !read.loading && read.value === null);
@@ -79,7 +76,7 @@ export function createSuccession(
     readAll(
       distinct(
         Object.keys(neighbours())
-          .map((fqid) => fqid.split("/").slice(0, 2).join("/"))
+          .map(registerOf)
           .filter((ref) => ref !== register()),
       ),
       registerRead,
@@ -188,7 +185,7 @@ export function VariableCoverage(props: {
       selected: selected(),
       period: period(),
       fileOf: props.fileOf,
-    } satisfies CoverageInput),
+    }),
   );
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
@@ -275,10 +272,10 @@ export function VariableCoverage(props: {
             spans={model().spans}
             edges={model().edges}
             axis={model().axis}
-            window={years(model().study)}
+            window={yearSpan(model().study)}
             addWindow={
               model().live && (model().differs || !model().study)
-                ? years(model().active)
+                ? yearSpan(model().active)
                 : null
             }
             coverage={{
@@ -395,7 +392,7 @@ export function VariableCoverage(props: {
       <div
         ref={region}
         tabindex={-1}
-        class={pageStyles.timeline}
+        class={styles.region}
         aria-busy={
           props.loading || props.succession.loading ? "true" : undefined
         }
@@ -460,9 +457,6 @@ export function VariableCoverage(props: {
   );
 }
 
-const years = (window: ProjectStudyWindow | null): [number, number] | null =>
-  window ? [window.from, window.to] : null;
-
 /** The deliveries a button counts: "delivery", "2 deliveries". */
 const deliveries = (count: number) =>
   count === 1 ? "delivery" : `${count} deliveries`;
@@ -525,7 +519,7 @@ function AddBar(props: {
             onPress={() => props.onAdd()}
           >
             {props.adds > 0
-              ? `Add ${props.adds} ${props.adds === 1 ? "variable" : "variables"} to project`
+              ? `Add ${count(props.adds, "variable")} to project`
               : `Add ${deliveries(props.addsDeliveries)} to project`}
           </Button>
         </Show>

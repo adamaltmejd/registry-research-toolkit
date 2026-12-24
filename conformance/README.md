@@ -3,8 +3,7 @@
 The case corpus has one home here. It runs against the Rust server (`reg-meta serve`):
 HTTP responses, order manifests, server startup and project validation are the
 boundaries. Cases compare domain outputs or located errors, not object internals or
-query implementation. Product adapters are not added solely for testing. No private
-product imports or internal patches are allowed.
+query implementation.
 
 ```sh
 cargo build --workspace
@@ -21,7 +20,7 @@ its cargo target, so a per-worktree `CARGO_TARGET_DIR` works) as
 `serve --db D --port 0 --write-limit 100000`, plus `$REG_META_SERVE_ARGS` split on
 whitespace. The sampled projects and MCP calls all come from one address, so the raised
 write limit keeps the suite inside its rate bucket; the burst case
-(`mcp::burst_is_rate_limited`) drops it and pins the default.
+(`origin::edge_lock_and_burst_limit`) drops it and pins the default.
 `REG_CONFORMANCE_CASE=<substring>` narrows a surface's cases; libtest's own filter
 selects surfaces. A failing surface lists every failing case as
 `<case>: <first mismatch>`. The `conformance` and `release` test targets are
@@ -65,8 +64,8 @@ earlier) and requires no repeats and exactly the `equals` set.
 ## Out-of-process runner
 
 The HTTP surfaces run over a real socket. The harness starts one server per artifact
-(and served catalog) from the repository root, with `REG_META_DB` in its environment, on
-`--port 0`, so the kernel picks a free port. It reads the bound port from the
+(and served catalog) from the repository root on `--port 0`, so the kernel picks a free
+port. It reads the bound port from the
 `listening on ADDR:PORT` line `reg-meta serve` prints on stderr, and waits until
 `GET /openapi.json` answers on it (120 s at most). Two listeners cannot share a port, so
 parallel runs never reach each other's servers. It reuses the server for every case on
@@ -140,7 +139,7 @@ served by the Rust server. They use the HTTP case shape above, with these additi
 - A startup case sets optional `manifest` overrides, which are written to `meta` of a
   private copy after the build (a `null` deletes the key), or `serve.db: "absent"`,
   which serves an empty directory instead, and expects
-  `{"startup_error": {"code": ..., "fields": ...}}` (`fields` optional): the template
+  `{"startup_error": {"code": ..., "fields": ...}}` (`fields` optional): the server
   prints the error document as the last line of stderr and exits with the code's `exit`
   status in `api/errors.toml`, without listening.
 - An oracle's `keys` maps a pointer to the sorted key set of the object there, for an
@@ -182,10 +181,4 @@ otherwise go to the cargo target the binary was built in.
   in, and each segments row's (variable, table) pair is placed. The filter lives in each
   reader operation, so an operation that forgets it would leak.
 
-## Verification gates
-
-One gate, named G0 so it is not confused with the test tiers of `ARCHITECTURE.md`
-("Tiers", which also has the budgets): `scripts/gate.sh g0` (lint,
-`cargo test --workspace`, and the touched packages) and `scripts/gate.sh rust` (this
-suite against the Rust server), all on synthetic artifacts. Each release is checked by
-`reg-build diff` against the previous one.
+Each release is checked by `reg-build diff` against the previous one.

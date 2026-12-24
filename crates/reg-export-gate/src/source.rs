@@ -13,15 +13,9 @@ use serde::Serialize;
 #[serde(rename_all = "snake_case")]
 pub enum Source {
     /// A full git commit id: 40 (SHA-1) or 64 (SHA-256) lowercase hex digits.
+    /// R's gate also records a [`source_hash`], as `tree`; this one takes a commit
+    /// only.
     Commit(String),
-    /// A [`source_hash`]: 64 lowercase hex digits.
-    Tree(String),
-}
-
-fn lower_hex(s: &str, lengths: &[usize]) -> bool {
-    lengths.contains(&s.len())
-        && s.bytes()
-            .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
 }
 
 impl Source {
@@ -29,10 +23,8 @@ impl Source {
     /// value into the receipt (`source_invalid`).
     #[must_use]
     pub fn valid(&self) -> bool {
-        match self {
-            Source::Commit(id) => lower_hex(id, &[40, 64]),
-            Source::Tree(id) => lower_hex(id, &[64]),
-        }
+        let Source::Commit(id) = self;
+        reg_core::is_lower_hex(id, 40) || reg_core::is_lower_hex(id, 64)
     }
 }
 

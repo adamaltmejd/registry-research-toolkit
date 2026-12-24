@@ -15,6 +15,7 @@ import {
 } from "./catalog_names";
 import styles from "./Landing.module.css";
 import { createCatalogRead } from "./reactive";
+import { rise } from "./ui/rise";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 
@@ -165,10 +166,7 @@ function ExportGate() {
         sideOffset={8}
         // The edge gap the popover's CSS width leaves (spacing.4).
         collisionPadding={16}
-        class={(state) => [
-          styles.popover,
-          state.open ? "motion-rise-in" : "motion-rise-out",
-        ]}
+        class={rise(styles.popover)}
       >
         <div class={styles.gate}>
           <PopoverTitle>What the export gate checks</PopoverTitle>

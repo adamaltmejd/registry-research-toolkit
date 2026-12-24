@@ -2,18 +2,17 @@ import { createMemo, createSignal, For, Show } from "solid-js";
 import { type Context, type ProviderShow, providerRegisters } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, leafSlug, rankFilter, sortedRegisters } from "./catalog";
-import { segmentYears } from "./catalog_period";
 import { FilterInput } from "./FilterInput";
 import { Highlight } from "./Highlight";
 import { dataAxis } from "./period";
-import { catalogBindings } from "./project_data";
+import { boundVariables } from "./project_data";
 import { createProject } from "./reactive";
-import { datedYearRuns, studyWindow } from "./study_window";
+import { periodBar, yearSpan } from "./study_window";
 import { Definitions } from "./ui/Definitions";
 import { EmptyState } from "./ui/EmptyState";
 import { Panel } from "./ui/Panel";
 import { VariableRow, VariableRowList } from "./ui/VariableRow";
-import { windowBounds } from "./window_bounds";
+import { boundsSpan } from "./window_bounds";
 
 /** A provider's registers as the register page lists its variables: one row
  * per register, its years as one span on the page's axis, under the panel's
@@ -24,20 +23,13 @@ export function ProviderView(props: {
   context: Context | null;
 }) {
   const project = createProject();
-  const study = createMemo(() => studyWindow(project().draft));
-  const bounds = createMemo((): readonly [number, number] => {
-    const { min, max } = windowBounds(props.context);
-    return [min, max];
-  });
+  const study = createMemo(() => project().draft?.window ?? null);
+  const bounds = createMemo(() => boundsSpan(props.context));
   const registers = createMemo(() =>
-    sortedRegisters(providerRegisters(props.node)).map((register) => {
-      const periods = register.periods.map((period) => ({ period }));
-      return {
-        register,
-        coverage: datedYearRuns(periods, bounds()),
-        years: segmentYears(periods),
-      };
-    }),
+    sortedRegisters(providerRegisters(props.node)).map((register) => ({
+      register,
+      ...periodBar(register.periods, bounds()),
+    })),
   );
   // The axis spans every register, filtered or not, so a filter never
   // rescales the bars.
@@ -57,16 +49,7 @@ export function ProviderView(props: {
       leafSlug(register.fqid),
     ]),
   );
-  const bound = createMemo(
-    () =>
-      project().draft?.sources.flatMap((source) =>
-        catalogBindings(source).map((binding) => binding.variable),
-      ) ?? [],
-  );
-  const window = (): [number, number] | null => {
-    const years = study();
-    return years ? [years.from, years.to] : null;
-  };
+  const bound = createMemo(() => boundVariables(project().draft));
   return (
     <article class={styles.page}>
       <Definitions title={props.node.name} />
@@ -120,7 +103,7 @@ export function ProviderView(props: {
                       coverage={row().coverage}
                       years={row().years}
                       axis={axis()}
-                      window={window()}
+                      window={yearSpan(study())}
                       description={register().description}
                       counts={[
                         {

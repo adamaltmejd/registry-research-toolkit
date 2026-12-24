@@ -5,6 +5,7 @@
 //! here, as SQL over the holdings schema and a pure fold.
 
 use crate::days::{Span, merge, minus, overlap};
+use crate::{GrammarError, Period, iso_day_number};
 
 /// The files an entry draws on, for every query over holding table `h` with `:release`
 /// bound to the entry's: an entry of one release (a shared day of a concurrent table)
@@ -79,5 +80,42 @@ pub fn key_variables(key: &serde_json::Value) -> Vec<&str> {
         .iter()
         .flat_map(|k| key[*k].as_array().into_iter().flatten())
         .filter_map(serde_json::Value::as_str)
+        .collect()
+}
+
+/// The half-open day spans of a comma-separated period list, a declared row key's
+/// `period` among them, in list order and unmerged.
+///
+/// # Errors
+///
+/// [`GrammarError::InvalidPeriod`] for a member outside the period grammar.
+///
+/// # Panics
+///
+/// Never: the bounds of a period are calendar days.
+pub fn period_spans(periods: &str) -> Result<Vec<Span>, GrammarError> {
+    let day = |iso: &str| iso_day_number(iso).expect("a period bound is an ISO day");
+    periods
+        .split(',')
+        .map(|token| {
+            let (lo, hi) = token.trim().parse::<Period>()?.iso_bounds();
+            Ok((day(&lo), day(&hi) + 1))
+        })
+        .collect()
+}
+
+/// The held entries of a holding table's stored `key_requirements`, as (hold reason,
+/// follow-up); text that is not a JSON array holds none.
+#[must_use]
+pub fn key_holds(keys: &str) -> Vec<(String, Option<String>)> {
+    serde_json::from_str::<Vec<serde_json::Value>>(keys)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|key| {
+            Some((
+                key["hold"].as_str()?.to_owned(),
+                key["follow_up"].as_str().map(str::to_owned),
+            ))
+        })
         .collect()
 }

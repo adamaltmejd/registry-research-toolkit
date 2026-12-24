@@ -333,7 +333,7 @@ The runner ships for macOS arm64 and Linux x86_64 and arm64, and the gate ships 
 each: `reg-run local` runs it on the researcher's Mac and on Linux arm64 developer
 machines, and servers may be either Linux. The release builds `reg-export-gate` on the
 `aarch64-apple-darwin`, `x86_64-unknown-linux-gnu` and `aarch64-unknown-linux-gnu`
-legs of `publish.yml`. Windows stays out.
+legs of `release.yml`. Windows stays out.
 
 Open: the Linux builds link the runner image's glibc (Ubuntu 24.04-era), and the first
 trial server's glibc is not known. If it is older, the Linux legs build on an older

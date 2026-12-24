@@ -4,7 +4,12 @@
   gap: var(--space-2);
   min-width: 0;
 }
-.timeline:focus-visible {
+/* The timeline's region: the focus target after Retry. */
+.region {
+  margin-top: var(--space-4);
+}
+.timeline:focus-visible,
+.region:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }

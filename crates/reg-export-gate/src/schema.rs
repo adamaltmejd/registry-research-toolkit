@@ -781,11 +781,12 @@ pub(crate) fn edited_shipped_policy(policy: &Policy) -> Option<String> {
     })
 }
 
-/// For a setup refusal: the stock schema's version this gate reads and the one
-/// the project pins, when the pinned schema (or the schema the pinned policy
-/// names) is the stock schema's name at another version. The refusal's code is
-/// unchanged; this is the line beside it.
-pub(crate) fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<String> {
+/// The line beside a `setup` refusal, for the caller to show: the stock schema's
+/// version this gate reads and the one the project pins, when the pinned schema
+/// (or the schema the pinned policy names) is the stock schema's name at another
+/// version. The refusal's code is unchanged.
+#[must_use]
+pub fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<String> {
     let (_, stock) = STOCK.iter().find(|(f, _)| f.ends_with(".schema.json"))?;
     let stock: Value = serde_json::from_slice(stock).ok()?;
     let (name, reads) = (stock["name"].as_str()?, stock["version"].as_i64()?);

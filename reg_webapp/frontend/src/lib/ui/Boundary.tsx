@@ -1,5 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import { Errored } from "solid-js";
+import { errMessage } from "../api";
 import { Button } from "./Button";
 import { StatusRow } from "./StatusRow";
 
@@ -28,7 +29,7 @@ export function Boundary(props: {
               </Button>
             }
           >
-            {props.what} stopped working ({message(error())}).
+            {props.what} stopped working ({errMessage(error())}).
           </StatusRow>
         </div>
       )}
@@ -37,6 +38,3 @@ export function Boundary(props: {
     </Errored>
   );
 }
-
-const message = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);

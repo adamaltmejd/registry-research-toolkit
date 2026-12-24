@@ -1,70 +1,13 @@
 #!/usr/bin/env bash
-# Run the reg_webapp dev servers on auto-selected FREE ports — works in any
-# checkout (main, a git worktree, a container) with no port
-# collisions. Picks a free port for each of the two servers — the Rust server
-# (`reg-meta serve`, which answers every /api route) and Vite — points the Vite
-# /api proxy at the first via REG_META_SERVER_URL, and starts them from the
-# node_modules and cargo target of THIS SCRIPT's own checkout — resolved from this file's path,
-# never from the caller's cwd, so an absolute-path launch from elsewhere still
-# serves the checkout the script belongs to.
+# Run the reg_webapp dev servers (`reg-meta serve` and Vite) on free ports, from the
+# checkout this script lives in, never the caller's cwd.
 #
-# Modes:
-#   dev.sh                 interactive — start the servers and block (Ctrl-C stops).
-#   dev.sh smoke           ONE-SHOT — start, drive the catalog smoke flow with
-#                          agent-browser (smoke() below), tear down, exit with its
-#                          status. For agent visual verification: random ports +
-#                          guaranteed cleanup, so it never collides and never leaks
-#                          a server.
-#   dev.sh flows <out-dir> [journey...]
-#                          ONE-SHOT — start, run the user journeys (journeys.sh)
-#                          with agent-browser, tear down, exit with their status.
-#                          One PNG per journey lands in <out-dir>. Named journeys
-#                          run only those; no names runs the served fixture's.
-#   dev.sh shot [viewport...] <route>...
-#                          ONE-SHOT — screenshot each route, tear down, exit.
-#                          Viewport flags before the routes capture responsive
-#                          breakpoints (default desktop): --mobile (375x812),
-#                          --tablet (768x1024), --desktop (1280x900), --wide
-#                          (1920x1080), --all (the four), or --viewport WxH
-#                          (repeatable). Each viewport × route is captured with
-#                          agent-browser: a PNG, the accessibility snapshot
-#                          (.snapshot.txt) and an axe audit (.a11y.txt);
-#                          non-desktop captures get a `-<label>` suffix.
-#   dev.sh ab <args>...    the pinned agent-browser in this checkout's named session
-#                          (`<checkout>-ui`), to drive a page an interactive run serves;
-#                          no servers. `ab close` ends the browser.
-#   dev.sh preview         preview_start entry point (.claude/launch.json) — like
-#                          interactive serve, but the frontend binds the MCP-assigned
-#                          $PORT so preview_start attaches to OUR vite and parallel
-#                          sessions don't collide. Not meant to be run by hand.
-#
-# Leading catalog flags (before the mode), one of, work with every mode:
-#   --fixture-db           serve a DETERMINISTIC SYNTHETIC catalog: the reg_meta.db
-#                          `reg-build` makes from conformance/cases/fixtures/webapp-dev,
-#                          looked up in the shared fixture cache
-#                          (<target>/debug/reg-fixture, built on a miss) and exported
-#                          as REG_META_DB.
-#   --paired-fixture       build the synthetic holdings pair into a per-session
-#                          temp directory (<target>/debug/reg-fixture --paired), export
-#                          REG_WEBAPP_FIXTURE=paired, and select catalog fixture.
-#   --db DIR [--catalog NAME]
-#                          serve DIR (a directory holding reg_meta.db; sets
-#                          REG_META_DB; relative to the checkout root, as the
-#                          variable is); --catalog also serves its holdings partner
-#                          reg_meta_<NAME>.db there (a steward site, e.g. swecov; sets
-#                          REG_META_CATALOG). The two variables may be exported
-#                          instead.
-#
-# smoke/shot/flows run agent-browser, pinned in reg_webapp/frontend/package.json, in a
-# browser session private to this invocation (closed on exit). It drives an
-# installed Google Chrome; with none, run `agent-browser install` once.
-#
-# Ports are automatic (two of these never collide); pin with RUST_PORT /
-# FRONTEND_PORT if you need to know them up front. smoke/shot screenshots land in
-# a UNIQUE per-invocation directory under /tmp — printed on startup, and kept
-# after teardown because the pictures are the evidence — unless REG_WEBAPP_SHOTS
-# names a directory of your own. So concurrent runs never overwrite each other's
-# captures.
+# usage() below lists the catalogs and modes; .agents/skills/run-reg-webapp/SKILL.md has
+# the prerequisites and gotchas. `preview` is the preview_start entry point
+# (.claude/launch.json): interactive serve with the frontend on the MCP-assigned $PORT,
+# not meant to be run by hand. RUST_PORT / FRONTEND_PORT pin the ports. smoke/shot
+# screenshots land in a unique directory under /tmp, printed on startup and kept, unless
+# REG_WEBAPP_SHOTS names one.
 set -uo pipefail
 # Job control so each background server runs in its OWN process group — lets
 # cleanup() kill the WHOLE tree (the frontend subshell AND the bun→vite grandchild
@@ -211,14 +154,6 @@ if [ "$mode" = shot ]; then
 			}
 			viewports+=("$2")
 			shift 2
-			;;
-		--viewport=*)
-			viewports+=("${1#*=}")
-			shift
-			;;
-		--)
-			shift
-			break
 			;;
 		-*)
 			echo "dev: unknown shot flag '$1'" >&2
@@ -495,9 +430,9 @@ shot)
 serve | preview)
 	# `serve` is interactive (Ctrl-C stops); `preview` is the preview_start entry
 	# (the MCP stops it via preview_stop). Both just block on the running servers.
-	printf 'reg_webapp dev (%s):\n  rust    : http://127.0.0.1:%s\n  frontend: %s\n  flows   : REG_WEBAPP_DEV_URL=%s\n' \
+	printf 'reg_webapp dev (%s):\n  rust    : http://127.0.0.1:%s\n  frontend: %s\n' \
 		"$([ "$mode" = preview ] && echo 'preview_start' || echo 'Ctrl-C to stop')" \
-		"$rust_port" "$dev_url" "$dev_url"
+		"$rust_port" "$dev_url"
 	# Steady state: block until Ctrl-C (INT trap -> nonzero) or a server exits. A
 	# bare `wait` is fine — startup already succeeded; a later single-server crash
 	# is a rare dev event you'll see and Ctrl-C. (`wait -n` isn't in bash 3.2.)
