@@ -11,7 +11,11 @@ import {
 import type { CatalogPeriod, Context, Coverage, RegisterShow } from "./api";
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
-import { coverageRead, registerSubjectNames } from "./catalog_names";
+import {
+  coverageRead,
+  registerSubjectNames,
+  retryCoverageRead,
+} from "./catalog_names";
 import { deliveredPeriods } from "./catalog_period";
 import { type BrowseRow, foldRows, matchRows } from "./column_items";
 import { type Space, stewardDatabases } from "./databases";
@@ -35,6 +39,7 @@ import {
   variablePeriods,
   yearSpan,
 } from "./study_window";
+import { Button } from "./ui/Button";
 import { Definitions } from "./ui/Definitions";
 import { EmptyState } from "./ui/EmptyState";
 import { EntityPill } from "./ui/EntityPill";
@@ -114,6 +119,7 @@ export function RegisterView(props: {
     return props.node.tables.filter((table) => delivering.has(table.fqid));
   });
   const coverage = createCatalogRead(() => coverageRead(props.node.fqid));
+  let tableRegion!: HTMLDivElement;
   const tableList = createMemo(() => {
     const { value } = coverage();
     return (
@@ -281,110 +287,130 @@ export function RegisterView(props: {
             />
           </div>
           {/* The box first, then the tables' timelines, then the variables
-              (#2110, maintainer 2026-11-11, arrangement Y). */}
-          <Show
-            when={!coverage().loading}
-            fallback={
-              <Show when={filterTables().length > 1}>
-                <div class={styles.tableRowsLoading} aria-busy="true">
-                  <Skeleton count={filterTables().length} />
-                </div>
-              </Show>
-            }
-          >
+              (#2110, maintainer 2026-11-11, arrangement Y). The wrapper takes
+              the focus after Retry. */}
+          <div ref={tableRegion} tabindex={-1} class={styles.tableRegion}>
             <Show
-              when={tableList()}
+              when={!coverage().loading}
               fallback={
-                <StatusRow tone="error">
-                  The tables' years did not load. Reload the page to try again.
-                </StatusRow>
+                <Show when={filterTables().length > 1}>
+                  <div class={styles.tableRowsLoading} aria-busy="true">
+                    <Skeleton count={filterTables().length} />
+                  </div>
+                </Show>
               }
             >
-              {(tables) => (
-                <Show when={filterable()}>
-                  <VariableRowList
-                    label="Tables"
-                    note={<span class={styles.note}>Click to filter</span>}
-                    axis={axis()}
+              <Show
+                when={tableList()}
+                fallback={
+                  <StatusRow
+                    tone="error"
+                    live="alert"
+                    action={
+                      <Button
+                        variant="ghost"
+                        onPress={() => {
+                          retryCoverageRead(props.node.fqid);
+                          tableRegion.focus();
+                        }}
+                      >
+                        Retry
+                      </Button>
+                    }
                   >
-                    <For each={tables()} keyed={(row) => row.table.fqid}>
-                      {(row) => {
-                        const pill = () => (
-                          <EntityPill entity="table" name={row().table.name} />
-                        );
-                        return (
-                          <>
-                            <VariableRow
-                              name={
-                                <span class={styles.tableRowName}>
-                                  {/* With one table, only its databases filter. */}
-                                  <Show
-                                    when={filterTables().length > 1}
-                                    fallback={pill()}
-                                  >
-                                    <Chip
-                                      table={row().table.fqid}
-                                      database={null}
-                                    >
-                                      {pill()}
-                                    </Chip>
-                                  </Show>
-                                  <Show when={row().databases.length === 1}>
-                                    <EntityPill
-                                      entity="database"
-                                      name={row().databases[0].space.name}
-                                    />
-                                  </Show>
-                                </span>
-                              }
-                              {...periodBar(row().spans, bounds())}
-                              axis={axis()}
-                              window={studyBlock()}
+                    The tables' years did not load.
+                  </StatusRow>
+                }
+              >
+                {(tables) => (
+                  <Show when={filterable()}>
+                    <VariableRowList
+                      label="Tables"
+                      note={<span class={styles.note}>Click to filter</span>}
+                      axis={axis()}
+                    >
+                      <For each={tables()} keyed={(row) => row.table.fqid}>
+                        {(row) => {
+                          const pill = () => (
+                            <EntityPill
+                              entity="table"
+                              name={row().table.name}
                             />
-                            <Show when={row().databases.length > 1}>
-                              <For
-                                each={row().databases}
-                                keyed={({ space }) => space.id}
-                              >
-                                {(held) => (
-                                  <VariableRow
-                                    indent
-                                    name={
-                                      <span class={styles.tableRowName}>
-                                        <Chip
-                                          table={row().table.fqid}
-                                          database={held().space.id}
-                                        >
-                                          <EntityPill
-                                            entity="database"
-                                            name={
-                                              <>
-                                                {held().space.name}
-                                                <span class="visually-hidden">
-                                                  {` in ${row().table.name}`}
-                                                </span>
-                                              </>
-                                            }
-                                          />
-                                        </Chip>
-                                      </span>
-                                    }
-                                    {...periodBar(held().spans, bounds())}
-                                    axis={axis()}
-                                    window={studyBlock()}
-                                  />
-                                )}
-                              </For>
-                            </Show>
-                          </>
-                        );
-                      }}
-                    </For>
-                  </VariableRowList>
-                </Show>
-              )}
+                          );
+                          return (
+                            <>
+                              <VariableRow
+                                name={
+                                  <span class={styles.tableRowName}>
+                                    {/* With one table, only its databases filter. */}
+                                    <Show
+                                      when={filterTables().length > 1}
+                                      fallback={pill()}
+                                    >
+                                      <Chip
+                                        table={row().table.fqid}
+                                        database={null}
+                                      >
+                                        {pill()}
+                                      </Chip>
+                                    </Show>
+                                    <Show when={row().databases.length === 1}>
+                                      <EntityPill
+                                        entity="database"
+                                        name={row().databases[0].space.name}
+                                      />
+                                    </Show>
+                                  </span>
+                                }
+                                {...periodBar(row().spans, bounds())}
+                                axis={axis()}
+                                window={studyBlock()}
+                              />
+                              <Show when={row().databases.length > 1}>
+                                <For
+                                  each={row().databases}
+                                  keyed={({ space }) => space.id}
+                                >
+                                  {(held) => (
+                                    <VariableRow
+                                      indent
+                                      name={
+                                        <span class={styles.tableRowName}>
+                                          <Chip
+                                            table={row().table.fqid}
+                                            database={held().space.id}
+                                          >
+                                            <EntityPill
+                                              entity="database"
+                                              name={
+                                                <>
+                                                  {held().space.name}
+                                                  <span class="visually-hidden">
+                                                    {` in ${row().table.name}`}
+                                                  </span>
+                                                </>
+                                              }
+                                            />
+                                          </Chip>
+                                        </span>
+                                      }
+                                      {...periodBar(held().spans, bounds())}
+                                      axis={axis()}
+                                      window={studyBlock()}
+                                    />
+                                  )}
+                                </For>
+                              </Show>
+                            </>
+                          );
+                        }}
+                      </For>
+                    </VariableRowList>
+                  </Show>
+                )}
+              </Show>
             </Show>
-          </Show>
+          </div>
           {/* The list stays mounted through loading, a failed read and an
               empty filter, so its count's live region is never inserted
               with its first text (which is not announced). */}

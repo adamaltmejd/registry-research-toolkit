@@ -353,11 +353,11 @@ export function variableSpans({
         staged,
         blocked,
       } = drawnRow;
-      // In date order, so abutting parts of one name join into one run.
-      const drawnParts = row
-        .flatMap((column): LaneSpanSegment[] => {
+      /** The parts of the row's columns the database has, or those it lacks. */
+      const partsDrawn = (absent: boolean) =>
+        row.flatMap((column): LaneSpanSegment[] => {
           const part = parts.get(column.id);
-          if (!part) return [];
+          if (!part || part.absent !== absent) return [];
           // Pale is what a press does nothing with: a column the project
           // leaves out and can still add is drawn as any other.
           const state: ColumnState =
@@ -379,14 +379,14 @@ export function variableSpans({
             // The columns the staged change takes in or out.
             staged: staged === "add" ? part.inside : part.taken,
           }));
-        })
-        .sort((a, b) => a.from - b.from);
-      // Columns the database lacks draw their own years, over every database's.
-      const segments = widen(
-        table,
-        row.every((column) => parts.get(column.id)?.absent) ? null : database,
-        drawnParts,
-      );
+        });
+      // Columns the database lacks draw their own years, over every database's,
+      // and are widened against every database's deliveries. In date order, so
+      // abutting parts of one name join into one run.
+      const segments = [
+        ...widen(table, database, partsDrawn(false)),
+        ...widen(table, null, partsDrawn(true)),
+      ].sort((a, b) => a.from - b.from);
       if (!segments.length) return [];
       // One name per spelling: releases that share years repeat it.
       const spellings = [...new Set(row.map((column) => column.spelling))];

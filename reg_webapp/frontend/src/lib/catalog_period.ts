@@ -54,27 +54,16 @@ export function deliveredPeriods(
   return rows.flatMap((row) => {
     const gaps = (reason: string) =>
       (row.gaps ?? []).flatMap((gap) =>
-        gap.reason === reason ? [periodDays(gap.period)] : [],
+        gap.reason === reason ? [gap.period] : [],
       );
     const releases = gaps("release_without_column");
-    let days = mergeIntervals([
-      ...row.spans.map(periodDays),
-      ...(undocumented ? releases : []),
-    ]);
-    // A gap lies between releases or columns, so both its ends are dated.
-    for (const [first, last] of [
+    const spanned = mergeIntervals(
+      [...row.spans, ...(undocumented ? releases : [])].map(periodDays),
+    ).map(daysPeriod);
+    return periodsLess(spanned, [
       ...gaps("no_release"),
       ...(undocumented ? [] : releases),
-    ])
-      days = days.flatMap(([from, to]) =>
-        (
-          [
-            [from, to < first ? to : shiftDay(first, -1)],
-            [from > last ? from : shiftDay(last, 1), to],
-          ] as Interval[]
-        ).filter(([a, b]) => a <= b),
-      );
-    return days.map(daysPeriod);
+    ]);
   });
 }
 

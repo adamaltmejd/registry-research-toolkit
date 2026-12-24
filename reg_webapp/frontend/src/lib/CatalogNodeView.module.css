@@ -82,6 +82,10 @@
   font-size: var(--micro-label-size);
   font-weight: 400;
 }
+.tableRegion:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring-inset);
+}
 .tableRowsLoading {
   padding: var(--space-2) var(--space-4);
 }
