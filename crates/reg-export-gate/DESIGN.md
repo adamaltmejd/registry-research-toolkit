@@ -9,9 +9,10 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
 ## Shape
 
 
-- **One crate, library and binary.** It depends on `reg-core` for the identifier shape
-  and SHA-256, whose dependencies it nearly all has already, and reads no catalog. The
-  binary only parses arguments and prints the result; tests drive the library, and the
+- **One crate, library and binary.** Its one workspace dependency is `reg-base` (the
+  identifier shape, SHA-256 and lowercase hex, ISO days), never `reg-core`, so a
+  `reg-core` change needs no gate version and moves no server's pin. It reads no catalog.
+  The binary only parses arguments and prints the result; tests drive the library, and the
   corpus runs through both. It runs as a child process of whatever calls it (the
   runner, a pipeline), never linked into it: it installs a process-wide panic hook and
   aborts when out of memory.
@@ -64,11 +65,11 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   exported files carry none, where R's arrow always writes one. Pinned options: data
   page v1, no compression, no dictionary, no statistics, row groups of 1,048,576 rows,
   `created_by` `reg-export-gate <version>`. Byte identity holds per gate version.
-- **The backstop** scans the published tables with `reg_core::identifier_shape`, a scan
+- **The backstop** scans the published tables with `reg_base::identifier_shape`, a scan
   by hand over runs of ASCII digits (the `regex` crate has no lookaround). The runner's
-  note form uses the same function, which is why it lives in `reg-core`: the runner
-  never links the gate. `tests/backstop/shapes.json` pins it to the R pattern: inputs
-  and the R pattern's verdict, computed once by running it.
+  note form uses the same function, re-exported by `reg-core`, which is why it lives in
+  `reg-base`: the runner never links the gate. `tests/backstop/shapes.json` pins it to the
+  R pattern: inputs and the R pattern's verdict, computed once by running it.
 - **Clearing a prior export** treats a link or any non-regular entry in the output
   folder, and an output that is itself a link, as not the gate's
   (`output_not_gate_export`), including `output/` naming a link: the gate drops a

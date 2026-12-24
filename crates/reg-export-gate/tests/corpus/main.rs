@@ -35,7 +35,7 @@ fn source_of(case: &Value) -> String {
 }
 
 fn sha256(bytes: &[u8]) -> String {
-    reg_core::sha256_hex(bytes)
+    reg_base::sha256_hex(bytes)
 }
 
 /// A finding as the corpus and the report write it: an absent key is null.

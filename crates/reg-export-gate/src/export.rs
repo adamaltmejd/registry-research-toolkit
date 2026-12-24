@@ -15,7 +15,7 @@ use parquet::file::properties::{EnabledStatistics, WriterProperties, WriterVersi
 use serde::Serialize;
 use serde_json::Value;
 
-use reg_core::sha256_hex;
+use reg_base::sha256_hex;
 
 use crate::disclosure::{Published, Suppressed};
 use crate::structure::MAX_RECORD_BYTES;
