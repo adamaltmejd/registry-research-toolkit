@@ -87,6 +87,9 @@ pub struct Segment {
     pub special_values: Vec<SpecialValue>,
     #[serde(default)]
     pub value_set: Option<ValueSetRef>,
+    /// The classification version the values belong to; no code list by itself.
+    #[serde(default)]
+    pub classification: Option<String>,
     /// `yes` or `no`; a `no` segment's value set is no code list for its values.
     #[serde(default)]
     pub coded: Option<String>,

@@ -6,7 +6,11 @@
 //! or drops lookup codes, breaks valid multi-line labels, ignores the optional label
 //! column, accepts malformed quoting or empty/duplicate/missing-column CSVs, lets
 //! `codes` and `codes_from` coexist, lets `codes_from` replace a manual column's
-//! `manual.codes`, or allows `codes_from` on an identifier fails here.
+//! `manual.codes`, or allows `codes_from` on an identifier fails here. So does a compile
+//! that draws made-up values without saying so (`expected_warnings.json`): a linked column
+//! without codes, a coded number column listing only `.` or a catalog date held as text
+//! with no encoding left unwarned, or a warning on a column whose codes, encoding or date
+//! quantiles the user has stated.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -17,9 +21,22 @@ use serde::Deserialize;
 use serde_json::Value;
 
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
-struct LocatedRefusal {
+struct Located {
     code: String,
     at: String,
+}
+
+/// The `(code, at)` of each refusal or warning in `items`.
+fn located(items: &Value) -> Vec<Located> {
+    items
+        .as_array()
+        .expect("an array")
+        .iter()
+        .map(|item| Located {
+            code: item["code"].as_str().expect("code").to_owned(),
+            at: item["at"].as_str().expect("at").to_owned(),
+        })
+        .collect()
 }
 
 fn run_compile(fixture: &Path, rules: &Path, out: &Path) -> Output {
@@ -102,6 +119,14 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
             .unwrap_or_else(|| panic!("missing column {name}"));
         assert_eq!(column.codes, expected_codes, "column {name}");
     }
+    let printed: Value = serde_json::from_slice(&ok.stdout).expect("warnings JSON");
+    let mut warned = located(&printed["warnings"]);
+    warned.sort();
+    let expected_warnings: Vec<Located> = serde_json::from_slice(
+        &std::fs::read(fixture.join("expected_warnings.json")).expect("expected_warnings"),
+    )
+    .expect("valid expected_warnings");
+    assert_eq!(warned, expected_warnings);
 
     let refused_rules = stage_refused_rules(&fixture, &out_dir);
     let bad_path = out_dir.join("bad.json");
@@ -109,17 +134,9 @@ fn codes_from_compiles_allowed_lookup_and_refuses_violations() {
     assert_eq!(refused.status.code(), Some(2));
     assert!(!bad_path.exists());
     let body: Value = serde_json::from_slice(&refused.stderr).expect("refusal JSON");
-    let mut got: Vec<LocatedRefusal> = body["refusals"]
-        .as_array()
-        .expect("refusals array")
-        .iter()
-        .map(|r| LocatedRefusal {
-            code: r["code"].as_str().expect("code").to_owned(),
-            at: r["at"].as_str().expect("at").to_owned(),
-        })
-        .collect();
+    let mut got = located(&body["refusals"]);
     got.sort();
-    let mut expected: Vec<LocatedRefusal> = serde_json::from_slice(
+    let mut expected: Vec<Located> = serde_json::from_slice(
         &std::fs::read(fixture.join("expected_refusals.json")).expect("expected_refusals"),
     )
     .expect("valid expected_refusals");

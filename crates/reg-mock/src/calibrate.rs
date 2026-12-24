@@ -332,7 +332,7 @@ struct Held<'a> {
     /// Its place among the files and in the file.
     at: (usize, usize),
     column: &'a SpecColumn,
-    meta: BuiltColumnMeta,
+    meta: &'a BuiltColumnMeta,
     refs: &'a [(String, Option<usize>)],
     /// Entered by hand: the project is the home of its codes.
     entered: bool,
@@ -424,7 +424,7 @@ fn groups<'a>(
                 file: &b.file,
                 at: (f, c),
                 column,
-                meta: b.column_meta[c],
+                meta: &b.column_meta[c],
                 refs: &b.column_refs[c],
                 entered: b.manual.contains(&column.name),
                 format: b.file.effective_format(spec.format),

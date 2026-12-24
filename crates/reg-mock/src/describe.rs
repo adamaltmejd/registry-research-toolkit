@@ -338,7 +338,7 @@ pub fn describe(
         let file_sources = &file_sources_list[file_idx];
         let mut col_prot = vec![false; b.file.columns.len()];
         for (idx, col) in b.file.columns.iter().enumerate() {
-            let meta = b.column_meta[idx];
+            let meta = &b.column_meta[idx];
             // Identifier evidence, apart from what only a key role says.
             let mut is_identifier = meta.identifier || col.is_id();
             let col_srcs = &b.column_sources[idx];
@@ -567,7 +567,7 @@ pub fn describe(
                          overrides in project_data.json: give them the same",
                     ));
                 }
-                let meta = column_meta[idx];
+                let meta = &column_meta[idx];
                 // The column's winning date encoding: the period's, else its own. The
                 // runner's period column that places no variable stays structure only.
                 let encoding = if col_srcs.is_empty() {

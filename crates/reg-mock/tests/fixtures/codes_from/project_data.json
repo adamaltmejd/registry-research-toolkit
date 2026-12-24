@@ -58,7 +58,25 @@
         {
           "display_name": "BadQuote",
           "manual": { "column": "BadQuote", "type": "text" }
-        }
+        },
+        { "variable": "scb/lisa/diagnos", "display_name": "Diagnos" },
+        { "variable": "scb/lisa/operation", "display_name": "Operation" },
+        {
+          "variable": "scb/lisa/examdatum",
+          "display_name": "Examdatum",
+          "stored": { "type": "text" }
+        },
+        {
+          "variable": "scb/lisa/startdatum",
+          "display_name": "Startdatum",
+          "stored": { "type": "text", "date_encoding": "yyyymmdd" }
+        },
+        {
+          "variable": "scb/lisa/slutdatum",
+          "display_name": "Slutdatum",
+          "stored": { "type": "int32" }
+        },
+        { "variable": "scb/lisa/kontroll", "display_name": "Kontroll" }
       ]
     }
   ]

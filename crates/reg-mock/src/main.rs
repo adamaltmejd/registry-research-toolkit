@@ -25,7 +25,8 @@
 //! 1 000 000 persons needs `--allow-large`. It prints the estimated rows and bytes first
 //! (an estimate, not the writers' exact sizes) and refuses an estimated total above 2 GiB
 //! without `--allow-large`. `compile` warns on stdout of a source with more than 50 rows
-//! per person across its years.
+//! per person across its years, of doubtful key markings, and of columns it fills with
+//! made-up values for want of codes or a date encoding.
 //!
 //! `order` and `fetch` send a steward credential from the environment only to the host named by
 //! `STEWARD_HOST`: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as

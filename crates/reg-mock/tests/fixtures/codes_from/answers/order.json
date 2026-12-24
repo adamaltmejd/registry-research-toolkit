@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "b327699c7a8f6d124d5a12e98dacae36d038988f7691a8920231415a4f15cc0c" },
+    "project": { "project_hash": "59563309703af7d35e5f4c533ff4bcd0f6a693a1d70db98f2d131bef25ca21b2" },
     "entries": [
       {
         "source": "lisa",
@@ -10,6 +10,60 @@
         "variable": "scb/lisa/sun2000inr",
         "period": { "start": "2020-01-01", "end": "2021-01-01" },
         "spelling": "Sun2000Inr"
+      },
+      {
+        "source": "lisa",
+        "binding": 11,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/diagnos",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Diagnos"
+      },
+      {
+        "source": "lisa",
+        "binding": 12,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/operation",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Operation"
+      },
+      {
+        "source": "lisa",
+        "binding": 13,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/examdatum",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Examdatum"
+      },
+      {
+        "source": "lisa",
+        "binding": 14,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/startdatum",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Startdatum"
+      },
+      {
+        "source": "lisa",
+        "binding": 15,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/slutdatum",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Slutdatum"
+      },
+      {
+        "source": "lisa",
+        "binding": 16,
+        "table": "scb/lisa/individer",
+        "release": null,
+        "variable": "scb/lisa/kontroll",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "spelling": "Kontroll"
       }
     ],
     "row_keys": []

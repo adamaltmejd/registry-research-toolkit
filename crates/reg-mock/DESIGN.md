@@ -391,6 +391,23 @@ stdout, exit 0) of an unmarked column named like another file's `person_key` or
 key, the warning advises checking the source's unit), since an unmarked id draws a random
 value and will not join (#2961).
 
+**Made-up values** (#2675). `compile` also warns (stdout, exit 0) of a column the mock
+has no real value for though the catalog says what it holds: no role (key, attribute,
+identifier) and no code for a value, so a list of missing-value codes alone counts as
+none. Where the column's type holds those codes (a text column; a number such as `99` in
+a numeric one) the mock draws only them; otherwise (`.` in a numeric column, or no list)
+it draws letters or amounts, unless a date encoding or a native date type draws days.
+`date_unstated`: every segment types the column `date` or `datetime`, the mock draws
+letters or amounts, and neither catalog nor project states how the date is written (an
+encoding the storage cannot hold warns as `date_encoding_unused` instead, date
+`quantiles` draw dates, and a boolean takes no encoding). `codes_unstated`: a segment
+says `coded = yes` or links a classification, and catalog, project and rules give no code
+for a value; also a catalog date drawn from missing-value codes alone, which no encoding
+changes. The warning names the links. A link is the vocabulary, not the column's list,
+and says nothing of how the delivery spells a code, so nothing is drawn from it. One
+warning per source and column, at its place in the rules. A column the catalog says
+nothing about gets none: names are not guessed from.
+
 ## Dates
 
 A date column is a native date or datetime, or one with a date encoding. `compile`

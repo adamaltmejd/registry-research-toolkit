@@ -7,6 +7,44 @@
         "period": { "start": "2020-01-01", "end": "2021-01-01" },
         "type": "text",
         "value_set": { "hash": "v1" }
+      },
+      {
+        "variable": "scb/lisa/diagnos",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "text", "classification": "class/icd/icd-10-se"
+      },
+      {
+        "variable": "scb/lisa/operation",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "text", "coded": "yes"
+      },
+      {
+        "variable": "scb/lisa/examdatum",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "date"
+      },
+      {
+        "variable": "scb/lisa/startdatum",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "date"
+      },
+      {
+        "variable": "scb/lisa/slutdatum",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "date"
+      },
+      {
+        "variable": "scb/lisa/kontroll",
+        "table": "scb/lisa/individer",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "integer",
+        "coded": "yes",
+        "value_set": { "hash": "v2" }
       }
     ],
     "next_cursor": null
