@@ -1263,6 +1263,7 @@ impl<'a> Context<'a> {
             .filter_map(|s| s.value_set.as_ref().map(|v| v.hash.as_str()))
             .collect();
         let has_value_set = !hashes.is_empty();
+        let undotted = segments.iter().any(|s| s.code_spelling.is_some());
         for hash in hashes {
             let Some(set) = self.answers.values.get(hash) else {
                 refusals.push(Refusal::new(
@@ -1275,8 +1276,13 @@ impl<'a> Context<'a> {
                 return None;
             };
             for code in set {
-                if seen.insert(code.code.as_str()) {
-                    codes.push(code.clone());
+                let mut code = code.clone();
+                // The mock writes a code as the delivery does.
+                if undotted {
+                    code.code.retain(|c| c != '.');
+                }
+                if seen.insert(code.code.clone()) {
+                    codes.push(code);
                 }
             }
         }
@@ -1335,7 +1341,7 @@ impl<'a> Context<'a> {
         let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
             coded: says_coded.then_some(links),
-            undotted: segments.iter().any(|s| s.code_spelling.is_some()),
+            undotted,
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
@@ -2822,7 +2828,7 @@ fn apply_rules(
                     refusals,
                 );
             }
-            let ruled = if !entered
+            let stated_codes = if !entered
                 && column_rules.key.is_none()
                 && column_rules.key_attribute.is_none()
                 && column_rules.codes_from.is_none()
@@ -2832,7 +2838,7 @@ fn apply_rules(
             } else {
                 loaded_codes
             };
-            if let Some(codes) = ruled {
+            if let Some(codes) = stated_codes {
                 if meta.undotted
                     && let Some(code) = codes.iter().find(|c| c.code.contains('.'))
                 {

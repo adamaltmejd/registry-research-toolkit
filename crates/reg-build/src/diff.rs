@@ -825,6 +825,7 @@ fn descriptions(conn: &Connection) -> Result<BTreeMap<String, (String, bool)>> {
     Ok(rows.into_iter().collect())
 }
 
+#[allow(clippy::too_many_lines)]
 fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     let pids = |c: &Connection| -> Result<BTreeSet<String>> {
         Ok(query(c, "SELECT pid FROM variable", |r| r.get(0))?

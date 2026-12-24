@@ -2095,6 +2095,7 @@ pub fn resolve(
 /// Different descriptions or special values reaching one final variable, naming both
 /// authoring locations; a curated date encoding its column cannot hold; a special value
 /// no date column of its variable can hold.
+#[allow(clippy::too_many_lines)]
 pub fn apply_metadata(
     resolved: &mut crate::Resolved,
     metadata: &[apply::Metadata],

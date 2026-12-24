@@ -12,8 +12,8 @@ use super::segments::{self, Segment};
 use super::shape::{self, DayPeriod, Definitions, Release, ValueSet, ValueSetNames};
 use super::show_evidence::{self, VariableEvidence};
 use reg_core::SpecialValue;
-use reg_core::manifest::CodeSpelling;
 use reg_core::days::Span;
+use reg_core::manifest::CodeSpelling;
 
 use super::{
     Cache, HeldClip, HeldSpace, HeldSpan, Operation, Param, Params, Period, Server, Type,
