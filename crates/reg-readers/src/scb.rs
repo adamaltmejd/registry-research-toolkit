@@ -459,6 +459,9 @@ pub fn read(
     let mut sets: BTreeMap<Vec<u32>, Option<ValueSet>> = BTreeMap::new();
     let mut duplicated: BTreeSet<String> = BTreeSet::new();
     let mut expired = 0;
+    // Cells holding a code and its label, and the value sets that had one.
+    let mut merged: BTreeSet<String> = BTreeSet::new();
+    let mut repaired: BTreeSet<String> = BTreeSet::new();
     for (k, rows) in &cvids {
         let release = &releases[&k.0];
         let period = release.from.as_ref().zip(release.to.as_ref());
@@ -504,7 +507,7 @@ pub fn read(
                 if valid.is_empty() {
                     return None;
                 }
-                let items: Vec<Item> = valid
+                let mut items: Vec<Item> = valid
                     .iter()
                     .map(|&m| {
                         let item = &lists.items[m as usize];
@@ -515,6 +518,7 @@ pub fn read(
                         }
                     })
                     .collect();
+                let split = split_merged_cells(&mut items, &mut merged);
                 let codes: BTreeSet<&str> = items.iter().map(|i| i.code.as_str()).collect();
                 let repeats = codes.len() < items.len();
                 let mut set = ValueSet::new(
@@ -530,6 +534,9 @@ pub fn read(
                     .iter()
                     .map(|&m| lists.items[m as usize].version.clone())
                     .collect();
+                if split {
+                    repaired.insert(set.hash.clone());
+                }
                 if repeats {
                     duplicated.insert(set.hash.clone());
                 }
@@ -594,6 +601,14 @@ pub fn read(
     if expired > 0 {
         out.warnings.push(format!(
             "{vs_input}: {expired} rows name a value set with no item valid in their release's period; their whole set stands"
+        ));
+    }
+    if !repaired.is_empty() {
+        let cells: Vec<String> = merged.iter().map(|c| format!("{c:?}")).collect();
+        out.warnings.push(format!(
+            "{vs_input}: {} value sets hold a code and its label in one cell, split or dropped: {}",
+            repaired.len(),
+            cells.join(", ")
         ));
     }
     if !duplicated.is_empty() {
@@ -1226,6 +1241,47 @@ fn members(
         members.dedup();
     }
     Ok(lists)
+}
+
+/// Repair the items where the export holds a code and its label in one cell, with no
+/// label (`4 Ingen alls`): split the cell where the list has no such code, drop it where
+/// that code's label holds the cell's words in order, and leave it otherwise
+/// (crates/DESIGN.md, "SCB value sets"). The repaired cells go to `repaired`; the result
+/// says whether there was one.
+fn split_merged_cells(items: &mut Vec<Item>, repaired: &mut BTreeSet<String>) -> bool {
+    let mut any = false;
+    for at in (0..items.len()).rev() {
+        let item = &items[at];
+        let Some((code, text)) = item.code.split_once(' ') else {
+            continue;
+        };
+        let digits = code.strip_prefix('-').unwrap_or(code);
+        if item.label.is_some()
+            || digits.is_empty()
+            || !digits.bytes().all(|b| b.is_ascii_digit())
+            || !text.chars().any(char::is_alphabetic)
+        {
+            continue;
+        }
+        let (code, text) = (code.to_owned(), text.to_owned());
+        let cell = item.code.clone();
+        match items.iter().find(|other| other.code == code) {
+            None => {
+                items[at].code = code;
+                items[at].label = Some(text);
+            }
+            Some(other) => {
+                let mut words = other.label.as_deref().unwrap_or("").split_whitespace();
+                if !text.split_whitespace().all(|w| words.any(|l| l == w)) {
+                    continue;
+                }
+                items.remove(at);
+            }
+        }
+        repaired.insert(cell);
+        any = true;
+    }
+    any
 }
 
 /// Export text as served. The undefined CP1252 bytes the server holds (DOS CP850

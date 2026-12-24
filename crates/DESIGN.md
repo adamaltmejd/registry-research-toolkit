@@ -627,6 +627,14 @@ make a variable sensitive. Where a source states the flag otherwise, a
   `set:<slug>` and stored in `var_set.description_text` (#2322). Table and release
   descriptions remain fields of those entities. No fact gets a second semantic home. A value-set override chooses the
   occurrence's own set while retaining its source population alternatives as evidence.
+  `value_set_drop` (#3107) takes named codes off each selected occurrence's own list,
+  for an item no other list leaves out: a total or a range read as a code, a junk or
+  duplicate item, a second coding the column's stored type cannot hold. Select only the
+  years whose stored type cannot hold the codes. The shortened list is a new value set
+  under the old one's names. It is stated alone and overlaps `value_set`. An occurrence
+  with no list or with lists per population, a code a selected list does not state and a
+  drop that leaves nothing are refused, so a list the provider corrects cannot pass a
+  relock silently.
   Unsupported entity/field combinations are located refusals. Type corrections that
   change the family participate in F6 and ambiguity resolution. Corrected conflict
   markers clear while the original premises remain evidence. A date encoding takes
@@ -861,7 +869,7 @@ Kind-specific content is:
   `at` period set.
 
 `set.fields` is closed: `table`, `name` (a table's), `variable`, `label`, `description`, `sets`, `unit`,
-`definition`, `operational_definition`, `value_set`, `coded`, `period`, `spelling`,
+`definition`, `operational_definition`, `value_set`, `value_set_drop`, `coded`, `period`, `spelling`,
 `identifier`, `sensitive`, `type`, `date_encoding`, `special_values` (a `var:` subject; see
 "Date encodings"), `code_spelling` (a `var:` subject; see "Row filters by code"),
 `notice`, `coverage`, `classification`,
@@ -874,7 +882,7 @@ asserted occurrence's column is its subject's folded spelling unless `spelling` 
 the delivered form (`IDNR` for a subject that folds to `idnr`); it must fold to the
 subject's, and it is part of the statement's identity only when stated. A statement's hash leaves every unstated
 `set` field out, so adding or renaming a field moves no other statement's key. Lists of sets,
-tags, sentinels and special values normalize as sorted sets; asserted codes sort by code, while
+tags, sentinels, dropped codes and special values normalize as sorted sets; asserted codes sort by code, while
 duplicate codes are refused. Addresses normalize folded spellings, expanded braces and
 sorted guards and period tokens before hashing. Links add relations; conflicting
 successions refuse. There is no successor-choice or `reject` form. Merged release
@@ -1160,8 +1168,15 @@ anything derived from all of them lives no longer than its phase.**
   release, a superset of what the source stated. A set left empty by its dates stands
   whole and is counted in one warning. The value set is the content of the items kept,
   so CVIDs with equal content are one value set, named by every `Värdemängdsversion` its
-  items carry. A code repeated across levels keeps its first item, counted in one
-  warning. A CVID whose every item has version, level and code all equal to one of the
+  items carry. SCB's export holds a few items as code and label in one cell with no
+  label (`4 Ingen alls`: an integer, a space, text with a letter; #3107). Where the list
+  has no code `4`, the cell reads as code `4`, label `Ingen alls`; where the label of
+  code `4` holds the cell's words in order, the cell is dropped; otherwise it stays, so a
+  different meaning stays visible. One warning names every cell repaired. Only an item with
+  no label is read so: thousands of labelled items hold an integer and a space in their code
+  (`20 exkl. 20.13`). The rule has no stale refusal: a cell the export corrects stops
+  matching and shows in the catalog diff. A code repeated across levels keeps its first
+  item, counted in one warning. A CVID whose every item has version, level and code all equal to one of the
   config's `uncoded` names (`Tal`, `Beskrivande text`) marks the column as not coded
   when every row's CVID does; otherwise such a population simply has no value set. Rows
   naming different value sets give the occurrence its sets per population, and a

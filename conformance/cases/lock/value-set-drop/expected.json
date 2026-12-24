@@ -1,0 +1,14 @@
+{
+  "occurrences": [
+    ["demo/r/x", "X", "0,1 (alla,janej)"],
+    ["demo/r/x", "X", "0,0+1,1 (alla)"],
+    ["demo/r/y", "Y", null],
+    ["demo/r/z", "Z", "0,1 (alla,janej)"]
+  ],
+  "refused": [
+    "registers/demo/r/curation.toml:7: value-set-drop-code-missing:",
+    "registers/demo/r/curation.toml:13: value-set-drop-no-list:",
+    "registers/demo/r/curation.toml:19: value-set-drop-empty:",
+    "registers/demo/r/curation.toml:25: curation-overlap:"
+  ]
+}
