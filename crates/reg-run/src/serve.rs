@@ -1642,7 +1642,9 @@ async fn page_review(
             let mut html = format!(
                 "<p>{baseline}</p>\n\
                  <p>Review check: watch for figures that pin a group's exact N, especially across \
-                 repeated exports and partitions (a Total row beside all group means).</p>\n\
+                 repeated exports and partitions (a Total row beside all group means). Before \
+                 approving, read the text columns for ids and personal names; in a describe run \
+                 they hold the delivery's file and column names.</p>\n\
                  {restarted}<p><a href=\"?flagged=1\">Flagged rows only</a> · \
                  <a href=\"?\">All rows</a></p>\n"
             );
