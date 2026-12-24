@@ -13,9 +13,10 @@ drives it lives in `plugins/regkit`.
   rows. Keys are synthetic, never real person numbers.
 - **Not a server capability.** The hosted MCP exposes metadata only. Mock generation
   runs in the `reg-mock` binary on the researcher's machine, offline.
-- **Network in `fetch` only.** `reg-mock fetch` saves the catalog's answers verbatim
-  from its MCP tools into the project, where they are committed; `compile`, `generate`
-  and `calibrate` read only files. Output then depends only on files in the project.
+- **Network in `order` and `fetch` only.** `reg-mock fetch` saves the catalog's answers
+  verbatim from its MCP tools into the project, where they are committed; `compile`,
+  `generate` and `calibrate` read only files. Output then depends only on files in the
+  project.
 
 ## Two contracts, one crate
 
@@ -101,6 +102,19 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    unit and year on their own streams keyed by pool and attribute name, never a column's,
    so files across sources join and agree.
 8. **Same inputs, same bytes** (`rng.rs`, `write.rs`).
+
+## Order
+
+`reg-mock order --catalog URL --project FILE --operation validate|order|materialize_order`
+is one call of the MCP `order` tool with the project file as its `project`, so an agent
+passes a path and not the whole document, which it could also retype wrongly. It prints
+the answer's `structuredContent` pretty-printed on stdout and saves nothing. It is no
+mock step: it lives here because this binary already reads the file, calls the catalog and
+holds the steward credential (below, "Fetch", with its rate-limit waits and refusals).
+`validate` reports a project's errors in its answer (exit 0, `ok: false`), as the tool
+does; a blocked or invalid `order` is `catalog_refused`. The answer of
+`materialize_order` is wrapped with its `meta`, so it is not the order file the runner
+reads: `fetch --order-file` writes that one.
 
 ## Fetch
 

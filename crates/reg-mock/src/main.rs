@@ -1,13 +1,20 @@
-//! `reg-mock`: local mock data (`DESIGN.md`). `fetch` saves the catalog's answers;
-//! `compile`, `generate` and `calibrate` run offline on them.
+//! `reg-mock`: local mock data (`DESIGN.md`). `order` and `fetch` call the catalog;
+//! `compile`, `generate` and `calibrate` run offline on what `fetch` saved.
 //!
 //! ```text
+//! reg-mock order --catalog URL --project FILE --operation validate|order|materialize_order
 //! reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]
 //! reg-mock compile --project FILE --rules FILE --answers DIR --out FILE
 //! reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]
 //! reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]
 //! reg-mock calibrate --project FILE --rules FILE --answers DIR --package DIR --out FILE [--persons national|N]
 //! ```
+//!
+//! `order` is the catalog's `order` tool on the project file, so a caller passes the file
+//! and not its text: it prints the answer (`{data, meta}`) on stdout and saves nothing.
+//! `validate` exits 0 with a project's findings too (`data.ok` says whether it has an
+//! error); a project `order` or `materialize_order` blocks is a refusal. `order` and
+//! `fetch` take the steward credential alike.
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
 //! `FILE`: the file a steward's extract runner reads, which the saved `manifest.json`
@@ -21,7 +28,7 @@
 //! per person across its years, of doubtful key markings, and of columns it fills with
 //! made-up values for want of codes or a date encoding.
 //!
-//! `fetch` sends a steward credential from the environment only to the host named by
+//! `order` and `fetch` send a steward credential from the environment only to the host named by
 //! `STEWARD_HOST`: `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as
 //! `CF-Access-Client-Id` and `CF-Access-Client-Secret` (a steward behind Cloudflare
 //! Access), or `STEWARD_PASSWORD` as `Authorization: Bearer` (a steward behind a password). With none set, it reads the table for the catalog's host in `~/.config/regkit/credentials` (mode 600; DESIGN.md, "Fetch"). `--version` prints the toolkit release the binary ships in.
@@ -39,6 +46,7 @@
 //! exits 2; a usage error exits 64.
 
 use std::collections::BTreeSet;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
@@ -51,7 +59,8 @@ use reg_mock::spec::{SPEC_VERSION, Spec};
 use reg_mock::{generate, write};
 use serde_json::{Value, json};
 
-const USAGE: &str = "reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
+const USAGE: &str = "reg-mock order --catalog URL --project FILE --operation validate|order|materialize_order\n       \
+                     reg-mock fetch --catalog URL --project FILE --mode order|materialize --out DIR [--order-file FILE]\n       \
                      reg-mock compile --project FILE --rules FILE --answers DIR --out FILE\n       \
                      reg-mock generate --spec FILE --out DIR [--seed N] [--persons N] [--allow-large]\n       \
                      reg-mock describe --project FILE --answers DIR --out FILE [--structure-only | --figures SOURCE[=YEAR,...] ...]\n       \
@@ -80,6 +89,7 @@ fn main() {
     help();
     let mut args = std::env::args().skip(1);
     match args.next().as_deref() {
+        Some("order") => run_order(args),
         Some("fetch") => run_fetch(args),
         Some("compile") => run_compile(args),
         Some("generate") => run_generate(args),
@@ -100,6 +110,41 @@ fn usage(message: &str) -> ! {
 fn refuse(refusals: &[Refusal]) -> ! {
     eprintln!("{}", json!({ "refusals": refusals }));
     std::process::exit(2);
+}
+
+fn run_order(mut args: impl Iterator<Item = String>) -> ! {
+    let (mut catalog, mut project, mut operation) = (None, None, None);
+    while let Some(flag) = args.next() {
+        let slot = match flag.as_str() {
+            "--catalog" => &mut catalog,
+            "--project" => &mut project,
+            "--operation" => &mut operation,
+            _ => usage(&format!("order: unknown flag {flag}")),
+        };
+        *slot = Some(
+            args.next()
+                .unwrap_or_else(|| usage(&format!("{flag} needs a value"))),
+        );
+    }
+    let (Some(catalog), Some(project), Some(operation)) = (catalog, project, operation) else {
+        usage("order: --catalog, --project and --operation are required");
+    };
+    if !["validate", "order", "materialize_order"].contains(&operation.as_str()) {
+        usage("--operation is validate, order or materialize_order");
+    }
+    let project = read_json(Path::new(&project));
+    let catalog = Catalog::from_env(&catalog).unwrap_or_else(|r| refuse(&[r]));
+    let answer = catalog
+        .call(
+            "order",
+            &json!({ "operation": operation, "project": project }),
+        )
+        .unwrap_or_else(|r| refuse(&r));
+    // Not `println!`, which panics when the reader closes the pipe.
+    let mut stdout = std::io::stdout();
+    writeln!(stdout, "{answer:#}")
+        .unwrap_or_else(|e| refuse(&[Refusal::io(Path::new("stdout"), &e)]));
+    std::process::exit(0);
 }
 
 fn run_fetch(mut args: impl Iterator<Item = String>) -> ! {

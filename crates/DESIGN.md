@@ -114,8 +114,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
   data side. It reads no catalog; it depends on `reg-core` for the identifier shape. Its design is
   [reg-export-gate/DESIGN.md](reg-export-gate/DESIGN.md).
 - `reg-mock`: local mock data, the `reg-mock` binary on the researcher's machine. It
-  reads catalog answers saved from the MCP, never a catalog file or the network. Its
-  design is [reg-mock/DESIGN.md](reg-mock/DESIGN.md).
+  calls the catalog's MCP, never a catalog file: `order` on the project file, and
+  `fetch`, whose saved answers the mock is compiled from offline. Its design is
+  [reg-mock/DESIGN.md](reg-mock/DESIGN.md).
 - `reg-run`: the runner for private research servers other than MONA,
   with a queue, the export gate as a child process, human review and an agent API, and
   `reg-run local`, its mock run. Its design is [reg-run/DESIGN.md](reg-run/DESIGN.md).
