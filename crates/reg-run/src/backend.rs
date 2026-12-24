@@ -316,7 +316,7 @@ pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
             since: now_started(),
         },
     )?;
-    let child = Command::new(exe)
+    let mut child = Command::new(exe)
         .arg("supervise")
         .arg(dir)
         .process_group(0)
@@ -330,7 +330,13 @@ pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
         pid: child.id(),
         start: String::new(),
     });
-    json_file(&dir.join(SUPERVISOR), &proc)?;
+    // Unnamed, it would be taken for lost: it goes before it can start a command
+    // the runner has already looked for.
+    if let Err(e) = json_file(&dir.join(SUPERVISOR), &proc) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(e);
+    }
     Ok(child)
 }
 

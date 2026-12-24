@@ -74,13 +74,19 @@ fn restart_resumes_a_running_job() {
 }
 
 /// Fails if two real runs of one project overlap (they share the cell-key store):
-/// the second job finds the first's marker and exits 7, `code_error`.
+/// the second job finds the first's marker and exits 7, `code_error`. The first
+/// run's record cannot be written when its `validate` ends, and the runner
+/// restarts meanwhile: fails too if the run list takes what the record does not
+/// hold (the project then looks free), or the retried step trips on what the
+/// first try left.
 #[test]
 fn runs_of_one_project_never_overlap() {
-    let server = Server::start();
+    let mut server = Server::start();
+    let go = server.root.join("go");
     pushed(
         &server,
         &Job {
+            validate: &format!("until [ -e {} ]; do sleep 0.05; done", go.display()),
             run: r#"busy="$REG_KEYS.busy"; test ! -e "$busy" || exit 7
 touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_EXPORT"/"#,
             ..Job::default()
@@ -88,6 +94,30 @@ touch "$busy"; sleep 1; rm "$busy"; cp fixture/*.parquet "$REG_EXPORT"/"#,
     );
     let first = server.submit("p", "main").1["id"].as_u64().unwrap();
     let second = server.submit("p", "main").1["id"].as_u64().unwrap();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while server.status(first) != "running" {
+        assert!(Instant::now() < deadline, "the first run did not start");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    // A folder in the record's place, which not even root can write over.
+    let (record, aside) = (
+        server.run_dir(first).join("run.json"),
+        server.root.join("aside"),
+    );
+    fs::rename(&record, &aside).unwrap();
+    fs::create_dir(&record).unwrap();
+    fs::write(&go, "").unwrap();
+    while !server.run_dir(first).join("job").exists() {
+        assert!(Instant::now() < deadline, "validate did not end");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(server.status(first), "running");
+    assert_eq!(server.status(second), "queued");
+    server.kill();
+    fs::remove_dir(&record).unwrap();
+    fs::rename(&aside, &record).unwrap();
+    server.run();
     assert_eq!(server.settle(first).last().unwrap(), "awaiting_review");
     assert_eq!(server.settle(second).last().unwrap(), "awaiting_review");
 }

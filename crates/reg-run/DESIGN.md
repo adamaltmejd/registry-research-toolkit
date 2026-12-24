@@ -627,8 +627,17 @@ Every step (`validate`, the job and the gate) runs under a supervisor, and a res
 watches each one the same way; a lost gate step runs again into a fresh `gate-<n>` folder,
 at most three times in all. A run's record names each step before the step's supervisor
 starts, so a restart in between finds the step lost, never a supervisor that no record
-watches. One runner per state folder: `serve` holds an exclusive lock on `<state>/lock`,
-since a second runner on the same state would schedule from its own copy of the runs.
+watches. A step that does not start after that (its files or its supervisor cannot be
+made) is lost the same way, while the runner runs: a gate step is tried again, anything
+else ends `interrupted`. One runner per state folder: `serve` holds an exclusive lock on
+`<state>/lock`, since a second runner on the same state would schedule from its own copy
+of the runs.
+
+The run list takes a change only once the run's record holds it, a request's and the
+scheduler's alike, so what the runner acts on is what a restart reads. A record the
+scheduler cannot write (a full state volume, say) leaves the run as it was: nothing is
+started for it, a queued run still holds back what it did, other runs go on, and it is
+tried again after 5 s. Its step's end is then read again from the files the step left.
 
 State writes are durable: a record is written to a temporary file, flushed, renamed and
 its folder flushed, and the sealed export, its receipt and a built environment are on
