@@ -129,10 +129,14 @@ Four choices need judgment:
   is the share missing; `zero_rate` forces 0, for a count most persons lack or a rare 0/1
   flag, and draws before `null_rate`. A date column's special values (`segments`) are
   drawn on its missing draws, so add their share to `null_rate`.
+  For a yes/no flag whose "no" is an empty cell (its codes are `1` and `NULL`, `blank` or
+  `.`), the mock draws "yes" on nearly every row: set `null_rate` to the share of "no"
+  (on a text column that draws `blank` or `.` as written, also `"weights": {"1": 1}`).
 
 Read [mock-rules.md](references/mock-rules.md) before writing key pools (events such as a
 hospital stay that join across files), `weights`, `quantiles`, `codes_from` lookups,
-`map`, or columns entered by hand.
+`map`, or columns entered by hand, and for its recipes: diagnosis and ATC codes, sex, rare
+outcomes and partial death dates.
 
 ```bash
 reg-mock compile --project project_data.json --rules .regkit/mock/mock_rules.json \
@@ -143,6 +147,13 @@ A column renamed within a year gets one mock column per name, and `compile` warn
 (`column_renamed`, stdout). Ask the researcher which name the delivery uses, or read it
 from the described package, and state it as the binding's `stored.name`: the two become
 one column. Leave them if the delivery really holds both.
+
+`compile` also warns of a column it fills with made-up values (stdout, exit 0), naming
+where the fix goes. `codes_unstated`: a coded column without a code list, common for
+diagnosis and ATC columns; write its codes in the rules. `date_unstated`: a date held as
+text or a number with nothing stating how it is written; read that from the described
+package or ask the researcher, never guess. Fix those the analysis uses and tell the
+researcher about the rest.
 
 A refusal is JSON on stderr, exit 2: every problem at once, each with a `code`, where
 (`at`) and what to do. Fix the rules or save the answers again; never edit
@@ -197,6 +208,11 @@ reg-mock describe --project project_data.json \
 user has approved the package for model access and it is imported to
 `results/<date>-describe/` (`delivered-data.md`, step 3; on a runner server
 `results/<run>/`).
+
+To have the delivery's own codes and their shares for a column `describe` reads for
+structure only (a diagnosis or ATC column without a code list), give its binding
+`"statistics": "code"` before `describe`. The export then holds its code counts, so ask
+the user first, and never on free text (notes, names, addresses).
 
 1. **Update `project_data.json`** first with any delivery facts (`delivery`, `stored`,
    `unit`, `unit_key`, manual items; `project-data` skill). Re-run `reg-mock fetch` if

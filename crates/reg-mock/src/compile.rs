@@ -580,6 +580,7 @@ pub(crate) fn compile_built(
     if !refusals.is_empty() {
         return Err(refusals);
     }
+    draw_warnings(&built, format, &mut warnings);
     let spec = Spec {
         version: SPEC_VERSION,
         format,
@@ -1325,8 +1326,14 @@ impl<'a> Context<'a> {
         // share), and anything else stays protected.
         let unbound_key = refs.iter().any(|r| r.binding.is_none())
             && !(delivery_column && catalog_type_class == Some(CatalogSemanticClass::Date));
+        let links: BTreeSet<String> = segments
+            .iter()
+            .filter_map(|s| s.classification.clone())
+            .collect();
+        let coded = !links.is_empty() || segments.iter().any(|s| s.coded.as_deref() == Some("yes"));
         let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
+            coded: coded.then_some(links),
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
@@ -1419,6 +1426,7 @@ impl<'a> Context<'a> {
             column.special_values = listed.into_iter().map(str::to_owned).collect();
         }
         let catalog: BTreeSet<Encoding> = segments.iter().filter_map(|s| s.date_encoding).collect();
+        meta.catalog_encoding = !catalog.is_empty();
         if stated.is_empty() && (catalog.is_empty() || !column.codes.is_empty() || meta.identifier)
         {
             return;
@@ -2074,7 +2082,7 @@ pub(crate) enum CatalogSemanticClass {
 
 /// Catalog semantic and key-provenance metadata per physical column, for `describe`.
 #[allow(clippy::struct_excessive_bools)]
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Default)]
 pub(crate) struct BuiltColumnMeta {
     /// True when the column has a catalog value set or explicit project codes.
     pub(crate) has_codes: bool,
@@ -2095,6 +2103,11 @@ pub(crate) struct BuiltColumnMeta {
     pub(crate) stated_encoding: bool,
     /// The project states the column's `stored.special_values`.
     pub(crate) stated_special: bool,
+    /// The classification versions a serving segment links, when the catalog says the
+    /// column is coded (a link, or `coded = yes`); `None` when it does not.
+    pub(crate) coded: Option<BTreeSet<String>>,
+    /// A serving segment states a date encoding.
+    pub(crate) catalog_encoding: bool,
 }
 
 /// What a column's references say it holds, beside its name in the file.
@@ -2799,7 +2812,7 @@ fn apply_rules(
                     project,
                     column,
                     refs,
-                    *meta,
+                    meta,
                     file_format,
                     &file_at,
                     refusals,
@@ -3543,7 +3556,7 @@ pub(crate) fn binding_statistics(
 /// the column's winning date `encoding` (a day-level one is a date), never from a
 /// binding's `type` override or physical storage. Shared by `describe` and `compile`.
 pub(crate) fn default_statistics_class(
-    meta: BuiltColumnMeta,
+    meta: &BuiltColumnMeta,
     is_protected: bool,
     is_packed: bool,
     encoding: Option<Encoding>,
@@ -3617,7 +3630,7 @@ pub(crate) fn resolve_column_quantiles(
     project: &ProjectData,
     column: &mut SpecColumn,
     refs: &[(String, Option<usize>)],
-    meta: BuiltColumnMeta,
+    meta: &BuiltColumnMeta,
     format: ExtractFormat,
     file_at: &str,
     refusals: &mut Vec<Refusal>,
@@ -3919,6 +3932,98 @@ pub(crate) fn amount(column: &SpecColumn) -> bool {
         && column.attribute.is_none()
         && column.key.is_none()
         && column.key_attribute.is_none()
+}
+
+/// Advisory warnings on columns the mock fills with made-up values though the catalog
+/// says what they hold (`compile`, stdout, exit 0), one per source and column, where the
+/// rules or the project go:
+/// - `date_unstated`: a catalog date held as text or a number, with no date encoding;
+/// - `codes_unstated`: a coded column with no codes to draw from.
+fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warning>) {
+    let mut seen = BTreeSet::new();
+    for b in built {
+        let file_format = b.file.effective_format(format);
+        let file = b.file.display_stem();
+        for ((column, sources), meta) in b
+            .file
+            .columns
+            .iter()
+            .zip(&b.column_sources)
+            .zip(&b.column_meta)
+        {
+            // A role, an encoding or codes fix what the column draws.
+            if is_protected_column(column)
+                || column.attribute.is_some()
+                || column.key.is_some()
+                || column.key_attribute.is_some()
+                || column.encoding.is_some()
+                || crate::spec::drawable_codes(&column.codes).next().is_some()
+            {
+                continue;
+            }
+            let Ok(kind) = Kind::of(column, file_format) else {
+                continue;
+            };
+            if dates::native(kind) {
+                continue;
+            }
+            let name = &column.name;
+            let (code, message) = if meta.catalog_type_class == Some(CatalogSemanticClass::Date) {
+                // An encoding the catalog states and the column cannot use has its own
+                // warning; date quantiles draw dates without one.
+                if meta.catalog_encoding || column.quantile_scale == Some(QuantileScale::Date) {
+                    continue;
+                }
+                let (held, drawn) = if kind == Kind::Text {
+                    ("text", "letters")
+                } else {
+                    ("a number", "amounts")
+                };
+                let advice = if b.runner_file {
+                    "a steward's source takes no `stored.date_encoding`; `quantiles` in \
+                     mock_rules.json (days since 1970-01-01) draws dates written YYYYMMDD"
+                } else {
+                    "if it writes `yyyymmdd`, `date` (YYYY-MM-DD), `yyyymm` or `year`, state \
+                     that as the binding's `stored.date_encoding` in project_data.json"
+                };
+                (
+                    "date_unstated",
+                    format!(
+                        "{name} is a date in the catalog, but the delivery holds it as {held} \
+                         with no stated encoding, so the mock draws {drawn} (first in {file}): \
+                         {advice}"
+                    ),
+                )
+            } else if let Some(links) = &meta.coded {
+                let linked = if links.is_empty() {
+                    String::new()
+                } else {
+                    let links: Vec<&str> = links.iter().map(String::as_str).collect();
+                    format!(" (linked to {})", links.join(", "))
+                };
+                (
+                    "codes_unstated",
+                    format!(
+                        "{name} is coded in the catalog{linked} but has no code list, so the \
+                         mock draws made-up values (first in {file}): state its codes with \
+                         `codes` or `codes_from` in mock_rules.json, spelled as the delivery \
+                         writes them, with `weights` for their shares"
+                    ),
+                )
+            } else {
+                continue;
+            };
+            for source in sources {
+                if seen.insert((code, source, name)) {
+                    warnings.push(Warning {
+                        code,
+                        at: format!("/sources/{source}/columns/{name}"),
+                        message: message.clone(),
+                    });
+                }
+            }
+        }
+    }
 }
 
 /// Advisory warnings on key markings (`compile`, stdout, exit 0):

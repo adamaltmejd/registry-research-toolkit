@@ -73,6 +73,35 @@ Rules for one column must not conflict.
   nothing leaves the project. On a manual column it is allowed only when
   `project_data.json` states no `manual.codes`.
 
+## Recipes
+
+Column rules for what the catalog alone does not give. Names and codes are examples.
+
+```json
+"HDIA": {
+  "codes": [{ "code": "I219" }, { "code": "J450" }, { "code": "U099" }],
+  "weights": { "U099": 0.005, "(other)": 0.995 }
+},
+"ATC": { "codes": [{ "code": "C07AB02" }, { "code": "N06AB04" }] },
+"Kon": { "attribute": "sex", "map": { "male": "1", "female": "2" }, "null_rate": 0 },
+"DODSDAT": { "null_rate": 0.05 }
+```
+
+- **Diagnosis and ATC codes.** Write the codes the analysis selects and a few others,
+  spelled as the delivery writes them: some deliveries write ICD codes without the dot
+  (`I219`, not `I21.9`), and a mock spelled the other way hides a filter that finds
+  nothing in the real data. Check the described package or the provider's documentation.
+  A long list goes in a `codes_from` file.
+- **Sex.** The `map` gives the delivered codes, with or without a code list, and follows
+  the simulated person; `null_rate` 0 leaves none missing.
+- **Rare outcomes.** A code's weight is its share of the rows that are not missing
+  (`U099` above, 0.5%). Generate enough persons for it to appear.
+- **Partial death dates.** Where the column's special values include forms such as
+  `YYYYMM00` or `YYYY0000` (an unknown day or month), they are drawn on its missing
+  draws, so `null_rate` is their share. Where the catalog lists none and the delivery has
+  them, state them on the binding (not on a steward's catalog source):
+  `"stored": { "special_values": [{ "code": "YYYYMM00" }, { "code": "YYYY0000" }] }`.
+
 ## Key pools
 
 `keys` models simulated event entities below the unit (a hospital stay, a prescription)

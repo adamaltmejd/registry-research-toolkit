@@ -9,6 +9,12 @@
         },
         "Sjukhus": {
           "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "Operation": {
+          "codes_from": { "file": "lookup/sjukhus.csv", "column": "kod" }
+        },
+        "Slutdatum": {
+          "quantiles": { "p10": 18280, "p25": 18350, "p50": 18440, "p75": 18530, "p90": 18610 }
         }
       }
     }
