@@ -45,7 +45,11 @@ while the human browses. `connect` opens the default browser, so for that profil
 the login page it prints in that profile, within a minute.
 
 Before approving a run there, read the text columns of its tables for ids and personal
-names; in a `describe` run they hold the delivery's file and column names.
+names; in a `describe` run they hold the delivery's file and column names. Check also
+for what the export gate does not stop: a minimum, a maximum or a percentile outside
+`quantiles.parquet`; a small share or an exact count given as a statistic; a weighted
+quantile where a few persons carry much of the weight; and a Total row whose shown groups
+leave one out, which the difference gives back.
 
 ## The git remote
 
