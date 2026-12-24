@@ -1984,3 +1984,15 @@ kind = "set"
 subject = "var:oltnr"
 fields.identifier = true
 evidence = "Identifier: the unique number of a property transfer. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Överlåtelsens unika nummer\""
+
+[[statement]]
+kind = "set"
+subject = "fastighetspriser: TypBebyggN @1999..2005"
+fields = { value_set_drop = ["F", "K", "O", "R"] }
+evidence = "COS decision 2026-12-24 (#3107). The list holds a numeric coding (0-3, 99) and a letter coding (F, K, O, R) of the same categories; the tinyint column cannot hold a letter. The varchar(4) years keep the whole list."
+
+[[statement]]
+kind = "set"
+subject = "fastighetspriser: TypBebyggNSma @2008..2012"
+fields = { value_set_drop = ["F", "K", "O", "R"] }
+evidence = "COS decision 2026-12-24 (#3107). The list holds a numeric coding (0-3, 99) and a letter coding (F, K, O, R) of the same categories; the tinyint column cannot hold a letter. The varchar(4) years keep the whole list."

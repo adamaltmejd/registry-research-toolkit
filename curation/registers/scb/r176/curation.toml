@@ -1686,3 +1686,9 @@ kind = "set"
 subject = "livsmedelsforsaljning-fordelad-pa-varugrupper: registerstatus @2012..2014"
 fields = { type = "text" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The 2012-2014 status list has codes that differ only by leading zeros (06 and 6, 05 and 5), so the column holds text."
+
+[[statement]]
+kind = "set"
+subject = "livsmedelsforsaljning-fordelad-pa-varugrupper: EMV @2014"
+fields = { value_set_drop = ["15830:A _"] }
+evidence = "COS decision 2026-12-24 (#3107). '15830:A _' ('Felaktigt värde') is a junk item the smallint column cannot hold, not a missing-value code."

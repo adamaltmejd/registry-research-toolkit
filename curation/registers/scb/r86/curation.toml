@@ -13673,3 +13673,9 @@ kind = "set"
 subject = "hushall-1999-2001: UBKOEN @1999..2001"
 fields = { value_set = "fbb0272fd75f50f380f272c3dac045caa823d0d5eaad6e05cdf3e96ff4b7be81" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). SCB attaches its union list 'Kön alfa-num' (1/K and 2/M) to a numeric column, which holds 1 = man, 2 = kvinna only."
+
+[[statement]]
+kind = "set"
+subject = "hushall-1999-2001: {PKOEN2,PKOEN3,PKOEN4,PKOEN5,PKOEN6,PKOEN7,PKOEN8} @1999..2001"
+fields = { value_set_drop = ["K", "M"] }
+evidence = "COS decision 2026-12-24 (#3107). SCB attaches its union list 'Kön alfa-num' to a float(53) column, which cannot hold K or M. The list keeps 1 = man, 2 = kvinna and the empty code for a missing value."
