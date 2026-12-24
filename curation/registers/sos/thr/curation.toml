@@ -417,12 +417,12 @@ evidence = "catalog/source/Socialstyrelsen/Metadata_Tandhälsoregistret (THR)_we
 
 [[statement]]
 kind = "set"
-subject = "thr-besok-landsting: TRANSTYP @2013..2024"
+subject = "thr-besok-landsting: TRANSTYP"
 fields = { type = "text" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The transaction types are ZSTA, ZSTA1, ZSTA3 and ZSTA4."
 
 [[statement]]
 kind = "set"
-subject = "thr-tandhalsa-landsting: TRANSTYP @2013..2024"
+subject = "thr-tandhalsa-landsting: TRANSTYP"
 fields = { type = "text" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The transaction types are ZSTA, ZSTA1, ZSTA3 and ZSTA4."
