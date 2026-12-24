@@ -137,6 +137,10 @@ pub struct ColumnRules {
     /// numeric or date column (dates as day numbers since 1970-01-01).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantiles: Option<Quantiles>,
+    /// The least value a `quantiles` draw takes; without it, 0 when no quantile is
+    /// below 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<f64>,
     /// The delivery's codes, replacing the catalog's; a column entered by hand states
     /// its codes in the project instead (`codes_in_project`).
     #[serde(default, skip_serializing_if = "Option::is_none")]

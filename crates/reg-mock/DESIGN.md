@@ -139,7 +139,12 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
 - **Calls** (`fetch.rs`): the order answer; `segments` once per table with up to 200 of
   the variables the order reads there, and once per row-key (materialize: unbound)
   variable, whose table may hold no segment of it; then `values` for each value set
-  those segments name. Every listing is followed to its last page, 200 items a page.
+  those segments name. For a variable the project filters by prefix, a segment with a
+  classification and no value set also gets `values` of that classification with `q`,
+  once per classification and search, saved under `prefixes/`. `q` is the prefix's
+  first two characters, since a classification can write a dot after them that the
+  delivery leaves out (`F32.0` for the prefix `F320`). These searches are asked again on
+  every fetch. Every listing is followed to its last page, 200 items a page.
   The hosted rate limit (200 calls, then one a second) answers 429 with `Retry-After`,
   which fetch waits out, up to 30 times a call. A successful fetch ends by stating its
   calls, the time it waited on the limit and its total time.
@@ -181,7 +186,7 @@ the fetch with the server's `catalog_mismatch`; fetch has no check of its own.
   (`order_file_in_answers`): it could replace `manifest.json`. A steward's site makes the same file ("Generate order",
   `reg_webapp/DESIGN.md`).
 - **All or nothing**: the earlier answers (`order.json`, `manifest.json`, `segments/`,
-  `values/`, `fetched_project.json`) are replaced only once every answer has arrived, and the saved set is then
+  `values/`, `prefixes/`, `fetched_project.json`) are replaced only once every answer has arrived, and the saved set is then
   read as compile reads it, so a catalog redeployed during the fetch is refused there
   (`mixed_generations`), not at compile.
 - **Refusals**: `order_on_steward` (above); the catalog's error as `catalog_refused`, its code and message first,
@@ -526,11 +531,15 @@ fits, and a date on `int32`/text storage is written in the column's encoding,
 `YYYYMMDD` without one),
 refusing a true conflict between a binding `type` override and the catalog statistics
 class as `quantiles_statistics_conflict` (prompting an explicit `statistics` override),
-with tails clamped to storage and output format bounds; refused on non-numeric/non-date,
+with tails clamped to storage and output format bounds, and a numeric draw never below
+the rule's `min`, or 0 when no quantile is below 0: a day count or an amount the extended
+lower slope would otherwise make negative (COS 2026-12-24; the catalog states no
+minimum); refused on non-numeric/non-date,
 coded, identifier, protected-key, attribute, packed or key-pool columns as
 `quantiles_not_numeric`, when non-monotone as `quantiles_non_monotone`, and when
 non-finite, outside storage/format bounds, or on date storage that cannot hold the
-column's encoding accurately as `quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
+column's encoding accurately, or with a `min` over `p10`, non-finite or on dates, as
+`quantiles_invalid`; otherwise amounts lognormal, text short and random). `zero_rate` is the
 probability that a row of an integer or decimal amount is forced to 0 (days of
 unemployment), drawn first; the missing rate applies to the other rows, and their
 ordinary draw may also be 0. On a coded column the 0 is its first non-sentinel code that
@@ -560,7 +569,13 @@ file's `code_filter` and the generator drops a row it does not admit. It compare
 runner's SQL does, on the held storage: as numbers on integer and float storage (`01` and
 `1.00` keep 1, a fraction nothing), as text otherwise, a storage the runner cannot select
 refused (`filter_storage`), and on the code as drawn, before a project's type override converts it. Without a value set the
-filtered column draws the filter's entries its storage holds; with none left, its rows are all dropped. The filtered column
+filtered column draws the filter's codes and, under each prefix, the linked
+classification's codes (`codes_under` in `compile.rs`), those its storage holds; with none left, its rows are all dropped. Under
+each prefix they are the most specific codes (one that another extends or names as its
+parent is a level or a block), written as the delivery does and no longer than the
+column's length, since analysis code must meet the subcodes it will meet in the extract
+(COS 2026-12-24). A prefix with none is drawn as written and warned
+(`prefix_codes_unavailable`): no code is made up. The filtered column
 draws only the codes the filter admits and is never missing, so few rows are dropped. A
 packed column (the order file's `packed`) draws one to three codes joined by its
 separator, as many as its held width holds, from its code list or, without one, as

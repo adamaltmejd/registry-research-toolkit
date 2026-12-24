@@ -111,6 +111,9 @@ pub struct ValueSetRef {
     /// The set's size, on a values page.
     #[serde(default)]
     pub n_items: Option<usize>,
+    /// The classification version the set is, on a values page.
+    #[serde(default)]
+    pub classification: Option<String>,
 }
 
 /// A page of `GET /api/values?value_set=…`.
@@ -127,4 +130,7 @@ pub struct ValueItem {
     pub code: String,
     pub label: Option<String>,
     pub sentinel: bool,
+    /// The code one level up, in a hierarchical set.
+    #[serde(default)]
+    pub parent: Option<String>,
 }
