@@ -51,7 +51,8 @@ periods.
 Variable pages project their segments into a single coverage LaneGraph. A column is the
 exact table and spelling pair; selection and its availability-bounded add window are
 local to the page. Adding creates or widens one source per table and appends one binding
-per variable, using the segments' default type and agreed classification. WASM checks
+per variable, with no type and no classification pin, so the order reads the catalog's
+for each year. WASM checks
 the candidate before the existing project store writes its sources. Source cards author
 binding type, classification pin, removal and source period through checked candidates
 and the same sources write path. Each table supplies a coverage row over its binding
