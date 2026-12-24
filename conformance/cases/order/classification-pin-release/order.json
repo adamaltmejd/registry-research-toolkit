@@ -78,7 +78,7 @@
     {
       "code": "period_clipped",
       "level": "info",
-      "message": "demo/pins/kod has data in the release \"2022 - 2023\" of demo/pins/w for 2022 without codes from class/kind/v1, the classification pinned on this column. That part of the period will not be delivered; remove the pin to order it.",
+      "message": "demo/pins/kod has data in the release \"2022 - 2023\" of demo/pins/w for 2022 without codes from class/kind/v1, the classification pinned on this column. Only the other named releases are ordered there; remove the pin to order this one too.",
       "path": "/sources/0/bindings/0",
       "period": {
         "end": "2023-01-01",
@@ -95,7 +95,7 @@
     {
       "code": "period_clipped",
       "level": "info",
-      "message": "demo/pins/kod has data in demo/pins/w for 2023 without codes from class/kind/v1, the classification pinned on this column. That part of the period will not be delivered; remove the pin to order it.",
+      "message": "demo/pins/kod has data in demo/pins/w for 2023 without codes from class/kind/v1, the classification pinned on this column. That part of the period is not ordered; remove the pin to order it.",
       "path": "/sources/0/bindings/0",
       "period": {
         "end": "2024-01-01",

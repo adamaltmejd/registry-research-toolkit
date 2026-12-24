@@ -53,7 +53,7 @@
     {
       "code": "period_clipped",
       "level": "info",
-      "message": "demo/pins/kod has data in demo/pins/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period will not be delivered; remove the pin to order it.",
+      "message": "demo/pins/kod has data in demo/pins/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period is not ordered; remove the pin to order it.",
       "path": "/sources/0/bindings/0",
       "period": {
         "end": "2025-01-01",

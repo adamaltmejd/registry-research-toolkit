@@ -744,8 +744,9 @@ pub struct OrderClip {
     /// The variable's name.
     variable_name: String,
     requested: Vec<Period>,
-    /// The requested days less the years with no delivery: a requested year delivered on
-    /// some day reads as ordered whole.
+    /// The requested days less the years with no delivery and the days a classification
+    /// pin removes: otherwise a requested year delivered on some day reads as ordered
+    /// whole.
     ordered: Vec<Period>,
     /// The variable's position in the source.
     #[serde(skip)]

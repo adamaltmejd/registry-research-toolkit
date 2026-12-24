@@ -181,31 +181,17 @@ fn finish(scope: &Scope, b: usize, binding: &CatalogBinding, out: &mut Outcome) 
     out.entries
         .sort_by_key(|e| (e.period.start.clone(), e.table.clone(), e.variable.clone()));
     let ordered = super::entry_days(scope.server, &out.entries);
-    // Ordinary per-hop checks already report local clips; this records the full
-    // binding, including any gap between the predecessor's end and the edge's date.
-    // The days a hop's pin removes are kept where no hop orders them.
+    // The full binding's gaps, including one between the predecessor's end and the
+    // edge's date. A hop's own request can cut a year the whole binding's request holds,
+    // so the hops report none. Their pin and release findings stand, under each hop's
+    // variable and table. The clip keeps the pinned days no hop orders.
     let pinned = gaps(&merge(std::mem::take(&mut out.pinned)), ordered.clone());
     let had = merge([ordered.as_slice(), pinned.as_slice()].concat());
     let absent = reported_intervals(&gaps(scope.requested, had.clone()), scope.requested, &had);
-    // Reconstruct once so local and between-hop gaps have identical findings; a hop's
-    // own request can cut a year the whole binding's request holds.
-    out.findings.retain(|f| f.code != "period_clipped");
     out.clip = None;
     out.removed = merge([absent.as_slice(), pinned.as_slice()].concat());
     if !out.removed.is_empty() {
         out.clip = Some(window::clip(scope, b, &binding.variable, &ordered, &pinned));
-        if let Some(pin) = &binding.classification {
-            for days in &pinned {
-                out.findings.push(window::pin_clipped(
-                    scope,
-                    b,
-                    &binding.variable,
-                    pin,
-                    None,
-                    days,
-                ));
-            }
-        }
         for days in absent {
             let mut finding = refusal(
                 scope,

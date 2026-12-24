@@ -479,7 +479,9 @@ fn materialize(
                     .push(pin_clipped(scope, b, &variable.pid, pin, None, days));
             }
         }
-        for days in &absent {
+        // A followed binding's gaps are reported once, over the whole binding
+        // (`successor.rs`).
+        for days in absent.iter().filter(|_| hop.is_none()) {
             let message = format!(
                 "There is no data on {} in {} for {}. That part of the period will not be delivered.",
                 variable.pid,
@@ -642,7 +644,7 @@ pub(super) fn clip(
 
 /// The `period_clipped` for `days` that `pin`, binding `b`'s classification, removes from
 /// `variable`, from the named release `release` when only that file loses them.
-pub(super) fn pin_clipped(
+fn pin_clipped(
     scope: &Scope,
     b: usize,
     variable: &str,
@@ -650,9 +652,16 @@ pub(super) fn pin_clipped(
     release: Option<&str>,
     days: &Interval,
 ) -> Issue {
-    let table = release.map_or_else(
-        || scope.table.to_owned(),
-        |name| format!("the release \"{name}\" of {}", scope.table),
+    let (table, then) = release.map_or_else(
+        || {
+            let then = "That part of the period is not ordered; remove the pin to order it.";
+            (scope.table.to_owned(), then)
+        },
+        |name| {
+            let then = "Only the other named releases are ordered there; remove the pin to order \
+                        this one too.";
+            (format!("the release \"{name}\" of {}", scope.table), then)
+        },
     );
     Issue {
         source: Some(scope.source.name.clone()),
@@ -665,8 +674,7 @@ pub(super) fn pin_clipped(
             format!("/sources/{}/bindings/{b}", scope.index),
             format!(
                 "{variable} has data in {table} for {} without codes from {pin}, the \
-                 classification pinned on this column. That part of the period will not be \
-                 delivered; remove the pin to order it.",
+                 classification pinned on this column. {then}",
                 span(scope.server, days)
             ),
         )
