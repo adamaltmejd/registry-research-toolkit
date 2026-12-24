@@ -122771,3 +122771,9 @@ kind = "set"
 subject = "finansbolag: va18 @2022..2024 where key = 'v27607'"
 fields = { "label" = "In- och upplåning från allmänheten, block A" }
 evidence = "Maintainer delegation 2026-12-23 (night curation: one column with one meaning is one id, #2709). Finansbolag VA18 is block A's deposits and borrowing from the public in 2007-2020, and SCB's operational definition of 2022-2024 reads \"Avser block A\".\ncatalog:occurrence:177297\ncatalog:occurrence:177674\ncatalog:occurrence:178053"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: vg70 @2022 where key = 'v690'"
+fields = { "unit" = "Antal" }
+evidence = "Maintainer go-ahead 2026-12-24 (catalog follow-ups from the v0.123.0 diff review). The SCB export gives VG70 for 2022 the unit 1000-tal kronor (KSEK), but the column is a head count (\"Antal anställda personer\"); its 2023 and 2024 rows give Antal."

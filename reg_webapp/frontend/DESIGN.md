@@ -1555,7 +1555,10 @@ grow new visual language meanwhile.
   period when the finding has none, and prefix warnings with "Warning:"
   so repeated titles can be told apart and warnings are distinct from problems
   (design-detail proposal approved 2026-12-23; showing years on every dated link is
-  proposed by the implementer). A ready project shows no verdict, as in
+  proposed by the implementer). A link to a finding about one entry of a column's filter
+  also names the entry, "code I252" or "prefix J45.", the entry in `mono`, since each
+  entry has its own finding under one title (new rule, proposed by the implementer). A
+  ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
   project page"). The row stays as an empty live region and the section takes no
   space, so the next verdict lands in a region the page already had (new rule, proposed
