@@ -221,4 +221,4 @@ evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097)
 kind = "set"
 subject = "tjansteforetagens-forbrukning: uppgiftstatus @2010..2011"
 fields = { type = "text" }
-evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The status list has codes that differ only by leading zeros (06 and 6) and codes above 255 (0501), which the declared tinyint or int cannot hold; SCB declares the column varchar(3) for 2012-2014."
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The status list has codes that differ only by leading zeros (01 and 1) and codes above 255 (0501), which the declared tinyint or int cannot hold; SCB declares the column varchar(3) for 2012-2014."

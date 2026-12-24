@@ -2956,11 +2956,5 @@ evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097)
 [[statement]]
 kind = "set"
 subject = "gymnasieungdomars-studieintresse: Insamling @2021-07-01..2022-06-30"
-fields = { sentinels = ["-", "0"] }
-evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). - and 0 are both labelled 'Ej svar': missing-value codes."
-
-[[statement]]
-kind = "set"
-subject = "gymnasieungdomars-studieintresse: InsMet @2007-07-01..2008-06-30"
-fields = { sentinels = ["0"] }
-evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). 0 is labelled 'Ej svar' in the 2007-2008 list too: the same missing-value code as in 2021-2022."
+fields = { sentinels = ["-"] }
+evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). - is labelled 'Ej svar', as 0 is in the same list: a missing marker."

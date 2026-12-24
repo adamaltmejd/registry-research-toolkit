@@ -1281,6 +1281,6 @@ type:
 - `scb/fou/utgifter-fou-kommande-ar`
 - `scb/frida/alder-31-12` (2000–2006), `scb/gyst/alder` (2011–2012)
 
-A code that became a missing-value code needs no edit in `scb/arbetsorsakade-besvar/kontaktl` or
-`scb/intradet-pa-arbetsmarknaden/utlandsk-bakgrund`, where the mock draws it as an empty cell. In
-`scb/gyst/insamlingsmetod` `0` is one too: remove it from `weights` in `mock_rules.json`.
+Nothing to edit where a code became a missing-value code, which the mock now draws as an empty
+cell: `scb/arbetsorsakade-besvar/kontaktl`, `scb/gyst/insamlingsmetod`,
+`scb/intradet-pa-arbetsmarknaden/utlandsk-bakgrund`.
