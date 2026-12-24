@@ -249,6 +249,10 @@ pub struct SpecColumn {
     /// numeric or date column (dates as day numbers since 1970-01-01).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub quantiles: Option<Quantiles>,
+    /// The least value a numeric `quantiles` draw takes; without it, 0 when no quantile
+    /// is below 0.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min: Option<f64>,
     /// Semantic scale for `quantiles` (`integer`, `continuous`, or `date`), preserved
     /// from the catalog/project so a catalog `integer` stored as `float64` draws integers
     /// and a catalog `date` stored as `int32`/`text` writes it in its encoding via `date_cell`.

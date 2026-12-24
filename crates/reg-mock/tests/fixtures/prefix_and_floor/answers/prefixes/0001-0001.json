@@ -1,0 +1,16 @@
+{
+  "data": {
+    "items": [
+      { "code": "F30-F39", "label": "Förstämningssyndrom (F32)", "sentinel": false, "parent": "05" },
+      { "code": "F32", "label": "Depressiv episod", "sentinel": false, "parent": "F30-F39" },
+      { "code": "F32.0", "label": "Lindrig", "sentinel": false, "parent": "F32" },
+      { "code": "F32.3", "label": "Svår med psykotiska symtom", "sentinel": false, "parent": "F32" },
+      { "code": "F32.3A", "label": "Uppgivenhetssyndrom", "sentinel": false, "parent": "F32.3" },
+      { "code": "F32.9", "label": "Ospecificerad", "sentinel": false, "parent": "F32" },
+      { "code": "F33.0", "label": "Recidiverande", "sentinel": false, "parent": "F33" }
+    ],
+    "value_set": { "hash": "c1", "n_items": 9, "classification": "class/icd/icd-10-se" },
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

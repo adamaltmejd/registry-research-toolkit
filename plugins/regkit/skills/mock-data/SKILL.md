@@ -248,6 +248,8 @@ the user first, and never on free text (notes, names, addresses).
    - `not_carried`: the field kept its value. Where the message names codes to add to
      `manual.codes` or a lookup file, or a `project_data.json` edit, propose it and run
      again.
+   - `min_dropped`: the draft removes a column's `min`, which the published figures
+     contradict: tell the user.
    - `date_values`: dates the mock would write otherwise than the delivery: propose the
      named `stored.special_values` or `stored.date_encoding` and run again.
    - `dropped_share`: rows hold codes the package does not name and the column has no
