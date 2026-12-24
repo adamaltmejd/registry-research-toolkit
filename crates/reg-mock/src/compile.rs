@@ -1330,10 +1330,11 @@ impl<'a> Context<'a> {
             .iter()
             .filter_map(|s| s.classification.clone())
             .collect();
-        let coded = !links.is_empty() || segments.iter().any(|s| s.coded.as_deref() == Some("yes"));
+        let says_coded =
+            !links.is_empty() || segments.iter().any(|s| s.coded.as_deref() == Some("yes"));
         let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
-            coded: coded.then_some(links),
+            coded: says_coded.then_some(links),
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
