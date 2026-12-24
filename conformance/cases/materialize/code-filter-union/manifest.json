@@ -180,7 +180,7 @@
   "provenance": {
     "catalog": {
       "release": "dev",
-      "schema": "20"
+      "schema": "21"
     },
     "holdings": {
       "owner": "fixture"

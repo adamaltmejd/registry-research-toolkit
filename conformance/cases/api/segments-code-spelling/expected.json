@@ -1,0 +1,50 @@
+[
+  {
+    "status": 200,
+    "json": {
+      "/data/items": [
+        {
+          "variable": "demo/pins/dia2",
+          "table": "demo/pins",
+          "table_name": "Classification pins",
+          "column": "Dia2",
+          "period": {"start": "2018-01-01", "end": "2019-01-01"},
+          "type": "text",
+          "length": 5,
+          "code_spelling": "undotted",
+          "classification": "class/dotted/v1",
+          "classification_name": "v1",
+          "role": "measure",
+          "release": "2018"
+        }
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/items": [
+        {
+          "variable": "demo/pins/diag",
+          "table": "demo/pins",
+          "table_name": "Classification pins",
+          "column": "Diag",
+          "period": {"start": "2018-01-01", "end": "2019-01-01"},
+          "type": "text",
+          "length": 5,
+          "classification": "class/dotted/v1",
+          "classification_name": "v1",
+          "role": "measure",
+          "release": "2018"
+        }
+      ]
+    }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/fqid": "demo/pins/dia2",
+      "/data/code_spelling": "undotted"
+    }
+  }
+]

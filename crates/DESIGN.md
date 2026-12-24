@@ -769,14 +769,14 @@ make a variable sensitive. Where a source states the flag otherwise, a
   `removed` or its changed fields with old/new values. Older versions refuse with an
   instruction to run `reg-build lock`; locks are regenerated, never migrated.
   Variable-level setters are `var:` setters containing only `sets`, `tags`, `facets`,
-  `label`, `description`, `definition` or `special_values`. Their locked `subjects` record the variable slug, distinct matched locator count and
+  `label`, `description`, `definition`, `special_values` or `code_spelling`. Their locked `subjects` record the variable slug, distinct matched locator count and
   SHA-256 of the sorted canonical locator JSON lines. Changed membership refuses with
   the variable subject and old/new counts, even when the counts are equal. Occurrence
   field values and container facts (register, table and release objects) are not
   premises for these setters. No container fact is folded into the digest: these fields
   apply metadata to the matched variable without consuming container contents; selector
   membership is already checked by the locator digest. Non-container objects retain
-  their full premises. None of these seven fields references a value set or
+  their full premises. None of these eight fields references a value set or
   classification: those dependencies arise from other setter fields, which retain full
   premises. A variable-level lock entry therefore has constant size, independent of
   occurrence count and container text length. Every other statement, including mixed
@@ -862,7 +862,8 @@ Kind-specific content is:
 `set.fields` is closed: `table`, `name` (a table's), `variable`, `label`, `description`, `sets`, `unit`,
 `definition`, `operational_definition`, `value_set`, `coded`, `period`, `spelling`,
 `identifier`, `sensitive`, `type`, `date_encoding`, `special_values` (a `var:` subject; see
-"Date encodings"), `notice`, `coverage`, `classification`,
+"Date encodings"), `code_spelling` (a `var:` subject; see "Row filters by code"),
+`notice`, `coverage`, `classification`,
 `tags`, `sentinels`, `role`, `row_key`, `axes`, `facets`, `long_format`, `cumulative` (a
 `table:` subject, `true` only; see "Cumulative tables") and `series_break`
 (alone in its statement; see "Series breaks"). Source-shaped assertion fields have a
@@ -3373,18 +3374,31 @@ classification, whose codes are wider than the delivered value set.
 | `filter_code_unknown` | error | an exact code in no checked value set, in either spelling (below), at `.../filter/codes/{k}` |
 | `filter_prefix_unknown` | error | a prefix that starts no code of a checked value set, in either spelling, at `.../filter/prefixes/{k}` |
 | `filter_codes_unchecked` | warning | no selected segment has a value set or classification: the codes are passed on unchecked |
+| `filter_code_spelling` | error | an entry with a dot on a variable stated `undotted` (below), at `.../filter/codes/{k}` or `.../prefixes/{k}` |
 | `filter_spelling_unstated` | warning | the filter selects only one spelling of an entry, at `.../filter/codes/{k}` or `.../prefixes/{k}` |
 
 **Spelling.** A delivery may write a classification's codes without its marks
 (ICD-10's dot, ICD-8's comma). A gated export from a trial project published no
 diagnosis code with a dot, so there a filter on `I21.9` selects no rows, and `I219` was
-refused. The catalog does not state how a column is delivered, so a code or prefix of a
+refused. Where the catalog does not state how a column is delivered, a code or prefix of a
 classification written with a mark is accepted with or without it, and
 `filter_spelling_unstated` names the spelling the filter leaves out. A dotted entry on
 a column with no list gets the same warning. A mark on a code of a value set alone is
 part of the code. Nothing is rewritten: the order file carries the project's text, and
 listing both spellings selects the rows however they are written. An integer column has
 one spelling.
+
+**The stated spelling.** Curation may state a variable's `code_spelling`, one value,
+`undotted`: the delivery writes its codes without dots. Absent means unknown. `set
+code_spelling` takes a `var:` subject, global or steward; the artifact holds it on
+`variable`, `segments` and `show` serve it, and `reg-build diff` compares it. It is one
+value per variable, not per period, and speaks of dots only. State it where a delivery
+shows the variable's codes of four or more characters without a dot; a column that
+shows only three-character codes is not evidence. On such a column a dotted entry is
+`filter_code_spelling`, whether or not the column has a code list, and the other entries
+are checked against the listed codes with their dots removed, with no
+`filter_spelling_unstated` for a dot (a comma still warns). A followed binding is
+refused only where every variable it is served from states it.
 
 `coded = unknown` is admitted like `yes`. A code valid in one selected segment and not
 another is admitted: codes come and go across years, and the union is what the file

@@ -793,6 +793,24 @@ fn specials(conn: &Connection) -> Result<Specials> {
     Ok(out)
 }
 
+/// Each variable's curated code spelling; none before schema 21.
+fn spellings(conn: &Connection) -> Result<BTreeMap<String, String>> {
+    let stated: bool = conn.query_row(
+        "SELECT count(*) = 1 FROM pragma_table_info('variable') WHERE name = 'code_spelling'",
+        [],
+        |r| r.get(0),
+    )?;
+    if !stated {
+        return Ok(BTreeMap::new());
+    }
+    let rows = query(
+        conn,
+        "SELECT pid, code_spelling FROM variable WHERE code_spelling IS NOT NULL",
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    Ok(rows.into_iter().collect())
+}
+
 /// Each described variable's description, and whether curation wrote it. One a rule took
 /// from the provider's text (`description-default`) is printed by `--json` only.
 fn descriptions(conn: &Connection) -> Result<BTreeMap<String, (String, bool)>> {
@@ -822,6 +840,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     )?;
     let (old_descriptions, new_descriptions) = (descriptions(&p.old)?, descriptions(&p.new)?);
     let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
+    let (old_spellings, new_spellings) = (spellings(&p.old)?, spellings(&p.new)?);
     let rows = row_texts(&p.old)?.zip(row_texts(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
     let (mut items, mut changes) = (Vec::new(), Vec::new());
@@ -883,6 +902,11 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
             lines.push(format!(
                 "  special_values: {special_old:?} → {special_new:?}"
             ));
+        }
+        let (old, new) = (old_spellings.get(pid), new_spellings.get(pid));
+        if old != new {
+            facets.insert("code_spelling".into(), json!({"old": old, "new": new}));
+            lines.push(format!("  code_spelling: {} → {}", show(old), show(new)));
         }
         if !run_old.is_empty() || !run_new.is_empty() {
             let n = run_old.len().max(run_new.len());

@@ -1,0 +1,18 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.70.0",
+  "catalog": "global",
+  "name": "Undotted codes fixture",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "par",
+      "table": "sos/par/par-ov",
+      "period": 2020,
+      "unit": "person",
+      "bindings": [
+        { "variable": "sos/par/huvuddiagnoskod", "display_name": "HDIA" }
+      ]
+    }
+  ]
+}

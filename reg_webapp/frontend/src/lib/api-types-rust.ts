@@ -404,6 +404,12 @@ export interface components {
             first: string;
             last: string;
         };
+        /**
+         * @description How a delivery writes a variable's codes, where curation states it (crates/DESIGN.md,
+         *     "Row filters by code"). Absent means unknown.
+         * @enum {string}
+         */
+        CodeSpelling: "undotted";
         /** @description A requested variable this column delivers. */
         ColumnRef: {
             /** @description The variable's position in the source; null for a row key nobody requested. */
@@ -1502,6 +1508,12 @@ export interface components {
             classification?: string;
             /** @description The classification version's name. */
             classification_name?: string;
+            /**
+             * @description How the delivery writes the variable's codes, the same on every row of the
+             *     variable: `undotted`, without the dots its classification writes. Absent when
+             *     unknown.
+             */
+            code_spelling?: components["schemas"]["CodeSpelling"];
             /** @description `yes` or `no`. */
             coded?: string;
             /** @description The column name it is delivered under; on a data holder's catalog, the holder's column. */
@@ -1666,6 +1678,8 @@ export interface components {
             /** @description The names of the value sets the members' segments refer to, by hash. */
             value_set_names?: components["schemas"]["ValueSetNames"];
         } | {
+            /** @description How the delivery writes its codes, as its `segments` rows have it. */
+            code_spelling?: components["schemas"]["CodeSpelling"];
             /** @description The curated description. */
             description?: string;
             /** @description Only with `evidence=true`. */

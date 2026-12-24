@@ -1,0 +1,40 @@
+{
+  "findings": [
+    {
+      "level": "error",
+      "code": "filter_code_spelling",
+      "source": "undotted",
+      "variable": "demo/pins/dia2",
+      "variable_name": "Diagnosis, delivered without dots",
+      "path": "/sources/0/bindings/0/filter/codes/0",
+      "message": "demo/pins/dia2 is written without dots: write \"I219\", not \"I21.9\"."
+    },
+    {
+      "level": "error",
+      "code": "filter_code_spelling",
+      "source": "undotted",
+      "variable": "demo/pins/dia2",
+      "variable_name": "Diagnosis, delivered without dots",
+      "path": "/sources/0/bindings/0/filter/prefixes/0",
+      "message": "demo/pins/dia2 is written without dots: write \"I252\", not \"I25.2\"."
+    },
+    {
+      "level": "error",
+      "code": "filter_code_spelling",
+      "source": "undotted",
+      "variable": "demo/pins/dia2",
+      "variable_name": "Diagnosis, delivered without dots",
+      "path": "/sources/0/bindings/0/filter/prefixes/1",
+      "message": "demo/pins/dia2 is written without dots: write \"J45\", not \"J45.\"."
+    },
+    {
+      "level": "error",
+      "code": "filter_code_unknown",
+      "source": "undotted",
+      "variable": "demo/pins/dia2",
+      "variable_name": "Diagnosis, delivered without dots",
+      "path": "/sources/0/bindings/0/filter/codes/3",
+      "message": "\"I2199\" is not a code of demo/pins/dia2 in the requested period. Check the codes with the values tool."
+    }
+  ]
+}

@@ -5,7 +5,7 @@
 
 use reg_core::SpecialValue;
 use reg_core::issue::Period;
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{CodeSpelling, Encoding};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -85,6 +85,9 @@ pub struct Segment {
     /// The variable's values in place of a date.
     #[serde(default)]
     pub special_values: Vec<SpecialValue>,
+    /// How the delivery writes the variable's codes, where stated.
+    #[serde(default)]
+    pub code_spelling: Option<CodeSpelling>,
     #[serde(default)]
     pub value_set: Option<ValueSetRef>,
     /// The classification version the values belong to; no code list by itself.

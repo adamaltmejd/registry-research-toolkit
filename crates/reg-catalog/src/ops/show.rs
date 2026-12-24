@@ -12,6 +12,7 @@ use super::segments::{self, Segment};
 use super::shape::{self, DayPeriod, Definitions, Release, ValueSet, ValueSetNames};
 use super::show_evidence::{self, VariableEvidence};
 use reg_core::SpecialValue;
+use reg_core::manifest::CodeSpelling;
 use reg_core::days::Span;
 
 use super::{
@@ -281,6 +282,10 @@ pub enum Show {
         /// The values it may hold in place of a date, as its `segments` rows have them.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         special_values: Vec<SpecialValue>,
+        /// How the delivery writes its codes, as its `segments` rows have it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schema(nullable = false)]
+        code_spelling: Option<CodeSpelling>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         sets: Vec<ShowMembership>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -1963,7 +1968,9 @@ fn variable(
         },
     )?;
     // Not `conn`: on a steward it is the entity's origin, which may be either of the two.
-    let special_values = segments::special_values(&server.catalog.origins()?, &entity.pid)?;
+    let origins = server.catalog.origins()?;
+    let special_values = segments::special_values(&origins, &entity.pid)?;
+    let code_spelling = segments::code_spelling(&origins, &entity.pid)?;
     Ok(Show::Variable {
         fqid: entity.pid.clone(),
         name,
@@ -1971,6 +1978,7 @@ fn variable(
         period: server.hull("variable", &entity.pid, start, end),
         description,
         special_values,
+        code_spelling,
         sets: memberships(conn, entity.id, "set")?
             .into_iter()
             .filter(|set| server.catalog.serves("set", &set.fqid))

@@ -18,3 +18,4 @@
 {"kind":"occurrence","provider":"demo","register":"pins","table":"w","release":"w1","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
 {"kind":"occurrence","provider":"demo","register":"pins","table":"w","release":"w2","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
 {"kind":"occurrence","provider":"demo","register":"pins","table":"","release":"r2018","column":"Diag","source_key":"diag","label":"Diagnosis","dtype":"char","length":5}
+{"kind":"occurrence","provider":"demo","register":"pins","table":"","release":"r2018","column":"Dia2","source_key":"dia2","label":"Diagnosis, delivered without dots","dtype":"char","length":5}

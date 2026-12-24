@@ -1,0 +1,16 @@
+{
+  "data": {
+    "items": [
+      {
+        "variable": "sos/par/huvuddiagnoskod",
+        "table": "sos/par/par-ov",
+        "period": { "start": "2020-01-01", "end": "2021-01-01" },
+        "type": "text",
+        "code_spelling": "undotted",
+        "value_set": { "hash": "v1" }
+      }
+    ],
+    "next_cursor": null
+  },
+  "meta": { "generation": "g1" }
+}

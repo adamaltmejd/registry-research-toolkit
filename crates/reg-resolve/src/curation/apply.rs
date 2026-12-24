@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{CodeSpelling, Encoding};
 use reg_core::{Interval, SpecialValue};
 use reg_frame::address::{Address, GuardField, PeriodSet};
 use reg_frame::statement::{AssertFact, Statement, frame_field};
@@ -159,6 +159,7 @@ pub enum MetadataValue {
         values: Vec<SpecialValue>,
         at: Locator,
     },
+    CodeSpelling(CodeSpelling),
     Notice(String),
 }
 
@@ -1325,6 +1326,7 @@ fn apply_fields(
                         | "sensitive"
                         | "date_encoding"
                         | "special_values"
+                        | "code_spelling"
                         | "type"
                         | "period"
                         | "sets"
@@ -1436,7 +1438,7 @@ fn apply_fields(
                         out.sentinels.insert(hash.clone(), codes.clone());
                     }
                 }
-                "facets" | "notice" | "special_values" => {}
+                "facets" | "notice" | "special_values" | "code_spelling" => {}
                 "description" if kind == "occurrence" => {}
                 "period" | "coverage" => {
                     let period = winning
@@ -1619,6 +1621,12 @@ fn apply_fields(
                         values,
                         at: at.clone(),
                     },
+                });
+            }
+            if let Some(spelling) = metadata_fields.code_spelling {
+                out.metadata.push(Metadata {
+                    key: key.clone(),
+                    value: MetadataValue::CodeSpelling(spelling),
                 });
             }
             if let Some(notice) = &metadata_fields.notice {

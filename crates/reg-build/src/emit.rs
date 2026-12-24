@@ -903,6 +903,9 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     Cell::Text(variable.label.clone()),
                     opt_text(variable.definition.as_ref()),
                     opt_text(variable.description.as_ref()),
+                    variable
+                        .code_spelling
+                        .map_or(Cell::Null, |s| Cell::Str(s.as_str().into())),
                     Cell::Int(start(&variable.hull.0)),
                     Cell::Int(end(&variable.hull.1)),
                 ],

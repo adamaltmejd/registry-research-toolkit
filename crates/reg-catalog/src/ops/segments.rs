@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use reg_core::SpecialValue;
-use reg_core::manifest::Encoding;
+use reg_core::manifest::{CodeSpelling, Encoding};
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::Value;
@@ -119,6 +119,12 @@ pub struct Segment {
     /// variable; absent when none is stated.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     special_values: Vec<SpecialValue>,
+    /// How the delivery writes the variable's codes, the same on every row of the
+    /// variable: `undotted`, without the dots its classification writes. Absent when
+    /// unknown.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    code_spelling: Option<CodeSpelling>,
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     value_set: Option<ValueSetRef>,
@@ -428,9 +434,11 @@ fn listed(
     }
     // After the held rows, so years no catalog segment covers carry them too.
     let special = special_values(origins, variable)?;
+    let spelling = code_spelling(origins.iter(), variable)?;
     for row in &mut rows {
         variable.clone_into(&mut row.segment.variable);
         row.segment.special_values.clone_from(&special);
+        row.segment.code_spelling = spelling;
     }
     Ok(with_wording(&runs, rows))
 }
@@ -461,6 +469,28 @@ pub(super) fn special_values(
         }
     }
     Ok(Vec::new())
+}
+
+/// How the delivery writes the variable's codes, from the first origin that states it.
+pub(super) fn code_spelling<'a>(
+    origins: impl IntoIterator<Item = &'a Connection>,
+    variable: &str,
+) -> Result<Option<CodeSpelling>, Error> {
+    for conn in origins {
+        let stated = conn
+            .query_row(
+                "SELECT code_spelling FROM variable WHERE pid = ?",
+                [variable],
+                |row| row.get::<_, Option<String>>(0),
+            )
+            .optional()?;
+        if let Some(value) = stated.flatten() {
+            return Ok(Some(
+                CodeSpelling::parse(&value).expect("an admitted code spelling"),
+            ));
+        }
+    }
+    Ok(None)
 }
 
 /// The public id of the `table` narrowing, checked to be in the variable's register.

@@ -1,7 +1,7 @@
 {
   "catalog": {
     "catalog_version": "dev",
-    "schema_version": "20"
+    "schema_version": "21"
   },
   "project": {
     "name": "Order case",

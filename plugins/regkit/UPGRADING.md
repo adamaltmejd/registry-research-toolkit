@@ -41,6 +41,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.122.0: ULF bindings              |
 | `scb/fou/`, `scb/oljeleveranser-kommunvis/` or `riksarkivet/a1/`        | After 0.122.0: other bindings            |
 | bindings under `scb/innovation-foretag/` in `project_data.json`         | After 0.123.0: CIS cooperation bindings  |
+| dotted diagnosis codes in a `filter` or in `mock_rules.json`           | After 0.123.0: dotted diagnosis filters  |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -1207,3 +1208,24 @@ description says which). The `CONA` ids and the 2000–2002 ids did not change.
 Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.123.0: dotted diagnosis filters
+
+**An order with a dotted diagnosis filter may have delivered no rows: check it.** A
+delivery may write ICD-10 codes without the dot (`I219` for `I21.9`), and a filter
+matches the text exactly. Tell the user to look at the row counts of any extract already
+delivered with such a filter.
+
+The catalog states `code_spelling: "undotted"` (`segments`, `show`) on
+`sos/par/huvuddiagnoskod` and `sos/dors/underliggande-dodsorsak`, and a steward's catalog
+may state it on more variables. On those:
+
+1. In `project_data.json`, write each `filter` code and prefix without its dot (`I219`,
+   not `I21.9`; `I21`, not `I21.`). `validate` refuses a dotted one
+   (`filter_code_spelling`). Validate and order again.
+2. In `mock_rules.json`, do the same for the column's `codes`, `weights` keys and
+   `codes_from` file. Then run `reg-mock fetch`, `compile` and `generate` again.
+3. In analysis code, compare with codes written without the dot.
+
+Elsewhere, list both spellings in a filter where `validate` warns
+`filter_spelling_unstated`.

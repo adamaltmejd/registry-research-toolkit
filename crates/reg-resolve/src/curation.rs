@@ -57,6 +57,7 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
                     | "description"
                     | "definition"
                     | "special_values"
+                    | "code_spelling"
             )
         }))
     .then_some(variable)
@@ -2176,6 +2177,11 @@ pub fn apply_metadata(
                                 "variable-special-values-conflict",
                                 "special values",
                             )?;
+                        }
+                    }
+                    apply::MetadataValue::CodeSpelling(spelling) => {
+                        if let Some(variable) = occurrence.variable {
+                            resolved.variables[variable].code_spelling = Some(*spelling);
                         }
                     }
                     apply::MetadataValue::Notice(message) => notice = Some((*message).clone()),

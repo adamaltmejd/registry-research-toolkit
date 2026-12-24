@@ -53,7 +53,7 @@ pub struct Finalized {
 
 /// Whether a field set on an occurrence is a fact of its variable.
 fn of_variable(field: &str) -> bool {
-    matches!(field, "description" | "special_values")
+    matches!(field, "description" | "special_values" | "code_spelling")
 }
 
 fn override_bit(field: &str) -> i64 {
@@ -278,6 +278,7 @@ pub fn finalize(
                 let current = serde_json::json!({
                     "description": target.description,
                     "special_values": target.special_values,
+                    "code_spelling": target.code_spelling,
                 });
                 for mut value in field_values(
                     candidates

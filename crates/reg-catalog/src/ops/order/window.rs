@@ -62,6 +62,8 @@ pub(super) struct Coding {
     pub class_version: Option<String>,
     pub coded: String,
     pub identifier: bool,
+    /// The piece's variable is written without dots (`code_spelling`).
+    pub undotted: bool,
 }
 
 /// A resolved binding variable.
@@ -331,6 +333,26 @@ pub(super) fn check(
     materialize(scope, b, binding, &variable, outcome, hop)
 }
 
+/// Whether the base or, in the composed view, the holdings database states that the
+/// variable's codes are written without dots.
+fn undotted(scope: &Scope, pid: &str) -> Result<bool, Error> {
+    let dbs: &[&str] = if scope.composed {
+        &["main", "held"]
+    } else {
+        &["main"]
+    };
+    for db in dbs {
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM {db}.variable WHERE pid = ?1 \
+             AND code_spelling = 'undotted')"
+        );
+        if scope.conn.query_row(&sql, [pid], |row| row.get(0))? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 #[allow(clippy::too_many_lines)]
 fn materialize(
     scope: &Scope,
@@ -480,6 +502,7 @@ fn materialize(
             ));
         }
     }
+    let undotted = binding.filter.is_some() && undotted(scope, &variable.pid)?;
     outcome.coding = pieces
         .iter()
         .map(|p| Coding {
@@ -488,6 +511,7 @@ fn materialize(
             class_version: p.class_version.clone(),
             coded: p.coded.clone(),
             identifier: p.identifier,
+            undotted,
         })
         .collect();
     outcome.findings.extend(windows(&at, &pieces));

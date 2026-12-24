@@ -1,0 +1,9 @@
+{
+  "version": 3,
+  "sources": {
+    "par": {
+      "rows_per_unit": { "mean": 1, "reason": "one diagnosis a year" },
+      "columns": { "HDIA": { "codes": [{ "code": "I25.2" }] } }
+    }
+  }
+}

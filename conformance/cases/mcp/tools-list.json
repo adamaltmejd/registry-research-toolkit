@@ -481,6 +481,13 @@
     },
     "outputSchema": {
       "$defs": {
+        "CodeSpelling": {
+          "description": "How a delivery writes a variable's codes, where curation states it (crates/DESIGN.md,\n\"Row filters by code\"). Absent means unknown.",
+          "enum": [
+            "undotted"
+          ],
+          "type": "string"
+        },
         "CurationStatement": {
           "description": "A curated statement that supplied a field of this variable.",
           "properties": {
@@ -1063,6 +1070,10 @@
               "description": "The classification version's name.",
               "type": "string"
             },
+            "code_spelling": {
+              "$ref": "#/$defs/CodeSpelling",
+              "description": "How the delivery writes the variable's codes, the same on every row of the\nvariable: `undotted`, without the dots its classification writes. Absent when\nunknown."
+            },
             "coded": {
               "description": "`yes` or `no`.",
               "type": "string"
@@ -1496,6 +1507,10 @@
             },
             {
               "properties": {
+                "code_spelling": {
+                  "$ref": "#/$defs/CodeSpelling",
+                  "description": "How the delivery writes its codes, as its `segments` rows have it."
+                },
                 "description": {
                   "description": "The curated description.",
                   "type": "string"
@@ -2581,6 +2596,13 @@
     },
     "outputSchema": {
       "$defs": {
+        "CodeSpelling": {
+          "description": "How a delivery writes a variable's codes, where curation states it (crates/DESIGN.md,\n\"Row filters by code\"). Absent means unknown.",
+          "enum": [
+            "undotted"
+          ],
+          "type": "string"
+        },
         "Encoding": {
           "enum": [
             "date",
@@ -2919,6 +2941,10 @@
             "classification_name": {
               "description": "The classification version's name.",
               "type": "string"
+            },
+            "code_spelling": {
+              "$ref": "#/$defs/CodeSpelling",
+              "description": "How the delivery writes the variable's codes, the same on every row of the\nvariable: `undotted`, without the dots its classification writes. Absent when\nunknown."
             },
             "coded": {
               "description": "`yes` or `no`.",

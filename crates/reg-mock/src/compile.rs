@@ -1335,6 +1335,7 @@ impl<'a> Context<'a> {
         let mut meta = BuiltColumnMeta {
             has_codes: has_value_set,
             coded: says_coded.then_some(links),
+            undotted: segments.iter().any(|s| s.code_spelling.is_some()),
             protected: any_identifier_flag || any_identifier_type || lopnr || unbound_key,
             identifier: any_identifier_flag || any_identifier_type || lopnr,
             catalog_type_class,
@@ -2109,6 +2110,8 @@ pub(crate) struct BuiltColumnMeta {
     pub(crate) coded: Option<BTreeSet<String>>,
     /// A serving segment states a date encoding.
     pub(crate) catalog_encoding: bool,
+    /// The catalog states the column is written without dots (`code_spelling`).
+    pub(crate) undotted: bool,
 }
 
 /// What a column's references say it holds, beside its name in the file.
@@ -2819,14 +2822,31 @@ fn apply_rules(
                     refusals,
                 );
             }
-            if !entered
+            let ruled = if !entered
                 && column_rules.key.is_none()
                 && column_rules.key_attribute.is_none()
                 && column_rules.codes_from.is_none()
                 && let Some(codes) = &column_rules.codes
             {
-                column.codes.clone_from(codes);
-            } else if let Some(codes) = loaded_codes {
+                Some(codes)
+            } else {
+                loaded_codes
+            };
+            if let Some(codes) = ruled {
+                if meta.undotted
+                    && let Some(code) = codes.iter().find(|c| c.code.contains('.'))
+                {
+                    refusals.push(Refusal::new(
+                        "codes_dotted",
+                        format!("/sources/{first_source}/columns/{}", column.name),
+                        format!(
+                            "this column is written without dots: write {:?}, not {:?}, in \
+                             the rules' `codes` or `codes_from`",
+                            code.code.replace('.', ""),
+                            code.code
+                        ),
+                    ));
+                }
                 column.codes.clone_from(codes);
             }
         }
