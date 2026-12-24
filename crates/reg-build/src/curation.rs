@@ -1217,6 +1217,8 @@ pub(super) struct Applied {
     pub variables: BTreeMap<reg_resolve::OccurrenceKey, String>,
     pub metadata: Vec<reg_resolve::curation::apply::Metadata>,
     pub sentinels: Vec<Sentinels>,
+    /// Code lists `set value_set_drop` shortened, as (new hash, hash before).
+    pub shortened: BTreeSet<(String, String)>,
     pub links: Vec<(LocatedStatement, Premise)>,
     pub linked: Option<crate::link::Curated>,
     /// The final records resolved, once computed: later checks and the build reuse it
@@ -2143,6 +2145,7 @@ fn run_selected(
                 }
             };
             result.sets.extend(applied.sets);
+            result.shortened.extend(applied.shortened);
             result.variables.extend(applied.assignments);
             result.metadata.extend(applied.metadata);
             result.sentinels.extend(
@@ -2188,6 +2191,9 @@ fn run_selected(
                 }
                 source.append(&mut applied.appended);
                 slots.put(source);
+            } else {
+                // A field stage adds only the lists `set value_set_drop` shortened.
+                records.append(&mut applied.appended);
             }
         }
         if let Some(slots) = slots {

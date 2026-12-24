@@ -5835,3 +5835,9 @@ kind = "set"
 subject = "var:namn"
 fields.identifier = true
 evidence = "Identifier: Namn names the farm operator or agricultural enterprise (provider operational definition: \"Namn på brukaren eller jordbruksföretaget.\") (maintainer ruling 2026-11-28, #2677: a generic Namn that names a unit (firm, workplace, establishment, person) is an identifier, checked per register; flag-more only). Provider definition: \"Övergripande begrepp för namnsättning av olika objekt\""
+
+[[statement]]
+kind = "set"
+subject = "arealer: underkod @2025"
+fields = { value_set_drop = ["172,"] }
+evidence = "COS decision 2026-12-24 (#3107). '172,' is a second copy of code 172 with a trailing comma, listed beside 172 itself; the int column cannot hold it."

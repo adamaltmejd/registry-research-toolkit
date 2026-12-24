@@ -36,3 +36,21 @@ kind = "set"
 subject = "var:utbetalningsmanad"
 fields = { "date_encoding" = "yyyymm" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Definition: \"Den månad (ÅÅÅÅMM) ersättningen betalades ut.\""
+
+[[statement]]
+kind = "set"
+subject = "var:belopp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsperiod-from"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalningsperiod-tom"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence. The holder's transcribed variable list states it not sensitive."

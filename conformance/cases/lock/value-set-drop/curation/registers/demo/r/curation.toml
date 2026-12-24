@@ -1,0 +1,5 @@
+[[statement]]
+kind = "set"
+subject = "t: X @2010"
+fields.value_set_drop = ["0+1"]
+evidence = "A total over the codes, not a stored value."

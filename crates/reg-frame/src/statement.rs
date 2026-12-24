@@ -99,6 +99,9 @@ pub struct SetFields {
     pub period: Option<PeriodSet>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub value_set: Option<String>,
+    /// Codes taken off the subject occurrences' own code list, stated alone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub value_set_drop: Option<Vec<String>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coded: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -416,6 +419,9 @@ impl SetFields {
         if self.facets.is_some() && !matches!(subject, Address::Variable(_)) {
             return Err("set-facet-subject: facets require a var: subject".into());
         }
+        if self.value_set_drop.as_ref().is_some_and(Vec::is_empty) {
+            return Err("set-value-set-drop: list at least one code".into());
+        }
         if let Some(values) = &self.special_values {
             validate_special_values(values, subject)?;
         }
@@ -479,9 +485,14 @@ impl SetFields {
     }
 
     fn normalize(&mut self) {
-        for values in [&mut self.sentinels, &mut self.sets, &mut self.tags]
-            .into_iter()
-            .flatten()
+        for values in [
+            &mut self.sentinels,
+            &mut self.sets,
+            &mut self.tags,
+            &mut self.value_set_drop,
+        ]
+        .into_iter()
+        .flatten()
         {
             values.sort();
             values.dedup();

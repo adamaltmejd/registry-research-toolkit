@@ -8918,3 +8918,15 @@ kind = "set"
 subject = "set:upprakningsvikter"
 fields = { "description" = "Vikt som används för uppräkning till populationen. Vikten är beräknad för varje svarande person eller för personens icke-formella utbildningsaktiviteter." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla variabler är Gregvikter för uppräkning; vilken enhet vikten avser skiljer variablerna åt.\ncatalog:variable_text:9237:15156:15522\ncatalog:variable_text:9238:18993:19358\ncatalog:variable_text:9239:15156:15522"
+
+[[statement]]
+kind = "set"
+subject = "undersokningen-om-vuxnas-deltagande-i-utbildning-aes: ICTCOMPUTER @2011..2012"
+fields = { value_set_drop = ["1-6"] }
+evidence = "COS decision 2026-12-24 (#3107). '1-6' is a note, not a code: its label says the answers are counted over the listed activities 1-6. The codes are the counts 0-10, -1 and -2, and the float(53) column cannot hold '1-6'."
+
+[[statement]]
+kind = "set"
+subject = "undersokningen-om-vuxnas-deltagande-i-utbildning-aes: ictinternet @2011..2012"
+fields = { value_set_drop = ["1-6"] }
+evidence = "COS decision 2026-12-24 (#3107). '1-6' is a note, not a code: its label says the answers are counted over the listed activities 1-6. The codes are the counts 0-8, -1 and -2, and the float(53) column cannot hold '1-6'."

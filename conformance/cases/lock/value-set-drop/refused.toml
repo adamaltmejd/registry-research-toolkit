@@ -1,0 +1,24 @@
+
+[[statement]]
+kind = "set"
+subject = "t: X @2011"
+fields.value_set_drop = ["0+1", "9"]
+evidence = "The list states no 9, as after a provider's correction."
+
+[[statement]]
+kind = "set"
+subject = "t: Y @2010"
+fields.value_set_drop = ["1"]
+evidence = "The column has no list."
+
+[[statement]]
+kind = "set"
+subject = "t: Z @2010"
+fields.value_set_drop = ["0", "1"]
+evidence = "Every code of the list."
+
+[[statement]]
+kind = "set"
+subject = "t: X @2010"
+fields.value_set = "d0147ad31f6a6ba14d5917717ee1042fe38e516206b7287afa94246adece0e5b"
+evidence = "A second statement of the list the drop edits."
