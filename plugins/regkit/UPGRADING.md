@@ -1407,11 +1407,11 @@ A `describe_data.R` from 0.124.0 or older can get delivered data wrong in three 
 - A `null_rate` stated on an identifier, key or pool column now applies. It was ignored:
   check that each one in `mock_rules.json` is meant.
 - Random ids do not repeat within a file while the column holds enough, and a column too
-  narrow for nine digits gets shorter ids instead of stopping the run. Other values of a
-  column that drew a repeated or too wide id change with them.
+  narrow for nine digits gets shorter ids: before, the run stopped or wrote ids wider
+  than the column. The ids of a column that drew a repeated or too wide one change.
 - A `unit_key` that the catalog renames between years now marks the id in every year, so
   the years join. Where this applies, also make `describe_data.R` again before its next
-  run: those years were described as having no person id.
+  run: those years got no figures.
 
 `compile` now warns `row_key_repeats` where the mock can still repeat a row key. Let
 `src/` assert that key on real data only, and remove any dedup added to get a mock run

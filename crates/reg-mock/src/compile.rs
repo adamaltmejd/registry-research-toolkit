@@ -2430,8 +2430,7 @@ fn resolve_code_rules(
         let unit_key_columns: BTreeMap<&str, Vec<usize>> = unit_keys
             .iter()
             .map(|(&source, &key)| {
-                let found =
-                    names.unit_key(source, key, &file.file.columns, &file.column_origins);
+                let found = names.unit_key(source, key, &file.file.columns, &file.column_origins);
                 (source, found)
             })
             .collect();
@@ -2852,9 +2851,7 @@ fn apply_rules(
                 };
                 let keyed: BTreeSet<usize> = project_sources
                     .iter()
-                    .flat_map(|s| {
-                        names.unit_key(s.name(), key_col, &file.columns, column_origins)
-                    })
+                    .flat_map(|s| names.unit_key(s.name(), key_col, &file.columns, column_origins))
                     .collect();
                 for (i, column) in file.columns.iter_mut().enumerate() {
                     if keyed.contains(&i) {
@@ -4326,7 +4323,8 @@ fn row_key_warnings(
         // keys if the manifest ever states them.
         if layout == Layout::Delivery {
             for column in &file.columns {
-                if column.attribute == Some(unit_key) && !key.iter().any(|k| k.name == column.name) {
+                if column.attribute == Some(unit_key) && !key.iter().any(|k| k.name == column.name)
+                {
                     key.push(column);
                 }
             }
