@@ -687,9 +687,78 @@ fn exactly_zero(code: &str) -> bool {
         && whole.bytes().chain(fraction.bytes()).all(|b| b == b'0')
 }
 
+/// The codes `column` could be asked to write that its type or storage cannot hold: those
+/// it draws, its missing-value codes and its attribute's mapped values. A pool's codes are
+/// checked with the pool.
+pub(crate) fn unwritable_codes<'a>(
+    file: &SpecFile,
+    column: &'a SpecColumn,
+    format: ExtractFormat,
+    null_rate: f64,
+) -> Vec<&'a str> {
+    if Kind::of(column, format).is_err() || column.key.is_some() || column.key_attribute.is_some() {
+        return Vec::new();
+    }
+    let pool = Pool::of(file, column, format);
+    let mut written: Vec<&str> = match column.attribute {
+        None if pool.weighted.is_empty() => pool.codes.clone(),
+        None => pool.weighted.iter().map(|&(code, _)| code).collect(),
+        Some(
+            Attribute::Sex
+            | Attribute::BirthYear
+            | Attribute::Age
+            | Attribute::County
+            | Attribute::Municipality,
+        ) => column.map.values().map(String::as_str).collect(),
+        Some(_) => Vec::new(),
+    };
+    // As `cell` and `missing_cell` draw a missing value.
+    if !keyed(column)
+        && column.null_rate.unwrap_or(null_rate) > 0.0
+        && column.attribute != Some(Attribute::YearEnd)
+        && column.special_values.is_empty()
+    {
+        written.extend(&pool.sentinels);
+    }
+    written.retain(|code| !holds(column, format, code));
+    written
+}
+
+/// Whether `code` is a value of `kind`'s type at all, whatever the range or precision of
+/// its storage: any number for a numeric kind.
+fn of_type(code: &str, kind: Kind) -> bool {
+    match kind {
+        Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32 => {
+            code.trim().parse::<f64>().is_ok()
+        }
+        _ => from_text(code, kind).is_some(),
+    }
+}
+
+/// An identifier, a unit key or the row's year: never missing.
+fn keyed(column: &SpecColumn) -> bool {
+    column.identifier
+        || column
+            .attribute
+            .is_some_and(|a| a.is_key() || a == Attribute::Year)
+}
+
 impl<'a> Pool<'a> {
     fn of(file: &SpecFile, column: &'a SpecColumn, format: ExtractFormat) -> Self {
-        let codes: Vec<&'a str> = crate::spec::drawable_codes(&column.codes).collect();
+        let kind = Kind::of(column, format).ok();
+        // A missing-value code that is no value of the type (`.` in a numeric column) is in
+        // neither list, so a missing draw is another such code or NULL, even where the list
+        // holds missing-value codes alone. A number the storage cannot hold stays, to be
+        // refused.
+        let null: BTreeSet<&str> = column
+            .codes
+            .iter()
+            .filter(|c| c.sentinel && kind.is_some_and(|k| !of_type(&c.code, k)))
+            .map(|c| c.code.as_str())
+            .collect();
+        let codes: Vec<&'a str> = crate::spec::drawable_codes(&column.codes)
+            .filter(|code| !null.contains(code))
+            .collect();
         let weighted = column.weights.as_ref().map_or_else(Vec::new, |weights| {
             let weightable: Vec<&'a str> = crate::spec::non_sentinel_codes(&column.codes).collect();
             build_weighted(&weightable, weights)
@@ -699,6 +768,7 @@ impl<'a> Pool<'a> {
             .iter()
             .filter(|c| c.sentinel)
             .map(|c| c.code.as_str())
+            .filter(|code| !null.contains(code))
             .collect();
         Self {
             codes,
@@ -883,10 +953,6 @@ fn cell<'a>(
         };
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
-    let keyed = column.identifier
-        || column
-            .attribute
-            .is_some_and(|a| a.is_key() || a == Attribute::Year);
     if column.zero_rate.is_some_and(|rate| rng.chance(rate)) {
         let (value, code) = match pool.zero {
             Zero::Plain => (from_int(0, kind), None),
@@ -896,7 +962,7 @@ fn cell<'a>(
         };
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
-    if !keyed && rng.chance(null_rate) {
+    if !keyed(column) && rng.chance(null_rate) {
         return missing_cell(column, kind, pool, unit, rng).ok_or_else(|| not_numeric(at()));
     }
     if let Some(attribute) = column.attribute {

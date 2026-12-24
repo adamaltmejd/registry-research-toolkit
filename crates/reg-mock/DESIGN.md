@@ -83,9 +83,11 @@ What `compile` and `generate` hold to; each rule names its one place in the code
 5. **Generate refuses before it writes** (`generate`): it runs compile's checks on the
    spec (`check_spec`, so a hand-edited spec gets compile's refusals) and refuses a type
    or storage the runner does not write in the spec's format (`Kind::of`) and a year
-   outside 1900–2100 (`year_invalid`) before any row is drawn. simplify: whether a unit
-   attribute fits its column's type is found at the first row, as `code_invalid`; check
-   it up front if that refusal comes too late.
+   outside 1900–2100 (`year_invalid`) before any row is drawn. A code, missing-value code
+   or attribute's mapped value the column cannot hold is one of compile's checks
+   (`unwritable_codes`: `code_invalid`, every such column at once, naming the codes).
+   simplify: whether a unit attribute itself fits its column's type is found at the first
+   row, as `code_invalid`; check it up front if that refusal comes too late.
 6. **No value changes silently** (`cell`, `from_int`, `from_text`, `write`): a supplied
    code, mapped value or attribute is written exactly or refused (`code_invalid`): a
    number that is not one, a day the calendar lacks, a boolean other than 0/1 or a
@@ -500,7 +502,20 @@ one is, so a column may hold a code its own value set lacks; with no codes at al
 the county seat (`<county>80`). A value set of sentinels only is drawn as such, text is
 no wider than its held storage, and decimals keep every digit. Values are missing at the
 column's rate (the spec's 2% by default), as a sentinel code where the value set has
-one; keys and the year never are. Under a code filter (#2604; [../DESIGN.md](../DESIGN.md),
+one; keys and the year never are.
+
+**Codes that spell an empty cell.** Providers list how their source writes no value:
+`.`, `*`, `**`, an empty code, `blank`, `blankt`, `NULL` (bracketed too). A column of
+any type but text cannot hold one, so `compile` marks it a sentinel in the spec
+(`spells_empty_cell`, a closed list, whatever the label). `generate` never writes a
+sentinel that is no value of the column's type (on a numeric column, no number; one
+outside its range or precision is refused): a missing draw takes another sentinel, or
+NULL without one. A list of such codes alone leaves the column to be drawn from its type. Any other code its column cannot hold is refused: a category on a
+numeric column is a wrong type, fixed with the binding's `type` or in curation, never
+drawn as NULL. Where the empty cell is itself a category (`1` or `NULL` "not
+unaccompanied"), `null_rate` sets its share.
+
+Under a code filter (#2604; [../DESIGN.md](../DESIGN.md),
 "Row filters by code"), every row of a filtered file passes the filter: the spec carries the
 file's `code_filter` and the generator drops a row it does not admit. It compares as the
 runner's SQL does, on the held storage: as numbers on integer and float storage (`01` and

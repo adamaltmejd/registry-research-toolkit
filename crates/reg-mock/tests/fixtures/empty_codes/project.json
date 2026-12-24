@@ -1,0 +1,39 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.70.0",
+  "catalog": "global",
+  "name": "Codes that spell an empty cell",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "enkat",
+      "manual": { "provider": "uni", "register": "enkat" },
+      "period": 2020,
+      "unit": "person",
+      "bindings": [
+        {
+          "display_name": "Numbered",
+          "manual": {
+            "column": "Numbered",
+            "type": "integer",
+            "codes": [
+              { "code": "." },
+              { "code": "NULL" },
+              { "code": "1" },
+              { "code": "2" },
+              { "code": "O", "sentinel": true }
+            ]
+          }
+        },
+        {
+          "display_name": "Amount",
+          "manual": { "column": "Amount", "type": "decimal", "codes": [{ "code": "blank" }] }
+        },
+        {
+          "display_name": "Written",
+          "manual": { "column": "Written", "type": "text", "codes": [{ "code": "." }, { "code": "A" }] }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": "10.1.0",
+  "regkit_version": "0.70.0",
+  "catalog": "global",
+  "name": "Categories on numeric columns",
+  "extract_format": "csv",
+  "sources": [
+    {
+      "name": "enkat",
+      "manual": { "provider": "uni", "register": "enkat" },
+      "period": 2020,
+      "unit": "person",
+      "bindings": [
+        {
+          "display_name": "Hustyp",
+          "manual": {
+            "column": "Hustyp",
+            "type": "integer",
+            "codes": [{ "code": "11" }, { "code": "F" }, { "code": "." }]
+          }
+        },
+        {
+          "display_name": "Bransch",
+          "manual": { "column": "Bransch", "type": "decimal", "codes": [{ "code": "G01" }] }
+        },
+        {
+          "display_name": "Belopp",
+          "manual": {
+            "column": "Belopp",
+            "type": "integer",
+            "codes": [{ "code": "1" }, { "code": "99999999999999999999", "sentinel": true }]
+          }
+        }
+      ]
+    }
+  ]
+}
