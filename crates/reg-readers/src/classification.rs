@@ -8,7 +8,7 @@ use std::path::Path;
 use reg_frame::{Frame, Item, Locator, Record, ValueSet};
 use serde::Deserialize;
 
-use crate::{ReadError, ReadOutput, config, error, nonblank};
+use crate::{ReadError, ReadOutput, error, names_in, nonblank};
 
 /// `curation/readers/classification-csv.toml`: accepted header names per column.
 #[derive(Debug, Deserialize)]
@@ -19,26 +19,12 @@ pub struct Config {
     pub parent: Vec<String>,
 }
 
-impl Config {
-    /// # Errors
-    /// An unreadable or invalid config file.
-    pub fn load(path: &Path) -> Result<Self, ReadError> {
-        config(path)
-    }
-}
-
 /// Read every `*.csv` directly in `rel` (relative to the inputs root), in name order.
 ///
 /// # Errors
 /// An unreadable directory or file, or a file with no recognised code column.
 pub fn read(root: &Path, rel: &str, config: &Config) -> Result<ReadOutput, ReadError> {
-    let dir = root.join(rel);
-    let mut names: Vec<String> = std::fs::read_dir(&dir)
-        .map_err(|e| error(rel, e.to_string()))?
-        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter(|name| Path::new(name).extension().is_some_and(|e| e == "csv"))
-        .collect();
-    names.sort();
+    let names = names_in(root, rel, "csv")?;
     let mut out = ReadOutput::default();
     let mut records = Vec::new();
     let mut orphaned = 0;

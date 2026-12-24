@@ -35,7 +35,6 @@ use std::path::{Path, PathBuf};
 
 use reg_frame::Frame;
 use serde::Deserialize;
-use sha2::{Digest, Sha256};
 
 /// One pinned input of the build manifest (`curation/inputs.toml`). `reader` names
 /// the reader and its config, `curation/readers/<reader>.toml`.
@@ -91,7 +90,7 @@ pub fn read(
     readers: &Path,
     input: &Input,
 ) -> Result<ReadOutput, ReadError> {
-    let config = readers.join(format!("{}.toml", input.reader));
+    let settings = readers.join(format!("{}.toml", input.reader));
     let need = |value: &Option<String>, what: &str| {
         value.clone().ok_or_else(|| {
             error(
@@ -121,14 +120,14 @@ pub fn read(
             root,
             &input.path,
             &need(&input.provider, "provider")?,
-            &transcription::Config::load(&config)?,
+            &config(&settings)?,
         ),
         "sos-workbook" => workbook::read(
             root,
             &input.path,
             &need(&input.provider, "provider")?,
             &need(&input.register, "register")?,
-            &workbook::Config::load(&config)?,
+            &config(&settings)?,
         ),
         "scb" => scb::read(
             &asset.clone().ok_or_else(|| {
@@ -139,24 +138,22 @@ pub fn read(
             })?,
             &input.path,
             &need(&input.provider, "provider")?,
-            &scb::Config::load(&config)?,
+            &scb::Config::load(&settings)?,
         ),
         "markdown" => docs::markdown(
             root,
             &input.path,
             &need(&input.provider, "provider")?,
             &need(&input.register, "register")?,
-            &docs::MarkdownConfig::load(&config)?,
+            &config(&settings)?,
         ),
         "pdf-list" => docs::pdf_list(
             root,
             &input.path,
             &need(&input.provider, "provider")?,
-            &docs::PdfListConfig::load(&config)?,
+            &config(&settings)?,
         ),
-        "classification-csv" => {
-            classification::read(root, &input.path, &classification::Config::load(&config)?)
-        }
+        "classification-csv" => classification::read(root, &input.path, &config(&settings)?),
         "frame" => frame::read(root, &input.path),
         "private-evidence" => private_evidence::read(root, &input.path),
         other => Err(error(&input.name, format!("unknown reader {other:?}"))),
@@ -191,19 +188,10 @@ impl std::error::Error for ReadError {}
 
 /// `path`, once its bytes match the input's pin.
 fn verified(input: &Input, pin: &str, path: &Path) -> Result<PathBuf, ReadError> {
-    let mut file = std::fs::File::open(path)
+    let file = std::fs::File::open(path)
         .map_err(|e| error(&input.name, format!("{}: {e}", path.display())))?;
-    let mut hasher = Sha256::new();
-    let mut buffer = vec![0; 1 << 20];
-    loop {
-        let n = std::io::Read::read(&mut file, &mut buffer)
-            .map_err(|e| error(&input.name, e.to_string()))?;
-        if n == 0 {
-            break;
-        }
-        hasher.update(&buffer[..n]);
-    }
-    let actual = reg_core::hex(&hasher.finalize());
+    let (actual, _) =
+        reg_core::sha256_reader(file).map_err(|e| error(&input.name, e.to_string()))?;
     if actual != pin {
         return Err(error(
             &input.name,
@@ -238,29 +226,15 @@ pub fn config<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T, ReadErro
     toml::from_str(&text).map_err(|e| error(&name, e.to_string()))
 }
 
-/// A `derived_from` link from the variable `key` of `provider`'s register `register` (a
-/// handle) to the register the source calls `name`.
-pub(crate) fn derived_from(
-    provider: &str,
-    register: &str,
-    key: String,
-    name: String,
-    locator: reg_frame::Locator,
-) -> reg_frame::Record {
-    reg_frame::Record::Link(reg_frame::Link {
-        kind: "derived_from".to_owned(),
-        subject: reg_frame::Endpoint {
-            key: Some(key),
-            ..reg_frame::Endpoint::new("variable", provider, Some(register))
-        },
-        object: reg_frame::Endpoint {
-            register_name: Some(name),
-            ..reg_frame::Endpoint::new("register", provider, None)
-        },
-        at: None,
-        note: None,
-        locator,
-    })
+/// The names of the files directly in `root/rel` with extension `ext`, in name order.
+pub(crate) fn names_in(root: &Path, rel: &str, ext: &str) -> Result<Vec<String>, ReadError> {
+    let mut names: Vec<String> = std::fs::read_dir(root.join(rel))
+        .map_err(|e| error(rel, e.to_string()))?
+        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
+        .filter(|name| Path::new(name).extension().is_some_and(|e| e == ext))
+        .collect();
+    names.sort();
+    Ok(names)
 }
 
 /// `text` trimmed, or `None` when nothing is left.

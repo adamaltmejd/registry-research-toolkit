@@ -11,7 +11,7 @@ use std::path::Path;
 use reg_frame::{Frame, Item, Locator, Record, ValueSet};
 use serde_json::{Map, Value};
 
-use crate::{ReadError, ReadOutput, error};
+use crate::{ReadError, ReadOutput, error, names_in};
 
 /// Read every `*.jsonl` directly in `rel` (relative to the inputs root), in name order.
 ///
@@ -19,12 +19,7 @@ use crate::{ReadError, ReadOutput, error};
 /// An unreadable or empty directory, a line that is not a record, a `locator`, `also`
 /// or `hash` the reader assigns, or a value-set name that matches none or several.
 pub fn read(root: &Path, rel: &str) -> Result<ReadOutput, ReadError> {
-    let mut names: Vec<String> = std::fs::read_dir(root.join(rel))
-        .map_err(|e| error(rel, e.to_string()))?
-        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
-        .filter(|name| Path::new(name).extension().is_some_and(|e| e == "jsonl"))
-        .collect();
-    names.sort();
+    let names = names_in(root, rel, "jsonl")?;
     if names.is_empty() {
         return Err(error(rel, "no .jsonl file"));
     }

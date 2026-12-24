@@ -54,7 +54,7 @@ use reg_frame::{
 use serde::Deserialize;
 
 use crate::names::Grammar;
-use crate::{ReadError, ReadOutput, config, derived_from, error, nonblank};
+use crate::{ReadError, ReadOutput, config, error, nonblank};
 
 const REGISTERINFORMATION: &str = "MonaMetaPlusReg";
 const VARDEMANGDER: &str = "MonaMetaPlusVM";
@@ -615,7 +615,20 @@ pub fn read(
     );
     let events = timeseries(&mut archive, name, &config.timeseries, &surface, &mut out)?;
     let links = derived.into_iter().map(|((register, key, text), locator)| {
-        derived_from(provider, &register, key, text, locator)
+        Record::Link(Link {
+            kind: "derived_from".to_owned(),
+            subject: Endpoint {
+                key: Some(key),
+                ..Endpoint::new("variable", provider, Some(&register))
+            },
+            object: Endpoint {
+                register_name: Some(text),
+                ..Endpoint::new("register", provider, None)
+            },
+            at: None,
+            note: None,
+            locator,
+        })
     });
 
     let records = registers

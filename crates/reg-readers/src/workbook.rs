@@ -36,7 +36,7 @@ use reg_frame::{
 };
 use serde::Deserialize;
 
-use crate::{ReadError, ReadOutput, config, error, month_end, name_key, nonblank};
+use crate::{ReadError, ReadOutput, error, month_end, name_key, nonblank};
 
 /// `curation/readers/sos-workbook.toml`.
 #[derive(Debug, Deserialize)]
@@ -110,14 +110,6 @@ struct CodelistHeaders {
 #[serde(deny_unknown_fields)]
 struct Links {
     prefixes: Vec<String>,
-}
-
-impl Config {
-    /// # Errors
-    /// An unreadable or invalid config file.
-    pub fn load(path: &Path) -> Result<Self, ReadError> {
-        config(path)
-    }
 }
 
 /// One code row of a code-list sheet: the variable it names, if any, and the code.
@@ -626,8 +618,6 @@ impl Context<'_> {
     }
 }
 
-/// A year, month or day bound as an ISO day: the first day of the stated period for a
-/// start, the last for an end.
 /// A code-list period: `1982-1990`, an open end `1991-`, or one bound `2004`.
 fn code_period(text: &str) -> Option<(String, String)> {
     if reg_core::iso_day_number(text).is_some() {
@@ -641,6 +631,8 @@ fn code_period(text: &str) -> Option<(String, String)> {
     Some((bound(from.trim(), false)?, to))
 }
 
+/// A year, month or day bound as an ISO day: the first day of the stated period for a
+/// start, the last for an end.
 fn bound(text: &str, end: bool) -> Option<String> {
     if reg_core::iso_day_number(text).is_some() {
         return Some(text.to_owned());
