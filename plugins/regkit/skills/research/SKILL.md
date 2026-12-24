@@ -71,7 +71,8 @@ Its `mock/` is a project's `.regkit/mock/`.
    function from input rows to person-level rows, never counts or statistics. Put the
    data assertions in it (`stopifnot` on keys, ranges, uniqueness): they run on mock
    and real data alike, so assert a real-world bound only where the mock is shaped to it
-   (`mock-data`, Limits).
+   (`mock-data`, Limits). A row key `compile` names in `row_key_repeats` is unique on real
+   data only: assert it there, not on the mock.
 3. **Disclosure** (the end of the same file). One function turns the rows into the
    schema's tables: every count as its true persons and cell key (`cell_counts()`, with
    the keys `read_keys(cell_keys)` reads once per step), every statistic as computed,

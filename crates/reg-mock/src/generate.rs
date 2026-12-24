@@ -22,6 +22,9 @@ use crate::write::{STATA_MAX_DOUBLE, STATA_MAX_INT64, STATA_MAX_LONG};
 /// The first synthetic key pool id: disjoint from persons (900M), firms (800M), and
 /// random identifiers (700M), and fits in `int32` and Stata `long`.
 const POOL_KEY_BASE: i64 = 100_000_000;
+/// The random ids of identifier columns: disjoint from persons, firms and key pools.
+const RANDOM_ID_BASE: i64 = 700_000_000;
+const RANDOM_IDS: i64 = 10_000_000;
 
 /// The default population size, and the size no run passes without `--allow-large`
 /// (maintainer, 2026-11-05).
@@ -517,15 +520,31 @@ fn rows(
         )
     };
     let mut rows = Vec::new();
-    let emit_row =
+    // The random ids each column of the file has drawn.
+    let mut ids = vec![BTreeSet::new(); file.columns.len()];
+    let mut emit_row =
         |unit: &Unit_<'_>, columns: &mut [Rng], rows: &mut Vec<Vec<Cell>>| -> Result<(), Refusal> {
             let mut row = Vec::with_capacity(kinds.len());
             let mut keep = true;
-            for (((column, kind), pool), crng) in
-                file.columns.iter().zip(kinds).zip(&pools).zip(columns)
+            for ((((column, kind), pool), crng), drawn_ids) in file
+                .columns
+                .iter()
+                .zip(kinds)
+                .zip(&pools)
+                .zip(columns)
+                .zip(&mut ids)
             {
-                let rate = column.null_rate.unwrap_or(spec.null_rate);
-                let (value, code) = cell(file, column, *kind, format, pool, unit, rate, crng)?;
+                let (value, code) = cell(
+                    file,
+                    column,
+                    *kind,
+                    format,
+                    pool,
+                    unit,
+                    spec.null_rate,
+                    crng,
+                    drawn_ids,
+                )?;
                 if !fits(column, &value) {
                     return Err(not_numeric(format!(
                         "{}/{}",
@@ -696,11 +715,12 @@ pub(crate) fn unwritable_codes<'a>(
     format: ExtractFormat,
     null_rate: f64,
 ) -> Vec<&'a str> {
-    if Kind::of(column, format).is_err() || column.key.is_some() || column.key_attribute.is_some() {
+    if Kind::of(column, format).is_err() {
         return Vec::new();
     }
     let pool = Pool::of(file, column, format);
     let mut written: Vec<&str> = match column.attribute {
+        _ if column.key.is_some() || column.key_attribute.is_some() => Vec::new(),
         None if pool.weighted.is_empty() => pool.codes.clone(),
         None => pool.weighted.iter().map(|&(code, _)| code).collect(),
         Some(
@@ -713,8 +733,7 @@ pub(crate) fn unwritable_codes<'a>(
         Some(_) => Vec::new(),
     };
     // As `cell` and `missing_cell` draw a missing value.
-    if !keyed(column)
-        && column.null_rate.unwrap_or(null_rate) > 0.0
+    if missing_rate(column, null_rate).is_some_and(|rate| rate > 0.0)
         && column.attribute != Some(Attribute::YearEnd)
         && column.special_values.is_empty()
     {
@@ -741,12 +760,82 @@ pub(crate) fn draws_codes(file: &SpecFile, column: &SpecColumn, format: ExtractF
     !Pool::of(file, column, format).codes.is_empty()
 }
 
-/// An identifier, a unit key or the row's year: never missing.
-fn keyed(column: &SpecColumn) -> bool {
+/// An identifier, a unit key, a pool reference or the row's year: missing only at a rate
+/// the column states, never at the spec's.
+pub(crate) fn never_missing_by_default(column: &SpecColumn) -> bool {
     column.identifier
+        || column.key.is_some()
+        || column.key_attribute.is_some()
         || column
             .attribute
             .is_some_and(|a| a.is_key() || a == Attribute::Year)
+}
+
+/// The share of a column's cells drawn missing, `None` where nothing is drawn: the row's
+/// year, and a column [`never_missing_by_default`] without a rate of its own.
+fn missing_rate(column: &SpecColumn, default: f64) -> Option<f64> {
+    if column.attribute == Some(Attribute::Year) {
+        None
+    } else if never_missing_by_default(column) {
+        column.null_rate.filter(|&rate| rate > 0.0)
+    } else {
+        Some(column.null_rate.unwrap_or(default))
+    }
+}
+
+/// The ids a random identifier column draws from, as (first, count): those from
+/// 700 000 001 where the column holds them, else from 1 to the largest whole number it
+/// holds exactly. `None` where it holds none (a date, a boolean, a decimal without whole
+/// digits): such a column is drawn from its type.
+fn id_range(column: &SpecColumn, kind: Kind, format: ExtractFormat) -> Option<(i64, i64)> {
+    let digits = |n: i64| {
+        u32::try_from(n)
+            .ok()
+            .and_then(|n| 10i64.checked_pow(n))
+            .map_or(i64::MAX, |p| p - 1)
+    };
+    let max = match kind {
+        // The held storage's width is the delivery's; the catalog's otherwise.
+        Kind::Text => column
+            .storage
+            .as_ref()
+            .and_then(|s| s.length)
+            .or(column.length)
+            .filter(|&width| width > 0)
+            .map_or(i64::MAX, digits),
+        Kind::Int32 | Kind::Int64 => int_range(column).map_or(i64::MAX, |(_, max)| max),
+        Kind::Decimal(precision, scale) => digits(i64::from(precision) - i64::from(scale)),
+        // Past 2^24 a float32 skips whole numbers.
+        Kind::Float32 if format == ExtractFormat::Parquet => 1 << 24,
+        Kind::Float32 | Kind::Float64 => i64::MAX,
+        Kind::Bool | Kind::Date | Kind::DateTime => 0,
+    };
+    if max >= RANDOM_ID_BASE + RANDOM_IDS {
+        Some((RANDOM_ID_BASE + 1, RANDOM_IDS))
+    } else {
+        (max > 0).then(|| (1, max.min(RANDOM_IDS)))
+    }
+}
+
+/// Whether `column` draws random ids that repeat only past [`RANDOM_IDS`] rows: an
+/// identifier with nothing else to draw from, never missing, in a column wide enough.
+pub(crate) fn draws_distinct_ids(
+    file: &SpecFile,
+    column: &SpecColumn,
+    format: ExtractFormat,
+) -> bool {
+    column.identifier
+        && column.attribute.is_none()
+        && column.key.is_none()
+        && column.key_attribute.is_none()
+        && column.packed.is_none()
+        && column.years.is_empty()
+        && column.null_rate.is_none_or(|rate| rate <= 0.0)
+        && !draws_codes(file, column, format)
+        && Kind::of(column, format)
+            .ok()
+            .and_then(|kind| id_range(column, kind, format))
+            .is_some_and(|(_, count)| count == RANDOM_IDS)
 }
 
 impl<'a> Pool<'a> {
@@ -927,14 +1016,19 @@ fn cell<'a>(
     unit: &Unit_<'a>,
     null_rate: f64,
     rng: &mut Rng,
+    ids: &mut BTreeSet<i64>,
 ) -> Result<(Cell, Option<&'a str>), Refusal> {
     let at = || format!("{}/{}", file.display_stem(), column.name);
     if !column.years.is_empty() && !column.years.contains(&unit.year) {
         return Ok((Cell::Null, None));
     }
-    // Pool keys and pool attributes copy the instance directly, before per-cell
-    // missingness, so referencing columns across files always agree even at the default
-    // missing rate.
+    let missing = |rng: &mut Rng| missing_rate(column, null_rate).is_some_and(|r| rng.chance(r));
+    // Pool keys and pool attributes copy the instance, so referencing columns across files
+    // agree: only a rate the column states itself leaves one missing.
+    let pooled = column.key.is_some() || column.key_attribute.is_some();
+    if pooled && missing(rng) {
+        return missing_cell(column, kind, pool, unit, rng).ok_or_else(|| not_numeric(at()));
+    }
     if column.key.is_some() {
         let (_, instance) = unit.instance.ok_or_else(|| not_numeric(at()))?;
         return Ok((
@@ -968,7 +1062,7 @@ fn cell<'a>(
         };
         return Ok((value.ok_or_else(|| not_numeric(at()))?, code));
     }
-    if !keyed(column) && rng.chance(null_rate) {
+    if missing(rng) {
         return missing_cell(column, kind, pool, unit, rng).ok_or_else(|| not_numeric(at()));
     }
     if let Some(attribute) = column.attribute {
@@ -990,9 +1084,23 @@ fn cell<'a>(
             Some(code),
         ));
     }
-    if column.identifier {
-        // A key of its own kind, not joinable to persons or firms.
-        let key = 700_000_001 + i64::try_from(rng.below(10_000_000)).expect("fits");
+    // A key of its own kind, not joinable to persons or firms.
+    if column.identifier
+        && let Some((first, count)) = id_range(column, kind, format)
+    {
+        // No id repeats until the column has held every one it can.
+        // simplify: redraws until a new id, slow only near a range's last ids; permute the
+        // range if runs of millions of rows are ordinary.
+        if i64::try_from(ids.len()).expect("fits") >= count {
+            ids.clear();
+        }
+        let key = loop {
+            let below = rng.below(u64::try_from(count).expect("positive"));
+            let key = first + i64::try_from(below).expect("fits");
+            if ids.insert(key) {
+                break key;
+            }
+        };
         return Ok((from_int(key, kind).ok_or_else(|| not_numeric(at()))?, None));
     }
     if let Some(quantiles) = column.quantiles {

@@ -340,8 +340,18 @@ pub fn describe(
     let mut protected_in_source: BTreeSet<(String, String)> = BTreeSet::new();
     let mut named_in_source: BTreeSet<(String, String)> = BTreeSet::new();
     let mut identifier_in_source: BTreeSet<(String, String)> = BTreeSet::new();
+    // Per file, each source's `unit_key` columns.
+    let mut file_unit_keys: Vec<BTreeMap<&str, Vec<usize>>> = Vec::with_capacity(built.len());
     for (file_idx, b) in built.iter().enumerate() {
         let file_sources = &file_sources_list[file_idx];
+        let unit_keys: BTreeMap<&str, Vec<usize>> = file_sources
+            .iter()
+            .filter_map(|name| {
+                let key = source_by_name.get(name.as_str())?.unit_key()?;
+                let found = names.unit_key(name, key, &b.file.columns, &b.column_origins);
+                Some((name.as_str(), found))
+            })
+            .collect();
         let mut col_prot = vec![false; b.file.columns.len()];
         for (idx, col) in b.file.columns.iter().enumerate() {
             let meta = &b.column_meta[idx];
@@ -349,18 +359,9 @@ pub fn describe(
             let mut is_identifier = meta.identifier || col.is_id();
             let col_srcs = &b.column_sources[idx];
             let origin = &b.column_origins[idx];
-            for src_name in file_sources {
-                if !col_srcs.iter().any(|s| s == src_name) {
-                    continue;
-                }
-                if let Some(&src) = source_by_name.get(src_name.as_str())
-                    && src
-                        .unit_key()
-                        .is_some_and(|k| names.is(src_name, k, &col.name, origin))
-                {
-                    is_identifier = true;
-                }
-            }
+            is_identifier |= unit_keys
+                .iter()
+                .any(|(&src, found)| col_srcs.iter().any(|s| s == src) && found.contains(&idx));
             let is_prot = meta.protected || is_identifier;
             col_prot[idx] = is_prot;
             if named_as_identifier(&col.name, col.stata_name.as_deref(), origin) {
@@ -386,6 +387,7 @@ pub fn describe(
             }
         }
         file_col_protected.push(col_prot);
+        file_unit_keys.push(unit_keys);
     }
 
     // Pass 3: classify each file's columns from its own authorized bindings, refusing
@@ -453,7 +455,9 @@ pub fn describe(
                 }
                 let origin = &column_origins[idx];
                 let is_column = |stated: &str| names.is(src_name, stated, &col.name, origin);
-                let is_unit_key = unit_key.is_some_and(is_column);
+                let is_unit_key = file_unit_keys[file_idx]
+                    .get(src_name.as_str())
+                    .is_some_and(|found| found.contains(&idx));
                 if is_unit_key {
                     matched_unit_key.insert(src_name.clone());
                     unit_key_column = Some(col.name.clone());

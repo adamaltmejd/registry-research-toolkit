@@ -16,7 +16,7 @@ use serde_json::Value;
 
 use crate::dates;
 use crate::distinct;
-use crate::generate::{Kind, Zero};
+use crate::generate::{Kind, Zero, never_missing_by_default};
 use crate::input::{Envelope, LogicalOrder, Segment, SegmentPage, ValuesPage};
 use crate::rules::{
     CodesFrom, ColumnRules, DEFAULT_NULL_RATE, KeyPoolRules, PoolAttributeRules, Rules,
@@ -625,6 +625,7 @@ pub(crate) fn compile_built(
         return Err(refusals);
     }
     draw_warnings(&built, format, &mut warnings);
+    row_key_warnings(&built, &keys, layout, format, &mut warnings);
     let spec = Spec {
         version: SPEC_VERSION,
         format,
@@ -1057,9 +1058,10 @@ impl<'a> Context<'a> {
                         (c, meta)
                     })
                 };
-                let Some((mut spec_column, meta)) = resolved else {
+                let Some((mut spec_column, mut meta)) = resolved else {
                     continue;
                 };
+                meta.row_key = role_key;
                 spec_column.stata_name.clone_from(&column.stata_name);
                 if self.allow_unsupported_types {
                     if !column.lopnr {
@@ -2170,6 +2172,9 @@ pub(crate) struct BuiltColumnMeta {
     /// Every segment served in the column states it is written without dots
     /// (`code_spelling`).
     pub(crate) undotted: bool,
+    /// A reference reads the column as part of its table's row key, or a steward's order
+    /// file marks it as a key (it marks none a binding orders).
+    pub(crate) row_key: bool,
 }
 
 /// What a column's references say it holds, beside its name in the file.
@@ -2237,6 +2242,49 @@ impl ColumnNames {
         } else {
             own.len() == 1 && columns.iter().all(same)
         }
+    }
+
+    /// The columns of one file that are `source`'s `unit_key`, `stated`: those it names,
+    /// else, since the catalog renames a column between years, those holding the variable
+    /// of the column so named in other files.
+    pub(crate) fn unit_key(
+        &self,
+        source: &str,
+        stated: &str,
+        columns: &[SpecColumn],
+        origins: &[Origin],
+    ) -> Vec<usize> {
+        let named: Vec<usize> = (0..columns.len())
+            .filter(|&i| self.is(source, stated, &columns[i].name, &origins[i]))
+            .collect();
+        if !named.is_empty() {
+            return named;
+        }
+        let Some(written) = self
+            .0
+            .get(&(source.to_owned(), reg_core::fold_identity(stated)))
+        else {
+            return named;
+        };
+        // As `is` reads a name: the columns written so, else every one differing only in
+        // case, when they all hold one and the same variable.
+        let exact = written.iter().any(|(w, _)| w == stated);
+        let variables: BTreeSet<&String> = written
+            .iter()
+            .filter(|(w, _)| !exact || w == stated)
+            .flat_map(|(_, variables)| variables)
+            .collect();
+        if !exact && variables.len() > 1 {
+            return named;
+        }
+        (0..columns.len())
+            .filter(|&i| {
+                origins[i]
+                    .variables
+                    .get(source)
+                    .is_some_and(|own| own.iter().any(|v| variables.contains(v)))
+            })
+            .collect()
     }
 
     /// `source`'s rules for a column: the entry under its name, else every entry naming
@@ -2307,7 +2355,8 @@ impl Built {
     }
 
     /// A column with the sources of its references.
-    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>], meta: BuiltColumnMeta) {
+    fn push_with(&mut self, column: SpecColumn, refs: &[Column<'_>], mut meta: BuiltColumnMeta) {
+        meta.row_key |= refs.iter().any(|r| r.binding.is_none());
         let mut sources: Vec<String> = Vec::new();
         let mut col_refs: Vec<(String, Option<usize>)> = Vec::with_capacity(refs.len());
         for r in refs {
@@ -2340,7 +2389,10 @@ impl Built {
     fn push_unsourced(&mut self, column: SpecColumn) {
         self.column_sources.push(Vec::new());
         self.column_refs.push(Vec::new());
-        self.column_meta.push(BuiltColumnMeta::default());
+        self.column_meta.push(BuiltColumnMeta {
+            row_key: true,
+            ..BuiltColumnMeta::default()
+        });
         self.column_origins.push(Origin::default());
         self.file.columns.push(column);
     }
@@ -2375,12 +2427,21 @@ fn resolve_code_rules(
         .collect();
     let names = ColumnNames::new(built);
     for file in built {
-        for ((column, sources), origin) in file
+        let unit_key_columns: BTreeMap<&str, Vec<usize>> = unit_keys
+            .iter()
+            .map(|(&source, &key)| {
+                let found =
+                    names.unit_key(source, key, &file.file.columns, &file.column_origins);
+                (source, found)
+            })
+            .collect();
+        for (i, ((column, sources), origin)) in file
             .file
             .columns
             .iter()
             .zip(&file.column_sources)
             .zip(&file.column_origins)
+            .enumerate()
         {
             let entered = file.manual.contains(&column.name);
             let column_is_id = column.is_id();
@@ -2401,9 +2462,9 @@ fn resolve_code_rules(
                 if column.project_codes && column_rules.codes_from.is_some() {
                     manual_lookup.insert(key.clone());
                 }
-                let is_unit_key = unit_keys
+                let is_unit_key = unit_key_columns
                     .get(source.as_str())
-                    .is_some_and(|key| names.is(source, key, &column.name, origin));
+                    .is_some_and(|found| found.contains(&i));
                 let key_attr = is_unit_key
                     || column_rules.key.is_some()
                     || column_rules.attribute.is_some_and(Attribute::is_key);
@@ -2789,11 +2850,14 @@ fn apply_rules(
                     Unit::Person => Attribute::PersonKey,
                     Unit::Firm => Attribute::FirmKey,
                 };
-                for (column, origin) in file.columns.iter_mut().zip(column_origins.iter()) {
-                    if project_sources
-                        .iter()
-                        .any(|s| names.is(s.name(), key_col, &column.name, origin))
-                    {
+                let keyed: BTreeSet<usize> = project_sources
+                    .iter()
+                    .flat_map(|s| {
+                        names.unit_key(s.name(), key_col, &file.columns, column_origins)
+                    })
+                    .collect();
+                for (i, column) in file.columns.iter_mut().enumerate() {
+                    if keyed.contains(&i) {
                         if let Some(existing) = column.attribute
                             && existing != key_attr
                         {
@@ -2972,6 +3036,15 @@ fn apply_rules(
                 dates::settle_special_values(column, file_format, meta.stated_special, &at)
             {
                 refusals.push(refusal);
+            }
+            // A row key tells rows apart, so the spec's missing rate leaves it alone. A
+            // date's special values are values, drawn on its missing draws, and stay.
+            if meta.row_key
+                && column.null_rate.is_none()
+                && column.special_values.is_empty()
+                && !never_missing_by_default(column)
+            {
+                column.null_rate = Some(0.0);
             }
         }
     }
@@ -4215,6 +4288,94 @@ fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warn
                 }
             }
         }
+    }
+}
+
+/// `row_key_repeats`: files in which the mock can write two rows with the same row key,
+/// each column of it being drawn on its own, so a pipeline's uniqueness assertion fails
+/// on the mock alone. A file is safe where one column of the key differs on every row: an
+/// id drawn without repeats, the pool's id with a row per instance, or the unit's id with
+/// a row per unit, the year being in the key where the file holds several.
+fn row_key_warnings(
+    built: &[Built],
+    keys: &BTreeMap<String, SpecKeyPool>,
+    layout: Layout,
+    format: ExtractFormat,
+    warnings: &mut Vec<Warning>,
+) {
+    // (source, key columns) → the files.
+    let mut repeating: BTreeMap<(&str, Vec<&str>), Vec<String>> = BTreeMap::new();
+    for b in built {
+        let file = &b.file;
+        let unit_key = match file.unit {
+            Unit::Person => Attribute::PersonKey,
+            Unit::Firm => Attribute::FirmKey,
+        };
+        let mut key: Vec<&SpecColumn> = file
+            .columns
+            .iter()
+            .zip(&b.column_meta)
+            .filter(|(_, meta)| meta.row_key)
+            .map(|(column, _)| column)
+            .collect();
+        if key.is_empty() {
+            continue;
+        }
+        // A steward's order file marks no key column a binding orders, the unit's id among
+        // them. simplify: another ordered key column goes unseen; read the order's row
+        // keys if the manifest ever states them.
+        if layout == Layout::Delivery {
+            for column in &file.columns {
+                if column.attribute == Some(unit_key) && !key.iter().any(|k| k.name == column.name) {
+                    key.push(column);
+                }
+            }
+        }
+        let format = file.effective_format(format);
+        let per_instance = file.rows_per_unit <= 1.0;
+        let per_unit = per_instance
+            && file
+                .per_key
+                .as_deref()
+                .and_then(|name| keys.get(name))
+                .is_none_or(|pool| pool.mean <= 1.0);
+        let one_year = file.years.len() <= 1
+            || key
+                .iter()
+                .any(|c| matches!(c.attribute, Some(Attribute::Year | Attribute::YearEnd)));
+        let unique = key.iter().any(|column| {
+            crate::generate::draws_distinct_ids(file, column, format)
+                || (per_instance && column.key.is_some() && column.key == file.per_key)
+                || (per_unit && one_year && column.attribute == Some(unit_key))
+        });
+        if !unique {
+            repeating
+                .entry((
+                    file.source.as_str(),
+                    key.iter().map(|c| c.name.as_str()).collect(),
+                ))
+                .or_default()
+                .push(file.display_stem());
+        }
+    }
+    for ((source, columns), files) in repeating {
+        let more = match files.len() {
+            1 => String::new(),
+            n => format!(" and {} more", n - 1),
+        };
+        warnings.push(Warning {
+            code: "row_key_repeats",
+            at: format!("/sources/{source}"),
+            message: format!(
+                "the mock can repeat the row key ({}) in {}{more}, drawing each of these \
+                 columns on its own. Where the delivery has one row per unit and year, mark \
+                 the unit's id (`unit_key`) and state rows_per_unit mean at most 1; else \
+                 assert this key on real data only. Dropping the repeats to pass would also \
+                 hide real duplicates",
+                columns.join(", "),
+                files[0]
+            ),
+        });
     }
 }
 

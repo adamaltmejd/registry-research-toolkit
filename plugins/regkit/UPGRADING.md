@@ -50,6 +50,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | no `integer64` handling in `src/inputs.R`                               | After 0.124.0: whole numbers             |
 | a binding `filter`, on a steward's catalog                              | After 0.124.0: partial filter columns    |
 | a `describe_data.R`, or a package one made                             | After 0.124.0: describe values           |
+| `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1395,6 +1396,26 @@ A `describe_data.R` from 0.124.0 or older can get delivered data wrong in three 
   now holds a text file to each: a separator or encoding that does not fit the delivered
   file leaves it `undetermined`, and under a decimal comma a number with a dot is `unread`.
   Check them against the files; take out what nobody has confirmed.
+
+## After 0.124.0: mock keys and ids
+
+`reg-mock compile` and `generate` handle keys and ids differently. Compile again, commit
+`mock_spec.json`, and generate the mock data again. What changes:
+
+- No part of a row key is missing unless its rule states `null_rate`: the spec gains
+  `"null_rate": 0.0` on such columns.
+- A `null_rate` stated on an identifier, key or pool column now applies. It was ignored:
+  check that each one in `mock_rules.json` is meant.
+- Random ids do not repeat within a file while the column holds enough, and a column too
+  narrow for nine digits gets shorter ids instead of stopping the run. Other values of a
+  column that drew a repeated or too wide id change with them.
+- A `unit_key` that the catalog renames between years now marks the id in every year, so
+  the years join. Where this applies, also make `describe_data.R` again before its next
+  run: those years were described as having no person id.
+
+`compile` now warns `row_key_repeats` where the mock can still repeat a row key. Let
+`src/` assert that key on real data only, and remove any dedup added to get a mock run
+through: on real data it would hide real duplicates.
 
 ## Smaller plugin install (optional)
 
