@@ -803,8 +803,9 @@ make a variable sensitive. Where a source states the flag otherwise, a
   application dependencies once per register phase. Conflict candidates share source
   locators, assertion addresses or table moves; the identity and overlap rules still
   decide each candidate. Identity assignments share an immutable application snapshot
-  and emit only assignments and provenance. Frame application copies local facts and
-  explicitly referenced code lists, while unrelated shared facts stay in the frame.
+  and emit only assignments and provenance. Frame application moves local facts and
+  explicitly referenced code lists out of the frame and back, returning only the records
+  a statement edits or adds, while unrelated shared facts stay in the frame.
 - `reg-build lock [REGISTER...] --inputs DIR --curation DIR [--assets DIR]` evaluates
   every register's statements and records only the requested locks (all by default). It
   refuses invalid statements before writing any lock; empty selections remove stale

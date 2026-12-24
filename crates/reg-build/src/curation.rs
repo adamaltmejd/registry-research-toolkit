@@ -356,12 +356,12 @@ fn register_source(registers: &Registers, provider: &String, register: &String) 
 
 /// A structural stage's records, indexed by what application reads: a statement's
 /// register coordinates and its explicitly named code list. Other shared facts remain in
-/// the frame without being copied for each statement. Replacing a statement's records
-/// leaves tombstones and appends, so `into_records` keeps the order of a `retain` then
-/// `extend` over the whole record list, without scanning it per statement (#2196). A
-/// tombstone costs a whole `Record` slot, so `replace` compacts once tombstones outnumber
-/// live records: a large register with many statements otherwise grows the list by
-/// gigabytes.
+/// the frame without being copied for each statement. `take` moves a statement's records
+/// out and `put` appends them back, leaving tombstones, so `into_records` keeps the order
+/// of a `retain` then `extend` over the whole record list, without scanning it per
+/// statement (#2196) or copying the register. A tombstone costs a whole `Record` slot, so
+/// `put` compacts once tombstones outnumber live records: a large register with many
+/// statements otherwise grows the list by gigabytes.
 #[derive(Default)]
 struct Slots {
     records: Vec<Option<Record>>,
@@ -414,24 +414,23 @@ impl Slots {
         positions
     }
 
-    fn source(&self, provider: &str, register: &str, hash: Option<&str>) -> Vec<Record> {
-        self.positions(provider, register, hash)
+    fn take(&mut self, provider: &str, register: &str, hash: Option<&str>) -> Vec<Record> {
+        let records = self
+            .positions(provider, register, hash)
             .into_iter()
-            .map(|at| self.records[at].clone().expect("a live position"))
-            .collect()
-    }
-
-    fn replace(&mut self, provider: &str, register: &str, hash: Option<&str>, by: Vec<Record>) {
-        for at in self.positions(provider, register, hash) {
-            self.records[at] = None;
-            self.live -= 1;
-        }
+            .map(|at| self.records[at].take().expect("a live position"))
+            .collect::<Vec<_>>();
+        self.live -= records.len();
         self.coordinates
             .remove(&(provider.to_owned(), register.to_owned()));
         if let Some(hash) = hash {
             self.value_sets.remove(hash);
         }
-        self.extend(by);
+        records
+    }
+
+    fn put(&mut self, records: Vec<Record>) {
+        self.extend(records);
         if self.records.len() - self.live > self.live {
             *self = Self::new(std::mem::take(self).into_records());
         }
@@ -1356,14 +1355,10 @@ fn field_application(
     // changed record keeps only its changed fields, not both full copies (#2196).
     let mut changed_indices = Vec::new();
     let mut deltas = Vec::new();
-    for ((index, before), after) in indices
-        .into_iter()
-        .zip(source)
-        .zip(std::mem::take(&mut applied.records))
-    {
-        if before != after {
-            changed_indices.push(index);
-            deltas.push(field_delta(&before, &after)?);
+    for (at, after) in std::mem::take(&mut applied.edits) {
+        if source[at] != after {
+            changed_indices.push(indices[at]);
+            deltas.push(field_delta(&source[at], &after)?);
         }
     }
     Ok((changed_indices, deltas, applied))
@@ -2080,9 +2075,10 @@ fn run_selected(
             let asserted =
                 reg_resolve::curation::apply::asserted_value_set(&statement.statement, &locator);
             let hash = asserted.as_ref().map(|set| set.hash.as_str());
-            let source = slots
-                .as_ref()
-                .map_or_else(Vec::new, |slots| slots.source(provider, register, hash));
+            // Moved out, not copied: a refusal drops the whole pass, these with it.
+            let mut source = slots
+                .as_mut()
+                .map_or_else(Vec::new, |slots| slots.take(provider, register, hash));
             if stage == Phase::Relations {
                 result.links.push(((*statement).clone(), premise.clone()));
             }
@@ -2117,7 +2113,8 @@ fn run_selected(
                         &reg_resolve::curation::apply::source_keys(
                             &source.iter().collect::<Vec<_>>(),
                         ),
-                        &applied.records.iter().collect::<Vec<_>>(),
+                        &reg_resolve::curation::apply::edited(&source, &applied.edits)
+                            .collect::<Vec<_>>(),
                         &mut result.variables,
                         &mut result.overrides,
                         &mut result.metadata,
@@ -2130,12 +2127,12 @@ fn run_selected(
                     })?;
                     release_moves.extend(reg_resolve::curation::apply::release_moves(
                         &source,
-                        &applied.records,
+                        reg_resolve::curation::apply::edited(&source, &applied.edits),
                     ));
                 }
                 Ok(applied)
             });
-            let applied = match application {
+            let mut applied = match application {
                 Ok(a) => a,
                 Err(e) => {
                     let refusal =
@@ -2186,7 +2183,11 @@ fn run_selected(
                     .extend(applied.classifications.iter().cloned());
             }
             if let Some(slots) = &mut slots {
-                slots.replace(provider, register, hash, applied.records);
+                for (at, record) in applied.edits {
+                    source[at] = record;
+                }
+                source.append(&mut applied.appended);
+                slots.put(source);
             }
         }
         if let Some(slots) = slots {
