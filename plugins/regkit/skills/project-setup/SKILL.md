@@ -54,7 +54,9 @@ question, later.
 
 ## 2. Git
 
-- **An empty folder**: `git init`, and one commit when setup is done.
+- **An empty folder**: `git init`, and one commit when setup is done. A folder holding
+  only the `.claude/settings.json` that installing the plugin for the project wrote is
+  empty too: commit that file with the rest.
 - **A clean Git repository**: work in it, one commit per step below.
 - **Uncommitted changes**: stop. Ask the user to commit or set them aside first.
 - **Files but no Git**: stop and ask the user how to proceed.
@@ -72,7 +74,8 @@ rproject.toml  rv/  rv.lock  .Rprofile  air.toml  jarl.toml    R tooling
 src/       flat, text only: what runs on the server
 data/      flat, text only: reference files the project writes (when it has one)
 tests/     local tests on small fixtures
-output/    MONA: a run's export, review copies, manifest and diagnostics (ignored)
+reports/   local scripts that make tables and figures from an export (when it has one)
+output/    mock tables; MONA: also a run's export, review copies, manifest, diagnostics (ignored)
 results/   approved exports: MONA by date, committed; runner by run, ignored but for
            manifest.json
 .regkit/   mock rules (committed); mock data, keys, staging, output, cache, exports (ignored)
@@ -109,9 +112,12 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
 5. **R tooling.** None of it goes to MONA; on a runner server the lockfile is what the
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
-     `rv init --add targets --add arrow --add jsonlite --add openssl --add data.table --add haven --add duckdb`,
-     then `rv sync`. `arrow` and `duckdb` may compile from source (seen on Linux arm64),
-     which takes up to half an hour: run it in the background, as `MAKEFLAGS=-j8 rv sync`.
+     `rv init --add targets --add arrow --add jsonlite --add openssl --add data.table --add haven`,
+     then `rv sync`. `arrow` may compile from source (seen on Linux arm64), which takes
+     20 minutes or more: run it in the background, as `MAKEFLAGS=-j8 rv sync`.
+     `duckdb`, which `describe_data.R` needs, is left out until then, since it can take
+     as long again. When the data is already delivered (question 4), add it now:
+     `--add duckdb`, and on MONA `"duckdb"` in `PACKAGES` in `run.R`.
      `rv init` takes its repositories from R's `repos` option; when that is empty it
      writes `repositories = []` and the sync fails. Then set one repository in
      `rproject.toml` before the sync:

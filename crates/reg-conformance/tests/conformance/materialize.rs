@@ -79,6 +79,8 @@ fn check_case(case: &Path) -> Result<(), String> {
             .as_array()
             .into_iter()
             .flatten()
+            // `order`'s own note on every order, which no order file carries.
+            .filter(|finding| finding["code"] != "sensitive_variables")
             .map(|finding| {
                 let mut finding = finding.clone();
                 if let Some(map) = finding.as_object_mut() {

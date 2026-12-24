@@ -1733,7 +1733,7 @@ exist), `edition_disagreement`, `variable_replaced`, `period_clipped`, `form_cha
 project, so only a successful `order` gives them, after the check's findings:
 `row_key_undeclared` is an info per source and table that the order draws entries from
 but carries no row key for (maintainer ruling 2026-11-14), and
-`sensitive_variables` one info on the whole order. Each is an `Issue` whose `path`
+`sensitive_variables` one info on every order. Each is an `Issue` whose `path`
 points at the source, binding or panel and whose `source`, `variable`, `table` and
 `period` say what it is about (`null` for a whole-project finding). The conditions are
 the order check's to state in its own tests; the rules that shape them:
@@ -1756,14 +1756,19 @@ the order check's to state in its own tests; the rules that shape them:
   version; it cannot turn them into coverage clips.
 - The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
-  2026-11-13, a trial project's feedback). A successful `order` (not `validate`, not
-  `materialize_order`) adds one info, `sensitive_variables`, at path `""` with every
-  coordinate `null`, when some ordered entry is flagged sensitive: each such variable
-  once with the tables it comes from, then the note that research processing such data
-  needs Etikprövningsmyndigheten's approval. It comes last, after the sorted
-  findings. On a steward server an entry cut to its delivered days keeps its flag, so a
-  variable flagged only in undelivered days is still listed ("may"). The flag means "always or sometimes", and
-  the catalog states no category, so the note says "may" and names none.
+  2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,
+  not `materialize_order`) adds one info, `sensitive_variables`, at path `""` with
+  every coordinate `null`, in two sentences: the catalog's marking is incomplete, so
+  check every ordered variable, with each variable some ordered entry flags sensitive
+  once and the tables it comes from ("none of them" without one); and research on
+  sensitive personal data needs Etikprövningsmyndigheten's approval. It does not say
+  that this project needs it. It is given without marks too because a missing flag is
+  not "not sensitive": no Socialstyrelsen source states one, so an order of diagnoses
+  was silent and the note read as a complete list (newcomer walk, 2026-12-24). It
+  comes last, after the sorted findings. On a steward server an entry cut to its
+  delivered days keeps its flag, so a variable flagged only in undelivered days is
+  still listed. The flag means "always or sometimes", and the catalog states no
+  category, so the note says "possibly" and names none.
 - `edition_disagreement` is an info: F7 marks the whole release, so it over-reports, and
   a source cannot choose an edition. A year only a preliminary release covers is
   `preliminary_data`, a warning.

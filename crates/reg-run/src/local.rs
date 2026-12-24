@@ -18,6 +18,7 @@ use crate::backend::{BaseEnv, End, Step, supervise};
 use crate::config::Source;
 use crate::fsx;
 use crate::gate::{self, COMPLETED, Check, ReportFile, STOPPED};
+use crate::package::RECEIPT;
 use crate::project::{GateSpec, Job, RUNNER_TOML, RunnerToml, pinned};
 use crate::protocol::UPGRADE;
 use crate::signal;
@@ -129,7 +130,43 @@ pub fn run(job: &str, keep_cache: bool) -> Result<Status, String> {
     } else {
         let _ = fs::remove_dir(&scratch);
     }
+    if status == Status::AwaitingReview {
+        say_export(&gate_dir.join("export"));
+    }
     Ok(status)
+}
+
+/// What a mock table is made from: a passed run's export folder, and how many of its
+/// cells the gate suppressed, as the receipt lists them.
+fn say_export(export: &Path) {
+    #[derive(serde::Deserialize)]
+    struct Receipt {
+        files: Vec<File>,
+    }
+    #[derive(serde::Deserialize)]
+    struct File {
+        suppressed: Vec<Column>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Column {
+        rows: Vec<u64>,
+    }
+    eprintln!("export folder: {}", export.display());
+    let path = export.join(RECEIPT);
+    let receipt = fs::read(&path)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| serde_json::from_slice::<Receipt>(&bytes).map_err(|e| e.to_string()));
+    match receipt {
+        Ok(receipt) => {
+            let columns = receipt.files.iter().flat_map(|f| &f.suppressed);
+            let cells: usize = columns.map(|c| c.rows.len()).sum();
+            eprintln!("cells suppressed by the gate: {cells}");
+        }
+        Err(e) => eprintln!(
+            "reg-run: {}: {e}: no count of suppressed cells",
+            path.display()
+        ),
+    }
 }
 
 /// An exporting job's gate: the binary on `PATH`, the project's `[gate]` and the

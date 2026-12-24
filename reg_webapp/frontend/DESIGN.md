@@ -627,7 +627,9 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   on a press, never on hover. The Install pane holds two short sections with a `border`
   rule between: "Agent plugin", one tab per agent ("Other agents" is the MCP URL and one
   sentence), and "Tools", one sentence on what they are for, the Homebrew command and
-  one line sending Windows users to WSL and Homebrew there. It names no native Windows
+  one short paragraph: on Linux without Homebrew the reader asks their agent to run the
+  plugin's `scripts/install.sh` (new rule, proposed by the implementer), and Windows
+  users go to WSL and Homebrew there. It names no native Windows
   build (maintainer, 2026-12-21: "we do not test it"). The page never tells a reader to
   download and run a script; the rest about the tools is in `plugins/regkit/README.md`
   (maintainer request, 2026-12-21, follow-up to #2995). Command blocks never
@@ -1571,13 +1573,15 @@ grow new visual language meanwhile.
   entry has its own finding under one title (new rule, proposed by the implementer). A
   ready project shows no verdict, as in
   the box (maintainer, follow-up to #2417, 2026-11-11: "Drop ready to download also on
-  project page"). The row stays as an empty live region and the section takes no
-  space, so the next verdict lands in a region the page already had (new rule, proposed
-  by the implementer). A check that did not run is an `err`
-  row with Retry. While a newer check runs, the verdict, its list and "What will be
-  delivered" keep the previous check's answer (not a check that did not run)
-  with `aria-busy`; the banner's plain `text-muted` "Checking" shows in its place only
-  when there is none, or when a table or column was added, removed or moved since, so
+  project page"). The row stays as an empty live region, taking no space and no gap,
+  so the next verdict lands in a region the page already had (new rule, proposed
+  by the implementer). Every check that orders carries the `info` finding "Sensitive
+  personal data", so a ready project's Check section lists that note, in a list named
+  "Notes", with no verdict row. A check that did not run is an `err` row with Retry.
+  While a newer check runs, the verdict, its list and "What will be delivered" keep the
+  previous check's answer (not a check that did not run) with `aria-busy`; the banner's
+  plain `text-muted` "Checking" shows in its place only when there is none, or when a
+  table or column was added, removed or moved since, so
   the earlier findings would sit on the wrong card. A draft with no tables is "Empty"
   and is not checked. "What will be delivered" is the order the catalog would serve,
   shown only when the project can be ordered: per table its name and years, each column
@@ -1638,8 +1642,10 @@ grow new visual language meanwhile.
   `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
   number of rows, the only numbers in the list. That number is `text-muted`, in tabular
   figures, at
-  the heading's right (new rule, proposed by the implementer); the heading is at the
-  `label` level, weight 500. Its filter box is under Layout → Column filter. In the
+  the heading's right (new rule, proposed by the implementer). The heading is at
+  the `label` size but weight 600, in `text`, apart from the variables under it in
+  `text-muted` at 400, and every heading has the section rule above it, the first
+  too (#2906; COS 2026-12-24). Its filter box is under Layout → Column filter. In the
   variables column a name, and a heading's register name, wraps rather than truncates:
   many variable names share a long start and differ only at the end. A register's
   name in that heading, and as its page's `h1`, is marked `lang="sv"` and hyphenates

@@ -17,17 +17,19 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the packages fit together.
 
 ### Agent plugin (recommended)
 
-The toolkit ships as the `regkit` plugin. In Claude Code:
+The toolkit ships as the `regkit` plugin. For Claude Code, in a terminal (`--sparse`
+fetches the plugin's folders alone; the in-session `/plugin marketplace add` has no such
+option and downloads the whole repository):
 
-```text
-/plugin marketplace add adamaltmejd/regkit
-/plugin install regkit@regkit
+```sh
+claude plugin marketplace add adamaltmejd/regkit --sparse .claude-plugin plugins/regkit
+claude plugin install regkit@regkit
 ```
 
-In Codex:
+For Codex:
 
-```bash
-codex plugin marketplace add adamaltmejd/regkit
+```sh
+codex plugin marketplace add adamaltmejd/regkit --sparse .agents/plugins --sparse plugins/regkit
 codex plugin add regkit@regkit
 ```
 

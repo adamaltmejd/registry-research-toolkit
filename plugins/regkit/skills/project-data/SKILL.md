@@ -99,6 +99,14 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 6. **Set `extract_format` (required), the format of each delivered file**: `parquet`,
    unless the user asks for `dta` (Stata) or `csv`. The `project-setup` pipeline reads
    Parquet.
+   - **Set `unit` on every source**, `"person"` or `"firm"`: what its rows are about.
+     Ordering does not need it, but `reg-mock compile` refuses a source without it
+     (`unit_missing`).
+   - **Set `unit_key` too**: the column holding that unit's id, spelled as delivered. It
+     marks the id that mock files join on. It is usually a row key (`PersonNr` on SCB's
+     registers, `LopNr` on a steward's catalog), which `order` lists in `row_keys` once
+     the file validates (step 8). A source with no row key (`row_key_undeclared`, or a
+     manual source) names the id column it binds.
 7. **Save the file as `project_data.json` in the project folder.**
 8. **Validate the saved file; fix every `error` and repeat until `ok` is true.** Run
    `reg-mock order --catalog <catalog-mcp-url> --project project_data.json --operation
@@ -106,6 +114,8 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    disk"), rather than passing the document to `order`. When `reg-mock` cannot make the
    call (not installed, an installed one with no `order` yet, which exits 64, no network,
    no credential), pass the document to the `order` tool. Report the warnings to the user.
+   Then run it once with `--operation order` (the tool's `operation: "order"`) and report
+   its `sensitive_variables` note.
    - A code list that changes version over the years (municipality codes, say) gives no
      warning: each order entry names its years' version in `classification`, and a
      `form_change` info says when the codes change.
@@ -194,6 +204,7 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
       "table": "riksarkivet/inskrivning",
       "period": [1990, 1995],
       "unit": "person",
+      "unit_key": "PENR",
       "bindings": [
         {"variable": "riksarkivet/inskrivning/ar-for-inskrivning"},
         {"variable": "riksarkivet/inskrivning/forsvarsgren"}
@@ -206,8 +217,8 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
 ## Recording delivery facts
 
 Once a delivery's files, column spellings, storage types or text layout are known, record
-them in `project_data.json`, not in `mock_rules.json`: each source's `unit` (`"person"`
-or `"firm"`) and `unit_key`, and `delivery`, a binding's `stored` and `statistics`.
+them in `project_data.json`, not in `mock_rules.json`: `delivery`, a binding's `stored`
+and `statistics`, and a new `unit_key` where the delivery spells the id otherwise.
 
 **Read [delivered-data.md](references/delivered-data.md) before writing any of them.** A
 wrong `delivery.layout.header` can publish a person's record, and a wrong `quote` can

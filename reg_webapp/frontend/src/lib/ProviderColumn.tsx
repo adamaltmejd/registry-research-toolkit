@@ -355,13 +355,7 @@ export function ProviderColumn(props: {
         label={row().name}
         class={styles.headItem}
       >
-        <TreeItemLabel
-          class={[
-            columnStyles.row,
-            styles.heading,
-            { [styles.first]: box().head.top === 0 },
-          ]}
-        >
+        <TreeItemLabel class={[columnStyles.row, styles.heading]}>
           {row().count > 0 ? (
             <TreeItemIndicator class={styles.chevron}>
               <span class={styles.triangle} />

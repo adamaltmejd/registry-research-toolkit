@@ -2521,6 +2521,18 @@ fn expand_file_pattern(pattern: &str, years: &[i32]) -> Result<String, &'static 
     }
 }
 
+/// `unit_missing`, the refusal of [`compile`] that the project file alone decides, for
+/// `order --operation validate` to warn of. Empty for a file that fails the structural
+/// check, which the catalog reports itself.
+#[must_use]
+pub fn unit_refusals(project: &Value) -> Vec<Refusal> {
+    let mut refusals = Vec::new();
+    if let Ok(project) = check_project(project) {
+        resolve_source_units(&project, &mut refusals);
+    }
+    refusals
+}
+
 /// Resolve each source's `Unit` from `project_data.json`; omitting `source.unit` is
 /// refused (`unit_missing`).
 fn resolve_source_units(

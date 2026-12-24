@@ -144,6 +144,20 @@
       "period": null,
       "successor_fqid": null,
       "successor_name": null
+    },
+    {
+      "level": "info",
+      "code": "sensitive_variables",
+      "path": "",
+      "message": "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is incomplete, so check every ordered variable; it marks none of them. Research on sensitive personal data needs approval from the Swedish Ethical Review Authority (Etikprövningsmyndigheten).",
+      "source": null,
+      "variable": null,
+      "variable_name": null,
+      "table": null,
+      "table_name": null,
+      "period": null,
+      "successor_fqid": null,
+      "successor_name": null
     }
   ]
 }
