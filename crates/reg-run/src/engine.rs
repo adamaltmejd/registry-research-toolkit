@@ -1538,7 +1538,8 @@ impl Engine {
     /// Kills what the stopped sync under the hold `id` names left outside its group
     /// ([`backend::kill_marked`]), keeping the slot while that takes.
     fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
-        while !backend::kill_marked(tmp, mark, first, true) {
+        let since = first.and_then(|p| p.start.parse().ok());
+        while !backend::kill_marked(tmp, mark, since, true) {
             if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
                 h.until = h.until.max(Instant::now() + HOLD);
             }

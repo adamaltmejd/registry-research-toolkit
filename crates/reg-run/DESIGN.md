@@ -645,8 +645,10 @@ again.
 
 Every step the runner launches (`validate`, the job, each gate attempt) carries
 `REG_RUN_STEP=<step folder>` in its environment, which whatever it starts inherits.
-The step's `spec.json` records the entry as launched and the boot's id
-(`/proc/sys/kernel/random/boot_id`). The runner stops what a job step left, however it
+The step's `spec.json` records the entry as launched, the boot's id
+(`/proc/sys/kernel/random/boot_id`) and the moment of the launch, taken before anything
+of the step starts, on the clock and in the units of a process's start time in `/proc`.
+The runner stops what a job step left, however it
 ended, since the next run of the project gets the same cache, and what a lost, cancelled
 or timed-out step of another kind left. It is found by that entry, not by process group,
 since a job's background worker outlives its shell. On Linux the runner reads the
@@ -658,8 +660,9 @@ about them.
   itself it holds nothing; after a cancel, a timeout or a loss it counts as left
   (ruled 2026-12-23: the runner's account may be a human's, whose `ssh-agent`, started
   during a long job, must not hold the run). Two are neither named nor counted: one
-  that started before the step, or whose parent is another account's process other
-  than pid 1, as a login's session under the root `sshd` is. A step's processes have
+  that started before the step's launch in `spec.json` (so also for a step whose
+  `supervisor.json` was never written), or whose parent is another account's process
+  other than pid 1, as a login's session under the root `sshd` is. A step's processes have
   the step's own, pid 1 or the account's subreaper as parent.
 - A step launched in another boot left nothing; a missing boot id proves nothing.
   With no `spec.json` and no `supervisor.json` nothing was launched: the spec is
@@ -2039,6 +2042,10 @@ done
 ```
 
 It then uses `<state>/caches/` again, not `stores/`.
+
+**Rolling back to 0.124.0** (step, no compatibility code). That reg-run refuses the
+`since` field this release writes in a step's `spec.json`, and would wait for such a
+step for good: run `update <server> --rollback` with no run running.
 
 **Rolling back to the last release before output folders** (0.115.0; steps, no
 compatibility code). Rollback goes one release back, so this applies to that release alone. That reg-run refuses unknown fields in the server
