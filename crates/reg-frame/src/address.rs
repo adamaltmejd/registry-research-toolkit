@@ -4,6 +4,9 @@ use std::{fmt, str::FromStr};
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+const RELEASE_SELECTOR: &str =
+    "unsupported :edition or /qualifier address syntax; use where release = '<handle>'";
+
 /// A normalized union of reg-core periods, optionally open at either end: each
 /// canonical period with its inclusive ISO interval, sorted and deduplicated by the
 /// canonical text (the text feeds statement digests).
@@ -35,6 +38,9 @@ impl FromStr for PeriodSet {
         };
         let mut periods = Vec::new();
         for part in text.split(',').map(str::trim) {
+            if part.contains([':', '/']) {
+                return Err(RELEASE_SELECTOR.to_owned());
+            }
             periods.push(if let Some(end) = part.strip_prefix("..") {
                 let period = endpoint(end)?;
                 let to = period.iso_bounds().1;
@@ -177,6 +183,9 @@ impl FromStr for Address {
                     .parse()?,
             ),
         };
+        if spelling.contains([':', '/']) {
+            return Err(RELEASE_SELECTOR.to_owned());
+        }
         if matches!(table, "var" | "table" | "set") {
             if !reg_core::is_slug(spelling) || periods.is_some() || !guards.is_empty() {
                 return Err(
