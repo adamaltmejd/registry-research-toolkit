@@ -163,7 +163,8 @@ pub fn splice_slot_family(root: &Path) -> Result<(), String> {
 /// The materialize cases' steward in `directory`: the slot family, a long header on
 /// Part B, a first-half Parent amount, a wholly contested Owners column, Visits,
 /// whose row identifier moves between columns, Spells, a spell table whose identifier
-/// moves the same way, and one file per release of the concurrent `demo/waves/t`.
+/// moves the same way, one file per release of the concurrent `demo/waves/t`, and a
+/// derived table that only carries the Owners identifier.
 fn prepare_materialize(directory: &Path) -> Result<(), String> {
     let root = &locked_copy(directory)?;
     splice_slot_family(root)?;
@@ -176,6 +177,7 @@ fn prepare_materialize(directory: &Path) -> Result<(), String> {
         "keyed-storage.csv",
         "spells-storage.csv",
         "waves-storage.csv",
+        "carried-key-storage.csv",
     ] {
         text += &read(&extension.join(name))?;
     }
@@ -202,6 +204,8 @@ fn prepare_materialize(directory: &Path) -> Result<(), String> {
     text += &read(&extension.join("spells.toml"))?;
     text.push('\n');
     text += &read(&extension.join("waves.toml"))?;
+    text.push('\n');
+    text += &read(&extension.join("carried-key.toml"))?;
     write(&path, &text)?;
     compile(directory).map(drop)
 }

@@ -141,6 +141,7 @@ fn selection(db: &Connection) -> Result<Selection> {
                             column: r.get(2)?,
                             days: (r.get(3)?, r.get(4)?),
                             caveat: r.get(5)?,
+                            carried: r.get(6)?,
                         })
                     },
                 )?

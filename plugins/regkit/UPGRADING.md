@@ -48,6 +48,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.124.0: corrected code lists      |
 | `char` columns delivered by a steward's MONA extract                    | After 0.124.0: `char` values             |
 | no `integer64` handling in `src/inputs.R`                               | After 0.124.0: whole numbers             |
+| a binding `filter`, on a steward's catalog                              | After 0.124.0: partial filter columns    |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1367,6 +1368,14 @@ loop over `integer64` columns from
 a double and stops at 2^53. Do the same where other code of the project reads delivered
 Parquet with arrow and stacks the years. Then run the pipeline again: results from real
 data read the old way can be wrong.
+
+## After 0.124.0: partial filter columns
+
+A code filter is now refused (`filter_column_missing`) where a file's column holds the
+filtered variable over only some of the years it delivers: it dropped every row of the
+other years, in all columns. Run `order` again. Where it blocks, either narrow the
+source's `period` to the years the message leaves, or remove the `filter` and select the
+rows in the analysis. A file extracted before this has no rows for those years.
 
 ## Smaller plugin install (optional)
 

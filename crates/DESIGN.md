@@ -3207,7 +3207,10 @@ metadata-only logs. Encodings remain `year`, `yyyymm`, `yyyymmdd`, `date`; finer
 widen to the encoded grain and are reported. `row_filter = {column, end_column?, encoding,
 ranges[]}` keeps sorted disjoint ranges joined with OR (with `end_column`, by spell
 overlap: "Spell overlap"); each range has optional inclusive
-`from`/`to` bounds. Omit a bound when it cuts no held day. Preserve interrupted and
+`from`/`to` bounds. Write every finite bound, also at the edge of the stated delivery: the
+table may hold rows past what the steward states. Omit one only where the delivery and
+the request are both open. A request that covers the whole stated delivery has no row
+filter at all (whether it should is the maintainer's choice). Preserve interrupted and
 open-ended ranges (`row-filter-disjoint`, `row-filter-open-ended` runner cases).
 NULL/unparseable period values do not pass a filter; `run_log.csv` counts the rows a
 filtered file leaves out for one (`rows_without_period`). Unfilterable pooled holdings
@@ -3259,7 +3262,9 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
 - A partition member is selected when it places a requested entry; a sibling without
   that column is no gap. A projection serves a (table, variable) only over the requested
   days its parent does not place it; a request the parent covers selects no projection
-  file.
+  file. A `carried` mapping is a key copy, not a place to order the variable from: it
+  serves only the days no other placement of the (table, variable) has, so binding a
+  table's person key adds no derived table that merely carries it.
 - Keys are the holding's `key_requirements` (entity, then time, in declaration order)
   over the days the file extracts (the requested days widened to the encoding's grain,
   or the whole delivery when unfiltered or a spell table) on which the file's tables deliver (their
@@ -3282,10 +3287,15 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   `physical_schema_missing`. Both block, located at the file's first binding.
   `reg-build holdings` already refuses such a name at publication
   (`holdings_filename_invalid`), so `file_name_unsafe` guards only a foreign artifact.
-- Non-blocking infos: `rows_unfiltered` (no period column, and the file holds days the
-  source did not request), `row_filter_widened` (the encoding's grain adds held days
-  around the source's own request that no source asked for), both counting only days
-  the file's tables deliver, `rows_spell_overlap` (a spell table's file, filtered, holds
+- What a file reads is judged against what it serves. A finding that says days will not
+  be delivered (`period_clipped`, `coverage_gap`, `column_window_unavailable`) also
+  names each of the binding's columns a file of the order still has rows of then: the
+  column is not empty there and may hold another variable.
+- Non-blocking infos: `rows_unfiltered` (no period column, and the file holds days it
+  does not serve the source) and `row_filter_widened` (the encoding's grain adds held
+  days around what it serves the source). Both count days the source did not request and
+  days another file of the order also serves it, whose rows then come twice, and only days
+  the file's tables deliver. `rows_spell_overlap` (a spell table's file, filtered, holds
   days the source did not request), `row_filter_union` (a
   source whose days are narrower than its shared file's union). Each is located at the
   source and names the extra days, or the union, in plain words at their grain
@@ -3463,6 +3473,9 @@ source, as `row_filter_union`:
   source's own (period and code) selection; the findings say so, as today.
 - A file of the source that does not place the filtered variable (a partition member
   without the column, a projection) cannot be filtered: blocking `filter_column_missing`.
+  So is a file whose column holds the variable over only part of the days the file serves
+  the source, since the filter would drop the other rows in every column; a gap inside a
+  requested year the column holds in part is let through, as a clip would be (#2409).
   So is a file where the variable is placed in two physical columns over the file's days
   (`filter_column_split`), and so is one whose filtered column holds another variable in
   rows the runner reads (`filter_column_mixed`): by the holdings' mappings of the column
@@ -3611,8 +3624,8 @@ key with `period_key = "column"` keeps reading the start. Declaring the columns 
 steward's tables waits for the release that ships this.
 
 **Order file.** `row_filter` gains optional `end_column`. Ranges are computed from the
-requested days as for any filtered file (union, widened to the encoding's grain, a
-bound omitted where it cuts no held day). With `end_column`, a range keeps a row when
+requested days as for any filtered file (union, widened to the encoding's grain, every
+finite bound written). With `end_column`, a range keeps a row when
 `start <= to` and (`end IS NULL` or `end >= from`); an absent bound drops its test.
 `row_filter_widened` and `row_filter_union` are reported as for any filtered file, and
 `rows_spell_overlap` in place of `rows_unfiltered`, to each source when the file holds

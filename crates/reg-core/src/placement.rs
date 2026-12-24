@@ -14,11 +14,11 @@ pub const LANE: &str = "(:release IS NULL OR h.release = :release)";
 
 /// The accepted placements of (`:table`, `:variable`) over `[:lo, :hi)` in database
 /// `:space` (every database when NULL) and lane `:release`, as rows of (holding,
-/// `projection_of`, column, start, end, caveat), for [`select`].
+/// `projection_of`, column, start, end, caveat, carried), for [`select`].
 #[must_use]
 pub fn placements_sql() -> String {
     format!(
-        "SELECT h.id, h.projection_of, c.id, m.start, m.end, m.caveat
+        "SELECT h.id, h.projection_of, c.id, m.start, m.end, m.caveat, m.carried
          FROM holding_mapping m JOIN holding_column c ON c.id = m.column_id
            JOIN holding_table h ON h.id = c.holding_id
          WHERE m.table_pid = :table AND m.variable_pid = :variable
@@ -36,14 +36,36 @@ pub struct Placement {
     pub column: i64,
     pub days: Span,
     pub caveat: Option<String>,
+    /// A copy that only carries a row key (`holding_mapping.carried`).
+    pub carried: bool,
 }
 
 /// The placements an order over `days` draws on, from the [`placements_sql`] rows of one
-/// (table, variable): a projection keeps only the days its parent does not also place,
-/// and only those inside the request. A projection the parent covers wholly yields
-/// nothing; its column is delivered through the parent.
+/// (table, variable). A carried copy keeps only the days no other placement has: it is a
+/// row key in its own file, not a second file to order the variable from. A projection
+/// keeps only the days its parent does not also place. Either keeps only those inside the
+/// request, and one covered wholly yields nothing.
 #[must_use]
 pub fn select(found: Vec<Placement>, days: Span) -> Vec<Placement> {
+    let placed = merge(
+        found
+            .iter()
+            .filter(|p| !p.carried)
+            .map(|p| p.days)
+            .collect(),
+    );
+    let found: Vec<Placement> = found
+        .into_iter()
+        .flat_map(|p| {
+            let left = if p.carried {
+                overlap(&minus(&[p.days], &placed), &[days])
+            } else {
+                vec![p.days]
+            };
+            left.into_iter()
+                .map(move |days| Placement { days, ..p.clone() })
+        })
+        .collect();
     let mut covered: std::collections::BTreeMap<i64, Vec<Span>> = std::collections::BTreeMap::new();
     for p in &found {
         covered.entry(p.holding).or_default().push(p.days);
