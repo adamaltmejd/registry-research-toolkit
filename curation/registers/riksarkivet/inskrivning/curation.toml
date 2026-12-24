@@ -1258,14 +1258,14 @@ evidence = "Part of #2040. riksarkivet/inskrivning/fysisk-arbetsformaga: Correct
 [[statement]]
 kind = "set"
 subject = "inskrivning: LASV @1969-01-01..1997-12-31 where key = 'n:lasv'"
-fields = { "label" = "Läs- och skrivsvårigheter" }
-evidence = "Part of #2040. riksarkivet/inskrivning/las-och-skrivsvarigheter: Remove duplicated s in skrivssvårigheter. Reviewed occurrence label: Läs- och skrivssvårigheter"
+fields = { "label" = "Läs- och skrivsvårigheter", "definition" = "Läs- och skrivsvårigheter" }
+evidence = "The 1986 field list (catalog/evidence/riksarkivet/Insarkvariabler.pdf, p. 3) spells LASV \"Läs- och skrivsvårigheter\"; the definition repeats the retyped label. Part of #2040. riksarkivet/inskrivning/las-och-skrivsvarigheter: Remove duplicated s in skrivssvårigheter. Reviewed occurrence label: Läs- och skrivssvårigheter"
 
 [[statement]]
 kind = "set"
 subject = "inskrivning: TYP5 @1969-01-01..1997-12-31 where key = 'n:typ5'"
-fields = { "label" = "Femte typhinder" }
-evidence = "Part of #2040. riksarkivet/inskrivning/typhinder-5: Remove stray u in typhuinder. Reviewed occurrence label: Femte typhuinder"
+fields = { "label" = "Femte typhinder", "definition" = "Femte typhinder" }
+evidence = "The 1986 field list (catalog/evidence/riksarkivet/Insarkvariabler.pdf, p. 2) spells TYP5 \"Femte typhinder\"; the definition repeats the retyped label. Part of #2040. riksarkivet/inskrivning/typhinder-5: Remove stray u in typhuinder. Reviewed occurrence label: Femte typhuinder"
 
 [[statement]]
 kind = "set"

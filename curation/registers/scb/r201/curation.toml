@@ -115,30 +115,6 @@ evidence = "Koden anger förbrukarkategorin för oljeleveransen.\ncatalog:values
 
 [[statement]]
 kind = "set"
-subject = "var:kommun"
-fields = { "sets" = [] }
-evidence = "Kommun och kommunnamn avser kommunens namn i olika perioder.\ncatalog:occurrence:391495\ncatalog:occurrence:391503"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun"
-fields = { "tags" = ["geography"] }
-evidence = "Kommun och kommunnamn avser kommunens namn i olika perioder.\ncatalog:occurrence:391495\ncatalog:occurrence:391503"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun-lk"
-fields = { "sets" = [] }
-evidence = "Kommun-lk och kommunkod avser samma kommunkod i olika perioder.\ncatalog:occurrence:391488\ncatalog:occurrence:391497"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun-lk"
-fields = { "tags" = ["geography"] }
-evidence = "Kommun-lk och kommunkod avser samma kommunkod i olika perioder.\ncatalog:occurrence:391488\ncatalog:occurrence:391497"
-
-[[statement]]
-kind = "set"
 subject = "var:kommunkod"
 fields = { "sets" = [] }
 evidence = "Kommunkod och kommun-lk avser samma kommunkod i olika perioder.\ncatalog:occurrence:391488\ncatalog:occurrence:391497"
@@ -177,27 +153,7 @@ evidence = "Volymen avser levererat bränsle.\ncatalog:occurrence:391500\ncatalo
 kind = "set"
 subject = "oljeleveranser-kommunvis-redovisning: bolag @2024-01-01..2024-12-31 where key = 'v48558' and release = 'r20104'"
 fields = { "definition" = "Namn på det företag som levererat bränsle via egna återförsäljare." }
-evidence = "Rename audit #157: the 2024 bolag column retains the company-name role beside ORGNR, kommun, vara and volym; 2004 and 2012-2023 Bolag/bolag explicitly names the delivering company. SCB EN0109 quality declaration 2024, pp. 3-4, identifies energy companies delivering fuel via their own resellers, not agricultural holdings. Replace the copied agricultural-company definition; retain the renamed 2024 owner and link it to bolag. https://www.scb.se/contentassets/b520b09e924c4e2d87ca5ad016f7574b/en0109_kd_2024_20250827.pdf"
-
-[[statement]]
-kind = "link"
-subject = "var:namn-pa-foretaget"
-relation = "continues"
-object = "scb/oljeleveranser-kommunvis/bolag"
-at = "2024-01-01.."
-evidence = "Rename audit #157: the 2024 bolag column retains the company-name role beside ORGNR, kommun, vara and volym; 2004 and 2012-2023 Bolag/bolag explicitly names the delivering company. SCB EN0109 quality declaration 2024, pp. 3-4, identifies energy companies delivering fuel via their own resellers, not agricultural holdings. Replace the copied agricultural-company definition; retain the renamed 2024 owner and link it to bolag. https://www.scb.se/contentassets/b520b09e924c4e2d87ca5ad016f7574b/en0109_kd_2024_20250827.pdf"
-
-[[statement]]
-kind = "set"
-subject = "var:kommun"
-fields = { "label" = "Kommun (klartext)" }
-evidence = "#2102 same-label cluster 'Kommun' (2 variables): judged different meaning, high confidence; Kommun is the kommun name in clear text joined from the collected kommunkod (opdef); lk is the four-digit kommunkod with a code list."
-
-[[statement]]
-kind = "set"
-subject = "var:kommun-lk"
-fields = { "label" = "Kommun (kommunkod)" }
-evidence = "#2102 same-label cluster 'Kommun' (2 variables): judged different meaning, high confidence; Kommun is the kommun name in clear text joined from the collected kommunkod (opdef); lk is the four-digit kommunkod with a code list."
+evidence = "Rename audit #157: the 2024 bolag column retains the company-name role beside ORGNR, kommun, vara and volym; 2004 and 2012-2023 Bolag/bolag explicitly names the delivering company. SCB EN0109 quality declaration 2024, pp. 3-4, identifies energy companies delivering fuel via their own resellers, not agricultural holdings. Replace the copied agricultural-company definition. https://www.scb.se/contentassets/b520b09e924c4e2d87ca5ad016f7574b/en0109_kd_2024_20250827.pdf"
 
 [[statement]]
 kind = "set"
@@ -208,7 +164,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:kommunkod"
-fields = { "description" = "Kod för den kommun som leveransen gått till, ifylld av uppgiftslämnaren i blankettens kommunkolumn." }
+fields = { "description" = "Kod för den kommun som leveransen gått till, angiven av uppgiftslämnaren." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma innebörd; texterna anger kort eller utförligt att uppgiftslämnaren anger kommunen.\ncatalog:variable_text:46379:15706:16436\ncatalog:variable_text:46379:19358:19723\ncatalog:variable_text:46379:19723:20089"
 
 [[statement]]
@@ -216,6 +172,60 @@ kind = "set"
 subject = "var:kommunnamn"
 fields = { "description" = "Kommunens namn i klartext. SCB kopplar på namnet utifrån den insamlade kommunkoden när uppgifterna kommit in." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; de två operationaliseringarna säger samma sak med olika ord.\ncatalog:variable_text:46380:15706:16436\ncatalog:variable_text:46380:19723:20089"
+
+[[statement]]
+kind = "set"
+subject = "oljeleveranser-kommunvis-redovisning: ar @2024-01-01..2025-12-31 where key = 'v1557'"
+fields = { "variable" = "ar" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nColumn ar is the calendar year of the delivery data before and after SCB gave it a new variable id in 2024.\ncatalog:occurrence:415539\ncatalog:occurrence:415548\ncatalog:occurrence:415556"
+
+[[statement]]
+kind = "set"
+subject = "oljeleveranser-kommunvis-redovisning: bolag @2024-01-01..2025-12-31 where key = 'v48558'"
+fields = { "variable" = "bolag" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nColumn bolag is the delivering company's name before and after SCB gave it a new variable id in 2024.\ncatalog:occurrence:415540\ncatalog:occurrence:415549\ncatalog:occurrence:415557"
+
+[[statement]]
+kind = "set"
+subject = "oljeleveranser-kommunvis-redovisning: kommun @2012-01-01..2023-12-31 where key = 'v36'"
+fields = { "variable" = "kommunnamn" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nColumn kommun is the municipality's name in clear text, under two SCB variable ids that alternate between years.\ncatalog:occurrence:415444\ncatalog:occurrence:415453\ncatalog:occurrence:415542\ncatalog:occurrence:415550"
+
+[[statement]]
+kind = "set"
+subject = "oljeleveranser-kommunvis-redovisning: lk @2012-01-01..2022-12-31 where key = 'v36'"
+fields = { "variable" = "kommunkod" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nColumn lk is the municipality code with the same LKF code lists, under two SCB variable ids that alternate between years.\ncatalog:occurrence:415445\ncatalog:occurrence:415454\ncatalog:occurrence:415535\ncatalog:occurrence:415544"
+
+[[statement]]
+kind = "set"
+subject = "var:ar"
+fields = { "description" = "Det kalenderår, januari till december, som uppgifterna avser." }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nOne description for the joined years.\ncatalog:occurrence:415539\ncatalog:occurrence:415548"
+
+[[statement]]
+kind = "set"
+subject = "var:bolag"
+fields = { "description" = "Namnet i klartext på det företag som levererat oljan." }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nOne description for the joined years.\ncatalog:occurrence:415540\ncatalog:occurrence:415549"
+
+[[statement]]
+kind = "set"
+subject = "var:kommunnamn"
+fields = { "label" = "Kommunnamn" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nSCB calls both the name and the code column Kommun in some years; the joined variable takes SCB's name for the clear-text column.\ncatalog:occurrence:415444\ncatalog:occurrence:415453"
+
+[[statement]]
+kind = "set"
+subject = "var:kommunkod"
+fields = { "label" = "Kommunkod" }
+evidence = "Maintainer delegation 2026-12-23 (night curation); one column with one meaning is one id (#2709).\nSCB calls both the name and the code column Kommun in some years; the joined variable takes SCB's name for the code column.\ncatalog:occurrence:415445\ncatalog:occurrence:415454"
+
+[[statement]]
+kind = "set"
+subject = "oljeleveranser-kommunvis-redovisning: bolag @2025-01-01..2025-12-31 where key = 'v48558' and release = 'r20457'"
+fields = { "definition" = "Anger företagsnamn i klartext för de företag som levererat olja" }
+evidence = "Maintainer delegation 2026-12-23 (night curation).\nThe 2025 row repeats the 2024 row's definition of an agricultural company's name, which is not this column's; the column's own definition of 2004 and 2012-2023 replaces it.\ncatalog:occurrence:415540\ncatalog:occurrence:415557"
 
 # Row keys: the columns that identify a row (set row_key).
 

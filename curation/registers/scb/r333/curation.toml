@@ -5421,8 +5421,44 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 [[statement]]
 kind = "set"
 subject = "set:kommungrupp"
-fields = { "description" = "Kommunens indelning i kommungrupp, som kod eller klartext och enligt 2017 respektive 2023 års kommungruppsindelning." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nÄldsta medlemmen har bara texten 'Kommungrupp'; de övriga är Sveriges Kommuner och Regioners indelning i nio grupper, så endast det gemensamma är angivet.\ncatalog:variable_text:14272:10956:10957\ncatalog:variable_text:14273:16435:16436"
+fields = { "description" = "Kommunens kommungrupp, som kod eller klartext, bland annat enligt 2017 och 2023 års kommungruppsindelningar." }
+evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nÄldsta medlemmen har bara texten 'Kommungrupp' utan indelningsår; de övriga anger 2017 eller 2023 i kolumnnamnet.\ncatalog:variable_text:14281:10956:10957\ncatalog:variable_text:14283:16435:16436\ncatalog:variable_text:14285:18992:18993"
+
+[[statement]]
+kind = "set"
+subject = "set:kommungrupp"
+fields = { "axes" = [{ "id" = "indelning", "label" = "Indelning" }, { "id" = "form", "label" = "Form" }] }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nFem medlemmar: indelningarna 2017 och 2023 finns som både kod och klartext; den äldsta finns som kod.\ncatalog:variable_text:14283:16435:16436\ncatalog:variable_text:14285:18992:18993\ncatalog:variable_text:14281:10956:10957"
+
+[[statement]]
+kind = "set"
+subject = "var:kommungrupp"
+fields = { "facets" = { "form" = { "value" = "kod", "label" = "Kod" } } }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nKolumnen har heltalskoderna 1-9 med gruppnamn i kodlistan; inget indelningsår anges i källan, så indelningen lämnas utan värde.\ncatalog:variable_text:14281:10956:10957\ncatalog:valueset:5597"
+
+[[statement]]
+kind = "set"
+subject = "var:kommungrupp-2017-kod"
+fields = { "facets" = { "indelning" = { "value" = "2017", "label" = "2017" }, "form" = { "value" = "kod", "label" = "Kod" } } }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nKolumn Kommungrupp_2017_kod.\ncatalog:variable_text:14283:16435:16436\ncatalog:valueset:5373"
+
+[[statement]]
+kind = "set"
+subject = "var:kommungrupp-2017-klartext"
+fields = { "facets" = { "indelning" = { "value" = "2017", "label" = "2017" }, "form" = { "value" = "klartext", "label" = "Klartext" } } }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nKolumn Kommungrupp_2017_klartext.\ncatalog:variable_text:14282:16435:16436"
+
+[[statement]]
+kind = "set"
+subject = "var:kommungrupp-2023-kod"
+fields = { "facets" = { "indelning" = { "value" = "2023", "label" = "2023" }, "form" = { "value" = "kod", "label" = "Kod" } } }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nKolumn Kommungrupp_2023_kod.\ncatalog:variable_text:14285:18992:18993\ncatalog:valueset:5573"
+
+[[statement]]
+kind = "set"
+subject = "var:kommungrupp-2023-klartext"
+fields = { "facets" = { "indelning" = { "value" = "2023", "label" = "2023" }, "form" = { "value" = "klartext", "label" = "Klartext" } } }
+evidence = "Axis rule: crates/DESIGN.md \"Sets and tags\": a dimension, for a set of more than two members in which some axis value is shared by several members.\n\nKolumn Kommungrupp_2023_klartext.\ncatalog:variable_text:14284:18992:18993"
 
 [[statement]]
 kind = "set"

@@ -36,6 +36,9 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a coded column typed `decimal` in `mock_spec.json`                      | After 0.121.0: integer codes             |
 | a binding `filter` beside a recorded `stored.type`                      | After 0.121.0: integer codes             |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF code lists            |
+| bindings under `scb/frida/` in `project_data.json`                      | After 0.122.0: FRIDA bindings            |
+| bindings under `scb/ulf/` in `project_data.json`                        | After 0.122.0: ULF bindings              |
+| `scb/fou/`, `scb/oljeleveranser-kommunvis/` or `riksarkivet/a1/`        | After 0.122.0: other bindings            |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
 release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
@@ -1051,5 +1054,97 @@ project still requests the intended data.
 | `kalibrering-disponibel-inkomst` | `X_INKOMST_2020` | `kalibrering-disponibel-inkomst-2008` | 2020 |
 
 Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.122.0: check FRIDA bindings against their columns
+
+More FRIDA columns follow what they hold. For every source using `scb/frida`, compare
+its bindings with the catalog's columns, tables and years. A successful validation does
+not show that the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/frida/` have been removed:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `v712-11` | `V712_115` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-119` | 2007–2011 |
+| `v712-11` | `V712_115` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-115` | 2013 |
+| `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-116-2` | `V712_116` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-115` | 2007–2012 |
+| `avdrag-bransle-metallurg-ovriga` | `V712_118` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118` | 2013 |
+| `avdrag-bransle-metallurg-ovriga` | `V712_119` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118` | 2007–2012 |
+| `naringsgren` | `BSNI2007` (`korstrackor`) | `naringsgren-huvudsaklig-bsni2007` | 2008, 2012–2015 |
+| `naringsgren` | `BKUNGR` (`individtabeller`) | `bkungr` | 2000–2006 |
+| `va17-2` | `VA17` | `va17` | 2024 |
+| `in-och-upplaning-fran-allmanheten` | `VA18` | `upplaning-fran-allmanheten-block-a` | 2022–2024 |
+
+These retained ids lost the columns below.
+
+| Retained id (under `scb/frida/`) | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-115` | `V712_115` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-119` | 2012 |
+| `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118` | `V712_118` | `avdr-for-skatt-pa-bransle-metallurgiska-processer-v712-118-2007` | 2007–2012 |
+| `maskintimmar-summa` | `MTIMTRAKT` | `maskintimmar-summa-jord-och-skogsbruk` | 2007 |
+| `antal-anstallda` | `VG70` | `vg70` | 2022–2024 |
+| `skulder-till-kreditinstitut` | `VA17` | `va17` | 2022–2023 |
+| `livranta` | `PKULI428` | `livranta-helt-skattepliktig` | 2016 |
+| `zsaink` | `ZSAINK` | `antagandeinkomst-sjuk-aktivitetsersattning` | 2016 |
+| `underskott-av-aktiv-naringsverksamhet-nundat1` | `NUNDER` | `underskott-naringsverksamhet` | 2014 |
+| `numrering` | `V7014` | `lopnummer-deklarationsblanketter` | 2017–2024 |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.122.0: check ULF bindings against their columns
+
+More ULF variables held two different things. For every source using `scb/ulf`, compare
+its bindings with the catalog's columns and years. A successful validation does not show
+that the project still requests the intended data.
+
+The following `binding.variable` suffixes under `scb/ulf/` have been removed:
+
+| Removed id | Column | Replacement id | Years |
+| --- | --- | --- | --- |
+| `sy0422` | `SY0422` | `forvarvsarbete-onskad-omfattning-sy0422` | all |
+| `sy0423` | `SY0423` | `forvarvsarbete-heltid-sy0423` | all |
+| `yrke-nuvarande-arbete-isco-4-siffrig-iscoup-2` | `ISCOup_2` | `iscoup-2` | 2012–2015, 2018–2019 |
+
+These retained ids lost the columns below. Several of them took another column in
+exchange, so check the years each one now covers.
+
+| Retained id (under `scb/ulf/`) | Column moved | Destination id | Years |
+| --- | --- | --- | --- |
+| `ha1089` | `HA1089` | `stiga-upp` | 2002–2005, 2007 |
+| `veckor-fritidsbostad` | `FT0080` | `veckor-fritidsbostad-ft0080` | 1980–1981 |
+| `ft0081` | `FT0081` | `veckor-fritidsbostad` | 2002–2005, 2007 |
+| `ej-sova-ostort` | `BO0321` | `ej-sova-ostort-1998` | 2006–2007 |
+| `kiropraktor-mm` | `HA0470` | `kiropraktor-homeopat` | 1975, 1977, 1980–1981 |
+| `legat-pa-sjukhus` | `HA0450` | `legat-pa-sjukhus-eller-sjukhem-ha0450` | 1975, 1977, 1980–1981 |
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
+`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
+compiled columns change. Do not change the project's cell keys or epoch.
+
+## After 0.122.0: check bindings in three other registers
+
+For every source using one of these registers, compare its bindings with the catalog's
+columns and years. A successful validation does not show that the project still requests
+the intended data.
+
+| Register | Old `binding.variable` suffix | Column and table | New suffix | Years |
+| --- | --- | --- | --- | --- |
+| `scb/fou` | `orgnr-12` | `SCBID`, `svenska-internationella-koncerner` | `orgnr-12-moderbolag` | 2017, 2019, 2021, 2023 |
+| `scb/oljeleveranser-kommunvis` | `kalenderar` (removed) | `ar` | `ar` | 2024–2025 |
+| `scb/oljeleveranser-kommunvis` | `namn-pa-foretaget` (removed) | `bolag` | `bolag` | 2024–2025 |
+| `scb/oljeleveranser-kommunvis` | `kommun` (removed) | `Kommun` | `kommunnamn` | 2012, 2015–2023 |
+| `scb/oljeleveranser-kommunvis` | `kommun-lk` (removed) | `lk` | `kommunkod` | 2012, 2015–2022 |
+| `riksarkivet/a1` | `atb-alpost` | `ATB`, `alpost` | `antagningsomgang-atb` | HT1977–VT1982 |
+| `riksarkivet/a1` | `motsv-arpost` | `MOTSV`, `arpost` | `markerad-motsvarande-utbildning` | HT1977–VT1982 |
+| `riksarkivet/a1` | `ar-023` | `AR_023`, `arpost` | `ar-023-svar-ar-522` | HT1986–VT1987 |
+| `riksarkivet/a1` | `aleh` | `ALEH`, `arpost` | `ytterligare-handl-ale` | HT1977 |
+
+The catalog now spells the oil column `kommun` for all years, while the 2012–2017 deliveries use `Kommun`.
+
+Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
 `reg-mock generate` again. Review the column rules in `mock_rules.json` where the
 compiled columns change. Do not change the project's cell keys or epoch.

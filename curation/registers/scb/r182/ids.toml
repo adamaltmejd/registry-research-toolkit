@@ -210,6 +210,7 @@ public = "fou"
 "orgnr" = ["UoH ekonomi: SCBID"]
 "orgnr-10" = ["Företagssektorn: Orgnr11"]
 "orgnr-12" = ["Företagssektorn: PeorgNr"]
+"orgnr-12-moderbolag" = ["Svenska internationella koncerner: SCBID"]
 "person-orgnr" = ["Offentlig sektor: SCBID"]
 "personnr" = ["UoH personal: PersonNr", "uoh-personal-mobilitet: PersonNr"]
 "produktgrupp-for-industribranscher" = ["Företagssektorn: Prod-SNI97FoUA"]
