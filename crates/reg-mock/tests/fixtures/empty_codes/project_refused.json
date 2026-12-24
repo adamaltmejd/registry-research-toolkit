@@ -22,6 +22,14 @@
         {
           "display_name": "Bransch",
           "manual": { "column": "Bransch", "type": "decimal", "codes": [{ "code": "G01" }] }
+        },
+        {
+          "display_name": "Belopp",
+          "manual": {
+            "column": "Belopp",
+            "type": "integer",
+            "codes": [{ "code": "1" }, { "code": "99999999999999999999", "sentinel": true }]
+          }
         }
       ]
     }

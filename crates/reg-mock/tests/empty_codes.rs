@@ -2,9 +2,10 @@
 //! (`ARCHITECTURE.md`, "Boundaries and oracles"), against `empty_codes/expected.json`:
 //! on a numeric column `.`, `blank`, `NULL` and a sentinel that is no number are written
 //! as missing, a text column keeps `.`, and any other code a numeric column cannot hold
-//! is refused at compile, every such column at once, naming the code. A regression that
-//! draws one of them as a value, lets a list of them alone block the column, writes a
-//! category as missing, or reports one column per run fails here.
+//! is refused at compile, every such column at once, naming the code, a sentinel that is
+//! a number too large for the column among them. A regression that draws one of them as a
+//! value, lets a list of them alone block the column, writes a category or an oversized
+//! number as missing, or reports one column per run fails here.
 
 use std::collections::BTreeSet;
 use std::path::Path;

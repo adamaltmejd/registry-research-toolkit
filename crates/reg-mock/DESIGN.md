@@ -508,11 +508,12 @@ one; keys and the year never are.
 `.`, `*`, `**`, an empty code, `blank`, `blankt`, `NULL` (bracketed too). A column of
 any type but text cannot hold one, so `compile` marks it a sentinel in the spec
 (`spells_empty_cell`, a closed list, whatever the label). `generate` never writes a
-sentinel that is no value of the column's type: a missing draw takes another sentinel, or
+sentinel that is no value of the column's type (on a numeric column, no number; one
+outside its range or precision is refused): a missing draw takes another sentinel, or
 NULL without one. A list of such codes alone leaves the column to be drawn from its type. Any other code its column cannot hold is refused: a category on a
 numeric column is a wrong type, fixed with the binding's `type` or in curation, never
 drawn as NULL. Where the empty cell is itself a category (`1` or `NULL` "not
-unaccompanied"), `missing_rate` sets its share.
+unaccompanied"), `null_rate` sets its share.
 
 Under a code filter (#2604; [../DESIGN.md](../DESIGN.md),
 "Row filters by code"), every row of a filtered file passes the filter: the spec carries the

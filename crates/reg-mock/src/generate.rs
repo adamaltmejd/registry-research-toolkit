@@ -724,6 +724,17 @@ pub(crate) fn unwritable_codes<'a>(
     written
 }
 
+/// Whether `code` is a value of `kind`'s type at all, whatever the range or precision of
+/// its storage: any number for a numeric kind.
+fn of_type(code: &str, kind: Kind) -> bool {
+    match kind {
+        Kind::Int32 | Kind::Int64 | Kind::Decimal(..) | Kind::Float64 | Kind::Float32 => {
+            code.trim().parse::<f64>().is_ok()
+        }
+        _ => from_text(code, kind).is_some(),
+    }
+}
+
 /// An identifier, a unit key or the row's year: never missing.
 fn keyed(column: &SpecColumn) -> bool {
     column.identifier
@@ -737,11 +748,12 @@ impl<'a> Pool<'a> {
         let kind = Kind::of(column, format).ok();
         // A missing-value code that is no value of the type (`.` in a numeric column) is in
         // neither list, so a missing draw is another such code or NULL, even where the list
-        // holds missing-value codes alone.
+        // holds missing-value codes alone. A number the storage cannot hold stays, to be
+        // refused.
         let null: BTreeSet<&str> = column
             .codes
             .iter()
-            .filter(|c| c.sentinel && kind.is_some_and(|k| from_text(&c.code, k).is_none()))
+            .filter(|c| c.sentinel && kind.is_some_and(|k| !of_type(&c.code, k)))
             .map(|c| c.code.as_str())
             .collect();
         let codes: Vec<&'a str> = crate::spec::drawable_codes(&column.codes)

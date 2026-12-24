@@ -6,6 +6,7 @@
   "numbers_or_empty": ["Amount"],
   "refusals": [
     { "code": "code_invalid", "at": "enkat_2020/Hustyp", "codes": ["\"F\""] },
-    { "code": "code_invalid", "at": "enkat_2020/Bransch", "codes": ["\"G01\""] }
+    { "code": "code_invalid", "at": "enkat_2020/Bransch", "codes": ["\"G01\""] },
+    { "code": "code_invalid", "at": "enkat_2020/Belopp", "codes": ["\"99999999999999999999\""] }
   ]
 }
