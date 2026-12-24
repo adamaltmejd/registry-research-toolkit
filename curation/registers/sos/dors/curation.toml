@@ -3040,4 +3040,4 @@ caveat = "DORS codes follow WHO's international ICD of each year without Swedish
 kind = "set"
 subject = "var:underliggande-dodsorsak"
 fields = { "code_spelling" = "undotted" }
-evidence = "A gated export from a trial project writes this column's ICD-10 codes of four or more characters without the dot."
+evidence = "A gated export from a trial project writes this column's ICD-10 codes of four or more characters without the dot. The evidence covers ICD-10 deliveries; check at the first delivery with data from 2027, coded in ICD-11, whose codes also have dots."
