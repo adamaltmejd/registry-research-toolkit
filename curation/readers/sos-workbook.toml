@@ -48,17 +48,21 @@ from = ["data från"]
 to = ["data till"]
 
 # Code-list sheets: the header row is the first with a `code` cell. Label and period
-# columns are matched by prefix.
+# columns are matched by prefix. A sheet with no period column may state one as the two
+# cells `from` and `to`.
 [codelists]
 code = ["kod", "kodat till", "sjukhuskod"]
 label = ["beskrivning", "behandlingsmetod", "sjukhusnamn"]
 period = ["tidsperiod"]
+from = ["från"]
+to = ["till"]
 column = ["variabelnamn"]
 
-# A `link` cell naming a sheet of the same workbook, after one of these prefixes and
-# before an optional `!A1` cell reference, binds that sheet's codes.
+# A `link` or `codes` cell naming a sheet of the same workbook, after the first of
+# these prefixes that fits and before an optional `!A1` cell reference, binds that
+# sheet's codes.
 [links]
-prefixes = ["Se "]
+prefixes = ["Se fliken ", "Se flik ", "Se "]
 
 [types]
 "sträng (text)" = "char"

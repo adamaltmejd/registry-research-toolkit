@@ -1171,6 +1171,12 @@ anything derived from all of them lives no longer than its phase.**
   A curated code list (`set value_set`, or an asserted list) replaces that placeholder:
   the occurrence is coded again, unless the same statement sets `coded` (a second
   statement setting it is a `curation-overlap`).
+- **Socialstyrelsen code lists.** A workbook states one list per period of a variable's
+  life, so a column row bound to a code-list sheet is read as one occurrence per period
+  in which the codes are constant (the reader's module doc has the forms). One list over
+  the row's whole life gives a code the label of another period. A changeover year
+  (`1990/91`) holds both lists. A code that still has two labels in one period keeps the
+  first and is a warning; a cell that is no code is left out and is a warning.
 - **SCB flags.** `UnikaRegisterVariabler` states a column's flags by register,
   variant, variable and column name (register names are one-to-one with `RegisterId`);
   they apply to every occurrence of that column, whatever its release (its version range

@@ -21,6 +21,7 @@ mod materialize;
 mod mcp;
 mod order;
 mod origin;
+mod sos_workbook;
 mod steward_view;
 mod text_cleaning;
 mod usage;
