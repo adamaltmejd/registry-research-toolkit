@@ -13,8 +13,9 @@
 //! `order` is the catalog's `order` tool on the project file, so a caller passes the file
 //! and not its text: it prints the answer (`{data, meta}`) on stdout and saves nothing.
 //! `validate` exits 0 with a project's findings too (`data.ok` says whether it has an
-//! error); a project `order` or `materialize_order` blocks is a refusal. `order` and
-//! `fetch` take the steward credential alike.
+//! error); a project `order` or `materialize_order` blocks is a refusal. `validate` also
+//! warns on stderr (`compile_will_refuse`) of each source `compile` would refuse for want
+//! of a `unit`. `order` and `fetch` take the steward credential alike.
 //!
 //! `fetch --mode materialize --order-file FILE` also writes the order file itself to
 //! `FILE`: the file a steward's extract runner reads, which the saved `manifest.json`
@@ -51,7 +52,7 @@ use std::path::{Path, PathBuf};
 
 use reg_mock::Refusal;
 use reg_mock::calibrate::{Covers, calibrate};
-use reg_mock::compile::{compile, key_warnings, load_answers};
+use reg_mock::compile::{compile, key_warnings, load_answers, unit_refusals};
 use reg_mock::describe::{Figures, describe};
 use reg_mock::fetch::{Catalog, Mode, fetch};
 use reg_mock::rules::{Rules, check_version};
@@ -144,6 +145,12 @@ fn run_order(mut args: impl Iterator<Item = String>) -> ! {
     let mut stdout = std::io::stdout();
     writeln!(stdout, "{answer:#}")
         .unwrap_or_else(|e| refuse(&[Refusal::io(Path::new("stdout"), &e)]));
+    if operation == "validate" {
+        let refusals = unit_refusals(&project);
+        if !refusals.is_empty() {
+            eprintln!("{}", json!({ "compile_will_refuse": refusals }));
+        }
+    }
     std::process::exit(0);
 }
 

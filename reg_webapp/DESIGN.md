@@ -537,11 +537,12 @@ The flag does four things, all on regkit.se only:
   and the Install pane. The holders are read
   from the catalog, so the page lists what the build serves. Install has two parts.
   "Agent plugin" is a set of tabs, one per agent: the plugin commands for Claude Code
-  and Codex in their terminal form (`claude plugin …`, where the plugin README gives the
-  in-session `/plugin …` commands), and the MCP server URL for any other agent (the
-  catalog only, no skills). "Tools" gives the Homebrew command and where Windows users
-  go; the plugin README's "Local tools" holds the rest. The gate's default rules, in the
-  popover on "export gate" in the third pane, follow the stock policy
+  and Codex in their terminal form (`claude plugin …`; the marketplace is added with
+  `--sparse`, so it fetches the plugin's folders and not the repository), and the MCP
+  server URL for any other agent (the catalog only, no skills). "Tools" gives the
+  Homebrew command, the plugin's installer for Linux without Homebrew, and where Windows
+  users go; the plugin README's "Local tools" holds the rest. The gate's default rules,
+  in the popover on "export gate" in the third pane, follow the stock policy
   (`reg_export_gate/schemas/aggregates-min10.policy.json`). The page says nothing about
   data stewards. It is short and links to GitHub for detail, so the copy has little to
   drift. The plain-language rule applies (no invented concepts).
