@@ -29,7 +29,7 @@ says what an existing project changes.
 ### Claude Code
 
 ```text
-/plugin marketplace add adamaltmejd/registry-research-toolkit
+/plugin marketplace add adamaltmejd/regkit
 /plugin install regkit@regkit
 ```
 
@@ -41,8 +41,8 @@ The tools appear as `mcp__plugin_regkit_catalog__<tool>`, and the skills as
 Add the marketplace from the public GitHub repo and install the plugin:
 
 ```bash
-codex plugin marketplace add adamaltmejd/registry-research-toolkit
-codex plugin add regkit@registry-research-toolkit
+codex plugin marketplace add adamaltmejd/regkit
+codex plugin add regkit@regkit
 ```
 
 ### Local tools
@@ -77,7 +77,7 @@ at most once a day and checks the local files every time; `REG_NO_UPDATE_CHECK=1
 it off.
 
 Without Homebrew and without the plugin, download the binaries for your platform from the
-[latest release](https://github.com/adamaltmejd/registry-research-toolkit/releases/latest),
+[latest release](https://github.com/adamaltmejd/regkit/releases/latest),
 check each against its line in the release's `SHA256SUMS`, make it executable and drop the
 version and platform from its name.
 
@@ -106,7 +106,7 @@ see [PRIVACY.md](PRIVACY.md).
 ## Support
 
 Source code and issue tracker:
-[adamaltmejd/registry-research-toolkit](https://github.com/adamaltmejd/registry-research-toolkit)
+[adamaltmejd/regkit](https://github.com/adamaltmejd/regkit)
 
 If the plugin behaves unexpectedly or the documentation is unclear, please file an
 issue.

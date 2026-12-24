@@ -17,7 +17,7 @@
 # is silent on any failure, under CI, or with REG_NO_UPDATE_CHECK set.
 set -eu
 
-REPO=adamaltmejd/registry-research-toolkit
+REPO=adamaltmejd/regkit
 API=${REG_INSTALL_API:-https://api.github.com/repos/$REPO}
 TOOLS="reg-mock reg-run reg-export-gate"
 

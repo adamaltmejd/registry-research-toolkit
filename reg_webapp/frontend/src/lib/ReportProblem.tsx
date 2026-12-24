@@ -11,8 +11,7 @@ const MAX_CHARS = 2000;
  * URL past about 8 KB, and a non-ASCII character encodes to up to 9 bytes. */
 const ISSUE_CHARS = 700;
 /** Where a reader who wants the report public files it. */
-const NEW_ISSUE =
-  "https://github.com/adamaltmejd/registry-research-toolkit/issues/new";
+const NEW_ISSUE = "https://github.com/adamaltmejd/regkit/issues/new";
 
 type Failure = {
   text: string;

@@ -57,7 +57,7 @@ function regkitSite(): Plugin {
           meta({ name: "twitter:card", content: "summary_large_image" }),
           {
             tag: "noscript",
-            children: `${SITE_LEAD} The catalog needs JavaScript; the source is at <a href="https://github.com/adamaltmejd/registry-research-toolkit">github.com/adamaltmejd/registry-research-toolkit</a>.`,
+            children: `${SITE_LEAD} The catalog needs JavaScript; the source is at <a href="https://github.com/adamaltmejd/regkit">github.com/adamaltmejd/regkit</a>.`,
             injectTo: "body-prepend",
           },
         ],

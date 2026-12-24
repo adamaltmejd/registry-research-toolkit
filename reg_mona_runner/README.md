@@ -5,7 +5,7 @@
 ordered columns into that sub-project's export folder, in the format the researcher
 chose for the project: Parquet, Stata `.dta` or CSV. Run it by hand in
 MONA. Use the copy at the release tag the steward pins:
-`https://raw.githubusercontent.com/adamaltmejd/registry-research-toolkit/vX.Y.Z/reg_mona_runner/extract.R`.
+`https://raw.githubusercontent.com/adamaltmejd/regkit/vX.Y.Z/reg_mona_runner/extract.R`.
 `census.R` ("Census" below) collects the database facts the steward's holdings build
 reads, once per delivery.
 

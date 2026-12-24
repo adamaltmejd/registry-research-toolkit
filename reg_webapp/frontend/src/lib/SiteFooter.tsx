@@ -29,11 +29,11 @@ export function SiteFooter(props: {
         </p>
         <p>
           Register Research Toolkit. MIT license.{" "}
-          <a href="https://github.com/adamaltmejd/registry-research-toolkit">
+          <a href="https://github.com/adamaltmejd/regkit">
             Source and issues on GitHub
           </a>
           .{" "}
-          <a href="https://github.com/adamaltmejd/registry-research-toolkit/blob/main/plugins/regkit/PRIVACY.md">
+          <a href="https://github.com/adamaltmejd/regkit/blob/main/plugins/regkit/PRIVACY.md">
             Privacy
           </a>
           .

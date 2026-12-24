@@ -48,7 +48,7 @@ previous release (no builder input changed since it), or the catalog candidate
 `steward-checks` is green for that very artifact (the status links the candidate's run
 and names its artifact id). After a catalog-changing merge, wait for its
 `candidate.yml` run and its steward checks
-(`gh api repos/adamaltmejd/registry-research-toolkit/commits/<sha>/status`) before
+(`gh api repos/adamaltmejd/regkit/commits/<sha>/status`) before
 dispatching. A candidate artifact lives 30 days. `-f steward_override=true` releases
 anyway (it carries a candidate with a red check, or builds) and needs the maintainer's
 go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
@@ -187,7 +187,7 @@ against the new base with that release's `reg-build`
 - `publish` failed after it published (its tag check, or a lost response): there is no
   resume, since a re-run refuses the published tag and `deploy`, `stewards` and
   `homebrew` never ran. First confirm the tag is the run's commit:
-  `gh api repos/adamaltmejd/registry-research-toolkit/commits/tags/vX.Y.Z --jq .sha`
+  `gh api repos/adamaltmejd/regkit/commits/tags/vX.Y.Z --jq .sha`
   must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
   nothing, bump nothing, and fix forward with the next release. If it matches, deploy
   with the break-glass dispatch above (`-f tag=vX.Y.Z`), then dispatch each steward's

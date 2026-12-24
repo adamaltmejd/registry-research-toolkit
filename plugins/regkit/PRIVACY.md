@@ -68,4 +68,4 @@ handling policy to the conversation, including the tool results.
 
 Questions can be directed to Adam Altmejd at `adam@altmejd.se`. Bug reports and
 documentation fixes are welcome at
-<https://github.com/adamaltmejd/registry-research-toolkit/issues>.
+<https://github.com/adamaltmejd/regkit/issues>.

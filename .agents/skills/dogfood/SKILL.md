@@ -176,7 +176,7 @@ Checkout <short SHA> / catalog <release or "fixture">.
 
 ## Cause
 
-<One paragraph. Permalinks at the commit: https://github.com/adamaltmejd/registry-research-toolkit/blob/<sha>/<path>#L<n>>
+<One paragraph. Permalinks at the commit: https://github.com/adamaltmejd/regkit/blob/<sha>/<path>#L<n>>
 
 ## Proposed fix
 

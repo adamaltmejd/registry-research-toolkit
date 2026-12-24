@@ -20,15 +20,15 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for how the packages fit together.
 The toolkit ships as the `regkit` plugin. In Claude Code:
 
 ```text
-/plugin marketplace add adamaltmejd/registry-research-toolkit
+/plugin marketplace add adamaltmejd/regkit
 /plugin install regkit@regkit
 ```
 
 In Codex:
 
 ```bash
-codex plugin marketplace add adamaltmejd/registry-research-toolkit
-codex plugin add regkit@registry-research-toolkit
+codex plugin marketplace add adamaltmejd/regkit
+codex plugin add regkit@regkit
 ```
 
 The plugin connects to the hosted catalog MCP server at `https://regkit.se/mcp`

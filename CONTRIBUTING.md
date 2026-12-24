@@ -8,8 +8,8 @@ Prerequisites: rustup, which installs the **Rust** toolchain `rust-toolchain.tom
 the `r` step the R and rv versions `scripts/gate.sh` pins.
 
 ```bash
-git clone https://github.com/adamaltmejd/registry-research-toolkit.git
-cd registry-research-toolkit
+git clone https://github.com/adamaltmejd/regkit.git
+cd regkit
 cargo install cargo-machete --locked
 ```
 

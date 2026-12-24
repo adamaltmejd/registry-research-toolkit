@@ -88,7 +88,7 @@ codes! {
         "Wait the given number of seconds and retry.";
     FeedbackLimit "feedback_limit" "limit" 429 0 []
         "Today's feedback notes are used up; file an issue at \
-         https://github.com/adamaltmejd/registry-research-toolkit/issues instead, or try \
+         https://github.com/adamaltmejd/regkit/issues instead, or try \
          again tomorrow (UTC).";
     EdgeTokenRequired "edge_token_required" "forbidden" 403 0 []
         "Reach this server through its public host; the origin answers only its edge.";
