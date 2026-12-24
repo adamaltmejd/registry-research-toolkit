@@ -164,7 +164,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:kommunkod"
-fields = { "description" = "Kod för den kommun som leveransen gått till, ifylld av uppgiftslämnaren i blankettens kommunkolumn." }
+fields = { "description" = "Kod för den kommun som leveransen gått till, angiven av uppgiftslämnaren." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma innebörd; texterna anger kort eller utförligt att uppgiftslämnaren anger kommunen.\ncatalog:variable_text:46379:15706:16436\ncatalog:variable_text:46379:19358:19723\ncatalog:variable_text:46379:19723:20089"
 
 [[statement]]

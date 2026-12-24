@@ -149707,7 +149707,7 @@ evidence = "ULF code-list pass (OPS brief 2026-12-23), checked against the raw S
 [[statement]]
 kind = "set"
 subject = "var:avstand-narmaste-granne"
-fields = { "description" = "Avståndet från bostaden till närmaste granne i avståndsklasser, från under 100 meter till 3 kilometer eller mer. Frågan gäller dem som bor i friliggande enfamiljshus." }
+fields = { "description" = "Avståndet från bostaden till närmaste granne i avståndsklasser, från under 100 meter till 3 kilometer eller mer. Frågan gäller dem som bor i friliggande enfamiljshus; intervjuaren anger själv avståndet om det går att avgöra och frågar annars." }
 evidence = "Maintainer delegation 2026-12-23 (night curation: the variables that lost their description in v0.122.0).\n\nThe definition only repeats the label. The detached-house routing is in the export's 2002-2003 note and in SCB's questionnaires of 1983, 1992, 1995 and 1997-2003.\ncatalog:variable_text:54577:4383:5844\ncatalog:variable_text:54577:7305:8035\ncatalog:variable_text:54577:8401:9496\ncatalog:variable_text:54577:9496:11688\ncatalog:variable_text:54577:11688:12418"
 
 [[statement]]

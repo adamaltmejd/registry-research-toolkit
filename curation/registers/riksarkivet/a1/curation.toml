@@ -3268,6 +3268,18 @@ subject = "arpost: ORT2 @1977-07-01..1977-12-31"
 fields = { "label" = "Ortnamn" }
 evidence = "Maintainer ruling 2026-11-14: curate mislabels. The HT77 layout and the 1979 printout call the field Ortnummer; it is the same 23 characters after the postal code (positions 114-136) that the VT78 layout of the same delivery and every later one call Ortnamn or Ortsnamn. Layout label: Ortnummer\ncatalog/evidence/riksarkivet/a1/ (Postbeskrivning sheets and reversal.pdf)\ncatalog:occurrence:9631\ncatalog:occurrence:9675"
 
+[[statement]]
+kind = "set"
+subject = "arpost: ALEH @1977-07-01..1977-12-31"
+fields = { "label" = "Ytterligare handl ALE, 1=bifogar", "definition" = "Markering för att ytterligare handlingar om arbetslivserfarenhet bifogas: 1=bifogar." }
+evidence = "Maintainer delegation 2026-12-23 (night curation). Maintainer ruling 2026-11-14: curate mislabels.\nThe layout label ends in a footnote asterisk, and the text beside it describes how the field ATG is divided, not this field.\ncatalog/source/transcriptions/riksarkivet/a1.csv, ARPOST"
+
+[[statement]]
+kind = "set"
+subject = "arpost: AR_023 @1986-07-01..1987-06-30"
+fields = { "label" = "UHÄ:s svar på önskan att delta i antagningen av vårdpersonal till läkarlinjen (AR_522)" }
+evidence = "Maintainer delegation 2026-12-23 (night curation). Maintainer ruling 2026-11-14: curate mislabels.\nThe layout label points to the field above it (\"ovanstående (fältet AR_522)\"), which means nothing outside the layout.\ncatalog/source/transcriptions/riksarkivet/a1.csv, ARPOST"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

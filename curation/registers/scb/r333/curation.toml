@@ -5421,7 +5421,7 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 [[statement]]
 kind = "set"
 subject = "set:kommungrupp"
-fields = { "description" = "Kommunens kommungrupp, efter indelning (2017 eller 2023 års kommungruppsindelning, där året anges) och form (kod eller klartext)." }
+fields = { "description" = "Kommunens kommungrupp, som kod eller klartext, bland annat enligt 2017 och 2023 års kommungruppsindelningar." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nÄldsta medlemmen har bara texten 'Kommungrupp' utan indelningsår; de övriga anger 2017 eller 2023 i kolumnnamnet.\ncatalog:variable_text:14281:10956:10957\ncatalog:variable_text:14283:16435:16436\ncatalog:variable_text:14285:18992:18993"
 
 [[statement]]
