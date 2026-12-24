@@ -163,6 +163,22 @@ function panelPlace(panels: unknown, path: readonly string[]): string | null {
   return `Panel ${typeof id === "string" && id.trim() ? id : index + 1}`;
 }
 
+/** The entry of a column's code filter that a finding is located at
+ * (`.../filter/codes/{k}` or `.../filter/prefixes/{k}`), if it is. */
+function filterEntry(
+  binding: Record<string, unknown> | null,
+  path: readonly string[],
+): { kind: "code" | "prefix"; text: string } | null {
+  const [, , , , field, list, k] = path;
+  if (field !== "filter" || (list !== "codes" && list !== "prefixes"))
+    return null;
+  const entries = objectOf(binding?.filter)?.[list];
+  const text = Array.isArray(entries) ? entries[Number(k)] : null;
+  return typeof text === "string"
+    ? { kind: list === "codes" ? "code" : "prefix", text }
+    : null;
+}
+
 /** Read only the named slots of a rejected document; never coerce it into a draft. */
 export function issuePlace(
   issue: ValidationIssue,
@@ -174,6 +190,7 @@ export function issuePlace(
   table: string | null;
   classification: string | null;
   period: unknown;
+  entry: ReturnType<typeof filterEntry>;
 } {
   let root: unknown = null;
   try {
@@ -214,6 +231,7 @@ export function issuePlace(
         ? bindingObject.classification
         : null,
     period: object?.period,
+    entry: filterEntry(bindingObject, path),
   };
 }
 

@@ -178,6 +178,16 @@ export function IssueLink(props: {
           .filter(Boolean)
           .map((part) => `${part}: `)
           .join("") + plain(issueTitle(props.issue))}
+        {/* One finding per filter entry under one title: the entry tells
+          their links apart. */}
+        <Show when={place().entry}>
+          {(entry) => (
+            <>
+              {`, ${entry().kind} `}
+              <code class={styles.code}>{entry().text}</code>
+            </>
+          )}
+        </Show>
         <Show when={period()}>{(years) => <>{` (${years()})`}</>}</Show>
       </a>
     </li>
