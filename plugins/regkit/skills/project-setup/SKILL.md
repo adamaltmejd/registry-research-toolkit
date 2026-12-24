@@ -73,7 +73,7 @@ src/       flat, text only: what runs on the server
 data/      flat, text only: reference files the project writes (when it has one)
 tests/     local tests on small fixtures
 reports/   local scripts that make tables and figures from an export (when it has one)
-output/    MONA: a run's export, review copies, manifest and diagnostics (ignored)
+output/    mock tables; MONA: also a run's export, review copies, manifest, diagnostics (ignored)
 results/   approved exports: MONA by date, committed; runner by run, ignored but for
            manifest.json
 .regkit/   mock rules (committed); mock data, keys, staging, output, cache, exports (ignored)

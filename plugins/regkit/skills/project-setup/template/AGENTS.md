@@ -25,7 +25,7 @@ data/              reference files the project writes: flat, text
 tests/             local tests on small fixtures
 questions/         one ticket per research question
 reports/           local scripts that make tables and figures from an export
-output/            MONA: a run's export/, review/, run_manifest.json (ignored)
+output/            mock tables; MONA: also a run's export/, review/, run_manifest.json (ignored)
 results/           approved exports: MONA by date; runner results/<run>/ (ignored) and
                    manifest.json (committed)
 .regkit/           mock/ (rules, committed); mock-data/, keys/, staging/, output/, targets/ (ignored)
