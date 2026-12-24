@@ -183,13 +183,27 @@ pub struct SetPresentation {
 #[derive(Debug, Default)]
 pub struct Applied {
     pub sets: Vec<SetPresentation>,
-    pub records: Vec<Record>,
+    /// The input records the statement replaces, by position, and the records it adds
+    /// after them: the input is never copied whole.
+    pub edits: BTreeMap<usize, Record>,
+    pub appended: Vec<Record>,
     pub changes: Vec<Change>,
     pub classifications: Vec<Classification>,
     pub assignments: BTreeMap<crate::OccurrenceKey, String>,
     pub metadata: Vec<Metadata>,
     /// Complete sentinel declarations for shared value sets, without changing hashes.
     pub sentinels: BTreeMap<String, BTreeSet<String>>,
+}
+
+/// `records`, an application's input, with its `edits` in place.
+pub fn edited<'a>(
+    records: &'a [Record],
+    edits: &'a BTreeMap<usize, Record>,
+) -> impl Iterator<Item = &'a Record> {
+    records
+        .iter()
+        .enumerate()
+        .map(|(i, record)| edits.get(&i).unwrap_or(record))
 }
 
 /// Validate a set-wide sentinel declaration without changing the set's identity.
@@ -502,10 +516,7 @@ pub fn apply(
     premise: &Premise,
 ) -> Result<Applied, String> {
     let context = crate::OccurrenceContext::new(records);
-    let mut out = Applied {
-        records: records.to_vec(),
-        ..Applied::default()
-    };
+    let mut out = Applied::default();
     match statement {
         Statement::Set {
             subject: Address::Set(slug),
@@ -576,11 +587,11 @@ pub fn apply(
             {
                 return Err("set table requires an existing table; assert the table first".into());
             }
-            for record in &mut out.records {
+            for (index, record) in records.iter().enumerate() {
                 let Record::Occurrence(row) = record else {
                     continue;
                 };
-                let value = tree(&Record::Occurrence(row.clone()));
+                let value = tree(record);
                 let selected = premise.subjects.iter().any(|p| {
                     matches_occurrence(
                         &p.fields,
@@ -594,9 +605,11 @@ pub fn apply(
                     continue;
                 }
                 let period = span(&value, records, &context)?;
+                let mut row = Cow::Borrowed(row);
                 if let Some(target_handle) = &target_handle
                     && row.table != *target_handle
                 {
+                    let row = row.to_mut();
                     if let Some(handle) = &row.release {
                         let release = records
                             .iter()
@@ -663,16 +676,19 @@ pub fn apply(
                     }
                 }
                 if let Some(variable) = &fields.variable {
-                    let value = tree(&Record::Occurrence(row.clone()));
+                    let value = tree(&Record::Occurrence(row.as_ref().clone()));
                     assign(
                         &mut out.assignments,
                         &mut out.changes,
                         &context,
-                        row,
+                        &row,
                         &value,
                         variable,
                         period,
                     )?;
+                }
+                if let Cow::Owned(row) = row {
+                    out.edits.insert(index, Record::Occurrence(row));
                 }
             }
         }
@@ -812,7 +828,7 @@ pub fn apply(
                             });
                         }
                     } else {
-                        attach_valueset(&mut out, subject, ledger, &set.hash)?;
+                        attach_valueset(records, &mut out, subject, ledger, &set.hash)?;
                     }
                     tree(&Record::ValueSet(set))
                 }
@@ -895,7 +911,7 @@ pub fn apply(
                     check_table_coverage(&value, &p, records)?;
                 }
                 if text(&value, "kind") == Some("table")
-                    && let Some(index) = out.records.iter().position(|r| {
+                    && let Some(index) = records.iter().position(|r| {
                         let existing = tree(r);
                         text(&existing, "kind") == Some("table")
                             && ["provider", "register", "table"]
@@ -903,7 +919,7 @@ pub fn apply(
                                 .all(|f| existing[*f] == value[*f])
                     })
                 {
-                    let mut existing = tree(&out.records[index]);
+                    let mut existing = tree(&records[index]);
                     let previous_period = json!([existing["from"], existing["to"]]);
                     for (field, winning) in value.as_object().expect("table object") {
                         if winning.is_null()
@@ -945,7 +961,7 @@ pub fn apply(
                             Some(p.clone()),
                         )?);
                     }
-                    out.records[index] = decode(existing)?;
+                    out.edits.insert(index, decode(existing)?);
                     continue;
                 }
                 // A new source-shaped fact owns every stated field, including its
@@ -978,8 +994,10 @@ pub fn apply(
                     )?);
                 }
                 let record = decode(value.clone())?;
-                if !out.records.contains(&record) {
-                    out.records.push(record);
+                // The only edits made before this push are to occurrences, under a value
+                // set assertion, so none can equal the record.
+                if !records.contains(&record) && !out.appended.contains(&record) {
+                    out.appended.push(record);
                 }
             }
         }
@@ -1041,23 +1059,25 @@ fn move_release(
         .map(|(i, _)| i)
         .collect();
     for &i in &rows {
-        match &mut out.records[i] {
+        let mut moved = records[i].clone();
+        match &mut moved {
             Record::Release(row) => target.clone_into(&mut row.table),
             Record::Occurrence(row) => target.clone_into(&mut row.table),
             _ => unreachable!("rows are the release and its occurrences"),
         }
+        out.edits.insert(i, moved);
     }
-    check_table_coverage(&tree(&out.records[index]), &period, records)?;
+    check_table_coverage(&tree(&out.edits[&index]), &period, records)?;
     // Provenance names the rows at their new coordinate, with the moved release's period.
-    let context = crate::OccurrenceContext::new(&out.records);
+    let context = crate::OccurrenceContext::new(edited(records, &out.edits));
     for &i in &rows {
-        let period = match &out.records[i] {
+        let period = match &out.edits[&i] {
             Record::Occurrence(row) => context.period(row),
             _ => Some(period.clone()),
         };
         out.changes.push(change(
             &context,
-            &tree(&out.records[i]),
+            &tree(&out.edits[&i]),
             "table",
             &json!(target),
             &json!(release.table),
@@ -1108,9 +1128,12 @@ fn names_register(end: &reg_frame::Endpoint, handle: &str, name: Option<&str>) -
 /// The releases `after` holds in another table than `before`. A release keeps its
 /// locator through a move.
 #[must_use]
-pub fn release_moves(before: &[Record], after: &[Record]) -> Vec<ReleaseMove> {
+pub fn release_moves<'a>(
+    before: &'a [Record],
+    after: impl IntoIterator<Item = &'a Record>,
+) -> Vec<ReleaseMove> {
     let placed: BTreeMap<_, _> = after
-        .iter()
+        .into_iter()
         .filter_map(|record| match record {
             Record::Release(r) => Some(((&r.provider, &r.register, &r.release, &r.locator), r)),
             _ => None,
@@ -1631,7 +1654,7 @@ fn apply_fields(
                 claim.identity = Some(identity.clone());
             }
         }
-        out.records[index] = after_record;
+        out.edits.insert(index, after_record);
     }
     if !selected {
         return Err("set has no selected source-shaped entity".into());
@@ -1828,23 +1851,22 @@ fn fill_fields(value: &mut Value, fields: BTreeMap<String, Value>) -> Result<(),
 }
 
 fn attach_valueset(
+    records: &[Record],
     out: &mut Applied,
     subject: &Address,
     ledger: &Ledger,
     hash: &str,
 ) -> Result<(), String> {
-    let context = crate::OccurrenceContext::new(&out.records);
-    let view = super::sources(&out.records, ledger);
+    let context = crate::OccurrenceContext::new(records);
+    let view = super::sources(records, ledger);
     let selected = super::select(subject, &view, &BTreeMap::new());
-    let mut output = Vec::new();
     let mut attached = false;
-    for record in &out.records {
+    for (index, record) in records.iter().enumerate() {
         let Record::Occurrence(o) = record else {
-            output.push(record.clone());
             continue;
         };
         let value = tree(record);
-        let original = span(&value, &out.records, &context)?;
+        let original = span(&value, records, &context)?;
         let matches = selected
             .iter()
             .filter(|m| {
@@ -1853,7 +1875,6 @@ fn attach_valueset(
             })
             .collect::<Vec<_>>();
         if matches.is_empty() {
-            output.push(record.clone());
             continue;
         }
         let spans = matches
@@ -1893,12 +1914,11 @@ fn attach_valueset(
                 Some(original),
             )?);
         }
-        output.push(decode(value)?);
+        out.edits.insert(index, decode(value)?);
         attached = true;
     }
     if !attached {
         return Err("assert value set requires an existing occurrence subject".into());
     }
-    out.records = output;
     Ok(())
 }
