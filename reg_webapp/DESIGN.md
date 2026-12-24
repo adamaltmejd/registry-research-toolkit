@@ -437,55 +437,37 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   - **Invocation logs are off** (`observability.logs.invocation_logs: false`). They
     record each request's URL, search text included, outside the scrub.
 - **App**: `reg-webapp-global` serves `regkit.se` from a single always-on
-  `shared-cpu-1x`/2GB machine in `arn` (Stockholm, where the users are). Always-on is
+  `shared-cpu-1x`/1GB machine in `arn` (Stockholm, where the users are). Always-on is
   deliberate: Fly's ephemeral-rootfs I/O is throttled (\~8 MiB/s), so a cold boot
   re-reads the SQLite database slowly — keep the OS page cache warm rather than scale to
   zero (\~$6/mo per app). Config: `reg_webapp/fly.toml`; `--ha=false` keeps the machine
   count at one.
 - **Read-only SQLite on the ephemeral rootfs is the right model** — the DB is baked into
   the image and replaced with it. No volume, no LiteFS, nothing persists.
-- **Deploys**: one workflow (`container-build.yml`) owns the origin and the edge worker,
-  scoped by a `changes` paths-filter job. Image-affecting main pushes (Dockerfile COPY
-  surfaces + bake inputs) build, push to `registry.fly.io` (SHA-tagged), and
-  `flyctl deploy --image` the origin. The bake build-args are the RESOLVED newest
-  `v*` tag (never `latest` — a literal `latest` would make the bake layer's
-  buildx cache key insensitive to data-only releases and could even resurrect a stale
-  cached layer after a pinned dispatch) and the SHA-256 digest GitHub records for
-  `reg_meta.db.zst`, which the `schema-guard` job resolves with the tag; the bake has no
-  defaults and refuses an unverified download. The Fly app uses `FLY_API_TOKEN`.
-  `content.sha256` covers the binary and every baked DB in sorted order. Nothing deploys
-  without green CI: a `wait-ci` job polls this commit's ci.yml run and the origin/edge
-  deploy jobs require its success — an image that builds but fails the CI gate never
-  ships. Each deploy job carries a HEAD-of-main guard (GHA concurrency serializes by
-  build-completion order, not commit order — without the guard an older commit's slow
-  build could overwrite a newer deploy; it also makes non-main dispatches deploy-inert).
-  Because a guarded commit skips, `changes` diffs a push against the last deployed
-  commit, not the push's `before`: otherwise a served-path push followed by a non-served
-  one before its deploy ran would deploy neither. The last deployed commit is the newest
-  successful main run of the workflow that no later push overlapped (so it finished as
-  HEAD); a failed or overlapped run never counts, which errs toward a redundant
-  redeploy, and no such run in the last 200 counts as everything changed. Two gates
-  guard a bad image: the entrypoint smoke gate (it probes `context`, `search`, docs
-  search and `/mcp` with `curl`, and the container exits non-zero before ever serving
-  when artifact admission or a probe fails) and fly.toml's `/healthz` HTTP check (flyctl
-  reports failure if it never passes). The gate's probes send the edge token, which the
-  origin lock requires on loopback too. The docs probe searches `lisa` and requires a
-  `doc` field in a hit.
-- **Schema guard**: a standalone `schema-guard` job compares `CATALOG_SCHEMA_VERSION`
-  (`crates/reg-core/src/lib.rs`) with the same constant at the newest `v*` tag
-  (`git show <tag>:crates/reg-core/src/lib.rs`). Two outcomes: equal passes; different,
-  or absent at the tag, fails red with both values and "publish the release first".
-  There is no pending outcome and no pass-through, so between the merge of a schema
-  change and its release every main push is red here and nothing deploys (fail closed;
-  the server would refuse to boot on the mismatched asset anyway). The guard is its
-  **own** job so every deploy path consults it: `build-image`, `deploy` and
-  `edge-deploy` all gate on `needs.schema-guard.result == 'success'`, including an
-  edge-only push that has no bake to fail. Publishing the release auto-dispatches
-  `container-build.yml` (`publish.yml`'s `deploy-image` job), which then passes
-  and deploys. A `workflow_dispatch` `reg_meta_tag` pin follows the same rule. A PR that
-  bumps the constant is expected to be red at `schema-guard` until it merges and its
-  release publishes; the check is not required on main. The maintainer runs the release
-  after the merge.
+- **Deploys**: releases only; a main push deploys nothing. One workflow
+  (`container-build.yml`) owns the origin and the edge worker, and `release.yml` calls it
+  twice. `stage: image`, beside `publish`, builds the image from the run's catalog
+  artifact, smoke-tests it and pushes it to `registry.fly.io`. `stage: deploy`, once the
+  release is published, runs `flyctl deploy --image` with that image's digest and deploys
+  the SPA and the edge worker. `gh workflow run container-build.yml --ref main -f
+  tag=vX.Y.Z` deploys a published release the same way (break-glass). The server, the SPA
+  and the worker are built from the tag's commit, and the image bakes that release's
+  catalog, checked against its SHA-256; the bake has no defaults and refuses an unverified
+  download. The Fly app uses `FLY_API_TOKEN`. `content.sha256` covers the binary and every
+  baked DB in sorted order. Every deploy waits for green CI on the tag's commit
+  (`wait-ci.yml`), and origin and edge deploy in one job under one lock, so two deploys
+  never interleave. Two gates guard a bad image: the entrypoint smoke gate (it probes
+  `context`, `search`, docs search and `/mcp` with `curl`, and the container exits
+  non-zero before ever serving when artifact admission or a probe fails) and fly.toml's
+  `/healthz` HTTP check (flyctl reports failure if it never passes). The gate's probes
+  send the edge token, which the origin lock requires on loopback too. The docs probe
+  searches `lisa` and requires a `doc` field in a hit.
+- **Schema guard**: `container-build.yml`'s `resolve` job compares
+  `CATALOG_SCHEMA_VERSION` (`crates/reg-core/src/lib.rs`) in the code it builds with the
+  same constant at the release tag whose catalog it bakes. A deploy that differs, or
+  finds it absent, fails with both values. On a pull request the bake is the newest
+  release, so a PR that bumps the constant skips its image build with a warning. The
+  `image` stage bakes the catalog its own run built and needs no check.
 - **Build/registry economics**: the reg_meta DB bake lives in its own Dockerfile stage
   (`regmeta-db`) that copies only `reg_meta.db.zst` from the named build context
   `catalog` and checks it against the build arg `REG_META_DB_SHA256`, so a different
@@ -496,8 +478,7 @@ downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.m
   export, never hit the cargo layer (`COPY crates/` busts it on every change) and saved
   only the apt layers and the DB download (about 10 s from cache). PR builds do not
   `load` the image into the runner's docker (nothing runs it; all gates execute during
-  the build). Every pushed tag is an immutable rollback handle: `workflow_dispatch`
-  rebuilds on an existing HEAD get a `-<run_id>` suffix instead of overwriting `:sha`. A
+  the build). Every pushed tag is an immutable rollback handle (`vX.Y.Z-<run_id>`). A
   prune job after each deploy keeps the newest 10 tags and deletes older manifests via
   the registry v2 DELETE (supported by Fly — verified live 2026-06-11; buildx pushes OCI
   indexes, so age is read from the image config's `.created`, and a digest shared with

@@ -68,12 +68,6 @@ open_project() {
 	ab upload 'input[type=file]' "$1" >/dev/null || fail "could not open $1"
 }
 shot() { ab screenshot --full "$out_dir/$journey.png" >/dev/null || fail "could not save the screenshot"; }
-# /project says the project is ready: its check ended with "What will be delivered"
-# (shown for ready or warnings) and no verdict row (a ready project shows none, #2417).
-ready() {
-	see heading "What will be delivered" &&
-		no_tree "Has warnings|Has problems|Check did not run|Checking"
-}
 # /project says the check ended with warnings only: "Has warnings" and no problem.
 warned() {
 	see heading "What will be delivered" && tree "Has warnings" &&
