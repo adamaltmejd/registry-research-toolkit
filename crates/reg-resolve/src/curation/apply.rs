@@ -225,7 +225,7 @@ impl<'a> AssignmentPhase<'a> {
         let mut locators = BTreeMap::<_, Vec<_>>::new();
         for (index, record) in records.iter().enumerate() {
             if let Record::Occurrence(row) = record {
-                for at in std::iter::once(&row.locator).chain(&row.also) {
+                for at in row.locators() {
                     locators.entry(at).or_default().push(index);
                 }
             }
@@ -448,22 +448,12 @@ pub(super) fn table_handle(
     ledger: &Ledger,
     slug: &str,
 ) -> Result<String, String> {
+    let register = records.iter().find_map(|r| match r {
+        Record::Register(r) => Some(r.register.as_str()),
+        _ => None,
+    });
     let candidates: BTreeSet<_> = table_handles(records)
-        .filter(|handle| {
-            if handle.is_empty() {
-                let register = records.iter().find_map(|r| match r {
-                    Record::Register(r) => Some(r),
-                    _ => None,
-                });
-                ledger
-                    .public
-                    .as_deref()
-                    .or_else(|| register.map(|r| r.register.as_str()))
-                    == Some(slug)
-            } else {
-                ledger.table_slug(handle) == slug
-            }
-        })
+        .filter(|handle| ledger.handle_slug(handle, register.unwrap_or_default()) == slug)
         .map(str::to_owned)
         .collect();
     match candidates.len() {
@@ -475,11 +465,8 @@ pub(super) fn table_handle(
 
 fn frame_guard_field(field: GuardField) -> &'static str {
     match field {
-        GuardField::Label => "label",
-        GuardField::Type => "dtype",
-        GuardField::Unit => "unit",
         GuardField::Key => "source_key",
-        GuardField::Release => "release",
+        field => reg_frame::statement::frame_field(field.name()),
     }
 }
 
@@ -670,7 +657,7 @@ pub fn apply(
                             &moved,
                             "period",
                             &json!(period),
-                            &json!(span(&value, records, &context)?),
+                            &json!(period),
                             Some(period.clone()),
                         )?);
                     }
@@ -1094,13 +1081,7 @@ pub struct ReleaseMove {
 
 impl ReleaseMove {
     fn names(&self, end: &reg_frame::Endpoint) -> bool {
-        let register = match (&end.register, &end.register_name) {
-            (Some(handle), _) => *handle == self.register,
-            (None, Some(name)) => {
-                self.register_name.as_deref() == Some(&*reg_core::fold_identity(name.trim()))
-            }
-            (None, None) => false,
-        };
+        let register = names_register(end, &self.register, self.register_name.as_deref());
         // A release end names the release by key; an occurrence end (a variable end
         // with a column) names the release it sits in.
         let release = match end.kind.as_str() {
@@ -1112,6 +1093,15 @@ impl ReleaseMove {
             && register
             && end.table.as_deref() == Some(self.table.as_str())
             && release == Some(self.release.as_str())
+    }
+}
+
+/// Whether `end` names the register `handle`, whose folded name is `name`.
+fn names_register(end: &reg_frame::Endpoint, handle: &str, name: Option<&str>) -> bool {
+    match (&end.register, &end.register_name) {
+        (Some(stated), _) => stated == handle,
+        (None, Some(stated)) => name == Some(&*reg_core::fold_identity(stated.trim())),
+        (None, None) => false,
     }
 }
 
@@ -1212,11 +1202,7 @@ pub fn merge_emptied_tables(moves: &[ReleaseMove], records: &mut Vec<Record>) {
         emptied
             .iter()
             .find_map(|((provider, register, from), (name, to))| {
-                let register = match (&end.register, &end.register_name) {
-                    (Some(handle), _) => handle == register,
-                    (None, Some(n)) => *name == Some(&*reg_core::fold_identity(n.trim())),
-                    (None, None) => false,
-                };
+                let register = names_register(end, register, *name);
                 (end.provider == *provider && register && table == *from && to.len() == 1)
                     .then(|| to.iter().next().map(|t| (*t).to_owned()))
                     .flatten()
@@ -1671,10 +1657,7 @@ pub fn source_keys(records: &[&Record]) -> Vec<Option<SourceKey>> {
         .map(|record| match record {
             Record::Occurrence(row) => Some(SourceKey {
                 identity: context.identity(row),
-                locators: std::iter::once(&row.locator)
-                    .chain(&row.also)
-                    .cloned()
-                    .collect(),
+                locators: row.locators().cloned().collect(),
             }),
             _ => None,
         })
@@ -1826,7 +1809,7 @@ fn check_table_coverage(value: &Value, p: &Interval, records: &[Record]) -> Resu
 
 fn fill_fields(value: &mut Value, fields: BTreeMap<String, Value>) -> Result<(), String> {
     for (field, v) in fields {
-        if matches!(field.as_str(), "coverage" | "period") {
+        if field == "coverage" {
             let set = v
                 .as_str()
                 .ok_or("period must be a string")?

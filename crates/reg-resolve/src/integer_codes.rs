@@ -12,7 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::next_iso_day;
-use reg_frame::{ValueSet, widest_dtype};
+use reg_frame::ValueSet;
 
 use crate::provenance::Claim;
 use crate::{
@@ -78,9 +78,7 @@ pub(crate) fn apply(
     let pinned = |r: &ResolvedOccurrence| {
         let source = &r.occurrence;
         let identity = OccurrenceIdentity::new(source, r.source_period());
-        std::iter::once(&source.locator)
-            .chain(&source.also)
-            .any(|at| typed.contains(&(at, &identity)))
+        source.locators().any(|at| typed.contains(&(at, &identity)))
     };
     let mut candidates = Vec::new();
     // The decimal segments that do not qualify.
@@ -193,16 +191,7 @@ fn rejoin(
                         && next_iso_day(&prev.period.1) == segment.period.0
                         && same_form(prev, &segment) =>
                 {
-                    prev.period.1 = segment.period.1;
-                    prev.spelling = segment.spelling;
-                    prev.dtype = widest_dtype(
-                        prev.dtype
-                            .as_deref()
-                            .into_iter()
-                            .chain(segment.dtype.as_deref()),
-                    )
-                    .map(str::to_owned);
-                    prev.length = prev.length.max(segment.length);
+                    crate::join(prev, segment);
                     *prev_converted = converted;
                 }
                 _ => kept.push((segment, converted)),

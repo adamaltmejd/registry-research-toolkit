@@ -201,6 +201,16 @@ impl<'a> OccurrenceContext<'a> {
     pub(crate) fn identity(&self, row: &Occurrence) -> OccurrenceIdentity {
         OccurrenceIdentity::new(row, self.period(row))
     }
+
+    /// The occurrence's assignment key at each of its locators.
+    pub(crate) fn keys<'b>(
+        &self,
+        row: &'b Occurrence,
+    ) -> impl Iterator<Item = OccurrenceKey> + use<'b> {
+        let identity = self.identity(row);
+        row.locators()
+            .map(move |at| OccurrenceKey::new(identity.clone(), at))
+    }
 }
 
 #[derive(Debug)]
@@ -221,8 +231,6 @@ pub struct Resolved {
     pub duplicates: BTreeSet<usize>,
     pub gaps: Vec<Gap>,
     pub findings: Vec<Finding>,
-    /// Source keys for register-level F5 findings, without changing their published subject.
-    pub finding_keys: BTreeMap<usize, String>,
     pub report: Report,
 }
 
@@ -546,29 +554,6 @@ pub fn resolve(
     claims: &[provenance::Claim],
     sentinels: &BTreeMap<String, BTreeSet<String>>,
 ) -> Result<Resolved, String> {
-    resolve_located(
-        records,
-        ledger,
-        valuesets,
-        assignments,
-        classifications,
-        claims,
-        sentinels,
-        &mut BTreeSet::new(),
-    )
-}
-
-#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
-pub(crate) fn resolve_located(
-    records: &[Record],
-    ledger: &Ledger,
-    valuesets: &BTreeMap<&str, &ValueSet>,
-    assignments: &BTreeMap<OccurrenceKey, String>,
-    classifications: &[curation::apply::Classification],
-    claims: &[provenance::Claim],
-    sentinels: &BTreeMap<String, BTreeSet<String>>,
-    affected: &mut BTreeSet<OccurrenceKey>,
-) -> Result<Resolved, String> {
     resolve_pass(
         records,
         ledger,
@@ -577,9 +562,24 @@ pub(crate) fn resolve_located(
         classifications,
         claims,
         sentinels,
-        affected,
+        &mut BTreeSet::new(),
         true,
     )
+}
+
+/// Extend `prev` over `next`, the adjacent segment of the same form: the later spelling,
+/// the widest type and the longest length stand.
+fn join(prev: &mut Segment, next: Segment) {
+    prev.period.1 = next.period.1;
+    prev.spelling = next.spelling;
+    prev.dtype = widest_dtype(
+        prev.dtype
+            .as_deref()
+            .into_iter()
+            .chain(next.dtype.as_deref()),
+    )
+    .map(str::to_owned);
+    prev.length = prev.length.max(next.length);
 }
 
 /// Whether two segments of one table hold rows of the same days: their periods meet, and
@@ -931,11 +931,10 @@ fn resolve_pass(
                     }
                 }
             };
+        entry.period = Some(period);
         if gap_marker {
-            entry.period = Some(period);
             entry.status = "gap_marker";
         } else {
-            entry.period = Some(period);
             entry.stated = stated_period;
             entry.status = status;
         }
@@ -1035,13 +1034,9 @@ fn resolve_pass(
 
     let occurrence_context = OccurrenceContext::new(records);
     let assignment = |row: &Occurrence| -> Result<Option<&str>, String> {
-        let values = std::iter::once(&row.locator)
-            .chain(&row.also)
-            .filter_map(|at| {
-                assignments
-                    .get(&OccurrenceKey::new(occurrence_context.identity(row), at))
-                    .map(String::as_str)
-            })
+        let values = occurrence_context
+            .keys(row)
+            .filter_map(|key| assignments.get(&key).map(String::as_str))
             .collect::<BTreeSet<_>>();
         if values.len() > 1 {
             return Err("conflicting variable assignments on one occurrence".into());
@@ -1322,10 +1317,7 @@ fn resolve_pass(
                             continue;
                         };
                         for i in [a, b] {
-                            let row = &resolved[i].occurrence;
-                            affected.extend(std::iter::once(&row.locator).chain(&row.also).map(
-                                |at| OccurrenceKey::new(occurrence_context.identity(row), at),
-                            ));
+                            affected.extend(occurrence_context.keys(&resolved[i].occurrence));
                         }
                         return Err(format!(
                             "D-11: set variable would give variable {key:?} the spelling {left:?} in no delivery and {right:?} in delivery {:?} of table {:?} over {}..{}; state the first per delivery or retain separate variables",
@@ -1384,12 +1376,7 @@ fn resolve_pass(
                         .expect("a connected overlap component with different folds has an overlapping different-fold pair");
                         for &i in &covering {
                             if intersect(span(&resolved[i]), &overlap).is_some() {
-                                let row = &resolved[i].occurrence;
-                                affected.extend(
-                                    std::iter::once(&row.locator).chain(&row.also).map(|at| {
-                                        OccurrenceKey::new(occurrence_context.identity(row), at)
-                                    }),
-                                );
+                                affected.extend(occurrence_context.keys(&resolved[i].occurrence));
                             }
                         }
                         let within = release.map_or_else(String::new, |x| {
@@ -1524,16 +1511,7 @@ fn resolve_pass(
                                 && ((same_family && last_same_family)
                                     || prev.length == segment.length) =>
                         {
-                            prev.period.1 = segment.period.1;
-                            prev.spelling = segment.spelling;
-                            prev.dtype = widest_dtype(
-                                prev.dtype
-                                    .as_deref()
-                                    .into_iter()
-                                    .chain(segment.dtype.as_deref()),
-                            )
-                            .map(str::to_owned);
-                            prev.length = prev.length.max(segment.length);
+                            join(prev, segment);
                             last_same_family &= same_family;
                             runs.len() - 1
                         }
@@ -1847,9 +1825,7 @@ fn resolve_pass(
     for (i, v) in marker_variable {
         resolved[i].variable = Some(v);
     }
-    let mut finding_keys = BTreeMap::new();
     for (key, label) in markers {
-        finding_keys.insert(findings.len(), key.clone());
         findings.push(Finding {
             code: "F5:documented-without-column",
             severity: "notice",
@@ -1914,7 +1890,6 @@ fn resolve_pass(
         duplicates,
         gaps,
         findings,
-        finding_keys,
         report,
     })
 }
