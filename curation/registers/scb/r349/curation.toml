@@ -1343,3 +1343,9 @@ kind = "set"
 subject = "var:datum-adoptivmor"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/datum-adoptivmor, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\". This variable's documentation names that source: Operationell definition: \"Uppgifterna är hämtade från Registret över totalbefolkningen (RTB/Befolkningsregistret) samt äldre folkbokföringsmaterial    Uppgift om tidpunkt för adoption finns huvudsakligen fr.o.m. 1991.\""
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

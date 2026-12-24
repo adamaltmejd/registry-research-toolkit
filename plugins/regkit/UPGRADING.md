@@ -45,6 +45,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
 | `"prefixes"` in a binding's `filter`                                    | After 0.124.0: mock codes under a prefix |
 | `"quantiles"` in `mock_rules.json`                                      | After 0.124.0: quantiles stop at 0       |
+| a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.124.0: corrected code lists      |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1305,6 +1306,33 @@ the start of the code.
 A numeric column whose `quantiles` are all 0 or more no longer draws negative values. Run
 `reg-mock compile` and `generate` again. For a variable that does go below 0, add `"min"`
 to its column rule, no greater than `p10`.
+
+## After 0.124.0: corrected code lists
+
+The catalog listed some codes no column holds: totals, ranges, junk and duplicate items, and a
+second coding the column's type cannot store. If a source binds a column below, run
+`reg-mock fetch`, `reg-mock compile` and `reg-mock generate` again, and remove the dropped codes
+from a `filter` on the binding and from `codes`, `map` and `weights` in `mock_rules.json`. Some
+of these changes cover only some years; the catalog's segments say which.
+
+| Column                                                                 | Dropped codes                 |
+| ---------------------------------------------------------------------- | ----------------------------- |
+| `scb/aes/antal-datoraktiviteter`, `scb/aes/antal-internetaktiviteter`  | `1-6`                         |
+| `scb/aes/feduseb`, `nfeuseb` and `kunskapsanvandning-*`                | `4 Ingen alls`                |
+| `scb/arbetsmiljoundersokningen/annatyrk`                               | `9 Bortfall`; `9` replaces it |
+| `scb/arbetsorsakade-besvar/` `anmano*` and `ej-anmalt-*`               | `0 Nej ej skäl`               |
+| `scb/ep-val-deltagande/rostratt`                                       | `1+2+3`                       |
+| `scb/fasit/lokala-arbetsmarknader-bla03reg`                            | `LA0301`–`LA0406`             |
+| `scb/fastighetspriser/typ-av-smahusbebyggelse` (1999–2005)             | `F`, `K`, `O`, `R`            |
+| `scb/fastighetspriser/typ-av-smahusbebyggelse-typbebyggnsma` (2008–2012) | `F`, `K`, `O`, `R`          |
+| `scb/hut/pkoen` and `pkoen3`–`pkoen8`                                  | `K`, `M`                      |
+| `scb/isen/statuskod-scb-granskning`                                    | `11-13`                       |
+| `scb/lbr/kod-for-undergroda` (2025)                                    | `172,`                        |
+| `scb/livsmedelsforsaljning/emv` (2014)                                 | `15830:A _`                   |
+
+A column whose remaining codes are all whole numbers is now `integer`, where it was `decimal`
+or, for `rostratt` (2019, 2024), `text`. Apply "After 0.121.0: integer codes are integers, not
+decimals" to it, and change pipeline code that reads `rostratt` as text.
 
 ## Smaller plugin install (optional)
 
