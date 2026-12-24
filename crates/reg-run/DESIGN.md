@@ -1826,6 +1826,9 @@ rename; the lock and the temporary file live in that folder, which a project's
   and `HEAD` as its source: the copy may hold uncommitted files, so a mock run's
   receipt names the commit the work stands on, not exactly its files (it is never
   released), and a project with no commit yet cannot start;
+- after a pass it prints on stderr the export folder and the number of cells the gate
+  suppressed there (from the receipt), which a mock table is made from and marks; the
+  folder is in the run's scratch folder and is left there;
 - it prints the status the server would give as its last stdout line and exits 0 for
   `awaiting_review` and `finished`, 10 for any other status, 2 when it cannot start; the job's and the
   gate's output show on the terminal (it is mock), and the gate folder is kept in the
