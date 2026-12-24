@@ -131,7 +131,7 @@ fn order(server: &Server, params: &Params) -> Result<Value, Error> {
         Ok(mut order) => {
             let undeclared = undeclared(server, &project, &order)?;
             order.findings.extend(undeclared);
-            order.findings.extend(sensitive(&order.entries));
+            order.findings.push(sensitive(&order.entries));
             Ok(serde_json::to_value(order).expect("LogicalOrder serializes"))
         }
         Err(findings) => Err(blocked(server, findings)?),
@@ -180,12 +180,13 @@ fn undeclared(
     named_issues(server, found)
 }
 
-/// `sensitive_variables`: one info on the whole order, when some ordered stretch is
-/// flagged sensitive, listing each such variable once with the tables it comes from.
-/// It informs the ethics application rather than asking for a change to the file, so
-/// only `order` gives it (maintainer ruling 2026-11-13). The flag means "always or
+/// `sensitive_variables`: one info on every order, listing each variable some ordered
+/// stretch flags sensitive, once, with the tables it comes from. The marking is
+/// incomplete, so an order with none listed says that too rather than nothing. It
+/// informs the ethics application rather than asking for a change to the file, so only
+/// `order` gives it (maintainer ruling 2026-11-13). The flag means "always or
 /// sometimes" sensitive and the catalog states no category, so the note names none.
-fn sensitive(entries: &[OrderEntry]) -> Option<NamedIssue> {
+fn sensitive(entries: &[OrderEntry]) -> NamedIssue {
     let mut tables: std::collections::BTreeMap<&str, BTreeSet<&str>> =
         std::collections::BTreeMap::new();
     for entry in entries.iter().filter(|e| e.sensitive) {
@@ -194,9 +195,6 @@ fn sensitive(entries: &[OrderEntry]) -> Option<NamedIssue> {
             .or_default()
             .insert(&entry.table);
     }
-    if tables.is_empty() {
-        return None;
-    }
     let listed: Vec<String> = tables
         .iter()
         .map(|(variable, tables)| {
@@ -204,17 +202,22 @@ fn sensitive(entries: &[OrderEntry]) -> Option<NamedIssue> {
             format!("{variable} ({})", tables.join(", "))
         })
         .collect();
-    Some(NamedIssue::unnamed_issue(Issue::new(
+    let marks = if listed.is_empty() {
+        "none of them".to_owned()
+    } else {
+        format!("these as possibly sensitive: {}", listed.join(", "))
+    };
+    NamedIssue::unnamed_issue(Issue::new(
         IssueLevel::Info,
         "sensitive_variables",
         "",
         format!(
-            "These variables may contain sensitive personal data (GDPR articles 9 and 10): {}. \
-             Research that processes such data needs approval from the Swedish Ethical Review \
-             Authority (Etikprövningsmyndigheten).",
-            listed.join(", ")
+            "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is \
+             incomplete, so check every ordered variable; it marks {marks}. Research on \
+             sensitive personal data needs approval from the Swedish Ethical Review Authority \
+             (Etikprövningsmyndigheten)."
         ),
-    )))
+    ))
 }
 
 /// The logical order with every non-blocking finding, or every finding that blocks it.

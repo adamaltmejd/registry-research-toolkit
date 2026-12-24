@@ -485,14 +485,6 @@ function Check(props: {
   );
   const level = (name: ValidationIssue["level"]) =>
     issues().filter((issue) => issue.level === name).length;
-  // A ready project with nothing listed shows nothing here (#2417): the
-  // section stays for its live region but is no named landmark and takes no
-  // space in the editor's column.
-  const silent = () =>
-    verdict() === "ready" &&
-    !props.needsDatabase &&
-    !props.needsName &&
-    listed().length === 0;
   /** The verdict's row in words; null where another row, or none, says it. */
   const words = () => {
     const at = verdict();
@@ -519,9 +511,9 @@ function Check(props: {
       <section
         id="project-checks"
         tabindex={-1}
-        aria-label={silent() ? undefined : "Check"}
+        aria-label="Check"
         aria-busy={props.busy || verdict() === "checking" ? "true" : undefined}
-        class={[styles.check, { [styles.silent]: silent() }]}
+        class={styles.check}
       >
         <Show when={props.needsName}>
           <StatusRow tone="info" id={NAME_REASON}>
@@ -570,7 +562,12 @@ function Check(props: {
           </Show>
         </Show>
         <Show when={settled() && listed().length > 0}>
-          <ul class={styles.issues} aria-label="Problems and warnings">
+          <ul
+            class={styles.issues}
+            aria-label={
+              verdict() === "ready" ? "Notes" : "Problems and warnings"
+            }
+          >
             <For each={listed()} keyed={issueId}>
               {(issue) => (
                 <Show
