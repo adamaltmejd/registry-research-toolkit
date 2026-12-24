@@ -32604,3 +32604,1143 @@ kind = "set"
 subject = "var:bmedas"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a diagnosis or health condition. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:anvant-sarskilda-forbrukningsartiklar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bantfri"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bantgym"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bantlak"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bantmed"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bantsju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bavshja"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfard"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfardb"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfardrb"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfards"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfardsj"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bforbs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfri"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfrijun"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfrimebz"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfrimed"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bfrisju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bgym"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhaallm"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhaan"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhaaut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhadamp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhadem"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhafys"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhahkob"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhahol"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhaint"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhaned"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhapsy"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhasyn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhatal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhemavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhemomf"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhemut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjaha"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjakop"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjalp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjatb"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:blak"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmeavsbz"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmebz"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedavt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedek"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmeders"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedhls"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedorp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedors"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bmedsju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:boende-bostad-med-service-for-funktionshindrad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bostadstillagg-andel-sjuk-aktiv"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. The source marks it sensitive on some of its tables or years only; one variable takes one mark."
+
+[[statement]]
+kind = "set"
+subject = "var:breavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:breorp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:breors"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjres"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjresa"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjresk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuek"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuers"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuhls"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuihg"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuihg-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuka"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuorp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuors"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjusju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjuut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bstrat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanda"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandh"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandha"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandhk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandhk7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandl"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandla"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandlk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btandut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanek"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanorp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanors"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btanpav"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btansju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btypsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bvbant"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-i-samband-med-sjukdom"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-sjukdom-skattepliktig-skattefri-hushall"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-421-skattefri-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-421-skattepliktig-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-423-skattefri-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-423-skattepliktig-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-426-skattefri-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-426-skattepliktig-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-429-skattefri-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningskod-429-skattepliktig-del"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fardtjanst-antal-ganger"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:foraldrapenning-vab"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avgift-personlig-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avsta-ej-ekonomiskt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avsta-ej-ekonomiskt-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avsta-skal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avsta-skal-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-behov-vardagssysslor"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-far-hjalp-med-vissa-sysslor-i-vardagslivet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-hjalp-av-annat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-hjalp-i-hushallet-med-personlig-omsorg"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-hjalp-med-vardagssysslor"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-hjalp-vardagssysslor-make-maka-sambo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-hjalp-vardagssysslor-slakt-granne-van"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-nekad-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-annan"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-annat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-assistent"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-foralder"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-frivillig"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-kommunal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-omsorg-privat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-onskar-mer-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-onskar-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-personlig-omsorg"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-personlig-omsorg-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-personlig-omsorg-make"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sokt-nekats"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-assistent"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-av-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-av-hemtjanst"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-foralder"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-frivillig"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-sysslor-privat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-vilka-behover-hjalp-personlig-omvardnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-vill-ha-hjalp-som-beviljats-av-kommunen"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-vill-ha-kommunal-hjalp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-vill-mer-hjalp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-sysselsattning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value can state sickness, disability or care as a status or a reason. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ijb157"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:irr157"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:lakemedel-utgift-vuxna"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:lakemedelsforman-utgiftsklass-vuxna"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:langvarigt-sjuk-funktionshinder"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:langvarigt-sjuk-under-aret"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:langvarigt-sjuk-utvecklingsstorning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:livranta-hela-beloppet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:livranta-helt-eller-delvis-skattepliktig"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:pensionsdebiteringskod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:resultatkod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value can state sickness, disability or care as a status or a reason. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sarskilt-bostadstillagg-andel-sjuk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. The source marks it sensitive on some of its tables or years only; one variable takes one mark."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukpenning-anstallning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukpenning-jordbruksfastighet-ijb1572"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukpenning-rorelsefastighet-irr1572"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukpenning-skattefri-isjukz"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukpenningdagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukvard-avstatt-pga-kostnad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukvard-avstatt-pga-kostnad-bsjuavs"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukvard-inlagd-pa-sjukhus"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukvard-inlagd-pa-sjukhus-antal-natter"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skattefri-livranta"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a work injury or personal injury, or a benefit paid for one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:stratum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:stratum-urvalsram-vuxna-individer"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-var-hos-tandlakare"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tfork"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tforv"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:umebz"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:umed"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:umedt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:usjuka"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:usjukk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:usjukt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:usjuuk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ussjuk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utandhk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utandk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utandlk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utanduk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-annat-funktionshinder-rorelsehinder"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-hjalpmedel-ej-tillgang-kommun-landsting"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-hjalpmedel-hyra-avgift-barn-med-vardbidrag"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-hyra-avgift-hjalpmedel-ar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-sarskilda-forbrukningsartiklar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-tillbehor-hjalpmedel"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uvbfard"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uvbmed"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uvbmedk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vardbidrag-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vardbidrag-barn-fardtjanst"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vardbidrag-barn-hjalpmedel"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vardbidrag-barn-utgift-paverkat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

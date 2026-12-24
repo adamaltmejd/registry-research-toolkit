@@ -354,3 +354,117 @@ kind = "set"
 subject = "fall-2: var:lopnr-barn"
 fields.row_key = true
 evidence = "Row key: lopnr-barn identifies a row: the table takes the child perspective, mottagare lists all recipients in the case and is an attribute, and the key is not unique per row (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:allvarligt-sjukt-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:barn-avliden"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:dab-asj"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:del-belopp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:del-bruttodagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:del-nettodagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:delforman-kod-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:delforman-kod-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:delforman-kod-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:delformaner"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:fall-belopp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:fall-bruttodagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:fall-nettodagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktdagar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:omf-from"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:omf-tom"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:omfattning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ordinarie-vardares-sjukdom"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:vard-av-barn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a benefit or leave for a sick or disabled child, or for the care of a seriously ill person. The holder's transcribed variable list states it not sensitive."

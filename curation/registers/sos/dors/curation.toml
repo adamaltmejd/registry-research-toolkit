@@ -3773,3 +3773,291 @@ kind = "set"
 subject = "var:fler-an-12-multipla-dodsorsaker-finns"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states that the death had several causes. Source definition: \"Om det fanns fler än 12 multipla dödsorsaker på dödsorsaksintyget kunde registret inte spara fler och då fick de en markering i variabel OFULLST\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-12"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-13"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-14"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-15"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-16"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-17"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-18"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-19"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-20"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-21"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-22"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-23"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-24"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-25"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-26"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-27"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-28"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-29"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-30"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-31"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-32"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-33"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-34"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-35"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-36"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-37"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-38"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-39"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-40"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-41"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-42"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-43"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-44"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-45"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-46"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-47"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-48"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-position-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a cause of death written on the death certificate. Socialstyrelsen states no sensitivity."

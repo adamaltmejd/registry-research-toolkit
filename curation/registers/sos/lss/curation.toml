@@ -438,3 +438,105 @@ kind = "set"
 subject = "lss: var:ar"
 fields.row_key = true
 evidence = "Row key: ar (AR) is the period of a row; one delivered file holds several years, so the unit id repeats per period and the key is id plus time (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-dygn-man-lss-6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-timmar-man-lss-2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-timmar-man-lss-3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-timmar-man-lss-5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avlosarservice"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boende-vuxna-lss-9-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bostad-sarskild-service-barn-lss-8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bostad-sarskild-service-vuxna-lss-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:daglig-verksamhet-lss-10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:familjehem-barn-ungdomar-lss"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktperson-lss"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:korttidstillsyn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:korttidsvistelse"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ledsagarservice"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:personkrets"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:personlig-assistans-9-2-lss"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sarskilt-anpassad-bostad-vuxna-lss-9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."

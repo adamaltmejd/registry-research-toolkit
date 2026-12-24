@@ -464,3 +464,177 @@ kind = "set"
 subject = "var:besdatumn"
 fields.identifier = false
 evidence = "catalog/source/Socialstyrelsen/Metadata_Registret över tvångsvård enligt lagen om vård av missbrukare i vissa fall (LVM)_webb.xlsx#Metadata - Variabelnivå!7. Provider definition: \"Datum för förvaltningsrättens beslut\". Kopplingsvariabel means a linking column, not an id: the column holds the date of a decision."
+
+[[statement]]
+kind = "set"
+subject = "var:andatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ankomstdatum-numeriskt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ansdatumn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ansokningsdatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avslut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avvikdgr"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avviken"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:besdatumn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsar-ar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum-omedelbart-omhandertagande"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:frivillig-vard"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:indikat"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:missbm"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:overflyt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:prodatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:provningsbeslut"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:provningsdatum-numerisk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukdgr"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukvrd"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:syndgr"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tillsyn"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utdatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningsar"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningsdatum-numeriskt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivtill"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vardstartdatum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vardstartdatum-numerisk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
