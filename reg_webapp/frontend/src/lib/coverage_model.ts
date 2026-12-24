@@ -14,10 +14,20 @@ import {
   type VariableColumn,
   variableColumns,
 } from "./add_columns";
-import type { CatalogSegment, Context, Graph, OrderCheck } from "./api";
+import type {
+  CatalogSegment,
+  Context,
+  Coverage,
+  Graph,
+  OrderCheck,
+} from "./api";
 
 import { count, svCollator } from "./catalog";
-import { segmentYears, sourcePeriodLabel } from "./catalog_period";
+import {
+  deliveredPeriods,
+  segmentYears,
+  sourcePeriodLabel,
+} from "./catalog_period";
 import {
   chosenDatabase,
   databasesLine,
@@ -31,7 +41,12 @@ import {
   sameYearWindow,
   uncoveredYears,
 } from "./period";
-import { fileLane, successionLanes, variableSpans } from "./picker_graph";
+import {
+  fileLane,
+  successionLanes,
+  variableSpans,
+  type Widen,
+} from "./picker_graph";
 import {
   catalogBindings,
   isCatalogSource,
@@ -41,9 +56,11 @@ import {
 } from "./project_data";
 import { studyWindowInterval } from "./reg_core";
 import {
+  columnDateRuns,
   columnYearRuns,
   datedYearRuns,
   displayedPeriods,
+  wholeYears,
 } from "./study_window";
 import { windowBounds } from "./window_bounds";
 
@@ -67,6 +84,8 @@ export interface CoverageInput {
   neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
   /** The neighbours' other registers' tables, for their cadence. */
   neighbourTables: readonly TablePeriodMetadata[];
+  /** What the page's and the neighbours' registers' tables deliver. */
+  coverage: Coverage["tables"];
   /** The shared days of the bound tables and of those with parallel files, by
    * table; a table is missing until its days are read. */
   sharedDays: ReadonlyMap<string, SharedDays>;
@@ -94,6 +113,7 @@ export function coverageModel({
   successions,
   neighbourColumns,
   neighbourTables,
+  coverage,
   sharedDays,
   unreadable,
   draft,
@@ -208,6 +228,19 @@ export function coverageModel({
     study,
     catalogBounds,
   );
+  const widen: Widen = (table, drawnIn, parts) =>
+    wholeYears(
+      parts,
+      columnDateRuns(
+        deliveredPeriods(
+          inDatabase(coverage, drawnIn).filter((row) => row.fqid === table),
+          true,
+        ).map((period) => ({ period })),
+        catalogBounds,
+        axis[0],
+      ),
+      cadences.get(table),
+    );
   // Every member of a group in one table: the page's head names it, and a
   // member is its own lane, with no table row (#2561).
   const oneTable =
@@ -228,6 +261,7 @@ export function coverageModel({
       variableSpans({
         columns: columnsOf.get(subject.fqid) ?? [],
         displayed,
+        widen,
         fileOf,
         variable: subject,
         names,
@@ -328,6 +362,7 @@ export function coverageModel({
         axis,
         catalogBounds,
         displayed,
+        widen,
         fileOf,
       }),
     ),

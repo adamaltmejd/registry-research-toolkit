@@ -86,6 +86,7 @@ function press(
     successions: [],
     neighbourColumns: new Map(),
     neighbourTables: [],
+    coverage: [],
     sharedDays: new Map([[TABLE, shared(releases)]]),
     draft: {
       schema_version: "10.1.0",

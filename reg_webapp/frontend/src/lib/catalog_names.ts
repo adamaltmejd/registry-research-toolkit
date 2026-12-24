@@ -269,7 +269,8 @@ export function tableSegmentsReads(
 }
 
 /** A register's tables' years, once per database on a steward with several: the
- * register page's table rows (#2110). */
+ * register page's table rows (#2110), and what a drawing's years are measured
+ * against (#2562). */
 export function coverageRead(ref: string): Read<Coverage> {
   return read(`coverage:${ref}`, () => getCoverage(ref));
 }
@@ -313,6 +314,11 @@ export function sharedDaysReads(
 /** Forget a failed `sharedDaysRead`, so the next render reads it again (Retry). */
 export function retrySharedDaysRead(ref: string): void {
   forgetFailed(sharedDaysKey(ref));
+}
+
+/** The same for a `coverageRead`. */
+export function retryCoverageRead(ref: string): void {
+  forgetFailed(`coverage:${ref}`);
 }
 
 /** The same for a `tableShowRead`. */

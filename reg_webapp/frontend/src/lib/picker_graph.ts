@@ -39,6 +39,14 @@ export interface PickerSpan extends LaneSpanModel {
   pick: { key: string; removes: boolean };
 }
 
+/** A row's drawn parts over the whole years their table's deliveries give
+ * them (`wholeYears`), in one database or (null) in all. */
+export type Widen = <T extends { from: number; to: number }>(
+  table: string,
+  database: Space | null,
+  parts: readonly T[],
+) => T[];
+
 /** The lane of one parallel file under its table's lane. */
 export const fileLane = (table: string, file: string) => `${table}|${file}`;
 
@@ -70,6 +78,7 @@ export function variableSpans({
   unreadable = new Set(),
   tableName = (table) => names.get(table) ?? "Table name unavailable",
   displayed,
+  widen,
   fileOf,
 }: {
   columns: readonly VariableColumn[];
@@ -100,6 +109,7 @@ export function variableSpans({
   tableName?: (table: string) => string;
   /** The period a lane draws a segment over (`displayedPeriods`). */
   displayed: (segment: CatalogSegment) => CatalogPeriod;
+  widen: Widen;
   /** Each parallel file of a table is a lane of its own, under the table's. */
   fileOf: FileOf;
 }): PickerSpan[] {
@@ -343,11 +353,11 @@ export function variableSpans({
         staged,
         blocked,
       } = drawnRow;
-      // In date order, so abutting parts of one name join into one run.
-      const segments = row
-        .flatMap((column): LaneSpanSegment[] => {
+      /** The parts of the row's columns the database has, or those it lacks. */
+      const partsDrawn = (absent: boolean) =>
+        row.flatMap((column): LaneSpanSegment[] => {
           const part = parts.get(column.id);
-          if (!part) return [];
+          if (!part || part.absent !== absent) return [];
           // Pale is what a press does nothing with: a column the project
           // leaves out and can still add is drawn as any other.
           const state: ColumnState =
@@ -369,8 +379,14 @@ export function variableSpans({
             // The columns the staged change takes in or out.
             staged: staged === "add" ? part.inside : part.taken,
           }));
-        })
-        .sort((a, b) => a.from - b.from);
+        });
+      // Columns the database lacks draw their own years, over every database's,
+      // and are widened against every database's deliveries. In date order, so
+      // abutting parts of one name join into one run.
+      const segments = [
+        ...widen(table, database, partsDrawn(false)),
+        ...widen(table, null, partsDrawn(true)),
+      ].sort((a, b) => a.from - b.from);
       if (!segments.length) return [];
       // One name per spelling: releases that share years repeat it.
       const spellings = [...new Set(row.map((column) => column.spelling))];
@@ -444,6 +460,7 @@ export function successionLanes({
   axis,
   catalogBounds,
   displayed,
+  widen,
   fileOf,
 }: {
   focusSpans: readonly LaneSpanModel[];
@@ -458,6 +475,7 @@ export function successionLanes({
   catalogBounds: [number, number];
   /** As `variableSpans` reads them. */
   displayed: (segment: CatalogSegment) => CatalogPeriod;
+  widen: Widen;
   fileOf: FileOf;
 }): {
   lanes: LaneModel[];
@@ -507,6 +525,7 @@ export function successionLanes({
       catalogBounds,
       selection: { from: axis[0], to: axis[1] },
       displayed,
+      widen,
       fileOf,
       selected: new Set(),
       idPrefix: `${fqid}|`,
