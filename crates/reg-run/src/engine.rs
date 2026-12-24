@@ -38,7 +38,7 @@ const HOLD: Duration = Duration::from_mins(30);
 const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
 /// How long the hold outlasts a sync, for the laptop to close its tunnel and release it.
 const AFTER_SYNC: Duration = Duration::from_mins(2);
-/// Gate runs a run may take; a lost one past this is the runner's error.
+/// Gate runs a run may take; a lost one past this ends the run `interrupted`.
 const GATE_ATTEMPTS: u32 = 3;
 /// How long the scheduler leaves a run whose record it could not write.
 const RETRY: Duration = Duration::from_secs(5);
