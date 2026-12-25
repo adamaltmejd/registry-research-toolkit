@@ -2259,6 +2259,8 @@ the corpus marks a case with `gate_min`, and the R run skips a case past its ver
     The gate reads a dictionary (an R factor) as its value type, as the binary does;
     other hints are not undone, so a column hinted as, say, `duration` over a Parquet
     `int64` is `column_type` here and `integer` to the binary.
+  - Arrow R cannot hold a NUL in a string, so valid UTF-8 text with one is `unreadable`
+    here and passes the binary.
   - Only the footer's total row count is checked before decoding (arrow R exposes no
     per-row-group count); the recount after decoding catches a footer that understates.
   - No 64 MiB bound on decoded memory: arrow R gives no decoded size on arrow 9. So R
