@@ -8,7 +8,7 @@
     ["GRUND", "1952-01-01", "1965-01-01", null],
     ["GRUND", "1965-01-01", "1966-01-01", "1=obduktion"],
     ["GRUND", "1966-01-01", "1992-01-01", null],
-    ["GRUND", "1992-01-01", "2021-01-01", "1=Klinisk obduktion; 10=likbesiktning; 11=likbesiktning"],
+    ["GRUND", "1992-01-01", "2021-01-01", "1=Klinisk obduktion; 10=likbesiktning; 11=likbesiktning; 2=rättsmedicinsk undersökning; 3=rättsmedicinsk undersökning"],
     ["KOD1", "1952-01-01", "2021-01-01", "=ej ifylld; 00=Allmänmedicin; 42331-2=klumpfot; ?=okänd"],
     ["KON", "1952-01-01", "2021-01-01", "=saknas, strängen är tom; 1=Man; 2=Kvinna"],
     ["PNRQ", "1952-01-01", "2021-01-01", null],
@@ -21,7 +21,7 @@
     ["YRKE1", "2019-01-01", "2021-01-01", "XS910=Arbetsterapeut; XS911=Audionom"]
   ],
   "warnings": [
-    "sheet \"Kodlista_GRUND\": \"2-3\" is no code; left out",
+    "sheet \"Kodlista_GRUND\": \"01-19\" is no code; left out",
     "sheet \"Kodlista_GRUND\": \"övr koder\" is no code; left out",
     "Metadata_variabler!3: GRUND binds \"Kodlista_GRUND\" by name, not by its link",
     "Metadata_variabler!3: GRUND links \"Kodlista_GRUND\", which states no codes for this variable in 1952-01-01..1964-12-31",
