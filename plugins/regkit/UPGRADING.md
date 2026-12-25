@@ -59,6 +59,7 @@ have their old meaning: leave the entry until that catalog moves.
 | a `describe_data.R`, or a package one made                             | After 0.124.0: describe values           |
 | `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
+| `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1592,6 +1593,22 @@ under the new suffix.
 
 A merged variable can list other codes and years than the one removed: check filters, recodes and
 mock rules on the column.
+
+## After 0.125.0: the run records the versions behind each result
+
+**MONA (`run.R`).** `targets` keeps a step's result when R or a package changes, and
+`run_manifest.json` named only the installed versions. The new `run.R` records them per
+result (`built_with`) and names at the end of `run.Rout` the results made with other ones;
+it does not stop on them.
+
+1. Note `DATA_DIR`, `PACKAGES`, any `MEMORY_GIB` or `TEMP_DIR`, and a `SCHEMA` or
+   `POLICY` line of the project's own with its `PINS` entry, copy the `project-setup`
+   skill's `template/run.R` over `run.R` and put them back. If its other `PINS` differ
+   from the old file's, do "Re-pin the gate files" too.
+2. `Rscript run.R` (a mock run).
+3. Tell the researcher to upload `run.R`. Results already in `.regkit\targets\` on MONA
+   have no record, so their versions are `"unknown"` until a step is built again; to
+   record all of them, delete `.regkit\targets\` (never `.regkit\keys\`) before the run.
 
 ## Smaller plugin install (optional)
 
