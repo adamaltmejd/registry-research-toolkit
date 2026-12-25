@@ -1,0 +1,2 @@
+dbo,Held keys,BASE TABLE,KeyCopy,int,,10,0,1
+dbo,Held keys,BASE TABLE,Relative,int,,10,0,2
