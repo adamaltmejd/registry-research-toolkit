@@ -429,7 +429,6 @@ public = "arlig-energistatistik"
 "postort-for-arbetsstallet-foretagspostort" = ["Gasföretag: ForetagsPostort"]
 "radnummer-radnr" = ["Elnätföretag (nät): radnr # v40052"]
 "radnummer-radnr2" = ["Elnätföretag (nät): radnr2"]
-"sammanlagd-generatoreffekt-max-netto-knr" = ["Elnätföretag (nät): KNr # v35302"]
 "antal-enheter" = ["Vindkraft: Antal_Enheter"]
 "ar" = ["Vindkraft: Ar"]
 "elomrade" = ["Vindkraft: Elomrade"]

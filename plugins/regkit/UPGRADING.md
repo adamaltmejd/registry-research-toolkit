@@ -1440,6 +1440,7 @@ and years the source orders.
 | `scb/arbetsmiljoundersokningen` | `nattarbete-halvdag-hs` | `nattant` | `nattarbete-minst-halften` | 2021 |
 | `scb/arbetsmiljoundersokningen` | `vridenmy` | `VRIDENMY` | `vriden-arbetsstallning` | 1997, 1999, 2001 |
 | `scb/arlig-energistatistik` | `kontrollnr` | `knr` | `foretagets-id-nummer` | 2023–2025 |
+| `scb/arlig-energistatistik` | `sammanlagd-generatoreffekt-max-netto-knr` | `KNr` | `foretagets-id-nummer` | 2022 |
 | `scb/branslestatistik` | `bransleslag-maxi` | `Maxi` | `bransleslag-maxi-kvbr` | 2006 |
 | `scb/branslestatistik` | `bransleslag-mini` | `Mini` | `bransleslag-mini-kvbr` | 2006 |
 | `scb/branslestatistik` | `ovriga-branslen` | `BBen` | `ovriga-branslen-i-klartext` | 2006 |
