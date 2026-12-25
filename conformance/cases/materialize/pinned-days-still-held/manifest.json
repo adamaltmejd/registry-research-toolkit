@@ -16,6 +16,23 @@
       ],
       "source": "h",
       "variable": "demo/waves/kod"
+    },
+    {
+      "binding": 1,
+      "ordered": [
+        {
+          "end": "2024-07-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "requested": [
+        {
+          "end": "2025-01-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "source": "h",
+      "variable": "demo/waves/alt"
     }
   ],
   "extract_format": "parquet",
@@ -35,6 +52,29 @@
               "spelling": "Kod",
               "table": "demo/waves/h",
               "variable": "demo/waves/kod"
+            }
+          ],
+          "role": "ordered",
+          "storage": {
+            "length": null,
+            "precision": 10,
+            "scale": 0,
+            "type": "int"
+          }
+        },
+        {
+          "name": "Alt",
+          "refs": [
+            {
+              "binding": 1,
+              "period": {
+                "end": "2024-07-01",
+                "start": "2024-01-01"
+              },
+              "source": "h",
+              "spelling": "Alt",
+              "table": "demo/waves/h",
+              "variable": "demo/waves/alt"
             }
           ],
           "role": "ordered",
@@ -89,6 +129,20 @@
       "successor_fqid": null,
       "table": "demo/waves/h",
       "variable": "demo/waves/kod"
+    },
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "demo/waves/alt has data in demo/waves/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period is not ordered; remove the pin to order it. The order still has the column Alt with rows from July to December 2024; what it holds then is not ordered as demo/waves/alt and may be another variable's values.",
+      "path": "/sources/0/bindings/1",
+      "period": {
+        "end": "2025-01-01",
+        "start": "2024-07-01"
+      },
+      "source": "h",
+      "successor_fqid": null,
+      "table": "demo/waves/h",
+      "variable": "demo/waves/alt"
     },
     {
       "code": "rows_unfiltered",

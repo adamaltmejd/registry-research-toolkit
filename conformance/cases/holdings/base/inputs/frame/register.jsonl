@@ -54,3 +54,6 @@
 {"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Id","source_key":"id","label":"Respondent","dtype":"int","identifier":true}
 {"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h1","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
 {"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h1","column":"Alt","source_key":"alt","label":"Alternative code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Alt","source_key":"alt","label":"Alternative code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Other","source_key":"other","label":"Other measure","dtype":"int"}

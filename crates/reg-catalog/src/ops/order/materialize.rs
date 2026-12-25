@@ -306,12 +306,6 @@ fn build(
     );
     let format = project.extract_format;
     let base = server.catalog.connect()?;
-    // Each source's filtered binding, found once for every file.
-    let filtered: Vec<Option<usize>> = project
-        .sources
-        .iter()
-        .map(|source| filtered_binding(source).map(|(b, _)| b))
-        .collect();
     let mut files = Vec::new();
     let mut names: BTreeMap<String, String> = BTreeMap::new();
     let mut unordered = Unordered::new();
@@ -319,6 +313,9 @@ fn build(
     let mut placed: BTreeMap<usize, Vec<Span>> = BTreeMap::new();
     for (s, days) in drafts.values().flat_map(|d| &d.days) {
         placed.entry(*s).or_default().extend(days);
+    }
+    for days in placed.values_mut() {
+        *days = merge(std::mem::take(days));
     }
     for (holding_id, mut draft) in drafts {
         let holding = holding(held, holding_id)?;
@@ -384,10 +381,7 @@ fn build(
         let mut columns: Vec<(ColumnKey, Column)> = Vec::new();
         for (column_id, (key, role, mut refs)) in std::mem::take(&mut draft.columns) {
             let stored = stored(held, column_id)?;
-            if refs
-                .iter()
-                .any(|r| r.binding.is_some() && r.binding == filtered[index[r.source.as_str()]])
-            {
+            if refs.iter().any(|r| r.binding.is_some()) {
                 owners.insert(stored.name.clone(), owners_of(held, column_id)?);
             }
             refs.sort_by(|a, b| {
@@ -425,6 +419,7 @@ fn build(
         note_unordered(
             &mut unordered,
             &columns,
+            &owners,
             &index,
             &on_delivered(&scanned, &draft.delivered),
             open,
@@ -492,15 +487,17 @@ fn build(
     }))
 }
 
-/// Per binding's finding path and held column name, the days some file has the column
-/// but does not order it as that binding's variable.
-type Unordered = BTreeMap<(String, String), Vec<Span>>;
+/// Per binding's finding path and held column name, one entry per file that has the
+/// column: the days it reads but does not order as that binding's variable, and who the
+/// column's accepted mappings say owns its rows.
+type Unordered = BTreeMap<(String, String), Vec<(Vec<Span>, Owners)>>;
 
 /// Add a file's columns to [`Unordered`]: the days it reads (`read`) less those each
 /// binding's references order.
 fn note_unordered(
     unordered: &mut Unordered,
     columns: &[(ColumnKey, Column)],
+    owners: &BTreeMap<String, Owners>,
     index: &BTreeMap<&str, usize>,
     read: &[Span],
     open: (i64, i64),
@@ -519,15 +516,15 @@ fn note_unordered(
             unordered
                 .entry((format!("/sources/{s}/bindings/{b}"), column.name.clone()))
                 .or_default()
-                .extend(minus(read, &merge(days)));
+                .push((minus(read, &merge(days)), owners[&column.name].clone()));
         }
     }
 }
 
 /// A finding that says days are not ordered or delivered also says which of the
 /// variable's columns a file still has rows of then: the column is not empty there. Over
-/// days a binding's classification pin removes (`pins`), the rows are the variable's own
-/// under other codes.
+/// days a binding's classification pin removes (`pins`), a column the steward gives the
+/// variable then holds it under other codes; any other may hold another variable.
 fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], issue: &mut Issue) {
     let gap = [
         "period_clipped",
@@ -547,13 +544,18 @@ fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], is
             && issue.path.ends_with(&format!("/bindings/{}", c.binding))
             && !overlap(&c.pinned, &missing).is_empty()
     });
-    for ((path, column), days) in unordered {
+    for ((path, column), files) in unordered {
         if *path != issue.path {
             continue;
         }
-        let still = overlap(&merge(days.clone()), &missing);
+        let read = merge(files.iter().flat_map(|(days, _)| days.clone()).collect());
+        let still = overlap(&read, &missing);
         if !still.is_empty() {
-            let holds = if pinned {
+            let own = pinned
+                && files
+                    .iter()
+                    .all(|(days, owners)| owners.alone(variable, &overlap(days, &still)));
+            let holds = if own {
                 "their codes are not the pinned classification's".to_owned()
             } else {
                 format!(
@@ -970,9 +972,24 @@ fn holding(held: &Connection, id: i64) -> Result<Holding, Error> {
 /// Who owns a held column's rows: each variable (FQID) it is mapped to and the days,
 /// and the days a blocked placement left to rival owners (a notice with candidates;
 /// one without days covers the whole delivery).
+#[derive(Clone)]
 struct Owners {
     mapped: Vec<(String, Span)>,
     contested: Vec<Span>,
+}
+
+impl Owners {
+    /// Whether the column's mappings give every day of `days` to `variable` and to no
+    /// other, and no rival owners contest one.
+    fn alone(&self, variable: &str, days: &[Span]) -> bool {
+        let of = |same: bool| {
+            let mapped = self.mapped.iter().filter(|(v, _)| (v == variable) == same);
+            merge(mapped.map(|(_, days)| *days).collect())
+        };
+        minus(days, &of(true)).is_empty()
+            && overlap(days, &of(false)).is_empty()
+            && overlap(days, &self.contested).is_empty()
+    }
 }
 
 fn owners_of(held: &Connection, column: i64) -> Result<Owners, Error> {

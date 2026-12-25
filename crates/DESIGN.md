@@ -2452,9 +2452,9 @@ build measures how far it is. Orderable is what `materialize_order` would put in
 for an order of everything the steward holds, derived from its own selection, not
 re-stated: `reg_core::placement` holds the placement query and the projection fold
 materialization selects with (`placements_sql`, `select`), and the count runs them for
-every (table, variable) over all days and every database, once with no release and once
-per release that files state, as materialization folds a concurrent table's shared days
-within one release's files. The builder and
+every (table, variable) over all days, in each database on its own since an order draws
+from one, once with no release and once per release that files state, as materialization
+folds a concurrent table's shared days within one release's files. The builder and
 the reader share only `reg-core` (ARCHITECTURE.md), so the rule lives there rather than
 the builder calling the reader. A column a selected placement names is orderable. So is each column a table's unheld
 declared keys map to (`reg_core::placement::key_variables`) once any placement opens its

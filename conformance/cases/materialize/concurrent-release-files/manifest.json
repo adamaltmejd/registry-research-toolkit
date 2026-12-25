@@ -130,9 +130,9 @@
         }
       ],
       "delivery": "2018..2019",
-      "name": "wave_2019",
+      "name": "later_wave",
       "schema": "dbo",
-      "table": "Wave 2019"
+      "table": "Later wave"
     }
   ],
   "findings": [],

@@ -115,6 +115,9 @@ fn selection(db: &Connection) -> Result<Selection> {
            JOIN holding_column c ON c.id = m.column_id JOIN holding_table h ON h.id = c.holding_id
          WHERE m.table_pid = ? AND m.variable_pid = ? AND h.release IS NOT NULL",
     )?;
+    // An order draws from one linkage space, so a placement in one says nothing about a
+    // carried copy or a projection in another.
+    let spaces: Vec<String> = rows(db, "SELECT id FROM holding_space", [], |r| r.get(0))?;
     let mut kept = BTreeSet::new();
     let mut parents = BTreeMap::new();
     for (table, variable) in pairs {
@@ -123,7 +126,10 @@ fn selection(db: &Connection) -> Result<Selection> {
         let releases: Vec<Option<String>> = std::iter::once(Ok(None))
             .chain(lanes.query_map([&table, &variable], |r| r.get(0).map(Some))?)
             .collect::<rusqlite::Result<_>>()?;
-        for release in releases {
+        for (release, space) in releases
+            .iter()
+            .flat_map(|release| spaces.iter().map(move |space| (release, space)))
+        {
             let found: Vec<Placement> = query
                 .query_map(
                     named_params! {
@@ -131,7 +137,7 @@ fn selection(db: &Connection) -> Result<Selection> {
                         ":variable": variable,
                         ":lo": everything.0,
                         ":hi": everything.1,
-                        ":space": None::<String>,
+                        ":space": space,
                         ":release": release,
                     },
                     |r| {
