@@ -192,7 +192,8 @@ fn assert_gated_export(export_dir: &Path, review_dir: &Path) {
 
 /// One headerless year costs `visits` the figures of the year that reads. In 2023 a stray
 /// quote mark leaves the ids quoted: read unquoted, each person would count as another one.
-/// `care` pads its ids with a thin space in 2022, which would do the same.
+/// `care` writes its ids with leading zeros, `.0` and a thin space in 2022, which would do the
+/// same.
 fn assert_sources_withheld(export_dir: &Path) {
     let mut files: Vec<(String, String)> = Vec::new();
     for batch in read_parquet_batches(&export_dir.join("counts.parquet")) {
@@ -427,7 +428,8 @@ fn describe_counts_the_mocked_special_values_by_name() {
 /// project does not list, whose first record `fread` takes for a header. Fails if that
 /// record leaves as a header line or as column names, if a source with one headerless year
 /// (`visits`) gets figures from its other year alone, if a file reads with its quote marks
-/// kept in the ids, if ids that differ only by a thin space (`care`) count one person twice,
+/// kept in the ids, if ids that differ by leading zeros, `.0` and a thin space (`care`) count
+/// one person twice,
 /// if a file not chosen (`care` in 2023) gives keys or figures, or
 /// if `describe_data.R` leaks protected identifiers, unoverridden free
 /// text, or sub-floor codes into the gated Parquet export or review copies, matches column

@@ -664,7 +664,7 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   type or `statistics` override. When nothing else marked it, `describe` warns
   `identifier_flag_missing`, so the source gets fixed. Only in `describe` and only in
   this direction: catalog typing keeps exact names.
-- **Special values** (describe spec 2). The spec carries a `date` column's values spelled
+- **Special values.** The spec carries a `date` column's values spelled
   as the column writes them. `describe_dates` counts each by name before the encodings,
   on a native date too, and with them every form with an unknown month or day
   (`YYYYMM00`, `YYYY0000`, `YYYY-MM-00`, `YYYY-00-00`), stated or not. Quantiles, mean
@@ -693,6 +693,22 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   believed, so `describe` warns (`header_stated`) for each source that states it. For a listed
   file left `unconfirmed` the log says how many expected columns the line named and which it did
   not, by the project's names alone.
+- **Number columns.** `describe_present` splits a number column's rows into `missing`
+  (NULL, blank text or a non-finite float), `zero`, `value` and `unread`: any other value
+  that reads as no number, such as `-`, `1 234` or `12,5` in Parquet text, and under a decimal
+  comma any text with a dot (`1.234` may be a thousands group). Quantiles, mean
+  and SD cover the values that read. Text read as `missing` would pass for a high missing
+  share with nothing to show it. A text file's decimal mark applies to its text columns
+  too, since one odd value leaves a column as text.
+- **Stated layout.** `delivery.layout`'s `header`, `missing`, `quote`, `separator`,
+  `decimal` and `encoding` are baked in, and a file is held to each; the rest is detected.
+  A defaulted value is no statement. A file ends `undetermined` where a stated separator
+  reads it as one field and another splits it, where it is not the stated `utf-8`, and under
+  `windows-1252` where it has a byte order mark, non-ASCII UTF-8 or a byte only the code page
+  has (0x80 to 0x9F, such as `€` or a curly quote). `windows-1252` is read as latin-1, since
+  DuckDB needs an extension for the code page. The encoding is judged on the first 256 KB,
+  whether or not the data are read; past that, DuckDB refuses what it cannot decode, and
+  UTF-8 it can decode as latin-1 reads as other letters.
 - **Quoting.** A file whose quoting the project does not state and that only reads unquoted
   (a stray quote mark) keeps the marks in its values. If any field starts with one, the file
   is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two
@@ -703,8 +719,9 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
 - **One person, two ids.** Two spellings of an id are two persons, and can lift a group over
   the floor. So a source gets no figures where a person id starts with a double quote mark, also
   after `=` or white space (`unit_key_quotes`), or where two of its ids differ only by white
-  space, single or double quote marks or a leading `=` around them (`unit_key_spellings`); ids
-  padded alike everywhere pass. White space is any Unicode separator, control or format
+  space, single or double quote marks or a leading `=` around them, or, in ids of digits, by
+  leading zeros or a trailing `.0` (`unit_key_spellings`); ids padded alike everywhere pass.
+  White space is any Unicode separator, control or format
   character. An id of nothing else is no person, as an empty one. No id is changed: the gate
   keys ids as stored. The check reads the collected distinct ids, not the files, unless it
   finds one.
@@ -719,10 +736,12 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   (`check_input_files`) before any row scan (unreadable metadata fails closed in the
   pipeline and marks the file unreadable without scanning it in describe). Uses one
   in-process DuckDB connection over Parquet, delimited text (`data.table::fread` head
-  detection with `delivery.layout` `header`/`missing`/`quote` honoured where stated and
+  detection with `delivery.layout` honoured where stated ("Stated layout") and
   explicit DuckDB `read_csv` options:
-  `skip = 0`, `sample_size = -1`, `allow_quoted_nulls = false`, key/period/code columns
-  forced to `VARCHAR`, physical first-record header verification, full-column validation;
+  `skip = 0`, `allow_quoted_nulls = false`, key/period/code columns forced to `VARCHAR`; one
+  `sniff_csv` over the whole file finds the column types and date formats, which the view then
+  states, so that a query does not detect them again; physical first-record header
+  verification, full-column validation;
   any mismatch, warning or failure becomes `undetermined` with no header line, column
   names or statistics; "Header lines" says when the first record is published), `.dta`
   (`haven`, Stata `""` to missing, `duckdb_register`), and `.sas7bdat` (structure-only in
@@ -876,6 +895,8 @@ the current value and nothing is reconstructed.
   share noted: the package says nothing about the tail, so no prefix rule invents one. A
   suppressed `(other)` keeps the current weights, since the named codes' shares are unknown
   without it.
+- **Unread values.** A number column's `unread` rows are in the total of both shares, as neither
+  missing nor 0, and `number_values` says how many there are.
 - **Years.** Rules have no year and the package pools codes and quantiles, so those are
   drawn in every year. Date quantiles are carried only for a column whose sources compile
   to one file; in year-split files they would put the described years' dates into every

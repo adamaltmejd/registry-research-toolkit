@@ -250,6 +250,9 @@ the user first, and never on free text (notes, names, addresses).
      again.
    - `min_dropped`: the draft removes a column's `min`, which the published figures
      contradict: tell the user.
+   - `number_values`: rows of a number column hold values that read as no number. Where the
+     file writes a decimal comma, propose `delivery.layout.separator` and `decimal` and
+     describe again; else ask what they stand for.
    - `date_values`: dates the mock would write otherwise than the delivery: propose the
      named `stored.special_values` or `stored.date_encoding` and run again.
    - `dropped_share`: rows hold codes the package does not name and the column has no
