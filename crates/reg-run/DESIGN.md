@@ -1008,13 +1008,14 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   which may be ids; on a row flagged `dominance`, not to approve a figure about firms or
   other organisations (the pipeline merges the group or nulls it), and to approve one about
   persons only if someone who knows the group could not tell who the largest person is
-  (small or local groups and sensitive outcomes are merged); that a regression's intercept,
-  a difference beside its control mean, or a term of a model without an intercept, can give
-  a group's mean the gate would suppress;
-  and check for what the gate does not stop: a minimum,
-  a maximum or a percentile outside `quantiles.parquet`, a small share or an exact count
-  given as a statistic (`small_share` misses a percentage), a weighted quantile whose weight sits on a few persons, and a
-  Total row whose shown groups leave one out. The review page lists these.
+  (small or local groups and sensitive outcomes are merged); that a variable that can be
+  negative gets no `dominance` flag, so the approver reads its means on small groups; that a
+  regression's intercept, a difference beside its control mean, or a term of a model without
+  an intercept, can give a group's mean the gate would suppress; and check for what the gate
+  does not stop: a minimum, a maximum or a percentile outside `quantiles.parquet`, a small
+  share or an exact count given as a statistic (`small_share` misses a percentage), a
+  weighted quantile whose weight sits on a few persons, and a Total row whose shown groups
+  leave one out. The review page lists these.
 - **It never shows** staging, true figures or cell keys. The page is viewed on the
   reviewer's laptop, where browser extensions and in-browser AI can read it, so no view
   and no command reveals a true figure, and the render takes no staging; a human with

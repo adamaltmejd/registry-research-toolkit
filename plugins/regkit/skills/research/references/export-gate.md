@@ -234,10 +234,12 @@ the shipped `models.parquet` does. A mean, standard deviation or estimate names 
 check-only integer column as its `nonzero`, as the shipped ones name `nonzero_true`, and
 its policy sets `min_contributors`; one that names `dominance` must. The count is read on every
 row, but not for an `estimate` with `cells` on a row whose parameter count is 2 or more (so
-in the shipped `coefficients.parquet` only on an intercept-only row). Setup refuses either
-parameter binding missing or pointed at another column (`schema_invalid`). Each of these
-parameter counts, and the truths of `n_obs` and `clusters`, is a column of its own that no other field names (one column,
-one role; setup refuses a shared one).
+in the shipped `coefficients.parquet` only on an intercept-only row). On a regression row
+nothing else goes with a suppressed figure, so every own figure on the same values (SD, SE,
+interval, total) names the same `nonzero`. Setup refuses either parameter binding missing or
+pointed at another column (`schema_invalid`). Each of these parameter counts, and the truths
+of `n_obs` and `clusters`, is a column of its own that no other field names (one column, one
+role; setup refuses a shared one).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
 unchanged into the project as `src/cell_key.R`, pinned beside the gate's files. Its

@@ -651,8 +651,10 @@ project's own mean beside a regression included. A file without `rank`'s paramet
 row whose count is null, holds no regression term. In the shipped `coefficients.parquet`,
 where only `estimate` names `nonzero`, that reads the intercept-only row (`params_true` 1).
 A cell statistic on a row that holds no regression term takes every statistic on the row's
-cells with it; on a regression row it goes alone, and the model's terms stay. A 0/1
-outcome's ones and zeros are floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
+cells with it; on a regression row it goes alone, and the model's terms stay. On a
+regression row nothing else goes with a suppressed figure, so every own figure on the same
+values (SD, SE, interval, total) names the same `nonzero`. A 0/1 outcome's ones and zeros
+are floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
 count is `unsupported_statistic`, and more contributors than the row's persons or units
 is `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
 too (`schema_invalid`). A non-zero figure beside a count of 0 contradicts it, as after a
