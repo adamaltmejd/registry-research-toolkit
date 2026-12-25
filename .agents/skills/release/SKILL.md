@@ -101,11 +101,14 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
   it with `gh run rerun <run> --failed`; `deploy` follows.
 - `deploy`, `plugin`, `stewards` or `homebrew`: the release is out. Re-run the failed
   job (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
-  green CI on the tag's commit and ships the image `image` smoke-tested. Until `plugin`
-  is green, users keep the previous release's plugin. `homebrew` rewrites
-  `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
+  green CI on the tag's commit and ships the image `image` smoke-tested. `homebrew`
+  rewrites `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
   `HOMEBREW_TAP_TOKEN`) and only for the newest release. A red steward
   Bump or Main run is a steward task and never holds up the toolkit.
+  Treat a red `deploy` or `plugin` as visible to users: they keep the previous plugin,
+  and `install.sh` tells them at each session start that it is behind, with nothing to
+  update to. If `plugin`'s tag push is refused, run `bash scripts/publish-plugin.sh X.Y.Z`
+  by hand from a checkout of the tag `vX.Y.Z`, only while it is the newest release.
 
 Never: re-upload, delete or edit a published asset; edit tests to get a pass; adjust
 the census; publish a draft by hand (the deploy and steward jobs would not run).
