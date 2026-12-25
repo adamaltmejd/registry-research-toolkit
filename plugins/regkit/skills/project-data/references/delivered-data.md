@@ -21,7 +21,8 @@ only mock choices):
     where `{year}` is required; a literal stem without `{year}` on a timeless `"_default"`
     source).
   - `files`: per-year overrides (`{"2020": "LISA_2020_rev"}`, 4-digit year keys to flat
-    stems, dated sources only).
+    stems, dated sources only; here and in `{year}` a school-year table's year is its
+    first, so `2020` is 2020/21).
   - `layout`: delimited text layout overriding `extract_format` for this source (e.g.
     tab-separated `.txt` or semicolon-separated Windows-1252 files from SCB or
     Socialstyrelsen). Every field is optional and defaults to the runner's CSV:
@@ -93,7 +94,7 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
 
    ```json
    {
-     "schema_version": "10.1.0",
+     "schema_version": "11.0.0",
      "regkit_version": "X.Y.Z",
      "catalog": "global",
      "name": "my-project",

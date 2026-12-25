@@ -1305,6 +1305,10 @@ cell: `scb/arbetsorsakade-besvar/kontaktl`, `scb/gyst/insamlingsmetod`,
    [mock-data](skills/mock-data/SKILL.md) skill. Commit the answers and `mock_spec.json`.
    A school-year table's mock files (the order lists it in `school_year_tables`) now run
    from 1 July: `_2019` is 2019/20, so their names and content change.
+   In `delivery`, the year of such a file is the school year's first: key the 2019/20 file
+   `2019` in `files` (a year with no key falls back to `file`, or the standard name, without a
+   warning) and check what `{year}` in `file` now names. A period in calendar years can now
+   reach one school year more. Generate `describe_data.R` again.
 
 ## After 0.124.0: mock codes under a prefix
 

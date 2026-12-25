@@ -1498,6 +1498,10 @@ impl Unit {
 /// name a year that comes (`reg_webapp/frontend/DESIGN.md` → Time, #2389; #2409). A unit
 /// the request covers whole and nothing delivers is reported whole, so a gap of data
 /// held on one day of the year (a 31 December snapshot) names its year (#2392).
+///
+/// A request for whole calendar years cuts a school year at each end. The half it asks
+/// for is judged by its calendar year: unreported where that year has delivery, else its
+/// school year is named.
 pub(super) fn reported_gaps(
     unit: Unit,
     gaps: &[(i64, i64)],
@@ -1514,13 +1518,25 @@ pub(super) fn reported_gaps(
             let Some(span) = unit.days(y) else {
                 continue;
             };
-            if !covered(&[span], requested) {
-                continue;
-            }
-            if overlap(&[span], &delivered).is_empty() {
-                empty.push(span);
-            } else {
-                quiet.push(span);
+            if covered(&[span], requested) {
+                if overlap(&[span], &delivered).is_empty() {
+                    empty.push(span);
+                } else {
+                    quiet.push(span);
+                }
+            } else if unit.school {
+                // The calendar years the school year lies in, where requested whole.
+                for (from, to) in [y, y + 1]
+                    .into_iter()
+                    .filter_map(|c| Unit::default().days(c))
+                    .filter(|&year| covered(&[year], requested))
+                {
+                    if !overlap(&[(from, to)], &delivered).is_empty() {
+                        quiet.extend(overlap(&[span], &[(from, to)]));
+                    } else if overlap(&[span], &delivered).is_empty() {
+                        empty.push(span);
+                    }
+                }
             }
         }
     }

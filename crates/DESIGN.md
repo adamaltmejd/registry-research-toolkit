@@ -1827,10 +1827,13 @@ the order check's to state in its own tests; the rules that shape them:
   `scb/utbildningsanalyser/distansundervisning-grundskola` and
   `scb/utbildningsanalyser/distansundervisning-gymnasieskolan`. A unit the request
   covers whole that nothing delivers is reported whole, so a
-  missing 31 December snapshot names its year, not its day. A clip's `ordered` is its
-  `requested` less the reported gaps, so `requested` less `ordered` names exactly the
-  units the findings report (#2392; maintainer, PR #2389, 2026-11-10: the server fixes
-  the gaps). One such gap is named, without changing the clip or the entries: where it
+  missing 31 December snapshot names its year, not its day. A request for whole calendar
+  years cuts a school year at each end. The half it asks for is judged by the calendar
+  year it lies in: nothing is reported for it where that year has delivery, and where it
+  has none the finding names the whole school year, days outside the request included. A
+  clip's `ordered` is its `requested` less the reported gaps, so `requested` less
+  `ordered` names the requested days of the units the findings report (#2392; maintainer,
+  PR #2389, 2026-11-10: the server fixes the gaps). One such gap is named, without changing the clip or the entries: where it
   is whole delivered files (primary releases of a serving table, read on the days the
   source selects them, that the variable has no segment in, such as three of four
   quarterly files), `variable_absent_from_files` is one info per table and requested
@@ -3379,7 +3382,7 @@ source, as `row_filter_union`:
   requested or not. A column of the `Owners` kind holds one variable in 2017 and another
   in 2019 with no period column, so a filter on the 2017 variable would also read, and
   wrongly keep or drop, the 2019 rows. The variable's own mappings are those that serve
-  its references, a successor hop's included. Days a blocked placement left to rival owners
+  its references. Days a blocked placement left to rival owners
   (a holdings notice with candidates, such as `ambiguous_delivered_owners`) refuse the
   same way where the file reads them: their rows' variable is unsettled. All three are rare; narrowing the period or
   removing the filter is the remedy and the message says so. A source that binds only

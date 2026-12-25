@@ -864,8 +864,11 @@ are proposals approved through that instruction, rather than individual rulings.
   file is delivered whole, so study years 1981–2024 on Avgångsår read
   `avgar 1980/1981–1988/1989` and `AvgAr 1989/1990–2023/2024`, not `1981–1989`; a
   calendar-year table still reads in years (maintainer, #2416, 2026-11-11). The drawing
-  keeps the cut. A source period on `/project`
-  that the thumbs cannot write (a term, quarter, month or day, hand-written in the file)
+  keeps the cut. The summary's years not available belong to the whole source, so they
+  read in school years only when every table its order rows read is a school-year one, as
+  its findings do. A source period on
+  `/project` that the thumbs cannot write (a term, quarter, month or day, hand-written in
+  the file)
   reads exactly, in words: `autumn 2019`, `spring 2020`, `2019 Q3`, `February 2020`,
   `15 October 2019` (maintainer, PR #2389, 2026-11-10). A period with no dated
   bound (a year-independent classification version, a timeless table or source) has no

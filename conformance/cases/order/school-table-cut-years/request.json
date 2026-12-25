@@ -1,0 +1,33 @@
+{
+  "note": "`las` is a school-year table with releases 2019/2020, 2020/2021 and 2022/2023, asked for whole calendar years, as the site asks. Source `held` (2019..2021) cuts 2018/2019 and 2021/2022, and both calendar years it cuts them in have delivery: fails if it gets a `period_clipped` or a clip. Source `early` (2018..2019) also cuts 2017/2018, in a calendar year with no delivery: fails unless the gap names 2017/2018 whole with 2018/2019. Oracle: the fixture's JSONL and crates/DESIGN.md → the clip rule.",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "11.0.0",
+    "regkit_version": "0.124.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "held",
+        "table": "demo/las",
+        "period": {"from": 2019, "to": 2021},
+        "bindings": [
+          {
+            "variable": "demo/las/betyg"
+          }
+        ]
+      },
+      {
+        "name": "early",
+        "table": "demo/las",
+        "period": {"from": 2018, "to": 2019},
+        "bindings": [
+          {
+            "variable": "demo/las/betyg"
+          }
+        ]
+      }
+    ]
+  }
+}
