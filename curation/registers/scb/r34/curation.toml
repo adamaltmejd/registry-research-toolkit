@@ -590,13 +590,13 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:404\n\nS
 [[statement]]
 kind = "assert"
 subject = "individer: FortPens_Bdag_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Förtidspension, antal bruttodagar", "definition" = "Antal utbetalda bruttodagar under året med förtidspension. För ytterligare information se grundtexten under Förtidspension/sjukersättning samt sjukbidrag/aktivitetsersättning.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Förtidspension, antal bruttodagar", "definition" = "Antal utbetalda bruttodagar under året med förtidspension. För ytterligare information se grundtexten under Förtidspension/sjukersättning samt sjukbidrag/aktivitetsersättning.", "type" = "integer", "identifier" = false } }
 evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:339\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents FortPens_Bdag_MiDAS for 1994–2002 — see inputs:catalog/docs/markdown/lisa/FortPens_Bdag_MiDAS.md — but SCB's Registerinformation export carries no row for the column on any version of this variant. Sibling fortpens-bman (FortPens_Bman, is_sensitive=false, is_identifier=false)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: FortPens_Ndag_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Förtidspension, antal nettodagar", "definition" = "Antal utbetalda nettodagar under året med förtidspension. Förtidspension kan betalas ut som hel (100 %), tre fjärdedels (75 %), halv (50 %) eller en fjärdedels (25 %); antal nettodagar är bruttodagar gånger omfattningen under året.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Förtidspension, antal nettodagar", "definition" = "Antal utbetalda nettodagar under året med förtidspension. Förtidspension kan betalas ut som hel (100 %), tre fjärdedels (75 %), halv (50 %) eller en fjärdedels (25 %); antal nettodagar är bruttodagar gånger omfattningen under året.", "type" = "integer", "identifier" = false } }
 evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:352\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents FortPens_Ndag_MiDAS for 1994–2002 — see inputs:catalog/docs/markdown/lisa/FortPens_Ndag_MiDAS.md — but SCB's Registerinformation export carries no row for the column on any version of this variant. Sibling fortpens-nman (FortPens_Nman, is_sensitive=false, is_identifier=false)."
 
 [[statement]]
@@ -644,13 +644,13 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:300\n\nS
 [[statement]]
 kind = "assert"
 subject = "individer: SjukBidr_Bdag_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sjukbidrag, antal bruttodagar", "definition" = "Antal utbetalda bruttodagar under året med sjukbidrag. För ytterligare information se grundtexten under Förtidspension/sjukersättning samt sjukbidrag/aktivitetsersättning.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sjukbidrag, antal bruttodagar", "definition" = "Antal utbetalda bruttodagar under året med sjukbidrag. För ytterligare information se grundtexten under Förtidspension/sjukersättning samt sjukbidrag/aktivitetsersättning.", "type" = "integer", "identifier" = false } }
 evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:365\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents SjukBidr_Bdag_MiDAS for 1994–2002 — see inputs:catalog/docs/markdown/lisa/SjukBidr_Bdag_MiDAS.md — but SCB's Registerinformation export carries no row for the column on any version of this variant. Sibling sjukbidr-bman (SjukBidr_Bman, is_sensitive=false, is_identifier=false)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: SjukBidr_Ndag_MiDAS @1994,1995,1996,1997,1998,1999,2000,2001,2002"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sjukbidrag, antal nettodagar", "definition" = "Antal utbetalda nettodagar under året med sjukbidrag. Sjukbidrag kan betalas ut som hel (100 %), tre fjärdedels (75 %), halv (50 %) eller en fjärdedels (25 %); antal nettodagar är bruttodagar gånger omfattningen under året.", "type" = "integer", "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sjukbidrag, antal nettodagar", "definition" = "Antal utbetalda nettodagar under året med sjukbidrag. Sjukbidrag kan betalas ut som hel (100 %), tre fjärdedels (75 %), halv (50 %) eller en fjärdedels (25 %); antal nettodagar är bruttodagar gånger omfattningen under året.", "type" = "integer", "identifier" = false } }
 evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:378\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents SjukBidr_Ndag_MiDAS for 1994–2002 — see inputs:catalog/docs/markdown/lisa/SjukBidr_Ndag_MiDAS.md — but SCB's Registerinformation export carries no row for the column on any version of this variant. Sibling sjukbidr-nman (SjukBidr_Nman, is_sensitive=false, is_identifier=false)."
 
 [[statement]]
@@ -5576,12 +5576,6 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: livarb @1991..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A705\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: arbskers @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A506\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
@@ -5675,24 +5669,6 @@ kind = "set"
 subject = "individer: folkegen @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A621\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: havpeng_bdag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A499\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: havpeng_ndag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A500\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: havpeng_belopp @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A501\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5798,27 +5774,9 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_bdag @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A529\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: sjukp_08_bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A532\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: sjukp_bdag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A529\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: sjukp_ndag @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A530\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5828,21 +5786,9 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_ndag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A530\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: sjukpp @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A505\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: sjukp_belopp @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A531\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5852,33 +5798,9 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_belopp @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A531\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forbsjukp_bdag @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A541\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: forbsjukp_08_bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A544\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forbsjukp_bdag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A541\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forbsjukp_ndag @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A542\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5888,27 +5810,9 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_ndag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A542\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forbsjukp_belopp @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A543\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: forbsjukp_08_belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A546\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forbsjukp_belopp @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A543\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5984,18 +5888,6 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukfall_pgstart @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A518\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: sjukfall_pgstart @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A518\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: forled @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A484\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
@@ -6029,24 +5921,6 @@ kind = "set"
 subject = "individer: forvab @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A479\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: tfforpeng_bdag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A493\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: tfforpeng_ndag @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A494\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: tfforpeng_belopp @1994..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A495\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -25483,7 +25357,7 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: SjukFall_Antal_MiDAS @2014 where key = 'v31512'"
-fact = { entity = "occurrence", fields = { spelling = "SjukFall_Antal_MiDAS", type = "integer", identifier = false, sensitive = true } }
+fact = { entity = "occurrence", fields = { spelling = "SjukFall_Antal_MiDAS", type = "integer", identifier = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A517:F517\nSCB's LISA variable list documents SjukFall_Antal_MiDAS for 1994-2024; SCB's Registerinformation export lacks the column for 2014 (#2704)."
 
 [[statement]]
@@ -25495,25 +25369,25 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: SjukErs_Bdag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36228'"
-fact = { entity = "occurrence", fields = { spelling = "SjukErs_Bdag_MiDAS", type = "integer", identifier = false, sensitive = true } }
+fact = { entity = "occurrence", fields = { spelling = "SjukErs_Bdag_MiDAS", type = "integer", identifier = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A634:F634\nSCB's LISA variable list documents SjukErs_Bdag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: SjukErs_Ndag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36229'"
-fact = { entity = "occurrence", fields = { spelling = "SjukErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false, sensitive = true } }
+fact = { entity = "occurrence", fields = { spelling = "SjukErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A635:F635\nSCB's LISA variable list documents SjukErs_Ndag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: AktErs_Bdag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36230'"
-fact = { entity = "occurrence", fields = { spelling = "AktErs_Bdag_MiDAS", type = "integer", identifier = false, sensitive = true } }
+fact = { entity = "occurrence", fields = { spelling = "AktErs_Bdag_MiDAS", type = "integer", identifier = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A641:F641\nSCB's LISA variable list documents AktErs_Bdag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
 
 [[statement]]
 kind = "assert"
 subject = "individer: AktErs_Ndag_MiDAS @2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014 where key = 'v36231'"
-fact = { entity = "occurrence", fields = { spelling = "AktErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false, sensitive = true } }
+fact = { entity = "occurrence", fields = { spelling = "AktErs_Ndag_MiDAS", type = "decimal", length = 6, identifier = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A642:F642\nSCB's LISA variable list documents AktErs_Ndag_MiDAS for 2003-2024; SCB's Registerinformation export lacks the column for 2003–2014 (#2704)."
 
 [[statement]]

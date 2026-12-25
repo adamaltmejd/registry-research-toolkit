@@ -2398,6 +2398,24 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 
 [[statement]]
 kind = "set"
-subject = "var:typ"
+subject = "par-tv: typ where label = 'Markör för avvikning'"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "par-tv: typ where label = 'Markör för permission'"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "par-tv: typ where label = 'Markör för yttre orsakskod'"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "par-tv: typ where label = 'Psykiatrisk vårdform'"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
