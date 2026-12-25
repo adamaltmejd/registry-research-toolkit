@@ -73,7 +73,12 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    - *codes*: every code of every value set of those segments, once.
    - *identifier and length*: the earliest segment's.
 3. **Years** (`delivery_files`, `standard_files`): a delivery file holds the union of
-   its references' years, and every column is read over all of them, as the runner does;
+   its references' years, and every column is read over all of them, as the runner does.
+   One without a period column (no row filter, no runner's period column, no
+   `delivery.period`) whose `delivery` is a single year is that year instead, read over
+   the delivery's days: an `LA2019` file is 2019, one row per unit, although the request
+   touches 2019 and 2020. A delivery of several years keeps the requested ones. Either
+   way
    a column is missing only in years its placement holds no segment. A standard file is
    one table-year, and its columns' period is that year within the order. simplify: one
    code list per column, not per year; give codes years if a pipeline checks codes by
@@ -290,7 +295,8 @@ their one home.
   column would be written as an id but drawn as a plain integer. It is a random id
   unless a rule marks it `person_key` or `firm_key`.
 - A manual source makes its own files, one per year of its period or one timeless file
-  for `_default`, named `<source name>[_<year>]` (a school year by its first year),
+  for `_default`, named `<source name>[_<year>]` (a period item from 1 July to 30 June
+  by its first year, any other by each calendar year it touches; item by item, unmerged),
   since the name is its only id; `delivery.file` and `delivery.files` in
   `project_data.json` adopt the delivery's name as for catalog files.
 - Refused: a manual column named like another column of its file, case ignored
