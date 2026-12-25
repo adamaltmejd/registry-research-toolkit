@@ -818,7 +818,7 @@ fn id_range(column: &SpecColumn, kind: Kind, format: ExtractFormat) -> Option<(i
 }
 
 /// Whether `column` draws random ids that repeat only past [`RANDOM_IDS`] rows: an
-/// identifier with nothing else to draw from, never missing, in a column wide enough.
+/// identifier with nothing else to draw from, in a column wide enough.
 pub(crate) fn draws_distinct_ids(
     file: &SpecFile,
     column: &SpecColumn,
@@ -829,8 +829,6 @@ pub(crate) fn draws_distinct_ids(
         && column.key.is_none()
         && column.key_attribute.is_none()
         && column.packed.is_none()
-        && column.years.is_empty()
-        && column.null_rate.is_none_or(|rate| rate <= 0.0)
         && !draws_codes(file, column, format)
         && Kind::of(column, format)
             .ok()
@@ -1090,7 +1088,9 @@ fn cell<'a>(
     {
         // No id repeats until the column has held every one it can.
         // simplify: redraws until a new id, slow only near a range's last ids; permute the
-        // range if runs of millions of rows are ordinary.
+        // range if runs of millions of rows are ordinary. `compile`, which has no row
+        // count, takes a full-range id as unique, so past `RANDOM_IDS` rows in a file it
+        // repeats with no `row_key_repeats` warning; warn here if such files are wanted.
         if i64::try_from(ids.len()).expect("fits") >= count {
             ids.clear();
         }

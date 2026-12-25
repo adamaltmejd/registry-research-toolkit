@@ -410,8 +410,10 @@ value and will not join (#2961).
 draws each column on its own. No part of a key is missing at the spec's rate (`compile`
 states `null_rate` 0 on it; a rule's own rate wins, and a date's special values stay). A
 file that can still repeat its key is warned (`row_key_repeats`, one per source and key):
-safe is a key holding an id drawn without repeats, a pool's id at one row per instance, or
-the unit's id at one row per unit, with the year in it where the file holds several.
+safe is a key holding, in a column with a value on every row, an id drawn without repeats, a
+pool's id at one row per instance, or the unit's id at one row per unit, with the year in it
+where the file holds several. `compile` has no row count, so past 10 000 000 rows in a file
+drawn ids repeat unwarned.
 simplify: a warning, not unique rows: a person has one employer for life, so no redraw
 makes person and employer unique; drawing keys as tuples replaces it if pipelines need
 them unique. A steward's order file marks no key column that a binding orders, so there the

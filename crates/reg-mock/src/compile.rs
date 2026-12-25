@@ -4290,9 +4290,10 @@ fn draw_warnings(built: &[Built], format: ExtractFormat, warnings: &mut Vec<Warn
 
 /// `row_key_repeats`: files in which the mock can write two rows with the same row key,
 /// each column of it being drawn on its own, so a pipeline's uniqueness assertion fails
-/// on the mock alone. A file is safe where one column of the key differs on every row: an
-/// id drawn without repeats, the pool's id with a row per instance, or the unit's id with
-/// a row per unit, the year being in the key where the file holds several.
+/// on the mock alone. A file is safe where one column of the key has a value on every row
+/// and differs on each: an id drawn without repeats, the pool's id with a row per
+/// instance, or the unit's id with a row per unit, the year being in the key where the
+/// file holds several.
 fn row_key_warnings(
     built: &[Built],
     keys: &BTreeMap<String, SpecKeyPool>,
@@ -4315,13 +4316,10 @@ fn row_key_warnings(
             .filter(|(_, meta)| meta.row_key)
             .map(|(column, _)| column)
             .collect();
-        if key.is_empty() {
-            continue;
-        }
         // A steward's order file marks no key column a binding orders, the unit's id among
-        // them. simplify: another ordered key column goes unseen; read the order's row
-        // keys if the manifest ever states them.
-        if layout == Layout::Delivery {
+        // them; a manual source's files have no key. simplify: another ordered key column
+        // goes unseen; read the order's row keys if the manifest ever states them.
+        if layout == Layout::Delivery && !file.manual {
             for column in &file.columns {
                 if column.attribute == Some(unit_key) && !key.iter().any(|k| k.name == column.name)
                 {
@@ -4329,6 +4327,16 @@ fn row_key_warnings(
                 }
             }
         }
+        if key.is_empty() {
+            continue;
+        }
+        // Only a column with a value on every row tells rows apart: one held in all the
+        // file's years and left missing by no stated rate, which the row's year never is.
+        let filled = |c: &SpecColumn| {
+            c.years.is_empty()
+                && (c.attribute == Some(Attribute::Year)
+                    || c.null_rate.is_none_or(|rate| rate <= 0.0))
+        };
         let format = file.effective_format(format);
         let per_instance = file.rows_per_unit <= 1.0;
         let per_unit = per_instance
@@ -4338,10 +4346,10 @@ fn row_key_warnings(
                 .and_then(|name| keys.get(name))
                 .is_none_or(|pool| pool.mean <= 1.0);
         let one_year = file.years.len() <= 1
-            || key
-                .iter()
-                .any(|c| matches!(c.attribute, Some(Attribute::Year | Attribute::YearEnd)));
-        let unique = key.iter().any(|column| {
+            || key.iter().any(|c| {
+                filled(c) && matches!(c.attribute, Some(Attribute::Year | Attribute::YearEnd))
+            });
+        let unique = key.iter().filter(|c| filled(c)).any(|column| {
             crate::generate::draws_distinct_ids(file, column, format)
                 || (per_instance && column.key.is_some() && column.key == file.per_key)
                 || (per_unit && one_year && column.attribute == Some(unit_key))
@@ -4367,8 +4375,9 @@ fn row_key_warnings(
             message: format!(
                 "the mock can repeat the row key ({}) in {}{more}, drawing each of these \
                  columns on its own. Where the delivery has one row per unit and year, mark \
-                 the unit's id (`unit_key`) and state rows_per_unit mean at most 1; else \
-                 assert this key on real data only. Dropping the repeats to pass would also \
+                 the unit's id (`unit_key`), state rows_per_unit mean at most 1 and no \
+                 null_rate on the key; else assert this key on real data only. Dropping \
+                 the repeats to pass would also \
                  hide real duplicates",
                 columns.join(", "),
                 files[0]
