@@ -61,7 +61,7 @@ name is not itself a finding; a literal or a ramp stop is.
 The four color sub-systems are disjoint; borrowing across them is a finding. So is
 accent used as status or emphasis, accent-colored *text* on a tint that takes `--accent`
 instead of `--accent-ink`, status carried by hue alone, a `-bg` tint used as text, and
-more than one `primary` button per view.
+more than one `primary` button per pane.
 
 ### Primitive reuse
 

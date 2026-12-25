@@ -50,12 +50,14 @@ periods.
 
 Variable pages project their segments into a single coverage LaneGraph. A column is the
 exact table and spelling pair; selection and its availability-bounded add window are
-local to the page. Adding creates or widens one source per table and appends one binding
-per variable, with no type and no classification pin, so the order reads the catalog's
-for each year. WASM checks
-the candidate before the existing project store writes its sources. Source cards author
-binding type, classification pin, removal and source period through checked candidates
-and the same sources write path. Each table supplies a coverage row over its binding
+local to the page. Adding appends one binding per variable, with no type and no
+classification pin, so the order reads the catalog's for each year. It goes to the
+table's sources that already order the years asked for, no two over one year; years none
+of them has widen a source or take one of their own, so no file reaches years it was not
+pressed for, and a choice of deliveries can split a source. WASM checks the candidate
+before the existing project store writes its sources. Source cards author classification
+pin, removal and source period through checked candidates and the same sources write
+path. Each table supplies a coverage row over its binding
 lanes on one shared data axis. Stored periods are never narrowed on load. Variable pages
 read one hop of succession relations into read-only neighbour lanes on the same
 timeline, with arrows from predecessor to successor and names linking to their variable
@@ -365,7 +367,7 @@ below).
 
 The global catalog lives at `regkit.se` (#2837): the SPA's regkit build on the base
 catalog, its start page at `/` (The regkit.se build, below), and the hosted MCP at
-`/mcp` (no install, no 1.2 GB download). One Fly app is the origin and one worker
+`/mcp` (no install, no catalog download). One Fly app is the origin and one worker
 the edge, as for a steward. The SPA there has no holdings: a researcher browses and
 downloads a draft `project_data.json`, with no Generate order (frontend/DESIGN.md →
 "Words").

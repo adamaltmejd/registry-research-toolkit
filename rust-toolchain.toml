@@ -1,6 +1,7 @@
 # The one Rust toolchain for local runs, CI and releases; `reg_webapp/Dockerfile`'s
 # `rust:` image matches it, and one Renovate PR moves both. The workspace needs at least
-# this version, and a release records `rustc -vV` (release skill, base reuse).
+# this version, and a change to this file makes the release build the catalog anew
+# (`cargo xtask release-base-reuse`).
 [toolchain]
 channel = "1.100.1"
 profile = "minimal"

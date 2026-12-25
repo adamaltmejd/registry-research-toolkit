@@ -401,9 +401,9 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   `breakpoint-narrow` the name would push the banner off the row, or take a row of its
   own, so there the brand is the steward's logo, with the full name as the link's
   accessible name (#1820, maintainer rulings 2026-10-23). Each steward supplies a logo
-  (`stewards/<id>/logo.svg`), used in the compact header and as the favicon (the
-  toolkit's touch icon is removed). Until the context loads, or if it fails, a steward
-  site shows the shell's static icons, the toolkit's mark, and the title "Data
+  (`branding/logo.svg` in its repository), used in the compact header and as the favicon
+  (the toolkit's touch icon is removed). Until the context loads, or if it fails, a
+  steward site shows the shell's static icons, the toolkit's mark, and the title "Data
   browser". The bar sticks to the top of the page above `breakpoint-narrow`. Below it
   the bar has two rows
   that scroll away with the page (#2403, maintainer decisions 2026-11-11): the logo,
@@ -508,10 +508,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   implementer: a register with no rows keeps its heading and has no triangle; a list that
   did not load says so under its heading, and opening it again retries. A browse column fills the
   viewport below the top bar and scrolls its own list. Every item and group carries its
-  in-project mark on the right when it has one. Below the single narrow breakpoint
-  (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail pane under
-  400px, #2107) there is one column (#2403, maintainer decisions 2026-11-11). The
-  variables column is not drawn there: a register's variables are reached from its
+  in-project mark on the right when it has one (not built). Below the single narrow
+  breakpoint (`breakpoint-narrow`, 60rem: narrower, the two columns leave the detail
+  pane under 400px, #2107) there is one column (#2403, maintainer decisions 2026-11-11).
+  The variables column is not drawn there: a register's variables are reached from its
   page, which has its own filter box (see Column filter). The provider column is the
   register browser, shown in place of the page while open. The top bar's menu button
   opens it and closes it again; choosing an entry opens that provider's, register's or
@@ -876,10 +876,11 @@ are proposals approved through that instruction, rather than individual rulings.
 - The **study window** is the project's period, named "Study years" on screen
   (maintainer Q4, 2026-11-04), set in the project banner (which is the period picker).
   Most researchers pick one, from a start year to the latest data, and it is bounded by
-  the viewed catalog's first and last year (`/api/context` `period_span`): the slider
-  shows no data, so its track stays the catalog's span and early years stay reachable. A
-  new project starts at 2015 to the catalog's last year (the whole span when the catalog
-  ends before 2015). It shades every
+  the viewed catalog's first and last year (`/api/context` `period_span`; a span open at
+  the end, the global catalog's normal case, ends at the reader's current year): the
+  slider shows no data, so its track stays the catalog's span and early years stay
+  reachable. A new project starts at 2015 to the catalog's last year (the whole span
+  when the catalog ends before 2015). It shades every
   `Timeline` and `LaneGraph` (a variable's, a group's, a classification's, a source
   timeline) the same way: one continuous, lighter `accent-soft` shade from the coverage
   row through the last lane, 8 px past each bound so it never sits tight on the spans'
@@ -1422,9 +1423,9 @@ Motion explains where things come from; state changes are near-instant.
 - `--duration-base` (200 ms, `--ease-out` arriving / `--ease-in` leaving): popovers and
   the command palette (fade + 4 px rise from the trigger), disclosures (height), a
   status row appearing (fade + 4 px rise), the selection bar moving between column items
-  (translate), skeleton-to-content (crossfade).
+  (translate).
 - `--duration-slow` (320 ms, `--ease-out` / `--ease-in`): a dialog (fade + scale from
-  98 %), a detail pane changing subject (crossfade).
+  98 %).
 - Nothing animates on page load. No springs, bounces, parallax or hover lifts. Under
   `prefers-reduced-motion: reduce` every transition becomes an opacity fade at
   `--duration-quick`, and the skeleton shimmer stops.
@@ -1458,7 +1459,7 @@ grow new visual language meanwhile.
 - **Select:** a labelled UI SDK `Select` with a scrolling list, on
   `surface` with a `border-strong` hairline and `sm` radius. Text uses `body-sm`; focus
   uses the shared ring. Options use plain names, and the overlay uses `--z-popover`.
-  Type and classification controls compose this shared primitive; a choice of several
+  The classification control composes this shared primitive; a choice of several
   (a source's deliveries) is the same control with multiple selection.
 - **AddBar:** the shared sticky bottom bar for a staged change on the variable or group
   page. Its `primary` button reads "Add N variables to project", counting variables, not
@@ -1614,19 +1615,19 @@ grow new visual language meanwhile.
   it was made from (new rule, proposed by the implementer). With no project the page is one `EmptyState`,
   "No project yet", with "Create a project" and "Open project_data.json…". Below
   `breakpoint-narrow` a column's row on a card stacks: its name and Remove, its spans,
-  then Type. On a table whose releases share years within the card's years, the card
-  has a multiple `Select`, "Deliveries for <the shared years>", placeholder "Choose
-  deliveries", listing those releases by name in start order, with "Each delivery you
-  choose is ordered for these years." under it, and closing on each pick, since a pick can
-  clear the finding above it; the choice writes the source's `releases` and none removes it. A named release that
-  serves none of the shared years stays listed, "(not for these years)", so its finding
-  can be cleared on the card, and a name the project spells otherwise shows as the
-  catalog spells it (an order matches it under the identity fold). The card's finding
-  for years delivered more than once says "Choose deliveries below" where the server's
-  message names the project file's field (other lists keep the server's words), and every
-  finding ends as a sentence. If the
-  table's deliveries do not load, the card says so in an `err` row with Retry in place of the
-  choice (new rule, proposed by the implementer).
+  then its classification pin. On a table whose releases share years within the card's
+  years, the card has a multiple `Select`, "Deliveries for <the shared years>",
+  placeholder "Choose deliveries", listing those releases by name in start order, with
+  "Each delivery you choose is ordered for these years." under it, and closing on each
+  pick, since a pick can clear the finding above it; the choice writes the source's
+  `releases` and none removes it. A named release that serves none of the shared years
+  stays listed, "(not for these years)", so its finding can be cleared on the card, and
+  a name the project spells otherwise shows as the catalog spells it (an order matches
+  it under the identity fold). The card's finding for years delivered more than once
+  says "Choose deliveries below" where the server's message names the project file's
+  field (other lists keep the server's words), and every finding ends as a sentence. If
+  the table's deliveries do not load, the card says so in an `err` row with Retry in
+  place of the choice (new rule, proposed by the implementer).
 - **ColumnList:** a `label` header that names whose items they are ("Variables in
   Aktivitetsstöd", on a group page too, where the group's folded row is selected; one
   line, truncated with an ellipsis, the whole of it as hover text) (#1825). The header
@@ -1639,9 +1640,9 @@ grow new visual language meanwhile.
   registers under its sticky row. A row's focus ring is drawn inward
   (`--focus-ring-inset`, the same accent line and halo) so the scroll box and a sticky
   row never clip it. An item or group with something in the project carries a 6 px
-  `accent` dot and the count in `accent-ink` `mono` — besides a provider heading's
-  number of rows, the only numbers in the list. That number is `text-muted`, in tabular
-  figures, at
+  `accent` dot and the count in `accent-ink` `mono` (not built) — besides a provider
+  heading's number of rows, the only numbers in the list. That number is `text-muted`,
+  in tabular figures, at
   the heading's right (new rule, proposed by the implementer). The heading is at
   the `label` size but weight 600, in `text`, apart from the variables under it in
   `text-muted` at 400, and every heading has the section rule above it, the first

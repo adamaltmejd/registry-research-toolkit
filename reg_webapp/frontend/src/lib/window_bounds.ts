@@ -5,12 +5,13 @@ import type { ProjectStudyWindow } from "./project_data";
 // The study window's bounds (#611 → Period model): the viewed catalog's first and
 // last year (`/api/context` `period_span`: a steward's held periods, the global
 // catalog's delivered windows), so the slider never shows decades of empty track.
-// A catalog with no dated delivery falls back to the 1960 → catalog-vintage range.
+// A missing start falls back to 1960, a missing end to the reader's current year.
 const FALLBACK_WINDOW_FLOOR_YEAR = 1960;
 
 export interface WindowBounds {
   min: number;
-  /** The catalog vintage; wall-clock is the pre-context fallback only. */
+  /** The span's last year. An open span, the global catalog's normal case, and no
+   * context yet take the reader's current year. */
   max: number;
   /** The catalog's own span, which a stale window is clamped into. */
   enforced: boolean;

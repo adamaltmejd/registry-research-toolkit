@@ -15,9 +15,10 @@
 #
 #   docker build -f reg_webapp/steward.Dockerfile --build-arg REG_META_CATALOG=<id> <context>
 #
-# glibc premise: the binary is built on the `ubuntu-latest` runner (glibc 2.39 for
-# Ubuntu 24.04) and runs on Debian trixie (2.41). A runner image newer than this base's
-# glibc breaks the binary at boot, which the entrypoint gate refuses before traffic.
+# glibc premise: release.yml builds the binary on `ubuntu-latest`, which is not pinned
+# (Ubuntu 26.04 in 2026-12), and it runs on Debian trixie (glibc 2.41). Nothing checks
+# the newest glibc symbol the binary needs (2.39 or older at v0.124.0); one newer than
+# this base's breaks it at boot, which the entrypoint gate refuses before traffic.
 #
 # The base image is pinned as an exact tag plus its manifest digest, as in
 # reg_webapp/Dockerfile; bump both files together.
