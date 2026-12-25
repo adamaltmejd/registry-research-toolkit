@@ -784,6 +784,21 @@
         "file": "coefficients.parquet",
         "column": "estimate",
         "rule": "unsupported_statistic"
+      },
+      {
+        "file": "coefficients.parquet",
+        "column": "std_error",
+        "rule": "unsupported_statistic"
+      },
+      {
+        "file": "coefficients.parquet",
+        "column": "ci_lower",
+        "rule": "unsupported_statistic"
+      },
+      {
+        "file": "coefficients.parquet",
+        "column": "ci_upper",
+        "rule": "unsupported_statistic"
       }
     ]
   }

@@ -630,8 +630,10 @@ gate nulls the figure (`contributors_too_small`); 0 publishes, a mean of 0 singl
 no one. A negative variable is the same rule, so no sign is declared. It holds for every
 estimate, a difference and a regression term included, as a 0/1 outcome's ones and
 zeros already do (#2673): the pipeline supplies the smallest non-zero count among the
-row's cells (0 if all are 0), and every statistic on the row's cells goes with the
-estimate. A figure staged without it is
+row's cells (0 only if every cell's is 0), and every statistic on the row's cells goes
+with the estimate. Every cell statistic on a coefficient row names it, not `estimate`
+alone: an interval's midpoint is the estimate, and a first-stage F (counted on its
+endogenous variable) sits on a row without one. A figure staged without it is
 `unsupported_statistic`, and more contributors than the row's persons or units is
 `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
 too (`schema_invalid`). Not covered, and left to the reviewer: a weighted quantile whose

@@ -151,7 +151,8 @@ control"):
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   A statistic on 1 to the floor less one of the contributors its `nonzero` counts goes
   next (`contributors_too_small`; with a cell statistic goes every statistic on the row's
-  cells).
+  cells). Over a row's cells the pipeline supplies the smallest non-zero count, 0 only if
+  every cell's is 0 (`reg_export_gate/DESIGN.md`, "A mean rests on its contributors").
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics and, of the counts, only `clusters`; the cluster rule reads the cluster
