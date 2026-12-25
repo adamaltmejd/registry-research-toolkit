@@ -235,10 +235,9 @@ A batch is the committed `src/` and `data/` at one commit.
 2. Write the commit and the printed source id in the ticket. The id is a hash of
    `run.R` and every file in `src/` and, when the project has a `data/` folder, in it, so the real run prints the same id
    when the files on the server are the committed ones.
-3. Tell the researcher what to do, in a few lines: empty `src/` on the server and
-   upload every file in `src/` into it (and a changed `data/` file; delete one removed
-   from `data/`), submit `run.R`, compare the source id, review, export
-   ([mona.md](references/mona.md)).
+3. Tell the researcher what to do, in a few lines: upload, submit, compare the source id,
+   review and export, as [mona.md](references/mona.md), "A batch on MONA", steps 3 to 5,
+   says.
 
 `run.R` is uploaded once. Tell the researcher when a batch needs it again (a changed
 data folder, package list, `MEMORY_GIB` or `TEMP_DIR`, schema, policy or pin). After a re-pin they upload `run.R` and

@@ -1,8 +1,9 @@
 # Privacy Policy
 
-This policy covers the `regkit` plugin and the website `https://regkit.se`. The plugin
-is a bundle for Codex and Claude Code. It ships skills and connects to a hosted register
-metadata catalog operated by the plugin author: the global catalog at
+This policy covers the `regkit` plugin, its local tools, the website `https://regkit.se`
+and the data stewards' catalogs the plugin author hosts, such as `https://data.swecov.se`.
+The plugin is a bundle for Codex and Claude Code. It ships skills and connects to a hosted
+register metadata catalog operated by the plugin author: the global catalog at
 `https://regkit.se/mcp`. The website is the toolkit's pages and the catalog browser.
 
 ## Data handling
@@ -11,13 +12,16 @@ metadata catalog operated by the plugin author: the global catalog at
   arguments are sent to the hosted server: search terms, register and variable names,
   column names passed to `resolve`, and any `project_data.json` document passed to
   `order`. Do not put personal data or confidential material in these arguments.
+  The local tools `reg-mock order` and `reg-mock fetch` call a catalog themselves and send
+  it the whole `project_data.json`, from your machine.
   Each call goes to the server it names: in a project that adds a steward's catalog (its
   `steward-catalog` server), a call to it goes to the steward, and a call to the
   plugin's global `catalog`, still available there, goes to the global server.
 - The server answers from register metadata only (schemas, value codes, documentation),
   not microdata.
-- **Usage statistics.** The hosted catalogs (`https://regkit.se`, with its catalog
-  browser and `/mcp`, and `https://data.swecov.se` with its `/mcp`) record one entry per request, kept 3 months,
+- **Usage statistics.** The hosted catalogs (`https://regkit.se` and each steward catalog
+  the plugin author hosts, with their catalog browsers and `/mcp`) record one entry per
+  request, kept 3 months,
   read only by the plugin author to see what is used and what fails. An entry holds the
   catalog, the tool or operation, the register or variable ids the request names (for
   the MCP `order` tool, the variables in the project), the search text with any run of
@@ -29,7 +33,7 @@ metadata catalog operated by the plugin author: the global catalog at
   users. Nothing else from a `project_data.json` is recorded. The regkit.se start page
   itself is not recorded; the catalog API calls it makes (the data holders it lists) are
   counted like any other browsing.
-- **The catalog browser** (regkit.se and `data.swecov.se`) handles a project draft in
+- **The catalog browser** (on regkit.se and the stewards' hosts) handles a project draft in
   three ways:
   - **Kept in the browser.** The draft is saved in the browser's local storage, on your
     machine only.
