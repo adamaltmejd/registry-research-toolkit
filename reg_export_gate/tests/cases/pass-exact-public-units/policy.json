@@ -4,7 +4,7 @@
   "name": "aggregates-public-cutoffs",
   "version": 1,
   "description": "The corpus policy for public units: aggregates-min10 with admission cutoffs declared public, so a count of cutoffs is published exact.",
-  "schema": { "name": "aggregates", "version": 5 },
+  "schema": { "name": "aggregates", "version": 6 },
   "min_cell_count": 10,
   "statistic_significant_digits": 4,
   "cell_key": {

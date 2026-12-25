@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "A count of a unit the policy declares public (exact_units, here cutoff) is published exact: n_units is its true count, without noise and without the unit floor, and its cell key may be null or is not read. 3 cutoffs beside 40 persons are published as 3 while the persons draw +2 (42), where 3 schools, a unit the policy does not list, are suppressed (count_units_too_small); 12 cutoffs with a key that would draw +2 are published as 12 beside persons drawn at -1 (39). The person floor stays on every row: 12 cutoffs beside 9 persons are suppressed with the persons. A statistic on 3 public cutoffs keeps its unit floor: its n_units is published exact and its persons noisy, and its value is suppressed (statistic_support_too_small). The balanced-panel flag on an exact count reads only published figures, since the exact count hides nothing: 51 cutoffs beside 10 persons drawn at +5 and beside 11 drawn at +4 are both published as 15 persons, and both are flagged, because some person count in the published 15 ± D divides 51 rows back exactly; the earlier rows are not flagged.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "policy.json",
@@ -226,7 +226,14 @@
           "name": "statistic",
           "type": "string",
           "values": [
-            "mean_admission_score"
+            "mean"
+          ]
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": [
+            "admission_score"
           ]
         },
         {
@@ -255,6 +262,13 @@
           "type": "int64",
           "values": [
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            3
           ]
         },
         {
@@ -470,6 +484,11 @@
         },
         {
           "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },

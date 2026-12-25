@@ -121,6 +121,11 @@
           "values": []
         },
         {
+          "name": "variable",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -137,6 +142,11 @@
         },
         {
           "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },
@@ -402,6 +412,11 @@
         },
         {
           "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },

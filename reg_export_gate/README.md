@@ -113,12 +113,18 @@ counts <- data.frame(
 by_year <- cells("year")
 means <- aggregate(list(value = d$value), d["year"], mean, na.rm = TRUE)
 by_year <- merge(by_year, means)
+# Persons with a value that is not zero: a mean on 1 to 9 of them is suppressed.
+some <- d[!is.na(d$value) & d$value != 0, ]
+nonzero <- aggregate(list(nonzero_true = some$id), some["year"], function(x) length(unique(x)))
+by_year <- merge(by_year, nonzero, all.x = TRUE)
+by_year$nonzero_true[is.na(by_year$nonzero_true)] <- 0L
 statistics <- data.frame(
   table = "mean_by_year", year = as.integer(by_year$year), group_1 = NA_character_,
   group_2 = NA_character_, group_3 = NA_character_, group_4 = NA_character_,
   group_5 = NA_character_, unit = NA_character_,
-  statistic = "mean_value", n_true = by_year$n_true, n_key = by_year$n_key,
-  units_true = NA_integer_, units_key = NA_integer_, top_1_share = NA_real_,
+  statistic = "mean", variable = "value", n_true = by_year$n_true, n_key = by_year$n_key,
+  units_true = NA_integer_, units_key = NA_integer_, nonzero_true = by_year$nonzero_true,
+  top_1_share = NA_real_,
   top_2_share = NA_real_, review_flag = NA_character_, value = by_year$value
 )
 # A mean over no values is NaN in R; the gate refuses NaN, so make it NA.
@@ -203,7 +209,7 @@ digits, then capitals, then lowercase),
   | `setup`      | A path, package, schema or policy problem, or writing the export failed; see the rule                                      |
   | `inventory`  | `staging` does not hold exactly the schema's files: one missing, an extra or hidden file, a folder, a stray `receipt.json` |
   | `structure`  | A file is not Parquet, a column is missing, extra, out of order or of the wrong type, or a truth, key or design figure is impossible (a negative truth, a key on a true 0) |
-  | `disclosure` | A NaN (use `NA`), or a statistic without its truth                                                                         |
+  | `disclosure` | A NaN (use `NA`), or a statistic without its truth or its `nonzero_true`                                                   |
   | `backstop`   | A published value, text or number, looks like a personnummer                                                               |
 
 The `backstop` scan is a last check, not a control. MONA data carries pseudonymized

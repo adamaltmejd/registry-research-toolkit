@@ -1,0 +1,17 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A statistic with dominance shares is a magnitude, and names its non-zero contributors (nonzero) too: the shipped schema's statistics file without them refuses (schema_invalid).",
+  "schema": "schema.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "schema.json",
+        "rule": "schema_invalid"
+      }
+    ]
+  }
+}

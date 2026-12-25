@@ -104,6 +104,7 @@ export_gate <- local({
     "parameters",
     "cells",
     "dominance",
+    "nonzero",
     "values",
     "required",
     "description"
@@ -114,6 +115,8 @@ export_gate <- local({
   DOMINANCE <- "dominance"
   BALANCED_PANEL <- "balanced_panel"
   CELL_KEY_ZERO <- "cell_key_zero"
+  SMALL_SHARE <- "small_share"
+  ID_LIKE_LABELS <- "id_like_labels"
   # The model statistics the residual degrees-of-freedom rule suppresses.
   DF_SCOPE <- c(
     "estimate",
@@ -232,7 +235,7 @@ export_gate <- local({
 
   # The stock schema this gate reads (`reg_export_gate/schemas/`; the Rust gate
   # takes it from its compiled-in copy): keep it equal to the schema file's version.
-  STOCK_SCHEMA <- list(name = "aggregates", version = 5L)
+  STOCK_SCHEMA <- list(name = "aggregates", version = 6L)
 
   # The line beside a setup refusal when the project pins another version of
   # the stock schema than this gate reads, or NULL.
@@ -293,7 +296,7 @@ export_gate <- local({
     optional <- function(field, roles) !given(field) || names_role(col[[field]], roles)
     count_fields <- given("units") || given("cell_key") || given("persons")
     statistic_fields <- any(vapply(
-      c("support", "unit_support", "min_support", "parameters", "cells", "dominance"),
+      c("support", "unit_support", "min_support", "parameters", "cells", "dominance", "nonzero"),
       given,
       NA
     ))
@@ -321,6 +324,9 @@ export_gate <- local({
         names_role(col$support, c(COUNT_ROLES, "check_only")) &&
         optional("unit_support", "check_only") &&
         optional("parameters", "check_only") &&
+        optional("nonzero", "check_only") &&
+        # A magnitude's contributors are counted beside its shares.
+        (!given("dominance") || given("nonzero")) &&
         (!given("min_support") || is_count(col$min_support)) &&
         (!given("cells") || is_flag(col$cells)) &&
         (!given("dominance") ||
@@ -376,7 +382,7 @@ export_gate <- local({
     # a dominance share (a double), so some rule reads it and as one thing.
     truths <- c(
       unlist(lapply(columns, function(col) {
-        unlist(col[c("support", "unit_support", "units", "persons", "parameters")])
+        unlist(col[c("support", "unit_support", "units", "persons", "parameters", "nonzero")])
       })),
       cells$within
     )
@@ -446,7 +452,7 @@ export_gate <- local({
     c(
       unlist(lapply(file$columns, function(col) {
         c(
-          unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters")]),
+          unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters", "nonzero")]),
           if (!is.null(col$support)) support_truth(col$support),
           unlist(col$dominance)
         )
@@ -458,7 +464,8 @@ export_gate <- local({
   # One column, one role (DESIGN.md, "Bindings"): each truth a disclosure rule
   # reads as one thing only, rank's parameters, wald_chi2's fit parameters, the
   # n_obs count's rows and the cluster count's clusters, is a column no other
-  # field names, whatever role the naming columns declare. Shared with a
+  # field names, and a statistic's non-zero contributors one that only nonzero
+  # fields name, whatever role the naming columns declare. Shared with a
   # support or another count, a rule would read the wrong figure: 10 schools
   # as the parameters of an intercept-only fit. The Rust gate's dedicated.
   dedicated <- function(file) {
@@ -471,7 +478,9 @@ export_gate <- local({
       field("rank", "parameters"), field("wald_chi2", "parameters"),
       field("n_obs", "units"), field("clusters", "units")
     )
-    all(vapply(read, function(truth) sum(named == truth) == 1L, NA))
+    nonzero <- unlist(lapply(file$columns, function(col) col$nonzero))
+    all(vapply(read, function(truth) sum(named == truth) == 1L, NA)) &&
+      all(vapply(nonzero, function(truth) sum(named == truth) == sum(nonzero == truth), NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that
@@ -1079,6 +1088,7 @@ export_gate <- local({
           col$persons,
           col$unit_support,
           col$parameters,
+          col$nonzero,
           if (!is.null(col$support)) truth_of(cand, col$support)
         )
       })),
@@ -1086,6 +1096,16 @@ export_gate <- local({
     ))
     for (name in truths) {
       if (any_true(below_int(columns[[name]], 0))) add("truth_invalid", name)
+    }
+    # No more contributors than the row's persons, or units where it has them.
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero)) next
+      k <- columns[[col$nonzero]]$cast(arrow::int64())
+      for (name in c(truth_of(cand, col$support), col$unit_support)) {
+        if (any(compare("greater", k, columns[[name]]$cast(arrow::int64())), na.rm = TRUE)) {
+          add("truth_invalid", col$nonzero)
+        }
+      }
     }
     # A count resting on persons counts something of theirs: never without
     # them, and estimation rows hold each of the model's persons at least once.
@@ -1352,6 +1372,15 @@ export_gate <- local({
     }
   }
 
+  # Per row: whether the row is an intercept-only fit by rank's parameters.
+  intercept_rows <- function(cand) {
+    df <- df_of(cand)
+    if (is.null(df)) {
+      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
+    }
+    compare("less_equal", cand$columns[[df$parameters]], int64(1)) %in% TRUE
+  }
+
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
   # 51 payload bits through Parquet and the rewrite, so a cell that looks
   # suppressed could hold a value), and a non-null statistic without its
@@ -1384,6 +1413,12 @@ export_gate <- local({
           # which the intercept-only rule reads.
           if (!is.null(col$parameters) && col$name != "rank") {
             unsupported <- unsupported | is_null(columns[[col$parameters]])
+          }
+          # The non-zero contributors the statistic names; on a cell statistic,
+          # read on intercept-only rows.
+          if (!is.null(col$nonzero)) {
+            needs <- if (isTRUE(col$cells)) intercept_rows(cand) else TRUE
+            unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
@@ -1582,6 +1617,20 @@ export_gate <- local({
           suppress(col$name, cand$cells$small, "cell_too_small", cand$cells$cell)
         }
       }
+    }
+    # A statistic with 1 to the floor less one non-zero contributors goes, since
+    # it times the published N is their total; on a cell statistic, read on
+    # intercept-only rows, and with it every statistic on the row's cells.
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero)) next
+      few <- small(columns[[col$nonzero]], floor) %in% TRUE
+      gone <- col$name
+      if (isTRUE(col$cells)) {
+        few <- few & intercept_rows(cand)
+        on_cells <- Filter(function(c) isTRUE(c$cells), cand$spec$columns)
+        gone <- union(gone, vapply(on_cells, function(c) c$name, ""))
+      }
+      for (name in gone) suppress(name, few, "contributors_too_small")
     }
     # The count the gate wrote on a truth (before suppression): the published N
     # the cluster rule reads. NULL if no count rests on it.
@@ -1806,6 +1855,45 @@ export_gate <- local({
       flag(hit & !is_null(y) & is.na(rules[[col$name]]), BALANCED_PANEL)
     }
     flag(keyless, CELL_KEY_ZERO)
+    # A published mean between 0 and 1 that reads as a share of under the floor's
+    # persons (and units, where the row has them), on either side.
+    statistic <- model_column(cand, "statistic", role = "dimension", type = "string")
+    value <- model_column(cand, "value", type = "double")
+    if (!is.null(statistic) && !is.null(value)) {
+      spec <- spec_of(cand, "value")
+      number <- function(name) as.vector(columns[[name]]$cast(arrow::float64(), safe = FALSE))
+      size <- number(truth_of(cand, spec$support))
+      if (!is.null(spec$unit_support)) {
+        size <- pmin(size, number(spec$unit_support), na.rm = TRUE)
+      }
+      v <- as.vector(value)
+      share <- as.vector(statistic) %in% "mean" & v > 0 & v < 1 &
+        (v * size < floor | (1 - v) * size < floor)
+      flag(share %in% TRUE & is.na(rules[["value"]]), SMALL_SHARE)
+    }
+    # A table (one value of `table`, else the file) of 20 or more rows, with a
+    # free-text label beside `table` and 90% or more of its counts suppressed: its
+    # labels may be ids, and the reviewer reads them.
+    counted <- Filter(function(col) col$role %in% COUNT_ROLES, cand$spec$columns)
+    labels <- Filter(function(col) {
+      col$role == "dimension" && col$type == "string" && col$name != "table" &&
+        is.null(col$values)
+    }, cand$spec$columns)
+    if (length(counted) && length(labels)) {
+      per_row <- function(f, of) Reduce(`+`, lapply(of, f), integer(n))
+      supplied <- per_row(function(col) !is_null(written[[col$name]]), counted)
+      nulled <- per_row(function(col) !is.na(rules[[col$name]]), counted)
+      labelled <- per_row(function(col) !is_null(columns[[col$name]]), labels) > 0L
+      table <- model_column(cand, "table", role = "dimension", type = "string")
+      of <- if (is.null(table)) rep("", n) else tokens(table)
+      for (rows in split(seq_len(n), of)) {
+        total <- sum(supplied[rows])
+        if (length(rows) >= 20L && any(labelled[rows]) && total > 0L &&
+          10 * sum(nulled[rows]) >= 9 * total) {
+          flag(seq_len(n) %in% rows, ID_LIKE_LABELS)
+        }
+      }
+    }
     flags <- list()
     for (row in which(lengths(by_row) > 0L)) {
       flags[[length(flags) + 1L]] <- list(row = row, codes = as.list(by_row[[row]]))

@@ -1596,9 +1596,11 @@ const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
      <li>Watch for figures that pin a group's exact N, especially across repeated exports \
      and partitions (a Total row beside all group means).</li>\n\
      <li>Read the text columns for ids and personal names; in a describe run they hold the \
-     delivery's file and column names.</li>\n\
+     delivery's file and column names. On rows flagged <code>id_like_labels</code> read the \
+     labels: they may be ids.</li>\n\
      <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \
-     small share or an exact count given as a statistic.</li>\n\
+     small share or an exact count given as a statistic (<code>small_share</code> flags only a \
+     mean between 0 and 1, so not a percentage).</li>\n\
      <li>A weighted quantile can be one person's value where a few persons carry much of the \
      weight.</li>\n\
      <li>A Total row whose shown groups leave one out gives that group back by \

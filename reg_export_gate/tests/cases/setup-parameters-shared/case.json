@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "One column, one role: a truth a disclosure rule reads as one thing only (rank's parameters, wald_chi2's fit parameters, n_obs's rows, the cluster count's clusters) is a column no other field names. Here rank names schools_true as its parameters while the estimate rests on it as its second unit (unit_support): on an intercept-only control mean the rule would compare 10 schools to 1 and publish a standard error that, beside the group's SD, gives N back (SE 0.4, SD 2, N 25). Setup refuses it (schema_invalid). The shipped schema, with a dedicated params_true, is the twin.",
   "schema": "schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -213,7 +213,14 @@
           "name": "statistic",
           "type": "string",
           "values": [
-            "mean_income"
+            "mean"
+          ]
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": [
+            "income"
           ]
         },
         {
@@ -242,6 +249,13 @@
           "type": "int64",
           "values": [
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            10
           ]
         },
         {
@@ -581,6 +595,16 @@
             33554432,
             33554432,
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            20,
+            40,
+            30,
+            20
           ]
         },
         {

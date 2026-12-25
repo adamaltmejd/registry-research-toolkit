@@ -24,6 +24,8 @@ pub(crate) const DOMINANCE: &str = "dominance";
 pub(crate) const BALANCED_PANEL: &str = "balanced_panel";
 /// The gate's flag on a row with a count whose cell key is 0 beside a truth.
 pub(crate) const CELL_KEY_ZERO: &str = "cell_key_zero";
+pub(crate) const SMALL_SHARE: &str = "small_share";
+pub(crate) const ID_LIKE_LABELS: &str = "id_like_labels";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -108,6 +110,11 @@ pub struct Column {
     /// of its total, and the two largest units' combined share.
     #[serde(default)]
     pub dominance: Option<Vec<String>>,
+    /// The check-only count of a mean's, standard deviation's or estimate's
+    /// contributors with a non-zero value; on 1 to the floor less one the gate
+    /// suppresses the figure. A statistic with `dominance` names it.
+    #[serde(default)]
+    pub nonzero: Option<String>,
     /// A string dimension's closed set of values.
     #[serde(default)]
     pub values: Option<Vec<String>>,
@@ -482,7 +489,8 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
         || col.min_support.is_some()
         || col.parameters.is_some()
         || col.cells.is_some()
-        || col.dominance.is_some();
+        || col.dominance.is_some()
+        || col.nonzero.is_some();
     let plain =
         !count_fields && !statistic_fields && col.values.is_none() && col.required.is_none();
     match col.role {
@@ -513,6 +521,9 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
             names(&col.support, supports)
                 && optional(&col.unit_support, check_only)
                 && optional(&col.parameters, check_only)
+                && optional(&col.nonzero, check_only)
+                // A magnitude's contributors are counted beside its shares.
+                && (col.dominance.is_none() || col.nonzero.is_some())
                 && col.min_support.is_none_or(|n| n >= 1)
                 && col.dominance.as_ref().is_none_or(|shares| {
                     shares.len() == 2
@@ -530,7 +541,7 @@ fn valid_column<'a>(col: &Column, col_of: &impl Fn(&str) -> Option<&'a Column>) 
 
 /// How many fields of `file` name the column `name`: a support (resolved
 /// through the count it names to that count's truth), a truth, a key, a
-/// parameter count, a dominance share, or the cells' `within`.
+/// parameter count, a non-zero count, a dominance share, or the cells' `within`.
 fn columns_naming(file: &File, name: &str) -> usize {
     let support = |s: &str| {
         file.column(s)
@@ -545,6 +556,7 @@ fn columns_naming(file: &File, name: &str) -> usize {
             &c.persons,
             &c.cell_key,
             &c.parameters,
+            &c.nonzero,
         ]
         .into_iter()
         .flatten()
@@ -563,7 +575,8 @@ fn columns_naming(file: &File, name: &str) -> usize {
 /// `wald_chi2`'s fit parameters, the `n_obs` count's rows and the cluster
 /// count's clusters, is a column no other field names. Shared with a support or
 /// another count, a rule would read the wrong figure: 10 schools as the
-/// parameters of an intercept-only fit.
+/// parameters of an intercept-only fit. A statistic's non-zero contributors are
+/// likewise a column only `nonzero` fields name.
 fn dedicated(file: &File) -> bool {
     // By name, whatever role the column declares.
     let parameters = |name: &str| file.column(name).and_then(|c| c.parameters.clone());
@@ -577,6 +590,17 @@ fn dedicated(file: &File) -> bool {
     .into_iter()
     .flatten()
     .all(|truth| columns_naming(file, &truth) == 1)
+        && file
+            .columns
+            .iter()
+            .filter_map(|c| c.nonzero.as_deref())
+            .all(|truth| {
+                let named = file
+                    .columns
+                    .iter()
+                    .filter(|c| c.nonzero.as_deref() == Some(truth));
+                columns_naming(file, truth) == named.count()
+            })
 }
 
 fn valid_columns(file: &File) -> bool {
@@ -620,6 +644,7 @@ fn valid_columns(file: &File) -> bool {
                 &c.units,
                 &c.persons,
                 &c.parameters,
+                &c.nonzero,
             ]
         })
         .filter_map(|r| r.as_deref())

@@ -27,7 +27,7 @@ use crate::spec::{
 use crate::{Refusal, Warning};
 
 /// The `aggregates` schema version the package must state.
-const SCHEMA_VERSION: u64 = 5;
+const SCHEMA_VERSION: u64 = 6;
 /// The `format` of the export gate's receipt.
 const RECEIPT_FORMAT: &str = "reg-export-gate/receipt";
 /// The persons simulated to count who is eligible, and their seed.

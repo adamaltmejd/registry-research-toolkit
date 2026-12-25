@@ -121,6 +121,11 @@
           "values": []
         },
         {
+          "name": "variable",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -137,6 +142,11 @@
         },
         {
           "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },
@@ -448,6 +458,17 @@
             null,
             null,
             0
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            40,
+            40,
+            null,
+            40,
+            40
           ]
         },
         {

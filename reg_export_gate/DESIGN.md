@@ -12,7 +12,7 @@ too few true persons suppressed, every statistic rounded. It derives nothing ("T
 disclosure control"). The MONA check (`export_gate.R`), the schema and policy and the
 case corpus are built, and so is the Rust binary,
 [`crates/reg-export-gate`](../crates/reg-export-gate/DESIGN.md) (#1803), the reference
-the R check imitates. Both read the default under "`aggregates` version 5", with the
+the R check imitates. Both read the default under "`aggregates` version 6", with the
 file caps set by the policy ("File caps"). Trial steps for MONA are in
 [README.md](README.md).
 
@@ -160,7 +160,9 @@ Every object is closed: an unknown key is a setup refusal.
     `wald_chi2` naming any other column (a count's truth, `rank`'s parameters), it is
     `schema_invalid` (Bindings, below). `dominance` names two check-only `double` columns,
     the largest unit's share and the two largest units' combined share of the
-    statistic's total ("A dominance flag the gate computes").
+    statistic's total ("A dominance flag the gate computes"). `nonzero` names the
+    check-only count of the statistic's contributors with a non-zero value ("A mean
+    rests on its contributors"); a statistic with `dominance` names it.
   - **Bindings: one column, one role** (review round 8, OPS ruling 2026-12-17). Every
     field above that names another column is a binding a rule reads. Each must name a
     check-only column of its own kind, and a column a rule reads as one thing only is
@@ -179,13 +181,14 @@ Every object is closed: an unknown key is a setup refusal.
     | `unit_support` | a check-only `integer` truth | `schema_invalid` (kind) |
     | `cells.within` | a check-only `integer` truth of its file | `schema_invalid` |
     | `dominance` | two distinct check-only `double` shares, named only as shares | `schema_invalid` (kind) |
+    | `nonzero` | a check-only `integer` truth, named only by `nonzero` fields | `schema_invalid` (dedicated) |
     | `rank.parameters` | a check-only `integer` named by nothing else, beside an `n_obs` count | `schema_invalid` (dedicated) |
     | `wald_chi2.parameters` | `fit_params_true`, a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
     | `n_obs.units` | a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
     | `clusters.units` (the cluster count) | a check-only `integer` named by nothing else | `schema_invalid` (dedicated) |
 
-    The last four are *dedicated*: their rules read the column as a parameter count, a
-    row count or a cluster count, never as persons. The truths of persons and of other
+    The last five are *dedicated*: their rules read the column as a count of contributors,
+    a parameter count, a row count or a cluster count, never as persons. The truths of persons and of other
     units (`units`, `persons`, `support`, `unit_support`, `within`) may be shared among
     themselves, since every rule reads them as what they count (`n_true` is a count's
     truth, the persons behind other counts, the support of statistics and the cells'
@@ -211,7 +214,7 @@ Every object is closed: an unknown key is a setup refusal.
   - `check_only`: a true figure, a cell key or a dominance share, present in staging,
     read by the rules, never exported, not scanned by the backstop. Some column must
     name it, as exactly one of a truth (`support`, `unit_support`, `units`, `persons`,
-    `parameters`, a file's `cells.within`), a key (`cell_key`), both `integer`, or a
+    `parameters`, `nonzero`, a file's `cells.within`), a key (`cell_key`), both `integer`, or a
     share (`dominance`), `double`.
   - `review_flag`: a `string` column, at most one per file, holding null or one code of
     the policy's `review_flags` ("Review flags"). Never exported.
@@ -338,15 +341,16 @@ or without `r_squared_min_rank` (as any written for gate 0.14.0 or older) is
 
 ### The shipped files
 
-`schemas/aggregates.schema.json` (version 5) and `schemas/aggregates-min10.policy.json`
-(`aggregates-min10`, version 7: version 6's rules tightened with
-`r_squared_min_rank: 3`, keeping the name under the tightening rule below; version 6
-was version 5's rules with the default file caps written out and no public unit), the
+`schemas/aggregates.schema.json` (version 6) and `schemas/aggregates-min10.policy.json`
+(`aggregates-min10`, version 8: version 7's rules for schema version 6, whose means
+and estimates name their contributors and whose `statistic` is `mean` or `sd`, a
+tightening, so it keeps the name under the rule below; version 7 added
+`r_squared_min_rank: 3`), the
 toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
 project, and the only shipped pair. A project may replace it with its own. A file the
 project does not use is written with zero rows. Its files, and what each field may
-reveal, are in "`aggregates` version 5"; its disclosure model is "The disclosure
+reveal, are in "`aggregates` version 6"; its disclosure model is "The disclosure
 control". Versions 2 (a floor of 5,
 counts perturbed by the pipeline and checked by the gate), 3 and 4 and the `trial` and
 `mock-stats` pairs are in git history; a project that pinned a copy of one keeps its
@@ -368,10 +372,10 @@ Known limits of the default: dominance is a reviewer flag, not a suppression, so
 magnitude statistic over firms (a mean turnover) dominated by one firm is published and
 flagged for the reviewer ("A dominance flag the gate computes"; [O] p. 24 calls
 dominance more of a concern for business statistics). Free string keys (`table`,
-`group_1` to `group_5`, `statistic`, `variable`, `model`, `outcome`, `term`,
+`group_1` to `group_5`, `variable`, `model`, `outcome`, `term`,
 `parameter`) are an open channel that the backstop and the reviewer cover; a count
-published as a `statistics.parquet` value (an exact `n_obs`) is one such use, and the
-reviewer refuses it. The gate cannot see a group-level variable the pipeline did
+published as a `statistics.parquet` value (an exact `n_obs` as the `mean` of a
+`variable`) is one such use, and the reviewer refuses it. The gate cannot see a group-level variable the pipeline did
 not declare: a mean household income with a null `unit` is floored on persons only
 ("Counts of other units").
 
@@ -415,13 +419,13 @@ partial run is never checked, so it cannot become a releasable output. In order:
      keys);
    - `truth_invalid`: a negative truth, a truth whose published count would leave
      `int64`, a count's truth beside a null `persons` truth, an `n_obs` truth below its
-     persons, a `params_true` below the `rank`, and a support cell above its row's
-     `within` truth;
+     persons, a `params_true` below the `rank`, a statistic's non-zero contributors above
+     its persons or units, and a support cell above its row's `within` truth;
    - `design_invalid`: a string outside its dimension's `values`, a null in a `required`
      dimension, dominance shares not both null or both set with 0 ≤ s1 ≤ s12 ≤ 1, a
      `unit` set without its count of units or the reverse, the support join's rules (a
      duplicate cell, a support row that matches no row, a null cell truth; "Support
-     cells"), and the model rules ("`aggregates` version 5"): a `rank` or
+     cells"), and the model rules ("`aggregates` version 6"): a `rank` or
      `restrictions` below 1, a `rank` missing beside a non-null `estimate`, a negative
      `std_error`, `wald_chi2` or `first_stage_f`, an `r_squared` above 1, a
      `clusters_true` (the cluster count's truth) below 1 or above its bound (the
@@ -436,7 +440,8 @@ partial run is never checked, so it cannot become a releasable output. In order:
    NaN, whatever its role (`nan_value`): NaN is not null, and its payload bits (about
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
-   truth null, no support cell where it rests on cells, or, for a model statistic of the
+   truth null, no support cell where it rests on cells, the contributors its `nonzero`
+   names null (on a cell statistic, on an intercept-only row), or, for a model statistic of the
    degrees-of-freedom rule or a cluster count with a non-null truth, its estimation rows
    or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
@@ -615,6 +620,23 @@ observations (p. 32). The floor was 5 through version 2 of the default. A trial 
 measured the cost of 10: about 1.7% of its counts and of its statistics, all in tails
 and subgroup tables it did not need.
 
+**A mean rests on its contributors** (maintainer and COS, 2026-12-24). A mean, a
+standard deviation or an intercept-only estimate floored on every person in the cell
+publishes a mean over 200 persons of whom 3 have a non-zero value, and that mean times N
+is their total. So each names `nonzero`: a check-only count of the protected units whose
+weighted sum of the raw variable is not zero (a weight of 0 does not count; where the row
+counts a second unit, the fewer of persons and units). On 1 to the floor less one the
+gate nulls the figure (`contributors_too_small`); 0 publishes, a mean of 0 singling out
+no one. A negative variable is the same rule, so no sign is declared. On a cell
+statistic the count is read on an intercept-only row (`params_true` 1), and every
+statistic on the row's cells goes with the estimate. A figure staged without it is
+`unsupported_statistic`, and more contributors than the row's persons or units is
+`truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
+too (`schema_invalid`). Not covered, and left to the reviewer: a weighted quantile whose
+weight sits on a few units; a total less the shown groups, which gives back the group
+left out (there is no secondary suppression); and `r_squared` and `wald_chi2` in
+`models.parquet`.
+
 The floor is one parameter, the policy's `min_cell_count`, and it is common to every
 published figure: with `aggregates` the only shipped pair, there is no second floor. A
 cluster count is floored by it too, in clusters ("Clustered inference").
@@ -635,7 +657,8 @@ cell.
 - *Value-dependent* rules depend on the real data's cell sizes, which a mock run cannot
   know: the floor on a count's truth (`count_units_too_small`), a statistic's support
   (`statistic_support_too_small`, the quantiles' and a second unit's included), a
-  row's support cells (`cell_too_small`, "Support cells"), the residual degrees of
+  row's support cells (`cell_too_small`, "Support cells"), a statistic's non-zero
+  contributors (`contributors_too_small`, above), the residual degrees of
   freedom (`residual_df_too_small`), a cluster count (`cluster_count_too_small`,
   both below) and, by design rather than value, a clustered model's supplied inference
   but a normal interval (`clustered_inference`, "Clustered inference"), and an
@@ -671,7 +694,7 @@ the margin's mean times its N, less each other group's mean times its N, and eve
 perturbed, so the error is up to 5 persons' worth of a mean for each count in the sum,
 the size of the 1 to 9 persons' total being recovered. This is the design's argument,
 and so a reviewer check: a table whose margin escapes the noise (a total published as a
-`statistic`, a sum beside its mean) breaks it.
+`mean`, a sum beside its mean) breaks it.
 
 Two known limits of that argument, both reviewer checks. Differencing across tables: the
 noise cannot be averaged away for one cell, but a small group published inside many
@@ -896,7 +919,7 @@ The 2D rule reads D from the policy's `cell_key`; with the shipped D of 5, 2D is
 the same as the floor, but the two stay separate parameters. Both rules run on the row's
 own figures: `clusters`, and the `n_persons` the gate wrote for it.
 
-## `aggregates` version 5
+## `aggregates` version 6
 
 The default holds what a register study reports, a regression-discontinuity or
 instrumental-variable study's included: p-values and confidence intervals, comparison
@@ -926,9 +949,9 @@ shares, and `review_flag`.
 | File | Pipeline writes | Gate writes |
 |---|---|---|
 | `counts.parquet` | keys, `unit`; `n_true`, `n_key`, `units_true`, `units_key`, `review_flag` | `n_persons`, `n_units` |
-| `statistics.parquet` | keys, `unit`, `statistic`; `n_true`, `n_key`, `units_true`, `units_key`, `top_1_share`, `top_2_share`, `review_flag`; `value` | `n_persons`, `n_units` |
+| `statistics.parquet` | keys, `unit`, `statistic`, `variable`; `n_true`, `n_key`, `units_true`, `units_key`, `nonzero_true`, `top_1_share`, `top_2_share`, `review_flag`; `value` | `n_persons`, `n_units` |
 | `quantiles.parquet` | keys, `unit`, `variable`; `n_true`, `n_key`, `units_true`, `units_key`, `review_flag`; `p10` to `p90` | `n_persons`, `n_units` |
-| `coefficients.parquet` | keys, `term`, `inference`; `n_true`, `n_key`, `obs_true`, `obs_key`, `params_true`, `clusters_true`, `clusters_key`, `top_1_share`, `top_2_share`, `review_flag`; `rank`, `estimate`, `std_error`, `p_value`, `ci_lower`, `ci_upper`, `first_stage_f` | `n_persons`, `n_obs`, `clusters` |
+| `coefficients.parquet` | keys, `term`, `inference`; `n_true`, `n_key`, `obs_true`, `obs_key`, `params_true`, `clusters_true`, `clusters_key`, `nonzero_true`, `top_1_share`, `top_2_share`, `review_flag`; `rank`, `estimate`, `std_error`, `p_value`, `ci_lower`, `ci_upper`, `first_stage_f` | `n_persons`, `n_obs`, `clusters` |
 | `models.parquet` | keys; `n_true`, `n_key`, `obs_true`, `obs_key`, `params_true`, `fit_params_true`, `clusters_true`, `clusters_key`, `review_flag`; `rank`, `r_squared`, `wald_chi2`, `restrictions` | `n_persons`, `n_obs`, `clusters` |
 | `design.parquet` | keys, `parameter`; `n_true`, `review_flag`; `value` | nothing |
 | `support.parquet` | the model keys, `term`, `cell`; `cell_true`, `cell_key` | `n_persons` |
@@ -947,6 +970,11 @@ degrees-of-freedom rule suppresses the model statistics and, of the counts, only
 `clusters`: a count that shares a statistic's name keeps its own rules. A file that holds
 a column of one of these names and roles gets its rules, whichever schema declares it; a
 project schema that names its columns otherwise gets none of them.
+
+**`statistics.parquet`**: one mean-type statistic per row. `statistic` is `mean` or
+`sd` and nothing else (maintainer and COS, 2026-12-24), and `variable` names what it is
+of. A name of the project's own let a total, a maximum or a share stand where only a mean
+was floored.
 
 **`coefficients.parquet`**: one estimate per row, a regression term, a comparison of two
 groups (a difference in means, a discontinuity, a first stage), a first-stage F under its
@@ -1774,7 +1802,7 @@ The code is the category; the rule locates the finding. Both are stable.
   the sealed one.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
-`cell_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
+`cell_too_small`, `contributors_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
 `clustered_inference`, `intercept_only` and `few_parameters`, suppress and pass; they are never refusals.
 They are rule names in the receipt's record of suppressions.
 
@@ -2007,13 +2035,19 @@ it changes (maintainer, 2026-12-09). The review shows it with a warning pill.
   cluster is), `discrete_outcome` (a mean, a difference, a standard error or a
   resampling bound of a discrete outcome on a group of fewer than a few hundred) and
   `dominance` (a magnitude over units one of which may dominate), and the gate's
-  `balanced_panel` (a count of rows that divides back to its exact persons). The
+  `balanced_panel` (a count of rows that divides back to its exact persons). The gate
+  sets three more that need no code in the policy: `cell_key_zero` (above);
+  `small_share`, a published `mean` between 0 and 1 where value × n or (1 − value) × n is
+  under the floor (n the true persons, or units where fewer), which reads as a share of
+  few (a share given as a percentage is missed); and `id_like_labels`, on every row of a
+  table (a value of `table`, else the file) of 20 or more rows with a free-text label
+  beside `table` and 90% or more of its counts suppressed. A grouping by an id looks like
+  that: the reviewer reads the labels, which are in the export. The
   pipeline writes one code per row: a row at more than one risk takes the one whose
   check is most at stake (the template's order), since a list would make the column a
   set the review must compare. The gate adds its own codes after it, each once, in a
-  fixed order (`dominance`, `balanced_panel`, `cell_key_zero`; "A dominance flag the
-  gate computes", "Observation counts are published", "The gate applies the count
-  noise"), so a row's flags are a list. `cell_key_zero` needs no code in the policy.
+  fixed order (`dominance`, `balanced_panel`, `cell_key_zero`, `small_share`,
+  `id_like_labels`), so a row's flags are a list.
 - **Where it goes.** The gate checks the code and drops the column in the rewrite, like
   any check-only column: it is never exported, never in the receipt and not scanned by
   the backstop (its values are the policy's). The gate writes the flags into the review
@@ -2160,7 +2194,7 @@ The Rust binary and the R file are two implementations of one check, an exceptio
 "one implementation per contract". One case corpus (schema and candidate folder →
 expected export or refusal) runs against both, so their agreement is the oracle. The
 binary is the reference; `EXPORT_GATE_VERSION` in the R file is its pin, in every
-receipt: it names the binary version the R file imitates (0.15.0, the binary's version too;
+receipt: it names the binary version the R file imitates (0.16.0, the binary's version too;
 `crates/reg-export-gate/DESIGN.md`, "The R gate follows"). The R file may lag the binary;
 the corpus marks a case with `gate_min`, and the R run skips a case past its version.
 

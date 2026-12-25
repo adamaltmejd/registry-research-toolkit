@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "Rows are matched on their dimension columns, not their position: a key the approved export lacks (2021 north, 2021 south) is new, one only it holds (2020 south) is removed (by its row there), a key both hold whose count moved (15 to 16 true persons) is changed, naming that column, and a key both hold with the same count is unchanged though it moved. A file written with zero rows (as a project writes one it does not use) has no row to call new, and its approved row is removed. The review carries the pipeline's flag by row of this export; the receipt records the gate's suppression of the new 2021 south count (a truth of 9).",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -191,7 +191,14 @@
             "name": "statistic",
             "type": "string",
             "values": [
-              "mean_income"
+              "mean"
+            ]
+          },
+          {
+            "name": "variable",
+            "type": "string",
+            "values": [
+              "income"
             ]
           },
           {
@@ -220,6 +227,13 @@
             "type": "int64",
             "values": [
               null
+            ]
+          },
+          {
+            "name": "nonzero_true",
+            "type": "int64",
+            "values": [
+              37
             ]
           },
           {
@@ -435,6 +449,11 @@
           },
           {
             "name": "clusters_key",
+            "type": "int64",
+            "values": []
+          },
+          {
+            "name": "nonzero_true",
             "type": "int64",
             "values": []
           },
@@ -912,6 +931,11 @@
           "values": []
         },
         {
+          "name": "variable",
+          "type": "string",
+          "values": []
+        },
+        {
           "name": "n_true",
           "type": "int64",
           "values": []
@@ -928,6 +952,11 @@
         },
         {
           "name": "units_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },
@@ -1136,6 +1165,11 @@
         },
         {
           "name": "clusters_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "nonzero_true",
           "type": "int64",
           "values": []
         },
