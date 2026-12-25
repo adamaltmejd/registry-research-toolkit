@@ -43,7 +43,7 @@ evidence = "private:ev-0117"
 
 [[statement]]
 kind = "assert"
-subject = "industrins-varuproduktion: KvantText @1990..2024"
+subject = "industrins-varuproduktion: KvantText @1996..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Anger vilken kvantitetsenhet som gäller för levererad och totalt producerad kvantitet.", "definition" = "Anger vilken kvantitetsenhet som gäller för levererad och totalt producerad kvantitet." } }
 evidence = "private:ev-0118"
 
