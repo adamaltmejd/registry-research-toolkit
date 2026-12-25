@@ -106,7 +106,9 @@ After every merge to `main`, check the Candidate workflow as well as CI
 background. A red run goes to the COS at once. PR CI does not run the steward pair
 conformance, so after a merge touching `crates/reg-catalog`, `crates/reg-build`,
 `curation/` or the order code, merge nothing more on those paths until Candidate is green
-with both steward checks.
+with both steward checks. Candidate skips the steward checks when no builder input changed,
+and `reg-catalog` sources are not one. A run that skipped them has not checked them: tell
+the COS.
 
 A PR rebased over another lock change to the same register locks that register again on the
 build VM before it merges: git merges lock records without a conflict, and PR CI cannot
