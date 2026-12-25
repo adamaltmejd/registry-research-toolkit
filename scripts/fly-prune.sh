@@ -15,7 +15,9 @@ ACCEPT='Accept: application/vnd.oci.image.index.v1+json, application/vnd.oci.ima
 KEEP=10
 auth="x:$FLY_API_TOKEN"
 listing=""
-for t in $(curl -fsS -u "$auth" "$REPO_URL/tags/list" | jq -r '.tags[]'); do
+# Assigned first: a failed listing inside `for t in $(...)` would prune nothing and exit 0.
+tags=$(curl -fsS -u "$auth" "$REPO_URL/tags/list" | jq -r '.tags[]')
+for t in $tags; do
 	top_digest=$(curl -fsSI -u "$auth" -H "$ACCEPT" "$REPO_URL/manifests/$t" |
 		tr -d '\r' | awk -F': ' 'tolower($1)=="docker-content-digest" {print $2}')
 	manifest=$(curl -fsS -u "$auth" -H "$ACCEPT" "$REPO_URL/manifests/$t")

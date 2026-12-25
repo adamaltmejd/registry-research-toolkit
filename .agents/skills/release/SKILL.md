@@ -98,9 +98,7 @@ disagreement fails 8d and needs the maintainer's call.
 ## After publish: the catalog diff review
 
 When 8c found changes (the `catalog` summary; the run's `release-evidence-X.Y.Z` artifact
-holds the text diff, at most 20 entries per section; for all of them run `reg-build diff
-OLD NEW -n 1000000` on the two published catalogs), start a fresh review agent on the
-diff. Its brief:
+holds the whole text diff), start a fresh review agent on the diff. Its brief:
 id changes (verify's count), removed tables or columns, cross-schema lines, description
 churn, anything the merged PRs do not explain. It appends a `Catalog review: ok` or
 `Catalog review: fix` section, with the lines it questions, to the release notes
