@@ -1,0 +1,93 @@
+# A register workbook in the provider's template, one `[[sheet]]` per sheet, its rows as
+# the cells from column A; "" is an empty cell. Made-up content; each sheet has a shape
+# the delivered workbooks have.
+
+[[sheet]]
+name = "Deldatamängder"
+rows = [
+  ["Deldatamängdsnamn", "Data från", "Data till"],
+  ["T", "1952", "2020"],
+]
+
+[[sheet]]
+name = "Metadata_variabler"
+rows = [
+  ["Deldatamängdsnamn", "Variabelnamn", "Värdemängd", "Länk kodverk", "Datatyp", "Data från", "Data till"],
+  # Three code-list periods inside one row's bounds, one of them a changeover year.
+  ["T", "UTSATT", "Se kodlista", "Kodlista_utsatt", "Sträng (text)", "1973", ""],
+  # Its link names no sheet, so the sheet's name binds it; years no period covers.
+  ["T", "GRUND", "Se kodlista", "Se flik värdemängder GRUND", "Sträng (text)", "1952", ""],
+  # A link with a space where the sheet name has `_`; no period column.
+  ["T", "KOD1", "", "Kodlista KOD", "Sträng (text)", "", ""],
+  # Only the value-set cell names the sheet.
+  ["T", "YRKE1", "Se kodlista_YRKE1-2", "https://example.invalid/kva", "Sträng (text)", "2019", ""],
+  ["T", "FORM", "Se fliken \"KODLISTA_PLACERING\"", "", "Sträng (text)", "", ""],
+  # A sheet with `Från` and `Till` instead of a period.
+  ["T", "SJUKHUS", "", "Kodlista_sjukhus", "Sträng (text)", "1973", ""],
+  # Inline lists: commas and double spaces, a comma inside a label, the blank code.
+  ["T", "KON", "1=Man, 2=Kvinna  Blank=saknas, strängen är tom", "", "Sträng (text)", "", ""],
+  # Single spaces separate whole one-word assignments only.
+  ["T", "BARN", "1=pojke 2=flicka", "", "Sträng (text)", "", ""],
+  # Not a list: single spaces inside and between labels.
+  ["T", "PNRQ", "0=giltigt pnr 8=Ogiltigt pnr", "", "Sträng (text)", "", ""],
+]
+
+[[sheet]]
+name = "Kodlista_utsatt"
+rows = [
+  ["Variabelnamn", "Tidsperiod", "Kod", "Beskrivning"],
+  ["UTSATT", "1973-1990", "1", "Till hemmet"],
+  ["UTSATT", "", "2", "Till barnklinik"],
+  ["UTSATT", "1990/91-1998", "1", "Till hemmet"],
+  ["UTSATT", "", "2", "Till annan adress"],
+  ["UTSATT", "", "3", "Ej utskriven"],
+  ["UTSATT", "1999 och framåt", "1", "Ej hemskriven vid 28 dagar"],
+]
+
+[[sheet]]
+name = "Kodlista_GRUND"
+rows = [
+  ["Kodverk", "Grund"],
+  ["Tidsperiod", "Kod", "Beskrivning"],
+  ["1965", "1", "obduktion"],
+  ["1992-", "1", "Klinisk obduktion"],
+  ["", "2-3", "rättsmedicinsk undersökning"],
+  ["", "övr koder", "annan"],
+  ["", "Kod", "Beskrivning"],
+  ["", "10 och 11", "likbesiktning"],
+]
+
+[[sheet]]
+name = "Kodlista_KOD"
+rows = [
+  ["Kod", "Beskrivning"],
+  ["00", "Allmänmedicin"],
+  ["blank", "ej ifylld"],
+  ["?", "okänd"],
+  ["42331-2", "klumpfot"],
+]
+
+[[sheet]]
+name = "Kodlista_YRKE1-2"
+rows = [
+  ["Tidsperiod", "Kod", "Beskrivning"],
+  ["2019-", "XS910", "Arbetsterapeut"],
+  ["", "XS911", "Audionom"],
+]
+
+[[sheet]]
+name = "Kodlista_placering"
+rows = [
+  ["Tidsperiod", "Kod", "Beskrivning"],
+  ["1960-2016", "1", "familjehem"],
+  ["2018-", "A", "familjehem"],
+]
+
+[[sheet]]
+name = "Kodlista_sjukhus"
+rows = [
+  ["Variabelnamn", "Från", "Till", "Sjukhuskod", "Sjukhusnamn"],
+  ["SJUKHUS", "1973", "", "11010", "Danderyds sjukhus"],
+  ["SJUKHUS", "1973", "1984", "10012", "S:t Eriks sjukhus"],
+  ["SJUKHUS", "2001", "", "11010", "BB Stockholm"],
+]

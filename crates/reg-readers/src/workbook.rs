@@ -6,21 +6,26 @@
 //! - The tables sheet states tables (deldatamängder) with their bounds and frequency.
 //! - The variables sheet states one occurrence per row: the column, its table, label,
 //!   definition, type, linkage flag, bounds and code list.
-//! - Code-list sheets state codes; a variable binds one when its link cell names a
-//!   code-list sheet with codes exactly, else the one such sheet named after the
-//!   variable or naming it in its variable column (the sheet's rows for the variable
-//!   when it has a variable column; reported, since its link does not name it), else
-//!   an inline enumeration in its value-set cell is read conservatively, else the link
-//!   text is kept as code-system evidence.
+//! - Code-list sheets state codes; a variable binds one when its link cell, else its
+//!   value-set cell, names a code-list sheet with codes (spacing, `_` and `-` aside),
+//!   else the one such sheet named after the variable or naming it in its variable
+//!   column (the sheet's rows for the variable when it has a variable column; reported,
+//!   since neither cell names it), else an inline enumeration in its value-set cell is
+//!   read conservatively, else the link text is kept as code-system evidence.
 //!
 //! Bounds are year (`2001`), month (`200101`), day (`20010101`, an ISO date or a date
 //! cell) or a start with a trailing dash (`1999-`). A blank bound stays unstated
 //! (resolve reads it as the table's bound); one the reader cannot interpret is left
 //! unstated and reported.
 //!
-//! A code list stated per period (`1982-1990`, `1991-`, `2004`) binds each occurrence
-//! to the rows whose period overlaps the occurrence's bounds; a row with no period, or
-//! one the reader cannot interpret (reported), applies to every period.
+//! A code-list period (`1982-1990`, `1991-`, `1999 och framåt`, `1990/91-1994`, `2004`,
+//! or the two cells `Från` and `Till`) is stated on the first row of its block and holds
+//! until the next one. An occurrence bound to a sheet is split so that each part has
+//! one list, over the occurrence's bounds (its table's where it states none); a part no
+//! period covers is unbound. A row with no period before it, or under one the reader
+//! cannot interpret (reported), applies to every period. A code with two labels in one
+//! part keeps the first and is reported. A code cell that is no code is left out and
+//! reported; `blank` is the blank code and `10 och 11` two codes.
 //!
 //! Known gap: calamine exposes no number formats, so a zero-padded numeric code (`001`
 //! stored as 1) loses its padding, undetected.
@@ -29,8 +34,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use calamine::{Data, Range, Reader, Xlsx, open_workbook};
-use reg_core::fold_identity;
 use reg_core::manifest::Encoding;
+use reg_core::{fold_identity, next_iso_day, prev_iso_day};
 use reg_frame::{
     Frame, Item, Locator, OPEN_END, OPEN_START, Occurrence, Record, Register, Table, ValueSet,
 };
@@ -103,6 +108,8 @@ struct CodelistHeaders {
     code: Vec<String>,
     label: Vec<String>,
     period: Vec<String>,
+    from: Vec<String>,
+    to: Vec<String>,
     column: Vec<String>,
 }
 
@@ -111,6 +118,9 @@ struct CodelistHeaders {
 struct Links {
     prefixes: Vec<String>,
 }
+
+/// Inclusive ISO days of an occurrence and the value set that holds over them.
+type Part = (String, String, Option<String>);
 
 /// One code row of a code-list sheet: the variable it names, if any, and the code.
 struct CodeRow {
@@ -321,31 +331,56 @@ impl Context<'_> {
             prefixed(&h.period),
             column(&header, &h.column),
         );
+        let (from, to) = (column(&header, &h.from), column(&header, &h.to));
         let mut out = Vec::new();
-        let mut unread = BTreeSet::new();
+        let (mut unread, mut rejected) = (BTreeSet::new(), BTreeSet::new());
+        // The period of the block a row is in: stated on the block's first row.
+        let mut block = None;
         for row in rows {
-            let Some(code) = cell(row, Some(code)) else {
+            let stated = cell(row, period).or_else(|| {
+                let start = cell(row, from)?;
+                Some(format!("{start}-{}", cell(row, to).unwrap_or_default()))
+            });
+            if let Some(text) = stated {
+                block = code_period(&text);
+                if block.is_none() {
+                    unread.insert(text);
+                }
+            }
+            let Some(text) = cell(row, Some(code)) else {
                 continue;
             };
-            let stated = cell(row, period);
-            let parsed = stated.as_deref().and_then(code_period);
-            if let (Some(text), None) = (&stated, &parsed) {
-                unread.insert(text.clone());
+            // A second header row.
+            if h.code.contains(&text.to_lowercase()) {
+                continue;
             }
-            out.push(CodeRow {
-                column: cell(row, variable).map(|c| fold_identity(&c)),
-                period: parsed,
-                item: Item {
-                    code,
-                    label: cell(row, label),
-                    parent: None,
-                },
-            });
+            let Some(codes) = text
+                .split(" och ")
+                .map(listed_code)
+                .collect::<Option<Vec<_>>>()
+            else {
+                rejected.insert(text);
+                continue;
+            };
+            for code in codes {
+                out.push(CodeRow {
+                    column: cell(row, variable).map(|c| fold_identity(&c)),
+                    period: block.clone(),
+                    item: Item {
+                        code,
+                        label: cell(row, label),
+                        parent: None,
+                    },
+                });
+            }
         }
         for text in unread {
             self.warn(&format!(
                 "sheet {sheet:?}: period {text:?} is not read; its codes apply to every period"
             ));
+        }
+        for text in rejected {
+            self.warn(&format!("sheet {sheet:?}: {text:?} is no code; left out"));
         }
         self.records.push(Record::ValueSet(ValueSet::new(
             out.iter().map(|r| r.item.clone()).collect(),
@@ -396,6 +431,12 @@ impl Context<'_> {
                 .entry(fold_identity(key))
                 .or_insert_with(|| t.table.clone());
         }
+        let table_bounds: BTreeMap<String, (Option<String>, Option<String>)> = tables
+            .iter()
+            .map(|t| (t.table.clone(), (t.from.clone(), t.to.clone())))
+            .collect();
+        // One line each for the whole sheet, however many rows share the fault.
+        let (mut unlisted, mut relabelled) = (BTreeSet::new(), BTreeSet::new());
         for (row_number, row) in body {
             let Some(column_name) = cell(row, Some(name_col)) else {
                 continue;
@@ -405,28 +446,45 @@ impl Context<'_> {
                 declared.get(&fold_identity(&t)).cloned().unwrap_or(t)
             });
             let (lo, hi) = self.bounds(row, from, to, &at);
-            let link_text = cell(row, link);
-            let bound = link_text
-                .as_deref()
-                .and_then(|t| self.pointer(t, codelists))
+            let (link_text, value_text) = (cell(row, link), cell(row, codes));
+            let target = [&link_text, &value_text]
+                .into_iter()
+                .flatten()
+                .find_map(|t| self.pointer(t, codelists))
                 .or_else(|| {
-                    // A binding the link does not name is a guess: reported, so D can
-                    // confirm it or curate another.
+                    // A binding no cell names is a guess: reported, so D can confirm it
+                    // or curate another.
                     let sheet = self.named(&column_name, codelists)?;
                     self.warn(&format!(
                         "{}: {column_name} binds {sheet:?} by name, not by its link",
                         at.at
                     ));
                     Some(sheet)
-                })
-                .and_then(|target| {
-                    let span = (lo.as_deref(), hi.as_deref());
-                    self.bind(&target, &codelists[&target], &column_name, span, &at)
                 });
-            let (valueset, code_system) = if bound.is_some() {
-                (bound, None)
+            let (table_from, table_to) = table_bounds.get(&table).cloned().unwrap_or_default();
+            let span = (
+                lo.clone()
+                    .or(table_from)
+                    .unwrap_or_else(|| OPEN_START.to_owned()),
+                hi.clone()
+                    .or(table_to)
+                    .unwrap_or_else(|| OPEN_END.to_owned()),
+            );
+            let parts = match target {
+                Some(target) => {
+                    let rows = &codelists[&target];
+                    self.bind(&target, rows, &column_name, &span, &at, &mut relabelled)
+                }
+                None => vec![(span.0, span.1, None)],
+            };
+            // What the row holds where no sheet states codes.
+            let unbound = if parts.iter().all(|(_, _, set)| set.is_some()) {
+                (None, None)
             } else {
-                let inline = cell(row, codes).and_then(|t| inline_codes(&t));
+                let inline = value_text.as_deref().and_then(inline_codes);
+                if inline.is_none() && value_text.as_deref().is_some_and(|t| t.contains('=')) {
+                    unlisted.insert(column_name.clone());
+                }
                 let hash = inline.map(|items| {
                     let set = ValueSet::new(items, None, at.clone());
                     let hash = set.hash.clone();
@@ -462,7 +520,7 @@ impl Context<'_> {
                     }
                     fits
                 });
-            self.records.push(Record::Occurrence(Occurrence {
+            let occurrence = Occurrence {
                 role: None,
                 long_format: None,
                 row_key: None,
@@ -472,8 +530,8 @@ impl Context<'_> {
                 release: None,
                 column: column_name.clone(),
                 source_key: name_key(&column_name),
-                from: lo,
-                to: hi,
+                from: None,
+                to: None,
                 label: cell(row, label),
                 definition: cell(row, definition),
                 operational_definition: None,
@@ -482,24 +540,49 @@ impl Context<'_> {
                 dtype,
                 length: None,
                 date_encoding,
-                valueset,
+                valueset: None,
                 classification: None,
                 classification_windows: Vec::new(),
                 population_valuesets: Vec::new(),
                 coded: None,
-                code_system,
+                code_system: None,
                 sensitive: None,
                 identifier: identifier.map(|_| cell(row, identifier).is_some()),
                 locator: at,
                 also: Vec::new(),
                 conflicts: Vec::new(),
-            }));
+            };
+            // One occurrence per part; the outer bounds stay as the row states them.
+            let last = parts.len() - 1;
+            for (i, (start, end, set)) in parts.into_iter().enumerate() {
+                let (valueset, code_system) = match set {
+                    Some(set) => (Some(set), None),
+                    None => unbound.clone(),
+                };
+                self.records.push(Record::Occurrence(Occurrence {
+                    from: if i == 0 { lo.clone() } else { Some(start) },
+                    to: if i == last { hi.clone() } else { Some(end) },
+                    valueset,
+                    code_system,
+                    ..occurrence.clone()
+                }));
+            }
+        }
+        for message in relabelled {
+            self.warn(&message);
+        }
+        if !unlisted.is_empty() {
+            let columns: Vec<&str> = unlisted.iter().map(String::as_str).collect();
+            self.warn(&format!(
+                "value cells with `=` that are no code list: {}",
+                columns.join(", ")
+            ));
         }
         Ok(())
     }
 
-    /// The code-list sheet with codes a link cell names exactly: a configured prefix,
-    /// the sheet name, then nothing, `!` or a cell reference.
+    /// The code-list sheet with codes a cell names: a configured prefix, the sheet name
+    /// (quoted or not), then nothing, `!` or a cell reference.
     fn pointer(&self, link: &str, codelists: &BTreeMap<String, Vec<CodeRow>>) -> Option<String> {
         let stripped = self
             .config
@@ -519,10 +602,10 @@ impl Context<'_> {
                 .chars()
                 .all(|c| c.is_ascii_digit())
                 && reference.starts_with(|c: char| c.is_ascii_alphabetic());
-        let name = name.trim().to_lowercase();
+        let name = normalize_sheet(name.trim().trim_matches('"'));
         codelists
             .iter()
-            .find(|(s, rows)| is_reference && !rows.is_empty() && s.to_lowercase() == name)
+            .find(|(s, rows)| is_reference && !rows.is_empty() && normalize_sheet(s) == name)
             .map(|(s, _)| s.clone())
     }
 
@@ -546,50 +629,89 @@ impl Context<'_> {
         }
     }
 
-    /// The value set a variable binds from a code-list sheet: the rows naming the
-    /// variable when the sheet has a variable column, else the whole sheet. A sheet
-    /// whose variable column never names the variable binds nothing: its codes belong
-    /// to other variables.
+    /// The parts of `lo..hi` a variable binds from a code-list sheet, each with one value
+    /// set, from the rows naming the variable when the sheet has a variable column, else
+    /// the whole sheet. A sheet whose variable column never names the variable binds
+    /// nothing: its codes belong to other variables.
     fn bind(
         &mut self,
         sheet: &str,
         rows: &[CodeRow],
         column: &str,
-        (lo, hi): (Option<&str>, Option<&str>),
+        (lo, hi): &(String, String),
         at: &Locator,
-    ) -> Option<String> {
+        relabelled: &mut BTreeSet<String>,
+    ) -> Vec<Part> {
         let key = fold_identity(column);
         let named = rows.iter().any(|r| r.column.is_some());
-        let (lo, hi) = (lo.unwrap_or(OPEN_START), hi.unwrap_or(OPEN_END));
-        let items: Vec<Item> = rows
+        let live: Vec<&CodeRow> = rows
             .iter()
             .filter(|r| !named || r.column.as_deref() == Some(key.as_str()))
-            .filter(|r| {
-                r.period
-                    .as_ref()
-                    .is_none_or(|(a, b)| a.as_str() <= hi && lo <= b.as_str())
-            })
-            .map(|r| r.item.clone())
+            .filter(|r| r.period.as_ref().is_none_or(|(a, b)| a <= hi && lo <= b))
             .collect();
-        if items.is_empty() {
+        // The days on which a row starts or has stopped applying.
+        let mut days = BTreeSet::from([lo.clone()]);
+        for (a, b) in live.iter().filter_map(|r| r.period.as_ref()) {
+            if a > lo {
+                days.insert(a.clone());
+            }
+            if b < hi {
+                days.insert(next_iso_day(b));
+            }
+        }
+        let mut parts: Vec<Part> = Vec::new();
+        let mut days = days.into_iter().peekable();
+        while let Some(day) = days.next() {
+            let end = days
+                .peek()
+                .map_or_else(|| hi.clone(), |next| prev_iso_day(next));
+            let items: Vec<Item> = live
+                .iter()
+                .filter(|r| {
+                    r.period
+                        .as_ref()
+                        .is_none_or(|(a, b)| *a <= day && day <= *b)
+                })
+                .map(|r| r.item.clone())
+                .collect();
+            let mut labels = BTreeMap::new();
+            for item in &items {
+                let first = *labels.entry(&item.code).or_insert(&item.label);
+                if *first != item.label {
+                    relabelled.insert(format!(
+                        "sheet {sheet:?}: code {:?} has two labels in one period: {:?} stands, \
+                         {:?} is left out",
+                        item.code,
+                        first.as_deref().unwrap_or_default(),
+                        item.label.as_deref().unwrap_or_default()
+                    ));
+                }
+            }
+            let hash = (!items.is_empty()).then(|| {
+                let set = ValueSet::new(
+                    items,
+                    Some(sheet.to_owned()),
+                    Locator {
+                        input: self.rel.to_owned(),
+                        at: format!("{sheet}!"),
+                    },
+                );
+                let hash = set.hash.clone();
+                self.records.push(Record::ValueSet(set));
+                hash
+            });
+            match parts.last_mut() {
+                Some(last) if last.2 == hash => last.1 = end,
+                _ => parts.push((day, end, hash)),
+            }
+        }
+        for (a, b, _) in parts.iter().filter(|(_, _, set)| set.is_none()) {
             self.warn(&format!(
-                "{}: {column} links {sheet:?}, which states no codes for this variable in \
-                 {lo}..{hi}",
+                "{}: {column} links {sheet:?}, which states no codes for this variable in {a}..{b}",
                 at.at
             ));
-            return None;
         }
-        let set = ValueSet::new(
-            items,
-            Some(sheet.to_owned()),
-            Locator {
-                input: self.rel.to_owned(),
-                at: format!("{sheet}!"),
-            },
-        );
-        let hash = set.hash.clone();
-        self.records.push(Record::ValueSet(set));
-        Some(hash)
+        parts
     }
 
     /// A row's stated bounds as inclusive ISO days.
@@ -618,17 +740,90 @@ impl Context<'_> {
     }
 }
 
-/// A code-list period: `1982-1990`, an open end `1991-`, or one bound `2004`.
+/// A code-list period: `1982-1990`, an open end `1991-` or `1999 och framåt`, or one
+/// bound `2004`.
 fn code_period(text: &str) -> Option<(String, String)> {
     if reg_core::iso_day_number(text).is_some() {
         return Some((text.to_owned(), text.to_owned()));
     }
-    let (from, to) = text.split_once('-').unwrap_or((text, text));
+    let (from, to) = match text.strip_suffix("och framåt") {
+        Some(from) => (from, ""),
+        None => text.split_once('-').unwrap_or((text, text)),
+    };
     let to = match to.trim() {
         "" => OPEN_END.to_owned(),
-        to => bound(to, true)?,
+        to => split_year(to, true)?,
     };
-    Some((bound(from.trim(), false)?, to))
+    Some((split_year(from.trim(), false)?, to))
+}
+
+/// A bound that may be a changeover written `1990/91` or `1982/1983`: the old and the
+/// new list both hold in it, so a start takes the first year and an end the second.
+fn split_year(text: &str, end: bool) -> Option<String> {
+    let Some((first, second)) = text.split_once('/') else {
+        return bound(text, end);
+    };
+    let second = match second.len() {
+        2 => format!("{}{second}", first.get(..2)?),
+        _ => second.to_owned(),
+    };
+    bound(if end { &second } else { first }, end)
+}
+
+/// A cell of a code column as one code; `blank` is the blank code. Prose (spaces), a
+/// quoted word, a list (commas) and a digit range (`01-19`) are none.
+fn listed_code(text: &str) -> Option<String> {
+    let text = text.trim();
+    if ["blank", "blankt"].contains(&text.to_lowercase().as_str()) {
+        return Some(String::new());
+    }
+    let number = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    let range = text
+        .split_once('-')
+        .is_some_and(|(a, b)| a.len() == b.len() && number(a) && number(b));
+    let code = !text.is_empty()
+        && !range
+        && !text.contains(|c: char| c.is_whitespace() || c == ',' || c == '"');
+    code.then(|| text.to_owned())
+}
+
+/// A code inside a value cell's prose, held to a narrower alphabet: a wrong accept
+/// would state codes that are none.
+fn inline_code(text: &str) -> Option<String> {
+    listed_code(text).filter(|code| {
+        code.chars()
+            .all(|c| c.is_ascii_alphanumeric() || "ÅÄÖåäö._-".contains(c))
+            && !code
+                .as_bytes()
+                .windows(3)
+                .any(|w| w[0].is_ascii_digit() && w[1] == b'-' && w[2].is_ascii_digit())
+    })
+}
+
+/// `text` split at each comma or double space that a further `code=` follows. Labels
+/// hold commas and spaces of their own.
+fn assignments(text: &str) -> Vec<&str> {
+    let mut breaks: Vec<(usize, usize)> = text
+        .match_indices(',')
+        .chain(text.match_indices("  "))
+        .map(|(at, separator)| (at, at + separator.len()))
+        .filter(|&(_, after)| {
+            text[after..]
+                .split_once('=')
+                .is_some_and(|(code, _)| inline_code(code).is_some())
+        })
+        .collect();
+    breaks.sort_unstable();
+    let mut segments = Vec::new();
+    let mut start = 0;
+    for (at, after) in breaks {
+        if at >= start {
+            segments.push(&text[start..at]);
+            start = after;
+        }
+    }
+    segments.push(&text[start..]);
+    segments
 }
 
 /// A year, month or day bound as an ISO day: the first day of the stated period for a
@@ -663,19 +858,32 @@ fn bound(text: &str, end: bool) -> Option<String> {
     }
 }
 
-/// A value-set cell read as an enumeration: two or more segments separated by `;` or
-/// a newline, either all `code=label` or all bare codes, with distinct codes that
-/// look like codes and labels that hide no further assignment. Anything else is
-/// prose and yields `None`: a wrong reject leaves the variable without codes, a wrong
-/// accept would state false ones.
+/// A value-set cell read as an enumeration: two or more segments separated by `;`, a
+/// newline, or a comma or double space before a further `code=` ([`assignments`]), or
+/// words that are each one `code=label`; either all `code=label` or all bare codes,
+/// with distinct codes ([`inline_code`]) and labels that hide no further assignment.
+/// Anything else is prose and yields `None`: a wrong reject leaves the variable without
+/// codes, a wrong accept would state false ones.
 fn inline_codes(text: &str) -> Option<Vec<Item>> {
+    // `1=man 2=kvinna`: a single space separates only where every word is a whole
+    // assignment, since a label may hold spaces.
+    let words: Vec<&str> = text.split_whitespace().collect();
+    let whole = |word: &&str| {
+        word.split_once('=').is_some_and(|(code, label)| {
+            inline_code(code).is_some() && !label.is_empty() && !label.contains([';', ',', '='])
+        })
+    };
     // Sources pad a cell with spaces to fake a line break: three or more break too.
-    let segments: Vec<&str> = text
-        .split([';', '\n'])
-        .flat_map(|s| s.split("   "))
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .collect();
+    let segments: Vec<&str> = if words.iter().all(whole) {
+        words
+    } else {
+        text.split([';', '\n'])
+            .flat_map(|s| s.split("   "))
+            .flat_map(assignments)
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .collect()
+    };
     if segments.len() < 2 {
         return None;
     }
@@ -688,25 +896,18 @@ fn inline_codes(text: &str) -> Option<Vec<Item>> {
             if label.contains('=') {
                 return None;
             }
-            (code.trim(), Some(label))
+            (code, Some(label))
         } else if assigned == 0 {
             (*segment, None)
         } else {
             return None;
         };
-        let is_code = !code.is_empty()
-            && code
-                .chars()
-                .all(|c| c.is_ascii_alphanumeric() || "ÅÄÖåäö._-".contains(c))
-            && !code
-                .as_bytes()
-                .windows(3)
-                .any(|w| w[0].is_ascii_digit() && w[1] == b'-' && w[2].is_ascii_digit());
-        if !is_code || items.iter().any(|i: &Item| i.code == code) {
+        let code = inline_code(code)?;
+        if items.iter().any(|i: &Item| i.code == code) {
             return None;
         }
         items.push(Item {
-            code: code.to_owned(),
+            code,
             label,
             parent: None,
         });
