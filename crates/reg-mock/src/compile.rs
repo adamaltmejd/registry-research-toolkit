@@ -1010,9 +1010,10 @@ impl<'a> Context<'a> {
             built.has_row_filter = file.row_filter.is_some();
             built.file.code_filter.clone_from(&file.code_filter);
             // simplify: the runner extracts a file without a row filter over its whole
-            // delivery, and a spell table's spells reaching outside the request; the mock
-            // holds only the requested years, upgrade if a pipeline reads years it did not
-            // order.
+            // delivery, a spell table's spells reaching outside the request, and with
+            // `keep_undated` also rows without a period, from before the stated start or
+            // from a gap; the mock holds only the requested years, upgrade if a pipeline
+            // reads rows it did not order.
             let mut years = BTreeSet::new();
             for r in file.columns.iter().flat_map(|c| &c.refs) {
                 match self::years(&r.period, false) {

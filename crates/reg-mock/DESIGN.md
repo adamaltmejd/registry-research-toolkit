@@ -245,8 +245,10 @@ requested years, or its delivery's one year (invariant 3); a column is missing i
 years its placement does not hold (its segment rows), as the runner reads every column
 over the file's years, and takes the codes of every variable it delivers. The runner
 extracts a file without a row filter over its whole delivery, and a spell table's file with spells reaching outside the
-request, so there the mock holds fewer years than the extract (a
-`simplify:` in `delivery_files`). Without one, most researchers' case (they get data
+request, so there the mock holds fewer years than the extract. A `keep_undated` file also
+holds rows without a readable period, and rows from before the stated start or from a gap
+in the delivery, none of which the mock draws (a `simplify:` in `delivery_files`). Without
+one, most researchers' case (they get data
 straight from the provider, with no delivery names yet), files follow a standard style:
 the table's public id with `_` for `/` and `-`, one file per year,
 `scb_lsum_individer_sociala_agi_ku_2019` (maintainer, 2026-11-05). Columns keep the
@@ -461,8 +463,8 @@ every date from them.
 - **Special values.** A missing draw takes one of the column's special values, each
   equally often, in place of a missing code or NULL, so `null_rate` is their share. A
   form (`YYYYMM00`, `YYYY0000`, `YYYY00`) keeps the known part of a day drawn in the
-  row's year. A period column is never missing and a spell's end is missing as NULL, so
-  neither draws one.
+  row's year. A period column is never missing, also where the extract keeps rows without one
+  (`keep_undated`), and a spell's end is missing as NULL, so neither draws one.
 
 ## Generate
 

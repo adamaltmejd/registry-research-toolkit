@@ -1650,7 +1650,8 @@ without a readable period (`keep_undated`). A narrower order, a table without a 
 column and a delivery with no stated end are as before.
 
 **MONA.** Upload the new `extract.R` before running such an order: an older one refuses it
-(`row_filter has unknown field(s): keep_undated`).
+(`row_filter has unknown field(s): keep_undated`). An order file made earlier has no filter
+and still delivers the later years: make it again and replace it in `orders/`.
 
 1. Remove `delivery.period` from a catalog source whose order file has a `row_filter`:
    `validate`, `order`, `materialize_order` and `reg-mock` refuse it
@@ -1658,7 +1659,9 @@ column and a delivery with no stated end are as before.
 2. In `mock_rules.json`, remove `attribute`, `key`, `key_attribute`, `weights`,
    `quantiles` or `zero_rate` from the period column (and spell end column, if any) of
    such a file: the mock draws the row's dates there, as it already did for a narrower
-   order.
+   order. `null_rate` on the period column has no effect there either: the mock draws no
+   missing date, while the extract keeps rows without one, so the pipeline must handle a
+   missing date itself.
 3. Save the order file again (`reg-mock fetch`), then `compile` and `generate`.
 
 ## Smaller plugin install (optional)
