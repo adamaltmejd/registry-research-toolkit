@@ -49,9 +49,13 @@ function where(rows: readonly Place[], tables: RegisterShow["tables"] | null) {
   const name = table?.implicit
     ? null
     : (table?.name ?? (tables ? "Table name unavailable" : null));
-  const years = segmentYears(rows);
-  if (!name) return years ? `Listed for ${years}` : "";
-  return years ? `In ${name}, listed for ${years}` : `In ${name}`;
+  // Open-ended years read "From 1960": "listed from 1960", not "for From 1960".
+  const years = segmentYears(rows).replace(/From|Through/g, (word) =>
+    word.toLowerCase(),
+  );
+  const listed = /^(from|through) /.test(years) ? years : `for ${years}`;
+  if (!name) return years ? `Listed ${listed}` : "";
+  return years ? `In ${name}, listed ${listed}` : `In ${name}`;
 }
 
 /** The provider's quality notes on the page's columns (DESIGN.md → Detail
