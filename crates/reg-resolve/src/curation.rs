@@ -68,13 +68,26 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
 pub const PROVIDER_TEXT_FIELDS: [&str; 4] =
     ["label", "definition", "operational_definition", "row_texts"];
 
-/// Whether the statement replaces those texts for a whole variable: its premise then
-/// carries them, so a provider rewording one reopens it.
+/// Where a source keeps the values a column-year's rows disagree on, by the field a
+/// premise checks: they join every premise that checks it.
+const ROW_VALUES: [(&str, &str, &str); 3] = [
+    ("label", "label", "row_labels"),
+    ("definition", "definition", "row_definitions"),
+    ("dtype", "type", "row_types"),
+];
+
+/// Whether the statement replaces those texts for a variable: its premise then carries
+/// them, so a provider rewording one reopens it.
 #[must_use]
 pub fn replaces_provider_text(statement: &Statement) -> bool {
-    variable_level_setter(statement).is_some()
-        && matches!(statement, Statement::Set { fields, .. }
-            if fields.label.is_some() || fields.definition.is_some() || fields.description.is_some())
+    matches!(
+        statement,
+        Statement::Set {
+            subject: Address::Variable(_) | Address::TableVariable { .. },
+            fields,
+            ..
+        } if fields.label.is_some() || fields.definition.is_some() || fields.description.is_some()
+    )
 }
 
 #[derive(Debug)]
@@ -183,6 +196,13 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
                 }
                 _ => None,
             };
+            if let Some(Value::Object(mut values)) = fields.remove("row_values") {
+                for (stored, _, row) in ROW_VALUES {
+                    if let Some(stated) = values.remove(stored) {
+                        fields.insert(row.into(), stated);
+                    }
+                }
+            }
             for (target, source) in reg_frame::statement::RENAMED_FIELDS
                 .into_iter()
                 .chain([("key", "source_key")])
@@ -738,20 +758,28 @@ impl PremiseSnapshots {
         for selected in matches {
             snapshots.entry(selected.source).or_insert_with(|| {
                 let source = &view[selected.source];
-                let fields = Arc::new(
-                    fields
-                        .iter()
-                        .filter_map(|f| {
-                            let value = source.field(f).map(Cow::into_owned);
-                            // `row_texts` joins only where the source has a list, so a
-                            // premise over a source without one is unchanged.
-                            if value.is_none() && f == "row_texts" {
-                                return None;
-                            }
-                            Some((f.clone(), value.unwrap_or(Value::Null)))
-                        })
-                        .collect(),
-                );
+                let mut projected = fields
+                    .iter()
+                    .filter_map(|f| {
+                        let value = source.field(f).map(Cow::into_owned);
+                        // `row_texts` and the row values join only where the source has
+                        // them, so a premise over a source without them is unchanged.
+                        if value.is_none()
+                            && (f == "row_texts" || ROW_VALUES.iter().any(|(.., row)| f == row))
+                        {
+                            return None;
+                        }
+                        Some((f.clone(), value.unwrap_or(Value::Null)))
+                    })
+                    .collect::<BTreeMap<_, _>>();
+                for (_, checked, row) in ROW_VALUES {
+                    if fields.contains(checked)
+                        && let Some(values) = source.field(row)
+                    {
+                        projected.insert(row.to_owned(), values.into_owned());
+                    }
+                }
+                let fields = Arc::new(projected);
                 source
                     .locators
                     .iter()

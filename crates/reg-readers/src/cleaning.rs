@@ -99,6 +99,18 @@ impl Cleaning {
                     }
                     swap(&mut o.definition);
                     swap(&mut o.operational_definition);
+                    // The losing values reach premise locks, so they are cleaned too.
+                    for (field, values) in &mut o.row_values {
+                        if field == "definition" || (field == "label" && o.column.is_empty()) {
+                            *values = std::mem::take(values)
+                                .into_iter()
+                                .map(|mut value| {
+                                    swap(&mut value);
+                                    value
+                                })
+                                .collect();
+                        }
+                    }
                     let mut listed = false;
                     for row in &mut o.row_texts {
                         listed |= swap(&mut row.operational_definition);

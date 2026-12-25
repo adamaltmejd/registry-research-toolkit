@@ -841,11 +841,17 @@ variable can still be sensitive.
   consuming either. `label`, `description` and `definition` replace the provider's texts,
   so those setters also hold one SHA-256 of the labels, definitions and operational
   definitions on the selected rows, each beside its column's identity, with a column-year
-  whose rows disagree on one. A provider rewording what was replaced reopens them; sets
-  and tags stay membership only. None of these eight fields references a value set or
-  classification: those dependencies arise from other setter fields, which retain full
-  premises. A variable-level entry therefore has constant size. Every other statement,
-  including mixed setters with occurrence-level fields, keeps the full premise.
+  whose rows disagree on one. A provider rewording what was replaced reopens them. Sets
+  and tags stay membership only, as do `special_values` and `code_spelling`: a changed
+  type or code list under them reopens nothing. None of these eight fields references a
+  value set or classification: those dependencies arise from other setter fields, which
+  retain full premises. A variable-level entry therefore has constant size. Every other
+  statement, including mixed setters with occurrence-level fields, keeps the full
+  premise; a `var:` or `<table>: var:` one that states `label`, `description` or
+  `definition` holds the same texts in its rows.
+- Where one column-year's rows disagree on a label, definition or type, the first row's
+  value stands. The source frame keeps all of them (`row_values`, unpublished), and every
+  premise that checks the field holds them, so a losing value that changes reopens it.
 - A changed premise is reported row by row, matched by what the row names (kind, register,
   table, release, spelling, source key): each is `added` or `removed`, with its period, or
   its changed fields with old/new values. A variable-level entry holds hashes, so it says

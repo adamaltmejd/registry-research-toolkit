@@ -234,6 +234,11 @@ pub struct Occurrence {
     /// and resolve reports a source conflict (F6).
     #[serde(default)]
     pub conflicts: Vec<String>,
+    /// Every value the rows state for `label`, `definition` or `dtype`, for each of them in
+    /// `conflicts`. Never published: a premise lock checks them, since only the first
+    /// row's value stands in the field.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub row_values: BTreeMap<String, BTreeSet<Option<String>>>,
     /// Curated role; source readers leave this unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub role: Option<String>,

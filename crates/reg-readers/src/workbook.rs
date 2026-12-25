@@ -548,6 +548,7 @@ impl Context<'_> {
                 locator: at,
                 also: Vec::new(),
                 conflicts: Vec::new(),
+                row_values: std::collections::BTreeMap::new(),
             };
             // One occurrence per part; the outer bounds stay as the row states them.
             let last = parts.len() - 1;

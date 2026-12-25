@@ -198,8 +198,9 @@ fn unrelated_code_list_uses_keep_the_premise() {
 #[test]
 fn premise_ignores_a_rows_place_and_sees_its_values() {
     // A lock that records where a row stands in its input reopens every statement below an
-    // inserted row; one that records too little passes a changed checked value, or a
-    // provider text that a variable's curated description replaced.
+    // inserted row; one that records too little passes a changed checked value, a changed
+    // type among a column-year's disagreeing rows, or a provider text that a variable's
+    // curated description replaced, alone or beside another field.
     let case = cases().join("lock/premise-rows");
     let expected = read_json(&case.join("expected.json")).unwrap();
     let fixture = cases().join("release-ids");
@@ -214,13 +215,9 @@ fn premise_ignores_a_rows_place_and_sees_its_values() {
     copy_tree(&fixture.join("inputs"), &inputs).unwrap();
     let source = inputs.join("frame/registers.jsonl");
     let column = r#""table":"t","column":"X","source_key":"x","label":"X""#;
-    edit(
-        &source,
-        column,
-        &format!(r#"{column},"dtype":"char""#),
-        false,
-    )
-    .unwrap();
+    // Rows of this column-year disagree on the type: the first one's stands.
+    let types = r#""dtype":"char","conflicts":["dtype"],"row_values":{"dtype":["char","int"]}"#;
+    edit(&source, column, &format!("{column},{types}"), false).unwrap();
     curated("lock", &inputs, &curation, &[]).ok();
     let locked = read(&source).unwrap();
 
@@ -249,6 +246,16 @@ fn premise_ignores_a_rows_place_and_sees_its_values() {
 
     for (change, from, to) in [
         ("type_changed", r#""dtype":"char""#, r#""dtype":"int""#),
+        (
+            "losing_type_changed",
+            r#"["char","int"]"#,
+            r#"["char","date"]"#,
+        ),
+        (
+            "mixed_setter_definition_reworded",
+            r#""source_key":"y","label":"X""#,
+            r#""source_key":"y","label":"X","definition":"Other income before tax.""#,
+        ),
         (
             "definition_reworded",
             r#""dtype":"char""#,

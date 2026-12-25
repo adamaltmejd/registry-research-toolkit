@@ -306,7 +306,15 @@ fn provider_texts(row: &SourcePremise) -> String {
         .collect::<BTreeSet<_>>();
     reg_frame::canonical_line(&(
         identity(row),
-        ["label", "definition", "operational_definition"].map(|field| row.fields.get(field)),
+        [
+            "label",
+            "definition",
+            "operational_definition",
+            // The values the field's one value stands for, where the rows disagree.
+            "row_labels",
+            "row_definitions",
+        ]
+        .map(|field| row.fields.get(field)),
         row_definitions,
         conflicts,
     ))

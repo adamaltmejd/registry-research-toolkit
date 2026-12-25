@@ -3,6 +3,14 @@
     "registers/demo/r/curation.toml:1: premise-changed:",
     "/type: \"char\" -> \"int\""
   ],
+  "losing_type_changed": [
+    "registers/demo/r/curation.toml:1: premise-changed:",
+    "/row_types/1: \"int\" -> \"date\""
+  ],
+  "mixed_setter_definition_reworded": [
+    "registers/demo/r/curation.toml:13: premise-changed:",
+    "/definition: null -> \"Other income before tax.\""
+  ],
   "definition_reworded": [
     "registers/demo/r/curation.toml:7: premise-changed:",
     "var:published: the provider's labels or definitions on the matched rows changed"
