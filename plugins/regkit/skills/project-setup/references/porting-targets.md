@@ -18,8 +18,8 @@ runner refuses a run whose pins differ from the server's files.
 
 ```toml
 [gate]
-schema = { name = "aggregates", version = 5, sha256 = "<as in the template>" }
-policy = { name = "aggregates-min10", version = 7, sha256 = "<as in the template>" }
+schema = { name = "aggregates", version = 6, sha256 = "<as in the template>" }
+policy = { name = "aggregates-min10", version = 8, sha256 = "<as in the template>" }
 
 [environment]
 lockfile = "rv.lock"

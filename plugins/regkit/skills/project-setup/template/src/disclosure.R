@@ -12,6 +12,9 @@
 #   quantiles.parquet: it can be one person's value.
 # - Never stage a share or an exact count as a statistic: a small share gives its
 #   count back (3 of 1,200 as 0.0025), and both belong in counts.parquet.
+# - Every mean, SD and intercept-only coefficient row (a control mean) carries
+#   `nonzero_true`, the persons with a non-zero value, from dominance_shares() with the
+#   dominance shares: the gate suppresses the figure on 1 or 2.
 # - Quantiles on an integer scale use type = 1 (no interpolation:
 #   quantile(x, probs, type = 1)).
 #
@@ -171,33 +174,42 @@ cell_counts <- function(
   out
 }
 
-# The two dominance shares of a magnitude by `by` (the gate's dominance flag): the
-# largest unit's share of the cell's total, `top_1_share`, and the two largest units'
-# combined share, `top_2_share`, each unit's rows summed first (a person's years are one
+# What a statistic by `by` rests on beyond its persons: `nonzero_true`, the units with
+# a non-zero value (the gate suppresses a mean or SD on 1 or 2, since times N it is
+# their total), and the two dominance shares (the gate's dominance flag): the largest
+# unit's share of the cell's total, `top_1_share`, and the two largest units' combined
+# share, `top_2_share`, each unit's rows summed first (a person's years are one
 # contribution). Pass what the statistic uses: its `weight` column (the shares are then
 # of weight times value) and, as `id`, the protected unit's id (a firm's, where the
-# statistic is over firms). Only for a variable that is non-negative by definition (a
-# turnover, a gross wage): a negative value or weight stops the step. A variable that
-# can be negative (disposable income, a change, profits and losses) gets no shares; the
-# pipeline sets `dominance` itself where a few units may dominate. A statistic that is
-# not a magnitude leaves both columns out. Rows with a null value are left out, as a
-# mean leaves them out. A zero total gives 0 for both.
+# statistic is over firms). Shares only for a variable that is non-negative by definition
+# (a turnover, a gross wage): a negative value stops the step. A variable that can be
+# negative (disposable income, a change, profits and losses) takes `shares = FALSE`,
+# which leaves both columns out; the pipeline sets `dominance` itself where a few units
+# may dominate. Rows with a null value are left out, as a mean leaves them out. A zero
+# total gives 0 for both.
 #
-# A mean of a transformed variable (demeaned, standardized, logged) gets the shares of
-# the raw one: name the statistic's variable as `value` and the non-negative variable it
+# `nonzero_true` counts the units (`id`) whose weighted sum of `raw` is not zero, so a
+# weight of 0 counts for none. Where `id` is not the person (a firm's), or the row counts
+# a second unit (cell_counts()'s `unit_id`), name the other id column as `also_id`
+# ("person_id", the school's): it is the fewer of the two.
+#
+# A mean of a transformed variable (demeaned, standardized, logged) gets the shares and
+# the count of the raw one: name the statistic's variable as `value` and the variable it
 # was made from as `raw` (`value = "income_demeaned", raw = "income"`). A demeaned total
 # is near zero, so its shares say nothing, but the mean still rests on the same large
 # contributions. The same holds for a mean published as a coefficient row (a control
-# mean): its shares go on that row.
+# mean): its count and shares go on that row.
 dominance_shares <- function(
   rows,
   by,
   value,
   id = "person_id",
   weight = NULL,
-  raw = value
+  raw = value,
+  shares = TRUE,
+  also_id = NULL
 ) {
-  for (col in c(by, value, raw, id, weight)) {
+  for (col in c(by, value, raw, id, weight, also_id)) {
     if (!col %in% names(rows)) stop("dominance_shares: no column ", col)
   }
   if (!is.numeric(rows[[raw]])) {
@@ -208,16 +220,33 @@ dominance_shares <- function(
   if (!is.numeric(w) || !all(is.finite(w)) || any(w < 0)) {
     stop("dominance_shares: weights must be finite numbers, 0 or more")
   }
-  if (any(rows[[raw]] < 0)) {
-    stop("dominance_shares: ", raw, " has a negative value; it has no shares")
+  if (shares && any(rows[[raw]] < 0)) {
+    stop("dominance_shares: ", raw, " has a negative value; pass shares = FALSE")
   }
   amount <- rows[[raw]] * w
   cell <- ck_cells(rows, by)
+  cells <- max(cell, 0L)
   # One contribution per unit and cell: the unit's rows summed.
-  pair <- paste(cell, ck_id_text(rows[[id]]))
-  unit <- match(pair, unique(pair))
-  contribution <- rowsum(amount, unit, reorder = TRUE)[, 1]
-  unit_cell <- cell[match(seq_along(contribution), unit)]
+  contributions <- function(column) {
+    pair <- paste(cell, ck_id_text(rows[[column]]))
+    unit <- match(pair, unique(pair))
+    sum <- rowsum(amount, unit, reorder = TRUE)[, 1]
+    list(sum = sum, cell = cell[match(seq_along(sum), unit)])
+  }
+  # The units of each cell whose sum is not zero.
+  nonzero <- function(x) tabulate(x$cell[x$sum != 0], cells)
+  units <- contributions(id)
+  count <- nonzero(units)
+  if (!is.null(also_id)) count <- pmin(count, nonzero(contributions(also_id)))
+  first <- !duplicated(cell)
+  out <- rows[first, by, drop = FALSE]
+  out <- out[order(cell[first]), , drop = FALSE]
+  out$nonzero_true <- count
+  if (!shares) {
+    return(sorted_by(out, by))
+  }
+  contribution <- units$sum
+  unit_cell <- units$cell
   # Each cell's contributions, largest first.
   o <- order(unit_cell, -contribution)
   rank <- sequence(tabulate(unit_cell))
@@ -227,11 +256,13 @@ dominance_shares <- function(
   ]
   total <- rowsum(contribution, unit_cell, reorder = TRUE)[, 1]
   share <- function(x) ifelse(total == 0, 0, pmin(pmax(x / total, 0), 1))
-  first <- !duplicated(cell)
-  out <- rows[first, by, drop = FALSE]
-  out <- out[order(cell[first]), , drop = FALSE]
   out$top_1_share <- share(top_1)
   out$top_2_share <- share(top_2)
+  sorted_by(out, by)
+}
+
+# `out` ordered by its `by` columns, without row names.
+sorted_by <- function(out, by) {
   if (length(by) > 0) {
     out <- out[do.call(order, unname(as.list(out[by]))), , drop = FALSE]
   }

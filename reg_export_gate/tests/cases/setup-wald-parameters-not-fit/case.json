@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "The intercept-only rule reads `wald_chi2`'s fit parameters, the fewest of any fit a test spans, so they must be the dedicated check-only `fit_params_true`, which no other field names. Pointed at a count's truth (here `obs_true`, the estimation rows), a joint Wald over two intercept-only fits would compare 70 against 1 and publish, so setup refuses it (schema_invalid). The shipped schema, with `fit_params_true`, is the twin (pass-aggregates).",
   "schema": "schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -213,7 +213,14 @@
           "name": "statistic",
           "type": "string",
           "values": [
-            "mean_income"
+            "mean"
+          ]
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": [
+            "income"
           ]
         },
         {
@@ -242,6 +249,13 @@
           "type": "int64",
           "values": [
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            10
           ]
         },
         {
@@ -581,6 +595,16 @@
             33554432,
             33554432,
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            20,
+            40,
+            30,
+            20
           ]
         },
         {

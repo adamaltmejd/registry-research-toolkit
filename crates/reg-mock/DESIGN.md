@@ -893,10 +893,12 @@ compiled spec knows the sentinels. `--out` is a file beside `--rules`, so lookup
 resolve as they do for the rules, and `--rules` is never written over.
 
 The package is a folder with the export gate's `receipt.json` for the `aggregates` schema,
-version 5, and `describe` tables in it: research results pass the same gate and schema and
-are refused. The import step checked its hashes, so `calibrate` does not. The draft holds
-published counts, so they reach `mock_rules.json` and `mock_spec.json`, in the project's
-git beside the package.
+version 6, and `describe` tables in it: research results pass the same gate and schema and
+are refused. No older version is read, so `describe_data.R` stops at the start on another
+pinned schema: an older gate would drop the new columns, pass, and leave a package refused
+only after the round trip. The import step checked its hashes, so `calibrate` does not.
+The draft holds published counts, so they reach `mock_rules.json` and `mock_spec.json`, in
+the project's git beside the package.
 
 A field is replaced only where the package publishes the figure; a suppressed cell keeps
 the current value and nothing is reconstructed.

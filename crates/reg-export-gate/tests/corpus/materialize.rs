@@ -124,18 +124,46 @@ fn parquet(spec: &Map<String, Value>) -> Vec<u8> {
     let file_metadata = string_map(spec.get("metadata"));
     let schema = Arc::new(Schema::new(fields).with_metadata(file_metadata));
     let batch = RecordBatch::try_new(schema.clone(), arrays).expect("a record batch");
-    // Snappy, as R's arrow writes by default.
+    let swap = spec.get("replace_bytes");
+    // Snappy, as R's arrow writes by default; uncompressed where bytes are
+    // replaced in the file.
     let props = WriterProperties::builder()
-        .set_compression(Compression::SNAPPY)
+        .set_compression(if swap.is_some() {
+            Compression::UNCOMPRESSED
+        } else {
+            Compression::SNAPPY
+        })
         .build();
     let mut bytes = Vec::new();
     let mut writer = ArrowWriter::try_new(&mut bytes, schema, Some(props)).expect("a writer");
     writer.write(&batch).expect("written");
     writer.close().expect("closed");
+    if let Some(swap) = swap {
+        replace_bytes(&mut bytes, swap);
+    }
     if let Some(text) = spec.get("inner_bytes").and_then(Value::as_str) {
         splice_before_footer(&mut bytes, text.as_bytes());
     }
     bytes
+}
+
+/// Overwrites every occurrence of `swap`'s `text` with the bytes its `hex`
+/// names, as many as it has: text no writer would write.
+fn replace_bytes(bytes: &mut [u8], swap: &Value) {
+    let text = swap["text"].as_str().expect("a text").as_bytes();
+    let hex = swap["hex"].as_str().expect("hex digits");
+    let to: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).expect("hex digits"))
+        .collect();
+    assert_eq!(to.len(), text.len(), "as many bytes as the text");
+    let found: Vec<usize> = (0..=bytes.len() - text.len())
+        .filter(|&i| &bytes[i..i + text.len()] == text)
+        .collect();
+    assert!(!found.is_empty(), "the text is in the file");
+    for i in found {
+        bytes[i..i + to.len()].copy_from_slice(&to);
+    }
 }
 
 /// Splices `text` in just before the footer. The footer's offsets are absolute

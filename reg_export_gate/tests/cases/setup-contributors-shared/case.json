@@ -1,0 +1,17 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A statistic's non-zero contributors are a column of their own: bound to the support (n_true), the rule would read the persons and suppress nothing, so setup refuses it (schema_invalid).",
+  "schema": "schema.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "schema.json",
+        "rule": "schema_invalid"
+      }
+    ]
+  }
+}

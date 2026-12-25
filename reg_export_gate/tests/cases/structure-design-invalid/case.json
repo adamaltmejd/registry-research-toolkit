@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "Impossible design figures refuse as structure (design_invalid), one per row: a rank of 0, 41 clusters among 40 estimation rows, an inference label outside the schema's closed values (normal, resampling), a p-value on a normal row, which the reader derives from the interval, and a null term, which the schema requires; a row naming a second unit without its count, and a largest unit's share above the two largest units' share.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -80,6 +80,7 @@
           "type": "string",
           "values": [
             "table_2",
+            "table_2",
             "table_2"
           ]
         },
@@ -87,6 +88,7 @@
           "name": "year",
           "type": "int64",
           "values": [
+            null,
             null,
             null
           ]
@@ -96,6 +98,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -103,6 +106,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -112,6 +116,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -119,6 +124,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -128,6 +134,7 @@
           "type": "string",
           "values": [
             null,
+            null,
             null
           ]
         },
@@ -136,6 +143,7 @@
           "type": "string",
           "values": [
             "school",
+            null,
             null
           ]
         },
@@ -143,14 +151,25 @@
           "name": "statistic",
           "type": "string",
           "values": [
-            "mean_income",
-            "mean_turnover"
+            "mean",
+            "mean",
+            "maximum"
+          ]
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": [
+            "income",
+            "turnover",
+            "income"
           ]
         },
         {
           "name": "n_true",
           "type": "int64",
           "values": [
+            40,
             40,
             40
           ]
@@ -160,6 +179,7 @@
           "type": "int64",
           "values": [
             33554432,
+            33554432,
             33554432
           ]
         },
@@ -167,6 +187,7 @@
           "name": "units_true",
           "type": "int64",
           "values": [
+            null,
             null,
             null
           ]
@@ -176,7 +197,17 @@
           "type": "int64",
           "values": [
             null,
+            null,
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            40,
+            40,
+            40
           ]
         },
         {
@@ -184,7 +215,8 @@
           "type": "double",
           "values": [
             null,
-            0.6
+            0.6,
+            null
           ]
         },
         {
@@ -192,13 +224,15 @@
           "type": "double",
           "values": [
             null,
-            0.5
+            0.5,
+            null
           ]
         },
         {
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null,
             null
           ]
@@ -207,6 +241,7 @@
           "name": "value",
           "type": "double",
           "values": [
+            312.5,
             312.5,
             312.5
           ]
@@ -499,6 +534,17 @@
             null,
             null,
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            40,
+            40,
+            40,
+            40,
+            40
           ]
         },
         {
@@ -948,6 +994,11 @@
       {
         "file": "statistics.parquet",
         "column": "top_1_share",
+        "rule": "design_invalid"
+      },
+      {
+        "file": "statistics.parquet",
+        "column": "statistic",
         "rule": "design_invalid"
       }
     ]

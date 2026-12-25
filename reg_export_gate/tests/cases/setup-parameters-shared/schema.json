@@ -2,7 +2,7 @@
   "format": "reg-export-gate/schema",
   "format_version": 1,
   "name": "aggregates",
-  "version": 5,
+  "version": 6,
   "description": "The shipped schema with rank naming schools_true, a unit truth the estimate also rests on, as its parameters.",
   "files": [
     {
@@ -138,6 +138,16 @@
         {
           "name": "statistic",
           "type": "string",
+          "role": "dimension",
+          "values": [
+            "mean",
+            "sd"
+          ],
+          "required": true
+        },
+        {
+          "name": "variable",
+          "type": "string",
           "role": "dimension"
         },
         {
@@ -157,6 +167,11 @@
         },
         {
           "name": "units_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "nonzero_true",
           "type": "integer",
           "role": "check_only"
         },
@@ -199,7 +214,8 @@
           "dominance": [
             "top_1_share",
             "top_2_share"
-          ]
+          ],
+          "nonzero": "nonzero_true"
         }
       ]
     },
@@ -433,6 +449,11 @@
           "role": "check_only"
         },
         {
+          "name": "nonzero_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
           "name": "top_1_share",
           "type": "double",
           "role": "check_only"
@@ -487,7 +508,8 @@
             "top_1_share",
             "top_2_share"
           ],
-          "unit_support": "schools_true"
+          "unit_support": "schools_true",
+          "nonzero": "nonzero_true"
         },
         {
           "name": "std_error",
