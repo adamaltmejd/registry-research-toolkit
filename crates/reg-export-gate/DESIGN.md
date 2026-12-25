@@ -151,10 +151,9 @@ control"):
   estimate. Counts naming `persons` are floored on them too, a count whose key is 0 beside
   a truth of 1 or more goes (`cell_key_zero`), statistics go on their
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
-  A statistic on 1 to the floor less one of the contributors its `nonzero` counts goes
-  next (`contributors_too_small`; with a cell statistic goes every statistic on the row's
-  cells). Over a row's cells the pipeline supplies the smallest non-zero count, 0 only if
-  every cell's is 0 (`reg_export_gate/DESIGN.md`, "A mean rests on its contributors").
+  A statistic on 1 to `min_contributors` less one of the contributors its `nonzero` counts goes
+  next (`contributors_too_small`; on a cell statistic, only on an intercept-only row,
+  and then with every statistic on the row's cells).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics and, of the counts, only `clusters`; the cluster rule reads the cluster
@@ -195,7 +194,8 @@ control"):
   only: flagged unless the published persons count N, unsuppressed, gives a window
   [N − D, N + D] that misses 1 to y − 1, the persons an unperturbed y rows can give
   back, compared in `i128` with no scan of the window), `cell_key_zero` (a count whose key
-  is 0 beside a truth, suppressed by whichever rule), `small_share` (a `mean` between 0 and 1
+  is 0 beside a truth, suppressed by whichever rule), `zero_contributors` (a published
+  non-zero `double` beside a `nonzero` count of 0), `small_share` (a `mean` between 0 and 1
   whose share, or its complement, is under 10 persons) and `id_like_labels` (a labelled
   table of 20 or more rows with 90% or more of its counts suppressed), each once.
 

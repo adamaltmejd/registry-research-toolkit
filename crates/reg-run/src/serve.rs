@@ -1598,6 +1598,13 @@ const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
      <li>Read the text columns for ids and personal names; in a describe run they hold the \
      delivery's file and column names. On rows flagged <code>id_like_labels</code> read the \
      labels: they may be ids.</li>\n\
+     <li>On a row flagged <code>dominance</code> one unit holds half the total or two hold \
+     70%, so another contributor can estimate the largest one's value. Do not approve it as \
+     it is: have the pipeline merge the group or leave the figure null, and run again. A \
+     variable that can be negative gets no such flag from the gate, so read its means on \
+     small groups yourself.</li>\n\
+     <li>A row flagged <code>zero_contributors</code> has a figure that is not 0 where no \
+     value is: check that a missing value was not filled with 0.</li>\n\
      <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \
      small share or an exact count given as a statistic (<code>small_share</code> flags only a \
      mean between 0 and 1, so not a percentage).</li>\n\

@@ -1,0 +1,12 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A schema whose statistic names its non-zero contributors (nonzero) under a policy without min_contributors refuses (policy_schema_mismatch): the rule would have no threshold to read.",
+  "schema": "schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {},
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [{ "file": "policy.json", "rule": "policy_schema_mismatch" }]
+  }
+}

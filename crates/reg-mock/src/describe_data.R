@@ -2475,8 +2475,8 @@ describe_source <- function(
             # simplify: a unit with any non-zero value counts, so one whose rows cancel to
             # exactly 0 does too: sum per unit first once a variable has offsetting rows.
             nonzero_true = if (nrow(q_cells)) q_cells$n_true else 0L,
-            top_1_share = c(shares[[1L]], NA_real_),
-            top_2_share = c(shares[[2L]], NA_real_),
+            top_1_share = shares[[1L]],
+            top_2_share = shares[[2L]],
             review_flag = rflag,
             value = c(as.double(agg$mean_v), as.double(agg$sd_v)),
             stringsAsFactors = FALSE

@@ -115,6 +115,7 @@ export_gate <- local({
   DOMINANCE <- "dominance"
   BALANCED_PANEL <- "balanced_panel"
   CELL_KEY_ZERO <- "cell_key_zero"
+  ZERO_CONTRIBUTORS <- "zero_contributors"
   SMALL_SHARE <- "small_share"
   ID_LIKE_LABELS <- "id_like_labels"
   # The model statistics the residual degrees-of-freedom rule suppresses.
@@ -682,6 +683,7 @@ export_gate <- local({
       c(
         "description",
         "statistic_significant_digits",
+        "min_contributors",
         "dominance",
         "review_flags",
         "exact_units",
@@ -696,6 +698,7 @@ export_gate <- local({
       is_string(p$schema$name) &&
       is_count(p$schema$version) &&
       is_count(p$min_cell_count) &&
+      (is.null(p$min_contributors) || is_count(p$min_contributors)) &&
       # 17 digits name every double, so more would be no rule at all.
       (is.null(p$statistic_significant_digits) ||
         (is_count(p$statistic_significant_digits) &&
@@ -729,6 +732,8 @@ export_gate <- local({
     # The gate's own flags need their rule and their code.
     shares <- is.null(p$dominance) &&
       any(vapply(columns, function(col) !is.null(col$dominance), NA))
+    contributors <- is.null(p$min_contributors) &&
+      any(vapply(columns, function(col) !is.null(col$nonzero), NA))
     panels <- !BALANCED_PANEL %in% unlist(p$review_flags) &&
       any(vapply(columns, function(col) !is.null(col$persons), NA))
     if (
@@ -737,7 +742,8 @@ export_gate <- local({
         lowers ||
         unflagged ||
         shares ||
-        panels
+        panels ||
+        contributors
     ) {
       refuse("setup", list(finding("policy_schema_mismatch", where)))
     }
@@ -791,6 +797,7 @@ export_gate <- local({
       name = p$name,
       version = p$version,
       min_cell_count = p$min_cell_count,
+      min_contributors = p$min_contributors,
       statistic_significant_digits = p$statistic_significant_digits,
       dominance = p$dominance,
       cell_key = cell_key,
@@ -1373,6 +1380,15 @@ export_gate <- local({
     }
   }
 
+  # Per row: whether the row is an intercept-only fit by rank's parameters.
+  intercept_rows <- function(cand) {
+    df <- df_of(cand)
+    if (is.null(df)) {
+      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
+    }
+    compare("less_equal", cand$columns[[df$parameters]], int64(1)) %in% TRUE
+  }
+
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
   # 51 payload bits through Parquet and the rewrite, so a cell that looks
   # suppressed could hold a value), and a non-null statistic without its
@@ -1406,9 +1422,11 @@ export_gate <- local({
           if (!is.null(col$parameters) && col$name != "rank") {
             unsupported <- unsupported | is_null(columns[[col$parameters]])
           }
-          # The non-zero contributors the statistic names.
+          # The non-zero contributors the statistic names; on a cell statistic,
+          # read on intercept-only rows.
           if (!is.null(col$nonzero)) {
-            unsupported <- unsupported | is_null(columns[[col$nonzero]])
+            needs <- if (isTRUE(col$cells)) intercept_rows(cand) else TRUE
+            unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
@@ -1608,14 +1626,16 @@ export_gate <- local({
         }
       }
     }
-    # A statistic with 1 to the floor less one non-zero contributors goes, since
-    # it times the published N is their total; with a cell statistic goes every
-    # statistic on the row's cells.
+    # A statistic with 1 to min_contributors less one non-zero contributors goes:
+    # it times the published N is their total, which one of two can take their
+    # own value from. On a cell statistic, read on
+    # intercept-only rows, and with it every statistic on the row's cells.
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero)) next
-      few <- small(columns[[col$nonzero]], floor) %in% TRUE
+      few <- small(columns[[col$nonzero]], policy$min_contributors) %in% TRUE
       gone <- col$name
       if (isTRUE(col$cells)) {
+        few <- few & intercept_rows(cand)
         on_cells <- Filter(function(c) isTRUE(c$cells), cand$spec$columns)
         gone <- union(gone, vapply(on_cells, function(c) c$name, ""))
       }
@@ -1844,6 +1864,16 @@ export_gate <- local({
       flag(hit & !is_null(y) & is.na(rules[[col$name]]), BALANCED_PANEL)
     }
     flag(keyless, CELL_KEY_ZERO)
+    # A published figure that is not zero beside no non-zero contributor: the two
+    # contradict each other, as after a failed merge filled with 0 (a demeaned
+    # mean can do it honestly).
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero) || col$type != "double") next
+      none <- compare("equal", columns[[col$nonzero]]$cast(arrow::int64()), int64(0)) %in% TRUE
+      if (isTRUE(col$cells)) none <- none & intercept_rows(cand)
+      zero <- as.vector(columns[[col$name]]) == 0
+      flag(none & zero %in% FALSE & !is_null(columns[[col$name]]) & is.na(rules[[col$name]]), ZERO_CONTRIBUTORS)
+    }
     # A published mean between 0 and 1 that reads as a share of under the floor's
     # persons (and units, where the row has them), on either side.
     statistic <- model_column(cand, "statistic", role = "dimension", type = "string")

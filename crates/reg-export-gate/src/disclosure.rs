@@ -5,8 +5,9 @@
 //! and its payload bits survive Parquet and the rewrite, so a cell that looks
 //! suppressed could carry a value), and a non-null statistic without its
 //! evidence (`unsupported_statistic`): its truth null, no support cell where it
-//! rests on cells, the non-zero contributors its `nonzero` names null, or, for a
-//! model statistic or the cluster count, its estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
+//! rests on cells, the non-zero contributors its `nonzero` names null (on a
+//! cell statistic, on an intercept-only row), or, for a model statistic or the
+//! cluster count, its estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
 //! rewrite writes.
 //!
 //! Applied, on the truths, in one pass per file: each count is written as its
@@ -16,9 +17,10 @@
 //! count's truth (not a public unit's, nor the cluster count's) and its
 //! persons (`count_units_too_small`), a statistic's support and second unit
 //! (`statistic_support_too_small`), its row's support cells
-//! (`cell_too_small`), its non-zero contributors, a cell statistic's taking
-//! every statistic on the row's cells with it (`contributors_too_small`), the
-//! residual degrees of freedom
+//! (`cell_too_small`), its non-zero contributors, 1 to the policy's
+//! `min_contributors` less one of them, on a cell statistic of an
+//! intercept-only row and then with every statistic on the row's cells
+//! (`contributors_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
 //! model's supplied inference, but for a normal interval (`clustered_inference`),
@@ -30,7 +32,8 @@
 //! unambiguous.
 //! Every non-null `double` statistic is rounded to the policy's significant
 //! digits. Last, each row's review flags: the pipeline's, then the gate's
-//! (`dominance`, `balanced_panel`, `cell_key_zero`, `small_share`,
+//! (`dominance`, `balanced_panel`, `cell_key_zero`, `zero_contributors`,
+//! `small_share`,
 //! `id_like_labels`). Integer rules compare in `i128`, so no sum
 //! or difference of two `int64` values wraps.
 
@@ -44,7 +47,9 @@ use arrow_schema::DataType;
 
 use crate::model::{self, Model};
 use crate::rules::{doubles, has_nan, integers, is_double_statistic, truth_of};
-use crate::schema::{BALANCED_PANEL, CELL_KEY_ZERO, DOMINANCE, ID_LIKE_LABELS, SMALL_SHARE};
+use crate::schema::{
+    BALANCED_PANEL, CELL_KEY_ZERO, DOMINANCE, ID_LIKE_LABELS, SMALL_SHARE, ZERO_CONTRIBUTORS,
+};
 use crate::structure::Candidate;
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Role};
 
@@ -106,15 +111,18 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
                 .as_deref()
                 .filter(|_| col.name != model::RANK)
                 .map(|f| integers(cand.array(f)));
-            // The non-zero contributors the statistic names.
+            // The non-zero contributors the statistic names; on a cell
+            // statistic, read on intercept-only rows.
             let nonzero = col.nonzero.as_deref().map(|k| integers(cand.array(k)));
+            let lone = (col.cells == Some(true)).then(|| intercept_rows(cand));
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
                     && (truth[i].is_none()
                         || cells.is_some_and(|c| !c[i].has)
                         || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none())
                         || fit.as_ref().is_some_and(|f| f[i].is_none())
-                        || nonzero.as_ref().is_some_and(|k| k[i].is_none()))
+                        || (lone.as_ref().is_none_or(|lone| lone[i])
+                            && nonzero.as_ref().is_some_and(|k| k[i].is_none())))
             });
             if unsupported {
                 findings.push(Finding::column("unsupported_statistic", file, &col.name));
@@ -140,6 +148,17 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
             code: Code::Disclosure,
             findings,
         })
+    }
+}
+
+/// Per row, whether the row is an intercept-only fit by `rank`'s parameters.
+fn intercept_rows(cand: &Candidate) -> Vec<bool> {
+    match Model::of(cand).df() {
+        Some((_, parameters)) => integers(cand.array(parameters))
+            .iter()
+            .map(|p| p.is_some_and(|p| p <= 1))
+            .collect(),
+        None => vec![false; cand.rows()],
     }
 }
 
@@ -292,11 +311,17 @@ impl Pass<'_> {
         }
     }
 
-    /// A statistic with 1 to the floor less one non-zero contributors goes: it
-    /// times the published N is their total. With a cell statistic goes every
-    /// statistic on the row's cells.
-    fn contributors(&mut self) {
+    /// A statistic with 1 to `min_contributors` less one non-zero contributors
+    /// goes: it times the published N is their total, which one of two can
+    /// take their own value from. On a cell statistic, read on intercept-only
+    /// rows, and with it every statistic on the row's cells.
+    fn contributors(&mut self, min: Option<i32>) {
+        // Setup holds the minimum present where the schema names `nonzero`.
+        let Some(min) = min.map(i128::from) else {
+            return;
+        };
         let cand = self.cand;
+        let lone = intercept_rows(cand);
         let columns = &cand.spec.columns;
         for col in columns {
             let Some(nonzero) = col.nonzero.as_deref() else {
@@ -304,7 +329,8 @@ impl Pass<'_> {
             };
             let on_cells = col.cells == Some(true);
             for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
-                if !k.is_some_and(|k| self.small(i128::from(k))) {
+                if !k.is_some_and(|k| (1..min).contains(&i128::from(k))) || (on_cells && !lone[row])
+                {
                     continue;
                 }
                 self.suppress(&col.name, row, "contributors_too_small");
@@ -573,6 +599,9 @@ impl Pass<'_> {
         for row in (0..cand.rows()).filter(|&row| self.keyless[row]) {
             add(row, CELL_KEY_ZERO);
         }
+        for row in self.zero_contributor_rows() {
+            add(row, ZERO_CONTRIBUTORS);
+        }
         for row in self.small_shares() {
             add(row, SMALL_SHARE);
         }
@@ -585,6 +614,36 @@ impl Pass<'_> {
             .filter(|(_, codes)| !codes.is_empty())
             .map(|(row, codes)| (row + 1, codes))
             .collect()
+    }
+
+    /// The rows with a published figure that is not zero beside no non-zero
+    /// contributor: the two contradict each other, as after a failed merge
+    /// filled with 0 (a demeaned mean can do it honestly).
+    fn zero_contributor_rows(&self) -> Vec<usize> {
+        let cand = self.cand;
+        let lone = intercept_rows(cand);
+        let mut rows = Vec::new();
+        for col in cand
+            .spec
+            .columns
+            .iter()
+            .filter(|c| c.ty == ColumnType::Double)
+        {
+            let Some(nonzero) = col.nonzero.as_deref() else {
+                continue;
+            };
+            let values = doubles(cand.array(&col.name));
+            for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
+                if *k == Some(0)
+                    && (col.cells != Some(true) || lone[row])
+                    && !self.suppressed(&col.name, row)
+                    && values[row].is_some_and(|v| v != 0.0)
+                {
+                    rows.push(row);
+                }
+            }
+        }
+        rows
     }
 
     /// The rows with a published mean between 0 and 1 that reads as a share of
@@ -732,7 +791,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
     pass.write_counts(policy);
     pass.statistics();
     pass.cells();
-    pass.contributors();
+    pass.contributors(policy.min_contributors);
     pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
     pass.intercept_only();

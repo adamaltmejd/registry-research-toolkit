@@ -257,6 +257,7 @@ gate fails closed; the format version stays 1 across additions.
   "description": "optional",
   "schema": { "name": "aggregates", "version": 6 },
   "min_cell_count": 10,
+  "min_contributors": 3,
   "statistic_significant_digits": 4,
   "cell_key": {
     "key_bits": 26, "d": 5, "v": 6.5, "js": 4,
@@ -280,6 +281,9 @@ jsonlite, which gives those as doubles).
 
 - `min_cell_count`, a positive integer: the floor on every truth a published figure
   rests on ("One floor of 10").
+- `min_contributors`, optional, a positive integer: the fewest contributors with a
+  non-zero value that a figure naming `nonzero` may rest on, 0 aside ("A mean rests on
+  its contributors"). A schema naming `nonzero` needs it (`policy_schema_mismatch`).
 - `statistic_significant_digits`, optional, an integer from 1 to 17: every non-null
   `double` statistic is published as the double nearest its own decimal rendering with
   that many significant digits (C's `%.*e`, read back by a correctly rounded parser). An
@@ -343,8 +347,9 @@ or without `r_squared_min_rank` (as any written for gate 0.14.0 or older) is
 
 `schemas/aggregates.schema.json` (version 6) and `schemas/aggregates-min10.policy.json`
 (`aggregates-min10`, version 8: version 7's rules for schema version 6, whose means
-and estimates name their contributors and whose `statistic` is `mean` or `sd`, a
-tightening, so it keeps the name under the rule below; version 7 added
+and intercept-only estimates name their contributors (`min_contributors: 3`) and whose
+`statistic` is `mean` or `sd`, a tightening, so it keeps the name under the rule below;
+version 7 added
 `r_squared_min_rank: 3`), the
 toolkit's default for a real project's aggregate
 results (maintainer, 2026-11-17, 2026-12-09), in long form so one schema fits any
@@ -441,7 +446,7 @@ partial run is never checked, so it cannot become a releasable output. In order:
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
    truth null, no support cell where it rests on cells, the contributors its `nonzero`
-   names null, or, for a model statistic of the
+   names null (on a cell statistic, on an intercept-only row), or, for a model statistic of the
    degrees-of-freedom rule or a cluster count with a non-null truth, its estimation rows
    or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
@@ -620,29 +625,45 @@ observations (p. 32). The floor was 5 through version 2 of the default. A trial 
 measured the cost of 10: about 1.7% of its counts and of its statistics, all in tails
 and subgroup tables it did not need.
 
-**A mean rests on its contributors** (maintainer and COS, 2026-12-24). A mean, a
-standard deviation or an estimate floored on every person in the cell
-publishes a mean over 200 persons of whom 3 have a non-zero value, and that mean times N
-is their total. So each names `nonzero`: a check-only count of the protected units whose
+**A mean rests on its contributors** (maintainer, 2026-12-25). A mean, a standard
+deviation or an intercept-only estimate (a control mean) is floored on every person in
+the cell, zeros included, so 200 persons of whom 2 have a non-zero value would publish a
+mean that times N is those two's total, from which each takes their own value to get the
+other's. So each names `nonzero`: a check-only count of the protected units whose
 weighted sum of the raw variable is not zero (a weight of 0 does not count; where the row
-counts a second unit, the fewer of persons and units). On 1 to the floor less one the
-gate nulls the figure (`contributors_too_small`); 0 publishes, a mean of 0 singling out
-no one. A negative variable is the same rule, so no sign is declared. It holds for every
-estimate, a difference and a regression term included, as a 0/1 outcome's ones and
-zeros already do (#2673): the pipeline supplies the smallest non-zero count among the
-row's cells (0 only if every cell's is 0), and every statistic on the row's cells goes
-with the estimate. Every cell statistic on a coefficient row names it, not `estimate`
-alone: an interval's midpoint is the estimate, and a first-stage F (counted on its
-endogenous variable) sits on a row without one. A figure staged without it is
-`unsupported_statistic`, and more contributors than the row's persons or units is
-`truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
-too (`schema_invalid`). Not covered, and left to the reviewer: a weighted quantile whose
-weight sits on a few units; a total less the shown groups, which gives back the group
-left out (there is no secondary suppression); and `r_squared` and `wald_chi2` in
-`models.parquet`.
+counts a second unit, the fewer of persons and units). On 1 to `min_contributors` less
+one (1 or 2 in the shipped policy) the gate nulls the figure
+(`contributors_too_small`); 0 publishes, a mean of 0 singling out no one, and so do 3 or
+more. A negative variable is the same rule, so no sign is declared.
+
+The 3 is SCB's [S], not the floor of 10: a threshold must be at least 3, since one of two
+contributors can work out the other's value (section 5.1, p. 40), and the p % rule
+implies the same 3 (section 5.2, p. 44). From 3 up the risk is one dominant
+contributor, which the `dominance` flag covers ("A dominance flag the gate computes"):
+every figure that names `nonzero` in the shipped schema names the shares too. [O]'s rule
+of thumb, at least 10 observations and a dominance check (p. 32), is met by the floor on
+the cell's persons and that flag.
+
+On a cell statistic the count is read on an intercept-only row (`params_true` 1), and
+every statistic on the row's cells goes with the estimate. Every other estimate, a
+regression term or a difference, is not read and may be staged without it: "generally,
+regression results can be released" ([O] p. 68). A 0/1 outcome's ones and zeros are
+floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
+count is `unsupported_statistic`, and more contributors than the row's persons or units
+is `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
+too (`schema_invalid`). A non-zero figure beside a count of 0 contradicts it, as after a
+failed merge filled with 0; a demeaned mean can do it honestly, so it publishes and is
+flagged `zero_contributors`.
+
+Not covered, and left to the reviewer: a weighted quantile whose weight sits on a few
+units; a total less the shown groups, which gives back the group left out (there is no
+secondary suppression); a group mean published otherwise than as a mean or an
+intercept-only row, as a difference beside its control mean or a term of a model without
+an intercept; and `r_squared` and `wald_chi2` in `models.parquet`.
 
 The floor is one parameter, the policy's `min_cell_count`, and it is common to every
-published figure: with `aggregates` the only shipped pair, there is no second floor. A
+published figure: with `aggregates` the only shipped pair, there is no second floor
+(`min_contributors` counts non-zero values among persons the floor already covers). A
 cluster count is floored by it too, in clusters ("Clustered inference").
 
 The noise and the floor are separate parameters, and D stays 5. Under a floor of 10,
@@ -1578,7 +1599,8 @@ unequal size:
 Both rules need only the largest contribution's share of the total, s1, and the two
 largest together, s12. So:
 
-- A magnitude statistic in `statistics.parquet`, or a mean published as a
+- A magnitude statistic in `statistics.parquet` (a mean, and its standard deviation
+  with the same shares), or a mean published as a
   `coefficients.parquet` row (a control mean), may carry two check-only `double`
   columns, `top_1_share` and `top_2_share`: the largest protected unit's share of the
   statistic's total, and the two largest units' combined share, each unit's rows summed
@@ -1626,7 +1648,11 @@ largest together, s12. So:
 
 **A flag, not a suppression** (maintainer, 2026-12-11). It keeps the human's judgement,
 as for the other review checks, and costs no figure. Both sources treat a dominated cell
-as a risk cell that is not published as it is; suppression would be a value-dependent
+as a risk cell that is not published as it is, so the reviewer does not approve a
+flagged figure as it stands: the pipeline merges the group into a larger one or leaves
+the figure null, and runs again (the review page says so). It is also the only check on
+a mean whose non-zero contributors are few but at least `min_contributors` ("A mean
+rests on its contributors"). Suppression by the gate would be a value-dependent
 rule like the floor (`dominance_too_high`), suppress-and-pass, one rule and a policy
 field away if a project needs it.
 
@@ -2041,7 +2067,9 @@ it changes (maintainer, 2026-12-09). The review shows it with a warning pill.
   resampling bound of a discrete outcome on a group of fewer than a few hundred) and
   `dominance` (a magnitude over units one of which may dominate), and the gate's
   `balanced_panel` (a count of rows that divides back to its exact persons). The gate
-  sets three more that need no code in the policy: `cell_key_zero` (above);
+  sets four more that need no code in the policy: `cell_key_zero` (above);
+  `zero_contributors`, a published figure that is not zero beside a `nonzero` count of 0
+  ("A mean rests on its contributors");
   `small_share`, a published `mean` between 0 and 1 where value × n or (1 − value) × n is
   under the floor (n the true persons, or units where fewer), which reads as a share of
   few (a share given as a percentage is missed); and `id_like_labels`, on every row of a
@@ -2051,7 +2079,8 @@ it changes (maintainer, 2026-12-09). The review shows it with a warning pill.
   pipeline writes one code per row: a row at more than one risk takes the one whose
   check is most at stake (the template's order), since a list would make the column a
   set the review must compare. The gate adds its own codes after it, each once, in a
-  fixed order (`dominance`, `balanced_panel`, `cell_key_zero`, `small_share`,
+  fixed order (`dominance`, `balanced_panel`, `cell_key_zero`, `zero_contributors`,
+  `small_share`,
   `id_like_labels`), so a row's flags are a list.
 - **Where it goes.** The gate checks the code and drops the column in the rewrite, like
   any check-only column: it is never exported, never in the receipt and not scanned by

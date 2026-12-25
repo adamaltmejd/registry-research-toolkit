@@ -24,6 +24,8 @@ pub(crate) const DOMINANCE: &str = "dominance";
 pub(crate) const BALANCED_PANEL: &str = "balanced_panel";
 /// The gate's flag on a row with a count whose cell key is 0 beside a truth.
 pub(crate) const CELL_KEY_ZERO: &str = "cell_key_zero";
+/// The gate's flag on a figure that is not zero beside no non-zero contributor.
+pub(crate) const ZERO_CONTRIBUTORS: &str = "zero_contributors";
 pub(crate) const SMALL_SHARE: &str = "small_share";
 pub(crate) const ID_LIKE_LABELS: &str = "id_like_labels";
 
@@ -110,9 +112,10 @@ pub struct Column {
     /// of its total, and the two largest units' combined share.
     #[serde(default)]
     pub dominance: Option<Vec<String>>,
-    /// The check-only count of a mean's, standard deviation's or estimate's
-    /// contributors with a non-zero value; on 1 to the floor less one the gate
-    /// suppresses the figure. A statistic with `dominance` names it.
+    /// The check-only count of a mean's, standard deviation's or intercept-only
+    /// estimate's contributors with a non-zero value; on 1 to the policy's
+    /// `min_contributors` less one the gate suppresses the figure. A statistic
+    /// with `dominance` names it.
     #[serde(default)]
     pub nonzero: Option<String>,
     /// A string dimension's closed set of values.
@@ -322,6 +325,10 @@ pub struct Policy {
     pub schema: SchemaRef,
     /// The floor on every truth a published figure rests on.
     pub min_cell_count: i32,
+    /// The fewest non-zero contributors a figure that names `nonzero` may rest
+    /// on, 0 aside; needed where the schema names `nonzero`.
+    #[serde(default)]
+    pub min_contributors: Option<i32>,
     /// The significant digits every non-null `double` statistic is rounded to;
     /// absent, none.
     #[serde(default)]
@@ -835,6 +842,22 @@ pub fn stale_pin_note(schema: Option<&Path>, policy: Option<&Path>) -> Option<St
     ))
 }
 
+/// Whether the policy is one for the schema: it names it, and holds what its
+/// columns need.
+fn written_for(policy: &Policy, schema: &Schema) -> bool {
+    let columns = || schema.files.iter().flat_map(|f| &f.columns);
+    // A column minimum raises the floor, never restates or lowers it.
+    let lowers = columns().any(|c| c.min_support.is_some_and(|n| n <= policy.min_cell_count));
+    let unflagged = policy.review_flags.is_none() && columns().any(|c| c.role == Role::ReviewFlag);
+    // The gate's own flags and thresholds need their rule and their code.
+    let shares = columns().any(|c| c.dominance.is_some()) && policy.dominance.is_none();
+    let panels = columns().any(|c| c.persons.is_some()) && !policy.flags(BALANCED_PANEL);
+    let contributors = columns().any(|c| c.nonzero.is_some()) && policy.min_contributors.is_none();
+    policy.schema.name == schema.name
+        && policy.schema.version == schema.version
+        && !(lowers || unflagged || shares || panels || contributors)
+}
+
 pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy, Refusal> {
     let file = where_of(path);
     let file = file.as_deref();
@@ -856,6 +879,7 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
         && policy.version >= 1
         && policy.schema.version >= 1
         && policy.min_cell_count >= 1
+        && policy.min_contributors.is_none_or(|n| n >= 1)
         // 17 digits name every double, so more would be no rule at all.
         && policy
             .statistic_significant_digits
@@ -879,20 +903,7 @@ pub(crate) fn load_policy(path: Option<&Path>, schema: &Schema) -> Result<Policy
     if !ok {
         return Err(invalid());
     }
-    let columns = || schema.files.iter().flat_map(|f| &f.columns);
-    // A column minimum raises the floor, never restates or lowers it.
-    let lowers = columns().any(|c| c.min_support.is_some_and(|n| n <= policy.min_cell_count));
-    let unflagged = policy.review_flags.is_none() && columns().any(|c| c.role == Role::ReviewFlag);
-    // The gate's own flags need their rule and their code.
-    let shares = columns().any(|c| c.dominance.is_some()) && policy.dominance.is_none();
-    let panels = columns().any(|c| c.persons.is_some()) && !policy.flags(BALANCED_PANEL);
-    if policy.schema.name != schema.name
-        || policy.schema.version != schema.version
-        || lowers
-        || unflagged
-        || shares
-        || panels
-    {
+    if !written_for(&policy, schema) {
         return Err(setup("policy_schema_mismatch", file));
     }
     // Every count names its truth and its cell key: the gate writes it from them.

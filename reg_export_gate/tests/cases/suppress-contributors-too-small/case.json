@@ -1,6 +1,6 @@
 {
   "gate_min": "0.16.0",
-  "description": "A mean, a standard deviation or an estimate on 1 to 9 units whose value is not zero is suppressed (contributors_too_small): times the published N it is their total. Zero contributors publish (a mean of 0 singles out no one), 10 publish, and a negative variable is the same rule. A row counting a second unit counts the fewer of its persons and units. A difference between groups is no exception, as a 0/1 outcome's ones and zeros are floored in any model: its estimate loses every figure on its cells with it (standard error, interval); its rank stays.",
+  "description": "A mean, a standard deviation or an intercept-only estimate on 1 or 2 units whose value is not zero is suppressed (contributors_too_small): times the published N it is their total, and one of two takes their own value from it. Zero contributors publish (a mean of 0 singles out no one) and 3 publish (min_contributors), and a negative variable is the same rule. A row counting a second unit counts the fewer of its persons and units. An intercept-only estimate loses every figure on its cells with it (standard error, interval); its rank stays. A regression term is not read: it publishes on 2 or with no count at all. A figure that is not zero beside a count of 0 publishes and is flagged zero_contributors.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -84,6 +84,7 @@
             "table_3",
             "table_3",
             "table_3",
+            "table_3",
             "table_3"
           ]
         },
@@ -91,6 +92,7 @@
           "name": "year",
           "type": "int64",
           "values": [
+            2020,
             2020,
             2020,
             2020,
@@ -108,13 +110,15 @@
             "cohort_03",
             "cohort_04",
             "cohort_05",
-            "cohort_06"
+            "cohort_06",
+            "cohort_07"
           ]
         },
         {
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -132,6 +136,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -139,6 +144,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -156,6 +162,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -168,7 +175,8 @@
             null,
             null,
             null,
-            "school"
+            "school",
+            null
           ]
         },
         {
@@ -180,6 +188,7 @@
             "mean",
             "mean",
             "sd",
+            "mean",
             "mean"
           ]
         },
@@ -187,6 +196,7 @@
           "name": "variable",
           "type": "string",
           "values": [
+            "disposable_income",
             "disposable_income",
             "disposable_income",
             "disposable_income",
@@ -204,13 +214,15 @@
             40,
             40,
             40,
-            100
+            100,
+            40
           ]
         },
         {
           "name": "n_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432,
             33554432,
             33554432,
@@ -228,7 +240,8 @@
             null,
             null,
             null,
-            40
+            40,
+            null
           ]
         },
         {
@@ -240,7 +253,8 @@
             null,
             null,
             null,
-            33554432
+            33554432,
+            null
           ]
         },
         {
@@ -249,16 +263,18 @@
           "values": [
             0,
             1,
-            9,
-            10,
-            5,
-            9
+            2,
+            3,
+            1,
+            2,
+            0
           ]
         },
         {
           "name": "top_1_share",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null,
@@ -276,6 +292,7 @@
             null,
             null,
             null,
+            null,
             null
           ]
         },
@@ -283,6 +300,7 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null,
@@ -300,7 +318,8 @@
             -1200,
             -1200,
             400,
-            12
+            12,
+            7.5
           ]
         }
       ]
@@ -413,6 +432,8 @@
             "table_4",
             "table_4",
             "table_4",
+            "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -422,14 +443,18 @@
           "values": [
             "control_mean",
             "zero_mean",
+            "three_mean",
             "ols_age",
-            "did_group"
+            "ols_sex",
+            "filled_mean"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "disposable_income",
+            "disposable_income",
             "disposable_income",
             "disposable_income",
             "disposable_income",
@@ -443,6 +468,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -450,6 +477,8 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -463,6 +492,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -470,6 +501,8 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -483,6 +516,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -490,6 +525,8 @@
           "name": "term",
           "type": "string",
           "values": [
+            "(Intercept)",
+            "(Intercept)",
             "(Intercept)",
             "(Intercept)",
             "(Intercept)",
@@ -503,6 +540,8 @@
             "normal",
             "normal",
             "normal",
+            "normal",
+            "normal",
             "normal"
           ]
         },
@@ -510,6 +549,8 @@
           "name": "n_true",
           "type": "int64",
           "values": [
+            50,
+            50,
             50,
             50,
             50,
@@ -523,6 +564,8 @@
             33554432,
             33554432,
             33554432,
+            33554432,
+            33554432,
             33554432
           ]
         },
@@ -530,6 +573,8 @@
           "name": "obs_true",
           "type": "int64",
           "values": [
+            50,
+            50,
             50,
             50,
             50,
@@ -543,6 +588,8 @@
             33554432,
             33554432,
             33554432,
+            33554432,
+            33554432,
             33554432
           ]
         },
@@ -552,14 +599,18 @@
           "values": [
             1,
             1,
+            1,
             2,
-            2
+            2,
+            1
           ]
         },
         {
           "name": "clusters_true",
           "type": "int64",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -573,6 +624,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -580,16 +633,20 @@
           "name": "nonzero_true",
           "type": "int64",
           "values": [
-            5,
+            2,
             0,
-            50,
-            5
+            3,
+            null,
+            2,
+            0
           ]
         },
         {
           "name": "top_1_share",
           "type": "double",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -603,6 +660,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -610,6 +669,8 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -622,8 +683,10 @@
           "values": [
             1,
             1,
+            1,
             2,
-            2
+            2,
+            1
           ]
         },
         {
@@ -633,13 +696,17 @@
             812.3,
             0,
             812.3,
-            41.5
+            812.3,
+            812.3,
+            812.3
           ]
         },
         {
           "name": "std_error",
           "type": "double",
           "values": [
+            95.5,
+            95.5,
             95.5,
             95.5,
             95.5,
@@ -653,6 +720,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -660,6 +729,8 @@
           "name": "ci_lower",
           "type": "double",
           "values": [
+            625.1,
+            625.1,
             625.1,
             625.1,
             625.1,
@@ -673,6 +744,8 @@
             999.5,
             999.5,
             999.5,
+            999.5,
+            999.5,
             999.5
           ]
         },
@@ -680,6 +753,8 @@
           "name": "first_stage_f",
           "type": "double",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -870,6 +945,8 @@
             "table_4",
             "table_4",
             "table_4",
+            "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -879,14 +956,18 @@
           "values": [
             "control_mean",
             "zero_mean",
+            "three_mean",
             "ols_age",
-            "did_group"
+            "ols_sex",
+            "filled_mean"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "disposable_income",
+            "disposable_income",
             "disposable_income",
             "disposable_income",
             "disposable_income",
@@ -900,6 +981,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -907,6 +990,8 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -920,6 +1005,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -927,6 +1014,8 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
+            null,
             null,
             null,
             null,
@@ -940,6 +1029,8 @@
             null,
             null,
             null,
+            null,
+            null,
             null
           ]
         },
@@ -947,6 +1038,8 @@
           "name": "term",
           "type": "string",
           "values": [
+            "(Intercept)",
+            "(Intercept)",
             "(Intercept)",
             "(Intercept)",
             "(Intercept)",
@@ -960,6 +1053,8 @@
             "control",
             "control",
             "control",
+            "control",
+            "control",
             "control"
           ]
         },
@@ -970,6 +1065,8 @@
             50,
             50,
             50,
+            50,
+            50,
             50
           ]
         },
@@ -977,6 +1074,8 @@
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
+            33554432,
             33554432,
             33554432,
             33554432,
@@ -996,7 +1095,8 @@
           40,
           40,
           40,
-          100
+          100,
+          40
         ],
         "value": [
           0,
@@ -1004,11 +1104,14 @@
           null,
           -1200,
           null,
-          null
+          null,
+          7.5
         ]
       },
       "coefficients.parquet": {
         "n_persons": [
+          50,
+          50,
           50,
           50,
           50,
@@ -1017,18 +1120,24 @@
         "rank": [
           1,
           1,
+          1,
           2,
-          2
+          2,
+          1
         ],
         "estimate": [
           null,
           0,
           812.3,
-          null
+          812.3,
+          812.3,
+          812.3
         ],
         "std_error": [
           null,
           null,
+          null,
+          95.5,
           95.5,
           null
         ]
@@ -1054,8 +1163,7 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1,
-            4
+            1
           ]
         },
         {
@@ -1063,8 +1171,7 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1,
-            4
+            1
           ]
         },
         {
@@ -1072,7 +1179,9 @@
           "rule": "intercept_only",
           "cell": null,
           "rows": [
-            2
+            2,
+            3,
+            6
           ]
         },
         {
@@ -1080,8 +1189,7 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1,
-            4
+            1
           ]
         },
         {
@@ -1089,7 +1197,9 @@
           "rule": "intercept_only",
           "cell": null,
           "rows": [
-            2
+            2,
+            3,
+            6
           ]
         },
         {
@@ -1097,8 +1207,7 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1,
-            4
+            1
           ]
         },
         {
@@ -1106,8 +1215,101 @@
           "rule": "intercept_only",
           "cell": null,
           "rows": [
-            2
+            2,
+            3,
+            6
           ]
+        }
+      ]
+    },
+    "review": {
+      "files": [
+        {
+          "name": "counts.parquet",
+          "status": "new",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "statistics.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7
+          ],
+          "changed": [],
+          "removed": [],
+          "flags": [
+            {
+              "row": 7,
+              "codes": [
+                "zero_contributors"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "quantiles.parquet",
+          "status": "new",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "coefficients.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "changed": [],
+          "removed": [],
+          "flags": [
+            {
+              "row": 6,
+              "codes": [
+                "zero_contributors"
+              ]
+            }
+          ]
+        },
+        {
+          "name": "models.parquet",
+          "status": "new",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "design.parquet",
+          "status": "new",
+          "new": [],
+          "changed": [],
+          "removed": []
+        },
+        {
+          "name": "support.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "changed": [],
+          "removed": []
         }
       ]
     }

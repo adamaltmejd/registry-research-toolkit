@@ -997,14 +997,16 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
 - **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
   pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
   `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`,
-  `cell_key_zero`, `small_share`, `id_like_labels`; gate 0.16.0). The page shows a warning pill per code on a flagged row, a stronger one
+  `cell_key_zero`, `zero_contributors`, `small_share`, `id_like_labels`; gate 0.16.0). The
+  page shows a warning pill per code on a flagged row, a stronger one
   when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
   filter. A removed row has no flag: flags are the current export's.
 - **Reviewer guidance:** watch for figures that pin a group's exact N, especially across
   repeated exports and partitions (a Total row beside all group means); read the text
   columns for ids and personal names before approving (in a describe run they hold the
   delivery's file and column names), and on rows flagged `id_like_labels` read the labels,
-  which may be ids; and check for what the gate does not stop: a minimum,
+  which may be ids; not to approve a figure on a row flagged `dominance` as it stands (the
+  pipeline merges the group or nulls it); and check for what the gate does not stop: a minimum,
   a maximum or a percentile outside `quantiles.parquet`, a small share or an exact count
   given as a statistic (`small_share` misses a percentage), a weighted quantile whose weight sits on a few persons, and a
   Total row whose shown groups leave one out. The review page lists these.

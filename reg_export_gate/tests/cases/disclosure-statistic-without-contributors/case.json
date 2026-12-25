@@ -1,6 +1,6 @@
 {
   "gate_min": "0.16.0",
-  "description": "A mean or an estimate, a regression term included, staged without its non-zero contributors (nonzero_true null) refuses (unsupported_statistic), as a statistic without its support does: the rule could not run.",
+  "description": "A mean or an intercept-only estimate staged without its non-zero contributors (nonzero_true null) refuses (unsupported_statistic), as a statistic without its support does: the rule could not run.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -322,7 +322,7 @@
           "name": "model",
           "type": "string",
           "values": [
-            "ols_age"
+            "control_mean"
           ]
         },
         {
@@ -413,7 +413,7 @@
           "name": "params_true",
           "type": "int64",
           "values": [
-            2
+            1
           ]
         },
         {
@@ -462,7 +462,7 @@
           "name": "rank",
           "type": "int64",
           "values": [
-            2
+            1
           ]
         },
         {
@@ -695,7 +695,7 @@
           "name": "model",
           "type": "string",
           "values": [
-            "ols_age"
+            "control_mean"
           ]
         },
         {
@@ -783,21 +783,6 @@
       {
         "file": "coefficients.parquet",
         "column": "estimate",
-        "rule": "unsupported_statistic"
-      },
-      {
-        "file": "coefficients.parquet",
-        "column": "std_error",
-        "rule": "unsupported_statistic"
-      },
-      {
-        "file": "coefficients.parquet",
-        "column": "ci_lower",
-        "rule": "unsupported_statistic"
-      },
-      {
-        "file": "coefficients.parquet",
-        "column": "ci_upper",
         "rule": "unsupported_statistic"
       }
     ]
