@@ -4460,8 +4460,10 @@ judgement.
   replaces a text and cannot drop one, so a note with nothing for a reader (a drafting
   leftover) is shown as the provider published it.
 - **`show`** on a variable, and on each member of a set, lists `quality_notes`: one item
-  per distinct text with its places (table, column, the row's label, period), from the
-  variable's used occurrences. The period is the provider's row, not the years of a fault
+  per distinct text with its places (table, column, the provider row's label, period),
+  from the variable's used occurrences. The label is the provider's, not a curated one: it
+  tells apart the rows one column holds. A steward lists only places in tables that hold
+  the variable. The period is the provider's row, not the years of a fault
   the text names, which are not parsed. An occurrence with no variable shows none.
 - **Not read:** the workbooks' other remarks (LMED's two quality sheets, the table
   sheet's comment column) and Excel cell comments, which are the provider's internal

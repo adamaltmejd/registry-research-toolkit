@@ -766,8 +766,16 @@ fn row_text_change(
     Some((json!({"old_only": gone, "new_only": added}), line))
 }
 
-/// A noted column as `(table, column, start, end, note)`.
-type NotedColumn = (String, Option<String>, Option<i64>, Option<i64>, String);
+/// A noted column of a table: the provider row's label tells apart the rows of one column.
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+struct NotedColumn {
+    table: String,
+    column: Option<String>,
+    label: Option<String>,
+    start: Option<i64>,
+    end: Option<i64>,
+    note: String,
+}
 
 /// Each variable's quality notes; `None` before schema 22, whose absence says nothing
 /// about the notes.
@@ -780,15 +788,27 @@ fn quality_notes(conn: &Connection) -> Result<Option<QualityNotes>> {
     let mut out = QualityNotes::new();
     for (pid, row) in query(
         conn,
-        "SELECT v.pid, t.pid, s.exact, o.start, o.end, n.body FROM occurrence o
+        "SELECT v.pid, t.pid, s.exact,
+                CASE WHEN lx.subject_id IS NULL THEN l.body ELSE lx.source_value END,
+                o.start, o.end, n.body FROM occurrence o
          JOIN variable v ON v.id = o.variable_id
          JOIN tbl t ON t.id = o.table_id
          JOIN text n ON n.id = o.quality_note_text
-         LEFT JOIN spelling s ON s.id = o.spelling_id",
+         LEFT JOIN spelling s ON s.id = o.spelling_id
+         LEFT JOIN text l ON l.id = o.label_text
+         LEFT JOIN override lx ON lx.subject_kind = 'occurrence' AND lx.subject_id = o.id
+           AND lx.field = 'label'",
         |r| {
             Ok((
                 r.get::<_, String>(0)?,
-                (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?),
+                NotedColumn {
+                    table: r.get(1)?,
+                    column: r.get(2)?,
+                    label: r.get(3)?,
+                    start: r.get(4)?,
+                    end: r.get(5)?,
+                    note: r.get(6)?,
+                },
             ))
         },
     )? {
@@ -816,7 +836,10 @@ fn quality_note_change(
     if old == new {
         return None;
     }
-    let json = |(table, column, start, end, note): &NotedColumn| json!({"table": table, "column": column, "start": start.map(iso_day), "end": end.map(iso_day), "note": note});
+    let json = |c: &NotedColumn| {
+        json!({"table": c.table, "column": c.column, "label": c.label,
+               "start": c.start.map(iso_day), "end": c.end.map(iso_day), "note": c.note})
+    };
     let gone: Vec<Value> = old.difference(new).map(json).collect();
     let added: Vec<Value> = new.difference(old).map(json).collect();
     let line = format!(

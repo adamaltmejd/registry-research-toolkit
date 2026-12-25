@@ -191,20 +191,26 @@ pub struct ShowNotedColumn {
 }
 
 /// The variable's quality notes, one per distinct text, ordered by their first place
-/// (table, column, label).
+/// (table, column, label). In steward mode only places in tables that hold the variable
+/// (`fqid`); the label is the provider row's, not a curated one.
 fn quality_notes(
     server: &Server,
     conn: &Connection,
     variable: i64,
+    fqid: &str,
 ) -> Result<Vec<ShowQualityNote>, Error> {
     type Place = (String, String, Option<String>, String);
     let stated: Vec<(Place, Span)> = rows(
         conn,
-        "SELECT t.pid, s.exact, l.body, n.body, o.start, o.end FROM occurrence o
+        "SELECT t.pid, s.exact,
+                CASE WHEN lx.subject_id IS NULL THEN l.body ELSE lx.source_value END,
+                n.body, o.start, o.end FROM occurrence o
            JOIN text n ON n.id = o.quality_note_text
            JOIN tbl t ON t.id = o.table_id
            JOIN spelling s ON s.id = o.spelling_id
            LEFT JOIN text l ON l.id = o.label_text
+           LEFT JOIN override lx ON lx.subject_kind = 'occurrence' AND lx.subject_id = o.id
+             AND lx.field = 'label'
          WHERE o.variable_id = ? AND o.status = 'used'",
         [variable],
         |row| {
@@ -217,6 +223,9 @@ fn quality_notes(
     // One row split by its code lists' periods is one place again.
     let mut places: BTreeMap<Place, Vec<Span>> = BTreeMap::new();
     for (place, span) in stated {
+        if !server.catalog.serves_in(fqid, &place.0) {
+            continue;
+        }
         places.entry(place).or_default().push(span);
     }
     let mut notes: Vec<ShowQualityNote> = Vec::new();
@@ -2067,7 +2076,7 @@ fn variable(
             .collect(),
         tags: memberships(conn, entity.id, "tag")?,
         series_breaks: series_breaks(server, conn, "variable", entity.id)?,
-        quality_notes: quality_notes(server, conn, entity.id)?,
+        quality_notes: quality_notes(server, conn, entity.id, &entity.pid)?,
         evidence: include_evidence
             .then(|| show_evidence::load(server, conn, entity))
             .transpose()?,
@@ -2193,6 +2202,7 @@ fn set_members(
         .map(|(id, fqid)| {
             let (name, description) =
                 texts.query_row([id], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            let quality_notes = quality_notes(server, conn, id, &fqid)?;
             Ok((
                 id,
                 ShowSetMember {
@@ -2202,7 +2212,7 @@ fn set_members(
                     segments: vec![],
                     facets: vec![],
                     series_breaks: series_breaks(server, conn, "variable", id)?,
-                    quality_notes: quality_notes(server, conn, id)?,
+                    quality_notes,
                 },
             ))
         })

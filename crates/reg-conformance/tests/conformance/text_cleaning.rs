@@ -51,8 +51,9 @@ fn listed_texts_are_cleaned_before_storage() {
         ["Unit of the pupil.\nFrom 2010.", "Unit of the pupil."]
     );
 
-    // The longer definition is also the variable's default description. Against a
-    // catalog of the uncleaned texts, the text diff names that change and prints none.
+    // The longer definition is also the variable's default description, and one row has a
+    // quality note. Against a catalog of the uncleaned texts, the text diff names both
+    // changes and prints none of the texts.
     let raw = dir.path().join("raw");
     copy_tree(&curation, &raw).unwrap();
     edit(
@@ -66,7 +67,9 @@ fn listed_texts_are_cleaned_before_storage() {
     curated("build", &inputs, &raw, &["--out".as_ref(), old.as_os_str()]).ok();
     let diff = reg_build(["diff".as_ref(), old.as_os_str(), catalog.as_os_str()]);
     assert!(
-        diff.stdout.contains("description: changed") && !diff.stdout.contains("(draft)"),
+        diff.stdout.contains("description: changed")
+            && diff.stdout.contains("quality notes: 1 removed, 1 added")
+            && !diff.stdout.contains("(draft)"),
         "{}",
         diff.stdout
     );
