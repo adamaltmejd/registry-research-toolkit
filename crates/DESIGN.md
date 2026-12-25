@@ -851,6 +851,9 @@ variable can still be sensitive.
   statement, including mixed setters with occurrence-level fields, keeps the full
   premise; a `var:` one that states `label`, `description` or
   `definition` holds the same texts in its rows.
+- A `set:` statement's premise is its register and set, not the set's members: a set
+  `description` is not pinned to them, so a member's text that changes does not reopen
+  it, though the description may speak of it.
 - Where one column-year's rows disagree on a label, definition or type, the first row's
   value stands. The source frame keeps all of them (`row_values`, unpublished), and every
   premise that checks the field holds them, so a losing value that changes reopens it. A
