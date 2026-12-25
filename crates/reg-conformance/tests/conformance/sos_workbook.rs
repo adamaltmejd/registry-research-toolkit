@@ -4,20 +4,25 @@ use std::fmt::Write as _;
 use std::fs;
 use std::io::Write as _;
 use std::path::Path;
+use std::time::Duration;
 
 use reg_conformance::{Scratch, cases, copy_tree, repo};
 use serde_json::{Value, json};
 
 use crate::common::cli::{column, curated};
+use crate::common::client::request;
 use crate::common::read_json;
+use crate::common::server::server;
 
 #[test]
-fn each_occurrence_holds_the_code_list_of_its_own_period() {
+fn occurrences_hold_their_rows_code_lists_and_quality_notes() {
     // Fails if a variable's list mixes the codes of several periods, a blank period cell
     // means every period, a period form or a `Från`/`Till` pair is not read, a named
     // sheet is not bound, a text that is no code is published as one, `2-3` is not read as
     // two codes or a longer range is, a comma-separated
-    // cell is dropped, or a code with two labels or a skipped cell goes unreported.
+    // cell is dropped, or a code with two labels or a skipped cell goes unreported; or if
+    // `show` loses a quality note or its line break, repeats one for each table, or cuts
+    // a row's period where its code lists do.
     let case = cases().join("sos-workbook");
     let expected = read_json(&case.join("expected.json")).unwrap();
     let dir = Scratch::new("sos-workbook").unwrap();
@@ -32,7 +37,7 @@ fn each_occurrence_holds_the_code_list_of_its_own_period() {
     .unwrap();
     write_xlsx(&case.join("workbook.toml"), &inputs.join("reg.xlsx"));
     let (catalog, report) = (
-        dir.path().join("catalog.db"),
+        dir.path().join("reg_meta.db"),
         dir.path().join("report.json"),
     );
     curated(
@@ -60,6 +65,21 @@ fn each_occurrence_holds_the_code_list_of_its_own_period() {
     .map(|row| serde_json::from_str(row).unwrap())
     .collect();
     assert_eq!(json!(occurrences), expected["occurrences"]);
+    let server = server(dir.path()).unwrap();
+    for (variable, notes) in expected["quality_notes"].as_object().unwrap() {
+        let path = format!("/api/catalog/demo/reg/{variable}");
+        let response = request(
+            server.port,
+            "GET",
+            &path,
+            &[],
+            None,
+            Duration::from_secs(60),
+        )
+        .unwrap();
+        let body: Value = serde_json::from_slice(&response.content).unwrap();
+        assert_eq!(&body["data"]["quality_notes"], notes, "{body}");
+    }
     let report = read_json(&report).unwrap();
     let warnings: Vec<&str> = report["warnings"]
         .as_array()

@@ -1022,6 +1022,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     opt_text(x.definition.as_ref()),
                     opt_text(x.operational_definition.as_ref()),
                     opt_text(x.unit.as_ref()),
+                    opt_text(x.quality_note.as_ref()),
                     published_dtype(x.dtype.as_deref()),
                     opt_int(x.length),
                     encoding(x.date_encoding),

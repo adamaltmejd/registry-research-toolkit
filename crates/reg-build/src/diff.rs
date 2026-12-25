@@ -766,6 +766,67 @@ fn row_text_change(
     Some((json!({"old_only": gone, "new_only": added}), line))
 }
 
+/// A noted column as `(table, column, start, end, note)`.
+type NotedColumn = (String, Option<String>, Option<i64>, Option<i64>, String);
+
+/// Each variable's quality notes; `None` before schema 22, whose absence says nothing
+/// about the notes.
+type QualityNotes = BTreeMap<String, BTreeSet<NotedColumn>>;
+
+fn quality_notes(conn: &Connection) -> Result<Option<QualityNotes>> {
+    if !has_quality_notes(conn)? {
+        return Ok(None);
+    }
+    let mut out = QualityNotes::new();
+    for (pid, row) in query(
+        conn,
+        "SELECT v.pid, t.pid, s.exact, o.start, o.end, n.body FROM occurrence o
+         JOIN variable v ON v.id = o.variable_id
+         JOIN tbl t ON t.id = o.table_id
+         JOIN text n ON n.id = o.quality_note_text
+         LEFT JOIN spelling s ON s.id = o.spelling_id",
+        |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                (r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?),
+            ))
+        },
+    )? {
+        out.entry(pid).or_default().insert(row);
+    }
+    Ok(Some(out))
+}
+
+pub(super) fn has_quality_notes(conn: &Connection) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT count(*) = 1 FROM pragma_table_info('occurrence') WHERE name = 'quality_note_text'",
+        [],
+        |r| r.get(0),
+    )?)
+}
+
+/// The `quality_notes` facet and line of a variable whose noted columns differ. The line
+/// counts them: a note is provider text.
+fn quality_note_change(
+    old: Option<&BTreeSet<NotedColumn>>,
+    new: Option<&BTreeSet<NotedColumn>>,
+) -> Option<(Value, String)> {
+    let none = BTreeSet::new();
+    let (old, new) = (old.unwrap_or(&none), new.unwrap_or(&none));
+    if old == new {
+        return None;
+    }
+    let json = |(table, column, start, end, note): &NotedColumn| json!({"table": table, "column": column, "start": start.map(iso_day), "end": end.map(iso_day), "note": note});
+    let gone: Vec<Value> = old.difference(new).map(json).collect();
+    let added: Vec<Value> = new.difference(old).map(json).collect();
+    let line = format!(
+        "  quality notes: {} removed, {} added",
+        gone.len(),
+        added.len()
+    );
+    Some((json!({"old_only": gone, "new_only": added}), line))
+}
+
 /// Each variable's special values as `(code, label)`; none before schema 19.
 type Specials = BTreeMap<String, Vec<(String, Option<String>)>>;
 
@@ -843,6 +904,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
     let (old_spellings, new_spellings) = (spellings(&p.old)?, spellings(&p.new)?);
     let rows = row_texts(&p.old)?.zip(row_texts(&p.new)?);
+    let notes = quality_notes(&p.old)?.zip(quality_notes(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
     let (mut items, mut changes) = (Vec::new(), Vec::new());
     for pid in old_pids.intersection(&new_pids) {
@@ -923,6 +985,12 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
             && let Some((facet, line)) = row_text_change(old.get(pid), new.get(pid))
         {
             facets.insert("row_texts".into(), facet);
+            lines.push(line);
+        }
+        if let Some((old, new)) = &notes
+            && let Some((facet, line)) = quality_note_change(old.get(pid), new.get(pid))
+        {
+            facets.insert("quality_notes".into(), facet);
             lines.push(line);
         }
         if !facets.is_empty() {

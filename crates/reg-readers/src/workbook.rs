@@ -101,6 +101,7 @@ struct VariableHeaders {
     identifier: Vec<String>,
     from: Vec<String>,
     to: Vec<String>,
+    note: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -411,6 +412,7 @@ impl Context<'_> {
         let (table_col, label, definition) = (col(&h.table), col(&h.label), col(&h.definition));
         let (codes, link, dtype) = (col(&h.codes), col(&h.link), col(&h.dtype));
         let (identifier, from, to) = (col(&h.identifier), col(&h.from), col(&h.to));
+        let note = col(&h.note);
         // A table cell names its tables-sheet row by the fold of its name or its label:
         // sources cite `lvm_utskr` for the row labelled `LVM_UTSKR`. Names win.
         let tables: Vec<&Table> = self
@@ -549,6 +551,7 @@ impl Context<'_> {
                 also: Vec::new(),
                 conflicts: Vec::new(),
                 row_values: std::collections::BTreeMap::new(),
+                quality_note: cell(row, note),
             };
             // One occurrence per part; the outer bounds stay as the row states them.
             let last = parts.len() - 1;

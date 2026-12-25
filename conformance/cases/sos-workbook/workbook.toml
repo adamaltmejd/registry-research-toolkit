@@ -7,14 +7,15 @@ name = "Deldatamängder"
 rows = [
   ["Deldatamängdsnamn", "Data från", "Data till"],
   ["T", "1952", "2020"],
+  ["U", "2001", "2020"],
 ]
 
 [[sheet]]
 name = "Metadata_variabler"
 rows = [
-  ["Deldatamängdsnamn", "Variabelnamn", "Värdemängd", "Länk kodverk", "Datatyp", "Data från", "Data till"],
+  ["Deldatamängdsnamn", "Variabelnamn", "Värdemängd", "Länk kodverk", "Datatyp", "Data från", "Data till", "Kvalitetsanmärkning"],
   # Three code-list periods inside one row's bounds, one of them a changeover year.
-  ["T", "UTSATT", "Se kodlista", "Kodlista_utsatt", "Sträng (text)", "1973", ""],
+  ["T", "UTSATT", "Se kodlista", "Kodlista_utsatt", "Sträng (text)", "1973", "", "Stort bortfall.\nSe bilagan."],
   # Its link names no sheet, so the sheet's name binds it; years no period covers.
   ["T", "GRUND", "Se kodlista", "Se flik värdemängder GRUND", "Sträng (text)", "1952", ""],
   # A link with a space where the sheet name has `_`; no period column.
@@ -28,6 +29,9 @@ rows = [
   ["T", "KON", "1=Man, 2=Kvinna  Blank=saknas, strängen är tom", "", "Sträng (text)", "", ""],
   # Single spaces separate whole one-word assignments only.
   ["T", "BARN", "1=pojke 2=flicka", "", "Sträng (text)", "", ""],
+  # One note on two tables' rows of a column.
+  ["T", "DOD", "", "", "Sträng (text)", "", "", "Se bilagan."],
+  ["U", "DOD", "", "", "Sträng (text)", "2005", "", "Se bilagan."],
   # Not a list: single spaces inside and between labels.
   ["T", "PNRQ", "0=giltigt pnr 8=Ogiltigt pnr", "", "Sträng (text)", "", ""],
 ]

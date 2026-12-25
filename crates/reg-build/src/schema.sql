@@ -291,6 +291,7 @@ CREATE TABLE occurrence (
   definition_text  INTEGER REFERENCES text(id),
   opdef_text       INTEGER REFERENCES text(id),
   unit_text        INTEGER REFERENCES text(id),
+  quality_note_text INTEGER REFERENCES text(id),      -- the provider's, verbatim
   dtype            TEXT,
   length           INTEGER,
   date_encoding    TEXT CHECK (date_encoding IN ('date','year','yyyymm','yyyymmdd')),

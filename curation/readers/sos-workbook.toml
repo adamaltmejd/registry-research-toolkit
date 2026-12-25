@@ -46,6 +46,7 @@ dtype = ["datatyp"]
 identifier = ["kopplingsvariabel"]
 from = ["data från"]
 to = ["data till"]
+note = ["kvalitetsanmärkning"]
 
 # Code-list sheets: the header row is the first with a `code` cell. Label and period
 # columns are matched by prefix. A sheet with no period column may state one as the two

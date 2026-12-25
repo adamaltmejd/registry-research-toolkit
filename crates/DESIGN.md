@@ -313,8 +313,8 @@ The builder is `reg-build`, with the crates `reg-frame`, `reg-readers` and
 named by `text_cleaning` in `curation/inputs.toml`, lists whole texts and what to store
 instead, and every command that reads the inputs applies it to the frames before anything
 else sees them. It runs at the read, not as curation, because a curation correction
-stores the original too. An entry is a whole definition, operational definition or value
-label, or the whole label of an occurrence that names no column or that loses a
+stores the original too. An entry is a whole definition, operational definition, quality
+note or value label, or the whole label of an occurrence that names no column or that loses a
 column-year's disagreement (no such label becomes a variable's), matched exactly, with no
 patterns. The text form of `reg-build diff` prints none of these, nor a description
 `description-default` took from them ("Release diff"). A value set whose labels change
@@ -1335,7 +1335,8 @@ anything derived from all of them lives no longer than its phase.**
   key), never by row id, in eight sections: schema (`sqlite_master`), meta, row counts
   per table, ids (added, removed, kind changed, moved, retired), provider, register
   and set names and descriptions, table names, roles, cadences and spans, per-variable segments, label and
-  definition runs, row texts (only where both sides have them), value sets (including shared-hash sentinel changes and the codes
+  definition runs, row texts and quality notes (each only where both sides have them; text
+  output counts them), value sets (including shared-hash sentinel changes and the codes
   added and removed where only a segment's value-set hash changed). Findings are not in
   the catalog; compare two builds' `--findings` files for those. Text shows at most `N`
   (default 20) per section; `--json` is complete. Text prints a variable description's
@@ -4441,6 +4442,30 @@ relation and not as a document.
 - **The SPA** shows a register's and its tables' breaks on the register page (the
   selected tables' with a table filter on) and a variable's on its page, without release
   names or provenance (frontend DESIGN.md → Words).
+
+## Quality notes
+
+Socialstyrelsen's variable sheets have a column of quality notes (`Kvalitetsanmärkning`,
+the `note` header of `curation/readers/sos-workbook.toml`): "do not use this variable",
+a drop-out rate, a rule that changed. A note is the provider's and stands on a sheet row,
+so on one column of one table over the row's years. It is stored on the occurrence
+(`occurrence.quality_note_text`), verbatim with its line breaks, so a curation statement
+that moves or splits occurrences carries it along and a variable gets it through them. No
+note is per register or table, and no other provider has such a field: SCB's scattered
+quality sentences stay in the texts that hold them, since picking them out would be our
+judgement.
+
+- **Curation** cannot set a note, and no lock holds one: no statement reads or writes it,
+  so a new or reworded note reopens nothing. The text-cleaning list applies to it. It
+  replaces a text and cannot drop one, so a note with nothing for a reader (a drafting
+  leftover) is shown as the provider published it.
+- **`show`** on a variable, and on each member of a set, lists `quality_notes`: one item
+  per distinct text with its places (table, column, the row's label, period), from the
+  variable's used occurrences. The period is the provider's row, not the years of a fault
+  the text names, which are not parsed. An occurrence with no variable shows none.
+- **Not read:** the workbooks' other remarks (LMED's two quality sheets, the table
+  sheet's comment column) and Excel cell comments, which are the provider's internal
+  drafting notes and are not published.
 
 ## Documentation and what is not in the catalog
 

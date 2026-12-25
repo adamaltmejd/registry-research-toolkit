@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};
 
-use super::{Item, Pair, Report, Section, memberships, query};
+use super::{Item, Pair, Report, Section, has_quality_notes, memberships, query};
 use crate::error::Result;
 use crate::holdings::orderable::{self, Reason};
 
@@ -23,11 +23,12 @@ type Bag = BTreeMap<(String, String, String, String), i64>;
 
 /// Occurrence text kinds and their `occurrence` column, keyed by table, source key and
 /// bounds in `texts`.
-const OCCURRENCE_TEXT: [(&str, &str); 4] = [
+const OCCURRENCE_TEXT: [(&str, &str); 5] = [
     ("label", "label_text"),
     ("definition", "definition_text"),
     ("operational definition", "opdef_text"),
     ("unit", "unit_text"),
+    ("quality note", "quality_note_text"),
 ];
 
 /// Reader-visible text by kind, as SQL returning (natural key, body), after the
@@ -398,8 +399,11 @@ fn held_columns(p: &Pair) -> Result<Vec<Section>> {
 
 /// Per kind: counts, and the keys (never the bodies) changed, added and removed.
 fn texts(p: &Pair) -> Result<Section> {
+    // A column one side lacks is named by the schema changes, never compared.
+    let noted = has_quality_notes(&p.old)? && has_quality_notes(&p.new)?;
     let kinds = OCCURRENCE_TEXT
         .iter()
+        .filter(|(_, column)| noted || *column != "quality_note_text")
         .map(|(kind, column)| {
             (
                 format!("occurrence {kind}"),
