@@ -109,7 +109,8 @@ imitates it (maintainer, 2026-10-25). Issue #1803.
   schema or policy object as `schema_invalid` or `policy_invalid`).
 - **One column, one role** (`schema::dedicated`, `dedicated` in R): a truth a rule
   reads as one thing only (`rank`'s and `wald_chi2`'s parameters, `n_obs`'s and the
-  cluster count's `units`) is named by no other field of its file, a support resolved
+  cluster count's `units`) is named by no other field of its file, a statistic's
+  non-zero contributors only by `nonzero` fields, a support resolved
   through any column with `units`, whatever role the columns declare; the
   `exact_units_without_persons` test likewise reads which fields name the `n_units`
   truth, never a `person_count` label, and requires its `persons` to be the truth of a
@@ -147,7 +148,8 @@ control"):
   support file decoded, so a decoding refusal elsewhere adds no second finding.
 - **Suppression** (`disclosure.rs`) runs on the truths after the noise, so a null
   spreads in one pass: a count's statistics, and a term's inference columns with its
-  estimate. Counts naming `persons` are floored on them too, statistics on their
+  estimate. Counts naming `persons` are floored on them too, a count whose key is 0 beside
+  a truth of 1 or more goes (`cell_key_zero`), statistics go on their
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   A statistic on 1 to the floor less one of the contributors its `nonzero` counts goes
   next (`contributors_too_small`; with a cell statistic goes every statistic on the row's
@@ -192,7 +194,10 @@ control"):
   and the published count over the persons; on an exact-unit row, from published counts
   only: flagged unless the published persons count N, unsuppressed, gives a window
   [N − D, N + D] that misses 1 to y − 1, the persons an unperturbed y rows can give
-  back, compared in `i128` with no scan of the window), each once.
+  back, compared in `i128` with no scan of the window), `cell_key_zero` (a count whose key
+  is 0 beside a truth, suppressed by whichever rule), `small_share` (a `mean` between 0 and 1
+  whose share, or its complement, is under 10 persons) and `id_like_labels` (a labelled
+  table of 20 or more rows with 90% or more of its counts suppressed), each once.
 
 ## The binary
 

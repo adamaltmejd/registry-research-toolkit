@@ -253,9 +253,9 @@ gate fails closed; the format version stays 1 across additions.
   "format": "reg-export-gate/policy",
   "format_version": 1,
   "name": "aggregates-min10",
-  "version": 7,
+  "version": 8,
   "description": "optional",
-  "schema": { "name": "aggregates", "version": 5 },
+  "schema": { "name": "aggregates", "version": 6 },
   "min_cell_count": 10,
   "statistic_significant_digits": 4,
   "cell_key": {
@@ -1076,9 +1076,9 @@ Nothing a reader can compute from the package is published, and no supplied figu
 a reference whose degrees of freedom come from N. The estimates and standard errors are
 the pipeline's, and the discrete-outcome case below is their limit. Field by field:
 
-- **Keys** (`table`, `outcome`, `group_1` to `group_5`, `term`, `model`, `statistic`,
+- **Keys** (`table`, `outcome`, `group_1` to `group_5`, `term`, `model`, `variable`,
   `parameter`): free strings, an open channel; the backstop and the reviewer cover them.
-  `inference` is closed.
+  `statistic` and `inference` are closed.
 - **Support cells' counts**: perturbed counts, each from its own persons' keys. The
   same persons draw the same cell key, so a cell that equals a `counts.parquet` cell
   publishes the same figure there, and differencing gains nothing ("Publish each
@@ -1806,8 +1806,9 @@ The code is the category; the rule locates the finding. Both are stable.
   the sealed one.
 
 The value-dependent rules (`count_units_too_small`, `statistic_support_too_small`,
-`cell_too_small`, `contributors_too_small`, `residual_df_too_small`, `cluster_count_too_small`), and
-`clustered_inference`, `intercept_only` and `few_parameters`, suppress and pass; they are never refusals.
+`cell_too_small`, `contributors_too_small`, `residual_df_too_small`,
+`cluster_count_too_small`), and `clustered_inference`, `intercept_only`,
+`few_parameters` and `cell_key_zero`, suppress and pass; they are never refusals.
 They are rule names in the receipt's record of suppressions.
 
 `schema_version` and `policy_version` mean a `format_version` this gate does not read.

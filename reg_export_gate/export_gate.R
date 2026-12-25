@@ -929,9 +929,10 @@ export_gate <- local({
     })
     names(columns) <- vapply(spec$columns, function(col) col$name, "")
     # Arrow R reads a string column's bytes unchecked, where the Rust reader
-    # refuses text that is not UTF-8.
+    # refuses text that is not UTF-8. It errors on bytes holding a NUL.
     text <- vapply(spec$columns, function(col) col$type == "string", NA)
-    if (!all(vapply(columns[text], function(c) all(validUTF8(as.vector(c))), NA))) {
+    utf8 <- function(c) isTRUE(quiet(all(validUTF8(as.vector(c)))))
+    if (!all(vapply(columns[text], utf8, NA))) {
       return(fail("unreadable"))
     }
     list(spec = spec, columns = columns, rows = rows)
@@ -1874,13 +1875,15 @@ export_gate <- local({
       labelled <- per_row(function(col) !is_null(columns[[col$name]]), labels) > 0L
       table <- model_column(cand, "table", role = "dimension", type = "string")
       of <- if (is.null(table)) rep("", n) else tokens(table)
+      hit <- logical(n)
       for (rows in split(seq_len(n), of)) {
         total <- sum(supplied[rows])
         if (length(rows) >= 20L && any(labelled[rows]) && total > 0L &&
           10 * sum(nulled[rows]) >= 9 * total) {
-          flag(seq_len(n) %in% rows, ID_LIKE_LABELS)
+          hit[rows] <- TRUE
         }
       }
+      flag(hit, ID_LIKE_LABELS)
     }
     flags <- list()
     for (row in which(lengths(by_row) > 0L)) {
