@@ -26,6 +26,16 @@ says what an existing project changes.
 
 ## Install
 
+The plugin ships with the toolkit's releases and has their version: both clients install
+it from the tag `plugin`, which each release moves. To update it:
+
+```sh
+claude plugin marketplace update regkit && claude plugin update regkit@regkit
+codex plugin marketplace upgrade && codex plugin add regkit@regkit
+```
+
+Codex needs the `add`: `upgrade` alone can report an older plugin as up to date.
+
 ### Claude Code
 
 In a terminal:

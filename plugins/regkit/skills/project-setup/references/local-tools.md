@@ -10,7 +10,7 @@ The plugin ships `scripts/install.sh` at its root, two folders up from this skil
 folder. In the commands below, `<plugin>` is that root.
 
 - **Check:** `sh <plugin>/scripts/install.sh --check` prints whether the tools are at the
-  latest release, and the plugin against its `main`. It exits 1 if anything is
+  latest release, and whether the plugin is. It exits 1 if anything is
   behind or missing. In Claude Code the plugin also runs this check when a session
   starts and prints only what is behind or missing: it asks GitHub for the latest
   release at most once a day and checks the local files every time. When Homebrew's

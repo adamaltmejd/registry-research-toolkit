@@ -21,7 +21,8 @@ name: Release
 # builds the server image from the catalog artifact, smoke-tests it and pushes it to the
 # registry (container-build.yml, reusable); nothing deploys it before publication. After
 # publication `deploy` ships that image, the SPA and the edge worker, `stewards`
-# dispatches each steward's bump and `homebrew` rewrites the tap's regkit formula. Releasing
+# dispatches each steward's bump and `homebrew` rewrites the tap's regkit formula. After
+# `deploy`, `plugin` moves the tag `plugin`, which users' plugins install from. Releasing
 # with GITHUB_TOKEN fires no `release` event, so these are jobs here, and nothing else
 # deploys.
 #
@@ -35,19 +36,22 @@ name: Release
 #   makes its upload refuse the earlier draft's. Delete an unusable draft only after `gh release view vX.Y.Z --json isDraft` says true for that
 #   tag: `gh release delete vX.Y.Z --yes`.
 # - `publish` failed after publication (its tag check, a lost response): no resume, a
-#   re-run refuses the published tag, and `deploy`, `stewards` and `homebrew` never ran.
+#   re-run refuses the published tag, and `deploy`, `plugin`, `stewards` and `homebrew` never ran.
 #   First confirm the tag is this run's commit
 #   (`gh api repos/<repo>/commits/tags/vX.Y.Z -H 'Accept: application/vnd.github.sha'`
 #   equals the `resolve` summary's SHA); if not, stop and fix forward with the next
 #   release. If it is, deploy with the break-glass dispatch
-#   (`gh workflow run container-build.yml --ref main -f tag=vX.Y.Z`), then dispatch each
-#   steward's bump by hand (`gh workflow run bump.yml --repo <repo> --ref main` for every
+#   (`gh workflow run container-build.yml --ref main -f tag=vX.Y.Z`), move the plugin from a
+#   checkout of the tag (`bash scripts/publish-plugin.sh X.Y.Z`, newest release only) and
+#   dispatch each steward's bump by hand (`gh workflow run bump.yml --repo <repo> --ref main` for every
 #   repository in the variable STEWARD_REPOS). If vX.Y.Z is still the newest release,
 #   update the tap by hand: check SHA256SUMS against its asset digest, run
 #   `scripts/homebrew-formula.sh vX.Y.Z SHA256SUMS <tap clone>` and commit and push only
 #   Formula/regkit.rb (release skill).
-# - `image`, `deploy`, `stewards` or `homebrew` failed: `gh run rerun <run> --failed`. A
+# - `image`, `deploy`, `plugin`, `stewards` or `homebrew` failed: `gh run rerun <run> --failed`. A
 #   failed `image` leaves the release published but not deployed until the re-run.
+# - `plugin`'s tag push refused: run `bash scripts/publish-plugin.sh X.Y.Z` by hand from a
+#   checkout of the tag `vX.Y.Z`, newest release only.
 on:
   workflow_dispatch:
     inputs:
@@ -536,6 +540,40 @@ jobs:
       sha: ${{ needs.resolve.outputs.sha }}
       image: ${{ needs.image.outputs.image }}
     secrets: inherit
+
+  # The plugin from the released commit, with the release's version, under the tag `plugin`
+  # that both marketplace files install from (crates/DESIGN.md, "Distribution"). After
+  # `deploy`, so its skills never describe a server that is not up yet. Only the newest
+  # release moves the tag, so a re-run of an older run's failed job cannot move it back.
+  # Nothing needs this job.
+  plugin:
+    needs: [resolve, publish, deploy]
+    if: ${{ !inputs.stop_at_draft }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.resolve.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+      - name: Move the plugin tag
+        env:
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          newest=$(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --exclude-pre-releases \
+            --limit 100 --json tagName -q '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
+          if [ "v$VERSION" != "$newest" ]; then
+            echo "::notice::v$VERSION is not the newest release (${newest:-none}): the plugin stays"
+            exit 0
+          fi
+          bash scripts/publish-plugin.sh "$VERSION"
+          echo "plugin $VERSION at the tag \`plugin\`" >> "$GITHUB_STEP_SUMMARY"
 
   # Each steward repository named by the variable STEWARD_REPOS (space-separated
   # `owner/repo`) bumps itself: its bump.yml (steward-bump.yml) re-locks, merges on a

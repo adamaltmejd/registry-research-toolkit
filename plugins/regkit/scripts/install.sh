@@ -45,7 +45,7 @@ if [ "$hook" = 1 ]; then
 	[ -z "${REG_NO_UPDATE_CHECK:-}" ] && [ -z "${CI:-}" ] || exit 0
 	# Silent on any failure: a session start never shows an error from here.
 	exec 2>/dev/null
-	# About 3 s for both API requests on a cache miss: 2 s here, 1 s for the plugin's.
+	# One API request on a cache miss, well inside the hook's own limit.
 	timeout=2
 else
 	timeout=60
@@ -215,15 +215,15 @@ esac
 
 json_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' | head -n 1; }
 
-# The cache: the release's finished assets for this target and the plugin's version on
-# main, in the release JSON's own keys. Written only after both answers passed their
-# checks, through an exclusive temporary file; any failure leaves the old cache.
+# The cache: the release's finished assets for this target, in the release JSON's own
+# keys. Written only after the answer passed its checks, through an exclusive temporary
+# file; any failure leaves the old cache.
 write_cache() {
 	# Any failure exits 0 at once: the hook then reports nothing.
 	[ ! -d "$cache" ] || exit 0
 	mkdir -p "${cache%/*}" && ctmp=$(mktemp "${cache%/*}/.latest.json.XXXXXX") || exit 0
 	if {
-		printf '{"tag_name": "%s", "plugin_version": "%s", "assets": [' "$tag" "$latest_plugin"
+		printf '{"tag_name": "%s", "assets": [' "$tag"
 		sep=
 		for name in $(asset_names) SHA256SUMS; do
 			printf '%s{"url": "%s", "name": "%s", "state": "uploaded", "digest": "%s"}' "$sep" \
@@ -242,16 +242,9 @@ if [ "$check" = 1 ]; then
 	cache=${XDG_CACHE_HOME:-$HOME/.cache}/regkit/latest.json
 	if [ "$hook" = 1 ] && [ -f "$cache" ] && [ -n "$(find "$cache" -mmin -1440)" ]; then
 		release=$(parse_release <"$cache") || exit 0
-		latest_plugin=$(sed -n 's/.*"plugin_version": *"\([^"]*\)".*/\1/p' "$cache") || exit 0
-		is_version "$latest_plugin" || exit 0
 		pick_assets
 	else
 		fetch_release
-		[ "$hook" = 0 ] || timeout=1
-		plugin_json=$(get "$API/contents/plugins/regkit/.claude-plugin/plugin.json?ref=main" \
-			application/vnd.github.raw) || fail "cannot read the plugin version on main"
-		latest_plugin=$(say "$plugin_json" | json_version)
-		is_version "$latest_plugin" || fail "cannot read the plugin version on main"
 		[ "$hook" = 0 ] || write_cache
 	fi
 	plugin_behind=0
@@ -302,12 +295,13 @@ if [ "$check" = 1 ]; then
 	if [ -n "$plugin_manifest" ] && [ -f "$plugin_manifest" ]; then
 		plugin=$(json_version <"$plugin_manifest")
 		is_version "$plugin" || fail "cannot read this plugin's version in $plugin_manifest"
-		# Behind only when lower: a plugin from a branch can be ahead of main.
-		if older "$plugin" "$latest_plugin"; then
+		# The plugin ships with the release and has its version. Behind only when lower: a
+		# plugin from a branch can be ahead of the latest release.
+		if older "$plugin" "$version"; then
 			plugin_behind=1
-			say "regkit plugin $plugin, latest $latest_plugin: behind; update it from its marketplace"
+			say "regkit plugin $plugin, latest $version: behind; update it from its marketplace"
 		else
-			[ "$hook" = 1 ] || say "regkit plugin $plugin, latest $latest_plugin: current"
+			[ "$hook" = 1 ] || say "regkit plugin $plugin, latest $version: current"
 		fi
 	fi
 	# The update command installs where this checked, with the same PATH choice; a

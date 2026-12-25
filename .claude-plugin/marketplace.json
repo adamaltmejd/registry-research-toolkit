@@ -10,7 +10,12 @@
   "plugins": [
     {
       "name": "regkit",
-      "source": "./plugins/regkit",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/adamaltmejd/regkit.git",
+        "path": "plugins/regkit",
+        "ref": "plugin"
+      },
       "description": "Swedish register metadata search through the hosted catalog MCP server, a project's data order and inventory, local mock data, project setup, and research wired to the toolkit export gate.",
       "category": "research",
       "tags": ["sweden", "microdata", "registry", "scb", "mona"]

@@ -7,8 +7,10 @@
     {
       "name": "regkit",
       "source": {
-        "source": "local",
-        "path": "./plugins/regkit"
+        "source": "git-subdir",
+        "url": "https://github.com/adamaltmejd/regkit.git",
+        "path": "plugins/regkit",
+        "ref": "plugin"
       },
       "policy": {
         "installation": "AVAILABLE",
