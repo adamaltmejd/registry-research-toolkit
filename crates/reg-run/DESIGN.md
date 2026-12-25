@@ -229,8 +229,8 @@ by a smaller server.
 
 ```toml
 [gate]
-schema = { name = "aggregates", version = 5, sha256 = "…" }
-policy = { name = "aggregates-min10", version = 6, sha256 = "…" }
+schema = { name = "aggregates", version = 6, sha256 = "…" }
+policy = { name = "aggregates-min10", version = 8, sha256 = "…" }
 
 [environment]
 lockfile = "rv.lock"
