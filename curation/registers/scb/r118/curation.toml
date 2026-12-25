@@ -3370,3 +3370,9 @@ kind = "set"
 subject = "set:underlag-for-sjukforsakringsavgift"
 fields = { "description" = "Underlag för beräkning av sjukförsäkringsavgift, uppdelat efter inkomstnivå (under respektive över 7,5 basbelopp), inkomstår (föregående eller tidigare år) och period." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla medlemmar är underlag för sjukförsäkringsavgift; att det avser fysiska personer som betalar egenavgift gäller bara en del och utelämnas.\ncatalog:variable_text:52287:12784:18628\ncatalog:variable_text:52252:13149:18628\ncatalog:variable_text:52254:12784:13879\ncatalog:variable_text:52251:13879:14975\ncatalog:variable_text:52288:16801:17532"
+
+[[statement]]
+kind = "set"
+subject = "var:skattereduktion-sjuk-aktivitet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

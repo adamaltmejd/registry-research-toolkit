@@ -4231,3 +4231,237 @@ kind = "set"
 subject = "var:apgar-10-minuter"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a clinical assessment of a person's health. Source definition: \"Apgarbedömning vid 10 minuter. Summa av poäng för bedömning av hjärtfrekvens, andning, hudfärg, muskeltonus och retbarhet\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-modrahalsovardsbesok"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-fodelselangd"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-fodelsevikt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:barnets-huvudomfang"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beraknad-forlossning-enl-sm-datum"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beraknad-forlossning-enl-ultraljud"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bjudning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bordordning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bordordning-f2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:borduppgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:borduppgift-f2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsalder-i-dagar-barnet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsklockslag-barnet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forlossningens-ordningsnummer"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsta-uppmatta-vikt-gravida"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-dagar-basta-skattning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-dagar-utover-veckor"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-dagar-utover-veckor-sm"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-dagar-utover-veckor-ul"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-fullbordade-veckor"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-metod-for-skattning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-veckor-basta-skattning"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-veckor-sista-mens"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:graviditetslangd-veckor-ultraljud"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hinnant"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hinnsack"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:langd-den-gravida"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:overlevnad-nyfoddhetsperioden"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:paritet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:placenta"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:rokning-fore-graviditet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:rokning-inskrivning-mhv"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:rokning-senare-graviditet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-menstruation-dag"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:snusning-3-manader-fore-graviditet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:snusning-senare-graviditet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:snusning-vid-inskrivning-mhv"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tidlevf"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a fact about a pregnancy or a birth outcome, or a benefit paid for a pregnancy. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vikt-vid-forlossning-den-gravida"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."

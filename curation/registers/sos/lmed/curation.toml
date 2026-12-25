@@ -1550,13 +1550,13 @@ evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). M
 kind = "set"
 subject = "lmed: nplpackid"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"
 subject = "lmed: varuid"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"
@@ -1568,7 +1568,7 @@ evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). M
 kind = "set"
 subject = "lmed: varunr"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"

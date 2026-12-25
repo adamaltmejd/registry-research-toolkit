@@ -424,7 +424,14 @@ make a variable sensitive. Where a source states the flag otherwise, a
 `set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
 death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
 their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and clinical
-assessments included. Socialstyrelsen's and SCB's health answers are marked where the source
+assessments included. So are compulsory psychiatric and LVM care, LSS category and support,
+height, weight, tobacco, pregnancy and birth outcomes, survey answers about health and about
+health, dental or social care received or forgone, a medical certificate's measures, benefits
+for a sick child or a pregnancy, and a status or reason variable with a code of its own for
+sickness, disability or care. Ordinary parental benefit stays unmarked, as does a benefit or
+sum whose value tells no illness or disability, a classification with a side code for sickness
+(SEI, ESeG, housing form) and a code that joins sickness with old-age pension.
+Socialstyrelsen's and SCB's health answers are marked where the source
 states no mark or "not sensitive": a source's flag answers its own question. A product or
 code table describes no person and is not marked; a variable it shares with a person-level
 table is marked on that table's occurrences only. The list is not complete, so an unmarked
