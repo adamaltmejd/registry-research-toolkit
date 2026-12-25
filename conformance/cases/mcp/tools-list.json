@@ -457,7 +457,7 @@
   },
   {
     "name": "show",
-    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
+    "description": "Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. A variable, and each set member, lists the provider's quality notes on its columns (`quality_notes`). `evidence=true` adds the provider's original texts, column names, curation locators and linked documents.",
     "inputSchema": {
       "properties": {
         "cursor": {
@@ -1535,6 +1535,13 @@
                   "$ref": "#/$defs/Period",
                   "description": "The whole span; `coverage` has the gaps."
                 },
+                "quality_notes": {
+                  "description": "The provider's quality notes on its columns. Absent when none.",
+                  "items": {
+                    "$ref": "#/$defs/ShowQualityNote"
+                  },
+                  "type": "array"
+                },
                 "register": {
                   "description": "The register's fqid.",
                   "type": "string"
@@ -1892,6 +1899,33 @@
           ],
           "type": "object"
         },
+        "ShowNotedColumn": {
+          "description": "A noted column of a table: the row's label, and the period the row covers (not the\nyears of a fault the text may name).",
+          "properties": {
+            "column": {
+              "type": "string"
+            },
+            "label": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "period": {
+              "$ref": "#/$defs/Period"
+            },
+            "table": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "table",
+            "column",
+            "label",
+            "period"
+          ],
+          "type": "object"
+        },
         "ShowProviderEntry": {
           "description": "A register in a provider's list: brief with `limit`.",
           "oneOf": [
@@ -2019,6 +2053,26 @@
             "period",
             "table_count",
             "variable_count"
+          ],
+          "type": "object"
+        },
+        "ShowQualityNote": {
+          "description": "A quality note the provider gives some of a variable's columns, and the provider's\nrows that carry it.",
+          "properties": {
+            "places": {
+              "items": {
+                "$ref": "#/$defs/ShowNotedColumn"
+              },
+              "type": "array"
+            },
+            "text": {
+              "description": "Verbatim, line breaks kept.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "places"
           ],
           "type": "object"
         },
@@ -2169,6 +2223,13 @@
             },
             "name": {
               "type": "string"
+            },
+            "quality_notes": {
+              "description": "The member's quality notes, as its `show` has them. Absent when none.",
+              "items": {
+                "$ref": "#/$defs/ShowQualityNote"
+              },
+              "type": "array"
             },
             "segments": {
               "description": "The member's whole per-period list, as `segments` serves it without evidence.",

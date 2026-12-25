@@ -72,7 +72,7 @@ impl Cleaning {
         })
     }
 
-    /// Replaces each definition, operational definition and value label of `frame`, each
+    /// Replaces each definition, operational definition, quality note and value label of `frame`, each
     /// label of an occurrence that names no column and each label that loses a column-year's
     /// disagreement, that is a listed text as a whole,
     /// adding the matching entries' lines to `used`. A value set whose labels change takes
@@ -100,6 +100,7 @@ impl Cleaning {
                     }
                     swap(&mut o.definition);
                     swap(&mut o.operational_definition);
+                    swap(&mut o.quality_note);
                     // The losing values reach premise locks and nothing else, so they are
                     // cleaned too. A named column's standing label is left as it is.
                     for (field, values) in &mut o.row_values {

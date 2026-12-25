@@ -250,6 +250,10 @@ pub struct Occurrence {
     /// unset; `identifier` never implies it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub row_key: Option<bool>,
+    /// The provider's quality note on this row, verbatim (`crates/DESIGN.md`, "Quality
+    /// notes"). Curation cannot set it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub quality_note: Option<String>,
 }
 
 /// One entry of [`Occurrence::row_texts`]: what a source row states of the fields its

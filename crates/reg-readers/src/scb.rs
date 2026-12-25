@@ -364,6 +364,7 @@ pub fn read(
             also: Vec::new(),
             conflicts: Vec::new(),
             row_values: BTreeMap::new(),
+            quality_note: None,
         };
         let family = |o: &Occurrence| {
             o.dtype

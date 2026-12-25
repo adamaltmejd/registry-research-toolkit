@@ -11,7 +11,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
+        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. A variable, and each set member, lists the provider's quality notes on its columns (`quality_notes`). `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
         get: operations["show_without_ref"];
         put?: never;
         post?: never;
@@ -28,7 +28,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
+        /** @description Describe a provider, register, table, variable, set or classification by id or name (a set only by `set/<provider>/<register>/<slug>`; it carries each member's whole `segments` list, so no `segments` call per member is needed). A classification (`class/<family>`) or one of its versions lists its versions, each with its part and the versions it succeeds, and counts the variables that use them (`variable_count`). With `limit` it lists those variables in fqid order, `limit` at a time from `cursor` (`next_cursor`), each briefly: fqid, name, the years it uses the classification (`period`) and the versions it uses (`versions`); its rows are on its `segments`. Without `limit` it lists none. `class` lists the classifications with their versions. No `ref` lists the providers, each with its registers. A register or a table lists its variables in fqid order, `limit` at a time from `cursor`, with `variable_count` and `next_cursor`. A table's period with `yearly: true` is one day a year: `start`, then the same month and day each year, the last the day before `end`. Its releases' populations point into `population_definitions` by `definition_index`. A set's segments name their value sets in `value_set_names`, by hash. With `limit` a register leaves out its sets' member lists (`show` of the set has them). With `limit` a provider lists each register briefly (fqid, name, period, `table_count`, `variable_count`); `show` the register for its variables. The MCP tool sends `limit` 100 unless given; over HTTP no `limit` is the whole summary of a register or a table, and of a provider its registers with their descriptions and counts, a classification's variables aside. `search` with `register=<ref>` finds a register's variables by name. Variables show curated metadata, with the provider's text only as a fallback. A variable, and each set member, lists the provider's quality notes on its columns (`quality_notes`). `evidence=true` adds the provider's original texts, column names, curation locators and linked documents. */
         get: operations["show"];
         put?: never;
         post?: never;
@@ -1686,6 +1686,8 @@ export interface components {
             name: string;
             /** @description The whole span; `coverage` has the gaps. */
             period: components["schemas"]["Period"];
+            /** @description The provider's quality notes on its columns. Absent when none. */
+            quality_notes?: components["schemas"]["ShowQualityNote"][];
             /** @description The register's fqid. */
             register: string;
             /** @description The variable's own series breaks. Absent when none. */
@@ -1800,6 +1802,16 @@ export interface components {
             fqid: string;
             name: string;
         };
+        /**
+         * @description A noted column of a table: the row's label, and the period the row covers (not the
+         *     years of a fault the text may name).
+         */
+        ShowNotedColumn: {
+            column: string;
+            label: string | null;
+            period: components["schemas"]["Period"];
+            table: string;
+        };
         /** @description A register in a provider's list: brief with `limit`. */
         ShowProviderEntry: components["schemas"]["ShowProviderRegister"] | components["schemas"]["ShowProviderRegisterBrief"];
         /**
@@ -1853,6 +1865,15 @@ export interface components {
             /** @description As on the whole entry. */
             table_count: number;
             variable_count: number;
+        };
+        /**
+         * @description A quality note the provider gives some of a variable's columns, and the provider's
+         *     rows that carry it.
+         */
+        ShowQualityNote: {
+            places: components["schemas"]["ShowNotedColumn"][];
+            /** @description Verbatim, line breaks kept. */
+            text: string;
         };
         ShowRegisterRef: {
             fqid: string;
@@ -1913,6 +1934,8 @@ export interface components {
             facets: components["schemas"]["ShowSetFacet"][];
             fqid: string;
             name: string;
+            /** @description The member's quality notes, as its `show` has them. Absent when none. */
+            quality_notes?: components["schemas"]["ShowQualityNote"][];
             /** @description The member's whole per-period list, as `segments` serves it without evidence. */
             segments: components["schemas"]["Segment"][];
             /** @description The member's series breaks, as its `show` has them. Absent when none. */
