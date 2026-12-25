@@ -49,7 +49,8 @@ pub const OPERATIONS: &[Operation] = &[
         register or a table, and of a provider its registers with their descriptions and counts, a \
         classification's variables aside. \
         `search` with `register=<ref>` finds a register's variables by name. Variables show \
-        curated metadata, with the provider's text only as a fallback. `evidence=true` adds \
+        curated metadata, with the provider's text only as a fallback. A variable, and each set member, lists the \
+        provider's quality notes on its columns (`quality_notes`). `evidence=true` adds \
         the provider's original texts, column names, curation locators and linked documents.",
         params: &[
             Param::optional("ref", Type::Ref),
@@ -167,6 +168,90 @@ fn series_breaks(
         }
     }
     Ok(breaks)
+}
+
+/// A quality note the provider gives some of a variable's columns, and the provider's
+/// rows that carry it.
+#[derive(Serialize, ToSchema)]
+pub struct ShowQualityNote {
+    /// Verbatim, line breaks kept.
+    text: String,
+    places: Vec<ShowNotedColumn>,
+}
+
+/// A noted column of a table: the row's label, and the period the row covers (not the
+/// years of a fault the text may name).
+#[derive(Serialize, ToSchema)]
+pub struct ShowNotedColumn {
+    table: String,
+    column: String,
+    #[schema(required = true)]
+    label: Option<String>,
+    period: Period,
+}
+
+/// The variable's quality notes, one per distinct text, ordered by their first place
+/// (table, column, label). In steward mode only places in tables that hold the variable
+/// (`fqid`); the label is the provider row's, not a curated one.
+fn quality_notes(
+    server: &Server,
+    conn: &Connection,
+    variable: i64,
+    fqid: &str,
+) -> Result<Vec<ShowQualityNote>, Error> {
+    type Place = (String, String, Option<String>, String);
+    let stated: Vec<(Place, Span)> = rows(
+        conn,
+        "SELECT t.pid, s.exact,
+                CASE WHEN lx.subject_id IS NULL THEN l.body ELSE lx.source_value END,
+                n.body, o.start, o.end FROM occurrence o
+           JOIN text n ON n.id = o.quality_note_text
+           JOIN tbl t ON t.id = o.table_id
+           JOIN spelling s ON s.id = o.spelling_id
+           LEFT JOIN text l ON l.id = o.label_text
+           LEFT JOIN override lx ON lx.subject_kind = 'occurrence' AND lx.subject_id = o.id
+             AND lx.field = 'label'
+         WHERE o.variable_id = ? AND o.status = 'used'",
+        [variable],
+        |row| {
+            Ok((
+                (row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?),
+                (row.get(4)?, row.get(5)?),
+            ))
+        },
+    )?;
+    // One row split by its code lists' periods is one place again.
+    let mut places: BTreeMap<Place, Vec<Span>> = BTreeMap::new();
+    for (place, span) in stated {
+        if !server.catalog.serves_in(fqid, &place.0) {
+            continue;
+        }
+        places.entry(place).or_default().push(span);
+    }
+    let mut notes: Vec<ShowQualityNote> = Vec::new();
+    for ((table, column, label, text), spans) in places {
+        let index = notes
+            .iter()
+            .position(|n| n.text == text)
+            .unwrap_or_else(|| {
+                notes.push(ShowQualityNote {
+                    text,
+                    places: Vec::new(),
+                });
+                notes.len() - 1
+            });
+        notes[index].places.extend(
+            reg_core::days::merge(spans)
+                .into_iter()
+                .map(|(start, end)| ShowNotedColumn {
+                    table: table.clone(),
+                    column: column.clone(),
+                    label: label.clone(),
+                    period: server.period(start, end),
+                }),
+        );
+    }
+    Ok(notes)
 }
 
 /// A summary tagged by `kind`. Every kind but `root` and `class_families` carries the resolved `fqid`, so a bare-name request gets the id back.
@@ -293,6 +378,9 @@ pub enum Show {
         /// The variable's own series breaks. Absent when none.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         series_breaks: Vec<ShowSeriesBreak>,
+        /// The provider's quality notes on its columns. Absent when none.
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        quality_notes: Vec<ShowQualityNote>,
         /// Only with `evidence=true`.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[schema(nullable = false)]
@@ -627,6 +715,9 @@ pub struct ShowSetMember {
     /// The member's series breaks, as its `show` has them. Absent when none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     series_breaks: Vec<ShowSeriesBreak>,
+    /// The member's quality notes, as its `show` has them. Absent when none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    quality_notes: Vec<ShowQualityNote>,
 }
 
 #[derive(Serialize, ToSchema)]
@@ -1985,6 +2076,7 @@ fn variable(
             .collect(),
         tags: memberships(conn, entity.id, "tag")?,
         series_breaks: series_breaks(server, conn, "variable", entity.id)?,
+        quality_notes: quality_notes(server, conn, entity.id, &entity.pid)?,
         evidence: include_evidence
             .then(|| show_evidence::load(server, conn, entity))
             .transpose()?,
@@ -2110,6 +2202,7 @@ fn set_members(
         .map(|(id, fqid)| {
             let (name, description) =
                 texts.query_row([id], |row| Ok((row.get(0)?, row.get(1)?)))?;
+            let quality_notes = quality_notes(server, conn, id, &fqid)?;
             Ok((
                 id,
                 ShowSetMember {
@@ -2119,6 +2212,7 @@ fn set_members(
                     segments: vec![],
                     facets: vec![],
                     series_breaks: series_breaks(server, conn, "variable", id)?,
+                    quality_notes,
                 },
             ))
         })

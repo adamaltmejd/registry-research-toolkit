@@ -1,6 +1,8 @@
 {
   "occurrences": [
     ["BARN", "1952-01-01", "2021-01-01", "1=pojke; 2=flicka"],
+    ["DOD", "1952-01-01", "2021-01-01", null],
+    ["DOD", "2005-01-01", "2021-01-01", null],
     ["FORM", "1952-01-01", "1960-01-01", null],
     ["FORM", "1960-01-01", "2017-01-01", "1=familjehem"],
     ["FORM", "2017-01-01", "2018-01-01", null],
@@ -20,6 +22,25 @@
     ["UTSATT", "1999-01-01", "2021-01-01", "1=Ej hemskriven vid 28 dagar"],
     ["YRKE1", "2019-01-01", "2021-01-01", "XS910=Arbetsterapeut; XS911=Audionom"]
   ],
+  "quality_notes": {
+    "utsatt": [
+      {
+        "text": "Stort bortfall.\nSe bilagan.",
+        "places": [
+          { "table": "demo/reg/t", "column": "UTSATT", "label": null, "period": { "start": "1973-01-01", "end": "2021-01-01" } }
+        ]
+      }
+    ],
+    "dod": [
+      {
+        "text": "Se bilagan.",
+        "places": [
+          { "table": "demo/reg/t", "column": "DOD", "label": null, "period": { "start": "1952-01-01", "end": "2021-01-01" } },
+          { "table": "demo/reg/u", "column": "DOD", "label": null, "period": { "start": "2005-01-01", "end": "2021-01-01" } }
+        ]
+      }
+    ]
+  },
   "warnings": [
     "sheet \"Kodlista_GRUND\": \"01-19\" is no code; left out",
     "sheet \"Kodlista_GRUND\": \"övr koder\" is no code; left out",

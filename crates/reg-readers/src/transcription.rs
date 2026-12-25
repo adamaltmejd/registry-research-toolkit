@@ -158,6 +158,7 @@ pub fn read(
                     also: Vec::new(),
                     conflicts: Vec::new(),
                     row_values: std::collections::BTreeMap::new(),
+                    quality_note: None,
                 }));
             }
         }
