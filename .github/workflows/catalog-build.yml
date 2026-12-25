@@ -11,8 +11,10 @@ name: Catalog build
 # A release carries a candidate only when its commit status `steward-checks` is green
 # for exactly that artifact (its run, id, catalog and generation;
 # scripts/fetch-candidate.sh), and refuses to build: every released catalog is the
-# previous release's or one the stewards checked. `steward_override` lifts that: it
-# carries a candidate whatever its checks say, or builds. A candidate carries any earlier
+# previous release's or one the stewards checked. It also refuses server code that
+# changed since the previous release and that no steward check passed ("Carry or
+# build"). `steward_override` lifts both: it releases that server code, and carries a
+# candidate whatever its checks say, or builds. A candidate carries any earlier
 # candidate (its own checks follow) and leaves the catalog, the Linux `reg-build` and
 # `reg-meta`, the release conformance test binary and their identity as the artifact
 # `catalog-candidate`, which steward checks (steward-check.yml) and later releases
@@ -38,7 +40,7 @@ on:
         required: true
         type: string
       steward_override:
-        description: A release whose catalog no steward check passed (a red check, or a build).
+        description: A release whose catalog or server code no steward check passed.
         default: false
         type: boolean
     secrets:
@@ -65,15 +67,6 @@ defaults:
 jobs:
   catalog:
     runs-on: ubuntu-latest
-    # A candidate on a push to main queues behind the running build instead of cancelling
-    # it; one build waits, and a newer push replaces it (newest wins). When the wait ends,
-    # "Carry or build" finds the candidate that just finished. Everything else (a release,
-    # a PR's candidate, a re-run) runs alone. `github` is the caller's context.
-    concurrency:
-      group: >-
-        ${{ inputs.mode == 'candidate' && github.event_name == 'push' && github.run_attempt == '1'
-        && 'candidate-main' || format('catalog-alone-{0}-{1}', github.run_id, github.run_attempt) }}
-      cancel-in-progress: false
     # The real build peaks near 10.5 GiB; the 16 GB runner holds it with the checks.
     timeout-minutes: 75
     permissions:
@@ -230,16 +223,38 @@ jobs:
           [ "$status" = 0 ] || { echo "::error::fetching $PREV_TAG's catalog failed (exit $status)"; exit 1; }
       # Whether 8a carries a catalog forward, and which; only a build needs the inputs.
       # The script runs the same checks again and records them. A release refuses here,
-      # before any build, a catalog no steward has checked.
+      # before any build, server code or a catalog no steward has checked.
       - name: Carry or build
         id: reuse
         run: |
+          # The server code (release skill, "Server code"), since a catalog carried from
+          # the previous release reads no steward status: unchanged since that release, or
+          # since the candidate nearest on this history, which the stewards passed.
+          # `--since` compares the builder's inputs with it, so it errs towards refusing.
+          if [ "$MODE" = release ] && [ "$STEWARD_OVERRIDE" != true ] &&
+            ! target/release/xtask release-base-reuse --since "$PREV_TAG"; then
+            found=$(bash scripts/find-candidate.sh "$SHA")
+            commit=none state=missing
+            if [ -n "$found" ]; then
+              read -r _ commit _ <<< "$found"
+              state=$(gh api "repos/$GITHUB_REPOSITORY/commits/$commit/status" \
+                --jq '[.statuses[] | select(.context == "steward-checks")][0].state // "missing"')
+            fi
+            if [ "$state" != success ] || ! target/release/xtask release-base-reuse --since "$commit"; then
+              echo "::error::no steward check passed the server code at $SHA (nearest candidate: $commit, steward-checks $state). Wait for candidate.yml and its steward checks on the commit (release skill), re-run the commit's Candidate run (gh run rerun <run>), or dispatch with steward_override."
+              exit 1
+            fi
+          fi
           status=0
           target/release/xtask release-base-reuse --previous "$PREV_TAG" "$WORK/prev/reg_meta.db" ||
             status=$?
+          # The override passes the refusal above without running it, so a carry's line
+          # says it was set. steward-bump.yml reads only a line that ends at the artifact.
+          note=
+          [ "$STEWARD_OVERRIDE" != true ] || note="; steward_override was set"
           if [ "$status" = 0 ]; then
             echo "carry=true" >> "$GITHUB_OUTPUT"
-            echo "steward=- Steward checks: not needed, the catalog is $PREV_TAG's" >> "$GITHUB_OUTPUT"
+            echo "steward=- Steward checks: not needed, the catalog is $PREV_TAG's$note" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           why="no catalog candidate on $SHA's history"
@@ -275,7 +290,7 @@ jobs:
               {
                 echo "carry=true"
                 echo "candidate=$commit"
-                echo "steward=- Steward checks: $state on the candidate $commit (artifact $artifact)$([ "$state" = success ] || echo ", overridden")"
+                echo "steward=- Steward checks: $state on the candidate $commit (artifact $artifact)$note"
               } >> "$GITHUB_OUTPUT"
               exit 0
             fi

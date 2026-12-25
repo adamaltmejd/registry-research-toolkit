@@ -117,9 +117,16 @@ jobs:
             exit 0
           fi
           branch="bump/${newest//\//-}"
+          # The pin is behind, so a branch for this release is a bump that did not finish.
           if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then
-            echo "::notice::$branch exists: its PR is open or awaits cleanup"
-            exit 0
+            url=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$branch" --state open --json url \
+              --jq '.[0].url // empty')
+            if [ -n "$url" ]; then
+              echo "::error::the bump to $newest did not finish: its PR is open at $url. Fix and merge it, or close it and delete $branch so the next run bumps again."
+            else
+              echo "::error::the bump to $newest did not finish: $branch exists with no open PR. Delete the branch so the next run bumps again."
+            fi
+            exit 1
           fi
           { echo "current=$current"; echo "newest=$newest"; echo "branch=$branch"; } >> "$GITHUB_OUTPUT"
       - name: Download the newer release's reg-build and catalog
@@ -338,7 +345,8 @@ jobs:
           gh workflow run "$RELEASE_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$BASE"
           echo "::notice::dispatched $RELEASE_WORKFLOW at $BASE"
       # After the dispatch, and whatever it did: a failed delete must not cost the release.
-      # A branch left behind makes later runs skip this version, which is already pinned.
+      # A branch left behind is harmless: later runs stop at the pin, which already names
+      # this release.
       - name: Delete the merged branch
         if: always() && steps.merge.outcome == 'success'
         env:

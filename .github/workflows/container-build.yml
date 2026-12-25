@@ -490,7 +490,7 @@ jobs:
             sleep "$interval"
           done
           probe() { curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w "$2" "$1" || true; }
-          for path in / /catalog /catalog/scb; do
+          for path in / /catalog /catalog/scb /project; do
             code=$(probe "https://$EDGE_HOST$path" '%{http_code}')
             [ "$code" = 200 ] || { echo "FATAL: https://$EDGE_HOST$path answered $code, expected 200" >&2; exit 1; }
           done
@@ -534,6 +534,9 @@ jobs:
   # hiccup must not fail a successful deploy.
   prune-registry:
     needs: deploy
+    # Without `!cancelled()` the job is skipped whenever `build-image` was
+    # (`stage: deploy`, as every release deploys).
+    if: ${{ !cancelled() && needs.deploy.result == 'success' }}
     runs-on: ubuntu-latest
     continue-on-error: true
     # Prunes never overlap; a pending one is superseded by the newer one.

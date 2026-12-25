@@ -376,9 +376,16 @@ jobs:
             [ "$SECONDS" -lt "$deadline" ] || { echo "FATAL: $EDGE_HOST/ did not answer 401 without the password within ${window}s" >&2; exit 1; }
             sleep "$interval"
           done
+          # A redirect is retried for 60 s: a location can still serve the previous assets
+          # configuration (#2761). Anything else, a 2xx above all, is judged at once.
+          redirect_deadline=$((SECONDS + 60))
           for path in / /index.html "/$wasm" /api/context /mcp; do
-            code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' "https://$EDGE_HOST$path")
-            echo "$path without the password: $code"
+            while :; do
+              code=$(curl -m 15 -A reg-meta-ci-smoke -so /dev/null -w '%{http_code}' "https://$EDGE_HOST$path")
+              echo "$path without the password: $code"
+              { [[ $code == 3?? ]] && [ "$SECONDS" -lt "$redirect_deadline" ]; } || break
+              sleep 5
+            done
             [ "$code" = 401 ] || { echo "FATAL: $EDGE_HOST$path answered $code without the password, expected 401" >&2; exit 1; }
           done
           nav=(-H "Sec-Fetch-Mode: navigate" -H "Accept: text/html")

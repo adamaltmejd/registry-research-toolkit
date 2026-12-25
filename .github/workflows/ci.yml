@@ -84,6 +84,12 @@ jobs:
               - 'crates/reg-meta/**'
               - 'crates/reg-catalog/**'
               - 'crates/reg-build/**'
+              # reg-build's libraries, and the toolchain the flows job builds with.
+              - 'crates/reg-frame/**'
+              - 'crates/reg-readers/**'
+              - 'crates/reg-resolve/**'
+              - 'rust-toolchain.toml'
+              - '.cargo/**'
               - 'conformance/cases/fixtures/**'
               # Oracles the frontend unit tests read: the fold corpus
               # and the server's unsupported-version case
@@ -96,6 +102,7 @@ jobs:
               # The SPA's reg-core module (`bun run gen:wasm`).
               - 'Cargo.toml'
               - 'Cargo.lock'
+              - 'crates/reg-base/**'
               - 'crates/reg-core/**'
               - 'crates/reg-core-wasm/**'
               - '.github/workflows/ci.yml'
@@ -112,6 +119,7 @@ jobs:
               - 'plugins/regkit/skills/project-setup/pinned/**'
               - 'crates/reg-mock/**'
               - 'crates/reg-export-gate/**'
+              - 'crates/reg-base/**'
               - 'crates/reg-core/**'
               - 'conformance/cases/materialize/**'
               - 'Cargo.toml'

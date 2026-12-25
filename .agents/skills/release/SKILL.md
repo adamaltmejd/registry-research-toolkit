@@ -51,26 +51,20 @@ catalog, or only the code the stewards' check runs (`reg-meta`, `reg-catalog`,
 `reg-conformance`): wait for that run and its steward checks
 (`gh api repos/adamaltmejd/regkit/commits/<sha>/status`) before
 dispatching. A candidate artifact lives 30 days. `-f steward_override=true` releases
-anyway (it carries a candidate with a red check, or builds) and needs the maintainer's
-go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
-URL. Main keeps moving during the run; a later merge goes into the next release.
+anyway (server code no check passed; a candidate with a red check; or a build) and needs
+the maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`)
+and report its URL. Main keeps moving during the run; a later merge goes into the next
+release.
 
 **Server code.** A release that carries the previous release's catalog reads no steward
-status, so until `release.yml` refuses it itself: when server code changed since the
-previous release, do not dispatch unless the head's Candidate, or the passed candidate it
-stands on for that code, has a green `steward-checks`. Check it in a clean checkout of
-main's head, with the previous release's tag fetched:
-
-```sh
-# Exit 0: nothing the builder or the stewards' check runs changed since <ref>.
-cargo xtask release-base-reuse --since <ref>
-gh api repos/adamaltmejd/regkit/commits/<c>/status \
-  --jq '.statuses[] | select(.context == "steward-checks") | "\(.state) \(.target_url)"'
-```
-
-The rule is met when `--since <previous tag>` exits 0. Otherwise one commit `<c>`, the
-head or the passed candidate that the head's `decide` job names in its notice, must show
-`success` and `--since <c>` must exit 0.
+status, so the run also refuses server code no steward check passed: when
+`cargo xtask release-base-reuse --since <previous tag>` finds a change (in what the
+builder or the stewards' check runs), the candidate nearest on the head's history
+(`scripts/find-candidate.sh`) must have a green `steward-checks` and `--since` it must
+find none. A candidate older than 30 days counts as none; the next push to main builds a
+new one. When no run is coming for the head (its run skipped or was cancelled, or its
+candidate expired), re-run the commit's Candidate run (`gh run rerun <run>`): a full
+re-run decides again against the newest release.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the
 draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
@@ -82,18 +76,18 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 - `wait-ci`: `ci.yml` is red or missing on the commit. Fix main and dispatch again.
 - `binaries`: a leg failed. A runner fault: `gh run rerun <run> --failed`. A binary
   added to the matrix needs its own smoke case and its name in `publish`'s set.
-- `catalog`: the summary names the step. It refuses first when the catalog has no green
-  steward check and no `steward_override` (above). 8a carries the previous catalog when
-  `cargo xtask release-base-reuse --previous` finds the builder's inputs unchanged, else
-  a checked candidate (`--candidate`), else builds from the pinned inputs (output in
-  the runner's private folder only). 8b `reg-build compare` (8a's build or restamp has
-  verified the file), 8c `reg-build diff` (exit 2 is an error), 8d release conformance,
-  8e `zstd -19 -T0` (a candidate, never published, `-3`). A compare refusal across a
-  schema bump (`schema N is not comparable`) needs a reviewed procedure change. If
-  server admission times out in 8d, raise `SERVER_READY_SECONDS` in a reviewed PR. The
-  job first re-runs the version lints (`release_versions`) against the previous release:
-  a red one means a gate or schema change merged without its version bump; fix it on
-  main.
+- `catalog`: the summary names the step. It refuses first when the server code or the
+  catalog has no green steward check and there is no `steward_override` (above). 8a
+  carries the previous catalog when `cargo xtask release-base-reuse --previous` finds the
+  builder's inputs unchanged, else a checked candidate (`--candidate`), else builds from
+  the pinned inputs (output in the runner's private folder only). 8b `reg-build compare`
+  (8a's build or restamp has verified the file), 8c `reg-build diff` (exit 2 is an error),
+  8d release conformance, 8e `zstd -19 -T0` (a candidate, never published, `-3`). A
+  compare refusal across a schema bump (`schema N is not comparable`) needs a reviewed
+  procedure change. If server admission times out in 8d, raise `SERVER_READY_SECONDS` in
+  a reviewed PR. The job first re-runs the version lints (`release_versions`) against the
+  previous release: a red one means a gate or schema change merged without its version
+  bump; fix it on main.
 - `publish`: a draft for the version exists at another commit, an upload found a
   different digest, or the draft changed before publication. See Recovery.
 - `image` (beside `publish`: builds, smoke-tests and pushes the server image from the
