@@ -9,8 +9,9 @@
 //! `~/.local/bin/reg-run` to the new one with a rename, pins the new gate with the
 //! new reg-run (`reg-run gate pin`), restarts the `systemd --user` unit and checks
 //! which reg-run runs. On a server whose reg-run is already current it copies and pins
-//! a gate the pin does not name, then reloads. `update <server> --rollback` puts back
-//! what the last update recorded, the same way.
+//! a gate the pin does not name, then reloads and checks that the runner took it (it
+//! can refuse a reload). `update <server> --rollback` puts back what the last update
+//! recorded, the same way.
 
 use std::ffi::OsStr;
 use std::fs;
@@ -23,6 +24,7 @@ use std::sync::atomic::Ordering;
 use tokio::signal::unix::SignalKind;
 
 use crate::config::{Config, GateBinary, StockFile};
+use crate::sessions::RUNS_PIN;
 use crate::ssh::{Shell, quote};
 use crate::{fsx, signal};
 
@@ -770,6 +772,60 @@ p=$(systemctl --user show -p MainPID --value reg-run)
 r=$("/proc/$p/exe" --version)
 echo "running=$r""#;
 
+/// How many seconds a reload is waited for: it waits for the scheduler's pass, whose
+/// gate check of a starting run may take 10 s.
+const RELOAD_WAIT: u32 = 30;
+
+/// The shell line for `reg-run gate` on the server: the pin, and whether the running
+/// runner checks exports with it.
+fn show_pin(side: &Side) -> String {
+    format!(r#""$HOME/{BIN}" gate --config {}"#, quote(&side.config))
+}
+
+/// After a reload, under `set -e`: `reg-run gate`'s `runner:` line, once it says
+/// the runner took the pin or [`RELOAD_WAIT`] is over (no line from a reg-run that
+/// has none).
+fn reloaded(side: &Side) -> String {
+    format!(
+        r#"i=0
+while o=$({show}) || exit 1; ! printf '%s\n' "$o" | grep -qxF '{RUNS_PIN}' && [ "$i" -lt {RELOAD_WAIT} ]; do i=$((i+1)); sleep 1; done
+printf '%s\n' "$o" | grep '^runner: ' || true"#,
+        show = show_pin(side)
+    )
+}
+
+/// Fails, saying what to do, unless `out` (`reg-run gate`'s) says the running runner
+/// checks exports with the pinned gate, `version`: a runner that refuses a reload
+/// keeps the gate it had.
+fn runs_pin(server: &str, side: &Side, version: &str, out: &str) -> Result<(), String> {
+    let line = out.lines().find(|l| l.starts_with("runner: "));
+    if line == Some(RUNS_PIN) {
+        return Ok(());
+    }
+    let (why, reload) = if side.unit {
+        (
+            format!("`journalctl --user -u {UNIT}`"),
+            format!("`systemctl --user kill -s HUP --kill-who=main {UNIT}`"),
+        )
+    } else {
+        ("its output".to_owned(), "`kill -HUP <its pid>`".to_owned())
+    };
+    // No line: the installed reg-run is of a release before it, as a rollback's can be.
+    let Some(line) = line else {
+        return Err(format!(
+            "gate {version} is pinned on {server}, but its reg-run is of a release that cannot \
+             say which gate the runner checks exports with. {why} on {server} says whether it \
+             took the pin; a restart of the runner reads the pin as it starts"
+        ));
+    };
+    Err(format!(
+        "gate {version} is pinned on {server}, but the runner is not known to check exports \
+         with it (`reg-run gate` there says \"{line}\"). {why} on {server} says why it did \
+         not reload: fix that, reload it ({reload}) and check that `reg-run gate` says \
+         \"{RUNS_PIN}\""
+    ))
+}
+
 /// Whether `change` restarts the runner, which forgets its package hold: a new
 /// reg-run, or a pin `serve` does not take (none yet, or without the stock files the
 /// config names), so the runner may not run. Else it reloads.
@@ -962,6 +1018,49 @@ kept"#
     Ok(format!("{}/{LIB}/{from}/reg-run", side.home))
 }
 
+/// An action of [`apply`]: its name, its shell, and what may have changed when it
+/// fails.
+type Action = (&'static str, String, String);
+
+/// [`apply`]'s actions on the server, in order.
+fn actions(server: &str, side: &Side, change: &Change) -> Vec<Action> {
+    let mut actions = Vec::new();
+    if let Some((target, _)) = &change.run {
+        // The gate to pin is checked too, so a missing one stops it before the switch.
+        let gate = change.gate.as_ref().map_or(String::new(), |(binary, _)| {
+            format!("{}\n", executable(binary))
+        });
+        actions.push((
+            "the switch",
+            format!("{}\n{gate}{}", guard(side.unit), switch(target)),
+            format!("~/{BIN} on {server} may be unchanged or switched."),
+        ));
+    }
+    if let Some((binary, _)) = &change.gate {
+        actions.push((
+            "pinning the gate",
+            pin(side, binary),
+            format!("the gate pin on {server} may be unchanged or the new one."),
+        ));
+    }
+    if side.unit {
+        let (what, shell) = if restarts(side, change) {
+            (
+                "the restart",
+                format!("{}\n{RESTART}\n{RUNNING}", guard(true)),
+            )
+        } else {
+            (
+                "the reload",
+                format!("{}\n{RUNNING}\n{}", reload(), reloaded(side)),
+            )
+        };
+        let after = format!("{what} of the {UNIT} unit on {server} did not complete.");
+        actions.push((what, shell, after));
+    }
+    actions
+}
+
 /// Makes `change` on the server read as `side`, in one step there (a dropped
 /// connection cannot stop it between its actions): `~/.local/bin/reg-run` switched
 /// (guarded), the gate pinned by the reg-run it then names (switched first, so a
@@ -997,40 +1096,7 @@ fn apply(
             "~/{BIN} on {server} does not run, and this switches no reg-run: nothing changed"
         ));
     };
-    // Each action: its name, its shell, and what may have changed when it fails.
-    let mut actions: Vec<(&str, String, String)> = Vec::new();
-    if let Some((target, _)) = &change.run {
-        // The gate to pin is checked too, so a missing one stops it before the switch.
-        let gate = change.gate.as_ref().map_or(String::new(), |(binary, _)| {
-            format!("{}\n", executable(binary))
-        });
-        actions.push((
-            "the switch",
-            format!("{}\n{gate}{}", guard(side.unit), switch(target)),
-            format!("~/{BIN} on {server} may be unchanged or switched."),
-        ));
-    }
-    if let Some((binary, _)) = &change.gate {
-        actions.push((
-            "pinning the gate",
-            pin(side, binary),
-            format!("the gate pin on {server} may be unchanged or the new one."),
-        ));
-    }
-    let restart = if !side.unit {
-        None
-    } else if restarts(side, change) {
-        Some(("the restart", format!("{}\n{RESTART}", guard(true))))
-    } else {
-        Some(("the reload", reload()))
-    };
-    if let Some((what, action)) = &restart {
-        actions.push((
-            what,
-            format!("{action}\n{RUNNING}"),
-            format!("{what} of the {UNIT} unit on {server} did not complete."),
-        ));
-    }
+    let actions = actions(server, side, change);
     let script: String = std::iter::once("set -e".to_owned())
         .chain(
             actions
@@ -1067,15 +1133,21 @@ fn apply(
         .gate
         .as_ref()
         .map_or(version_of(side.gate.as_ref()), |(_, v)| v);
-    let Some((what, _)) = restart else {
+    if !side.unit {
         println!("{server}: reg-run {run}, gate {gate} installed; the runner is not restarted");
         return Ok(());
-    };
+    }
+    let reloads = !restarts(side, change);
+    let what = if reloads { "the reload" } else { "the restart" };
     let running = field(&done.out, "running").unwrap_or_default().trim();
     if running.strip_prefix("reg-run ") != Some(run) {
         return Err(fail(format!(
             "{server} runs {running:?} after {what}, not reg-run {run}"
         )));
+    }
+    // A restarted runner read the pin as it started, or is not running.
+    if reloads {
+        runs_pin(server, side, gate, &done.out).map_err(fail)?;
     }
     println!("{server}: running reg-run {run}, gate {gate}");
     Ok(())
@@ -1093,7 +1165,8 @@ fn next(server: &str, side: &Side, change: &Change) {
         ),
         (false, false) => println!(
             "Next: send SIGHUP to the `reg-run serve` process on {server} (`kill -HUP <its pid>`), \
-             or start it if it is not running"
+             or start it if it is not running. It can refuse the reload and keep the old gate: \
+             check that `reg-run gate` there says \"{RUNS_PIN}\""
         ),
     }
 }
@@ -1163,6 +1236,11 @@ pub fn update(server: &str) -> Result<(), String> {
         gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),
     };
     if change.run.is_none() && change.gate.is_none() {
+        // The pin is on disk: a runner that refused its reload still runs another.
+        if running.is_some() {
+            let out = c.run("reading the runner's gate", &show_pin(&side), &stopped)?;
+            runs_pin(server, &side, &new_gate.version, &out)?;
+        }
         let stopped = if running.is_none() {
             ". No `reg-run serve` runs there: start it"
         } else {

@@ -481,12 +481,15 @@ fn print_pin(pin: &reg_run::config::GatePin, old: Option<&reg_run::config::GateP
     println!("{}", pin.stock_line(old));
 }
 
-/// `reg-run gate`: the pin, as the runner reads it at its next start or reload.
+/// `reg-run gate`: the pin, as the runner reads it at its next start or reload, and
+/// whether the running runner checks exports with it.
 fn show_pin(config_path: &Path) -> Result<(), String> {
     let config = Config::load_unpinned(config_path)?;
     let pin = reg_run::config::GatePin::read(&config.state)?
         .ok_or("no gate is pinned: run `reg-run gate pin <binary>`")?;
     print_pin(&pin, None);
+    let socket = reg_run::sessions::control_socket(&config.state);
+    println!("{}", reg_run::sessions::runner_line(&socket, &pin.gate));
     Ok(())
 }
 
@@ -500,8 +503,8 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let store =
         Store::open(&config.state).map_err(|e| format!("{}: {e}", config.state.display()))?;
     // The folder checks the runner's start and reload make, on the running runs'
-    // recorded folders too: a pin the reload would refuse is refused here first, so
-    // `update` never reports a gate the runner does not take.
+    // recorded folders too, so those refusals come before anything is pinned. A
+    // reload can still refuse for other reasons: `reg-run gate` then says so.
     let runs = store
         .load_runs()
         .map_err(|e| format!("{}: {e}", config.state.display()))?;
@@ -510,7 +513,10 @@ fn pin(config_path: &Path, binary: &Path) -> Result<(), String> {
     let old = reg_run::config::GatePin::read(&store.root).ok().flatten();
     let pin = staged.install(&store.root)?;
     print_pin(&pin, old.as_ref());
-    println!("pinned: the runner takes it at its next start or reload (SIGHUP)");
+    println!(
+        "pinned: the runner takes it at its next start or reload (SIGHUP), which it can refuse: \
+         `reg-run gate` says which gate it runs"
+    );
     Ok(())
 }
 

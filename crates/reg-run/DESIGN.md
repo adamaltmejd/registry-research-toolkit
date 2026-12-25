@@ -504,7 +504,8 @@ folder.
   run recorded, and refuses a schema or policy
   given by path that lies in any output folder, where a job could rewrite it
   (`folders::Folders::scan`). `reg-run gate pin` makes the same checks before it installs
-  a pin, so an `update` is refused before the reload would refuse it.
+  a pin, so these refusals come before anything is pinned; a reload can still refuse
+  for another reason ("The gate pin").
 - The runner knows nothing of versions. The project keeps them: it builds each version
   into a new subfolder, compares it with the previous one, swaps a `current` link in one
   step and prunes old versions. A second, exporting job may send the comparison's
@@ -900,7 +901,7 @@ schema from a policy; `name` a slug; `version` an integer; no role and name twic
 then loads the config and refuses a gate that does not ship a stock file a project
 names ("projects.p.policy names stock aggregates-min10, which gate X does not ship"),
 before it opens the state folder, so a refusal writes nothing: a refused reload keeps
-the old config and pin, which `update`'s check would not see, so the refusal stops
+the old config and pin, so the refusal stops
 `update` before its restart or reload. Only then is each file installed as
 `<state>/gate-files/<sha256>.json`, read-only (an existing file is kept only when it is
 a regular file with those bytes and no write bits; anything else at the name is
@@ -926,6 +927,13 @@ installs a gate by hand runs the same command (maintainer, 2026-12-16). Writing 
 changes nothing until the next start or reload, so a pin and its reload are one step
 in `update`. `update --rollback` pins the old gate with the same command, run by the old
 reg-run; both binaries stay in `~/.local/lib/regkit/<version>/`.
+
+**Which gate is live.** A runner can refuse a reload (a queued run over a lowered budget,
+say) and go on checking exports under the pin it had, while the new one is on disk. So the
+running runner answers `gate` on its control socket ("Sessions") with its gate's SHA-256
+and version, and `reg-run gate` ends with that against the pin: `runner: runs this gate`,
+the other gate it runs, that it does not say (a runner of an older release), or why none
+answers. `update` takes only the first as live.
 
 ## Sealing
 
@@ -1296,7 +1304,8 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   once. Not over the human socket: the tunnel relays it, so its peer account says
   nothing about where a request came from. The protocol is one line each way: `id`
   (the runner's stable 128-bit id, kept in `<state>/runner-id`, 0600, made once), `new
-  <laptop> <kind>`, `end <id>`, `list`, `revoke-all`. The tunnel passes on `id`, `new`
+  <laptop> <kind>`, `end <id>`, `list`, `revoke-all`, and `gate` (the gate the runner
+  runs, "The gate pin"). The tunnel passes on `id`, `new`
   and `end` only. The runner starts only when that folder is its account's and no other
   account can enter it, and refuses a control peer of any other account. Token
   digests are compared to the end, with no early exit.
@@ -1464,7 +1473,7 @@ runner of the account runs, from the same scan.
 | `reg-run tunnel`                     | server (ssh, internal) | what `connect` and `packages` run over ssh: the tunnel's streams on stdin and stdout ("The tunnel") |
 | `reg-run log [-f] <run>`             | server (ssh)  | a run's raw logs, for a human; `-f` follows them while the run is in flight           |
 | `reg-run keys new-epoch <project>`   | server (ssh)  | start the next key epoch                                                                 |
-| `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin, or pin `binary` ("The gate pin")                                     |
+| `reg-run gate [pin <binary>]`        | server (ssh)  | print the gate pin and whether the runner runs it, or pin `binary` ("The gate pin")      |
 | `reg-run connect <server>`           | laptop        | own the tunnel to the server and the two local listeners; hold one laptop session; say so in the terminal and ring its bell when a run needs a human |
 | `reg-run open <server> [--no-open]`  | laptop        | while `connect` runs: a one-time login page for a browser ("Sessions")                  |
 | `reg-run packages <server> <project> <ref>` | laptop | the package install ("Package installs")                                                |
@@ -1994,7 +2003,8 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    runs. A server whose reg-run is
    on the latest release still has the release's gate downloaded and verified
    (alone) before the pin is compared with it; only when they differ does it ask, copy
-   and pin the gate and reload (step 6), else the server is left alone. The pin is
+   and pin the gate and reload (step 6), else the server is left alone, and `update` fails
+   when a running runner does not check exports with that pin ("Which gate is live"). The pin is
    read from the config's state folder; a server with none yet (a first pin) shows
    gate `none`.
 2. **Download and verify.** The target's `reg-run`, the gate (its version read from the
@@ -2061,7 +2071,11 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    release's gate, the same steps with the gate alone: the record names the old gate,
    the runner is reloaded (`systemctl --user kill -s HUP --kill-who=main reg-run`) and
    checked, or started when there was no pin, since `serve` does not start without
-   one; without a unit it says to do so by hand. The gate move is part of every
+   one; without a unit it says to do so by hand. After a reload, `update` waits up to
+   30 s for `reg-run gate` on the server to say `runner: runs this gate`, and fails with
+   what to do when it does not (a refused reload, or a reg-run too old to say). The pin on
+   disk is then ahead of the runner; running `update` again says so again, and
+   `--rollback` pins the gate the runner still runs. The gate move is part of every
    update, not an option: a runner is built for its release's gate (0.106.0 calls
    `check-config`, which 0.11.0 lacks).
 7. **Undo, then connect.** On success `To undo: reg-run update <server> --rollback`
