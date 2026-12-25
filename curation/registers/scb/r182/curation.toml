@@ -8548,31 +8548,31 @@ evidence = "private:ev-1796"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v003 @2015"
+subject = "foretagssektorn: v003 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v003", "definition" = "v003" } }
 evidence = "private:ev-1797"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v003FM @2015"
+subject = "foretagssektorn: v003FM @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v003FM", "definition" = "v003FM" } }
 evidence = "private:ev-1798"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v003FY @2015"
+subject = "foretagssektorn: v003FY @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v003FY", "definition" = "v003FY" } }
 evidence = "private:ev-1799"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v003TM @2015"
+subject = "foretagssektorn: v003TM @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v003TM", "definition" = "v003TM" } }
 evidence = "private:ev-1800"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v003TY @2015"
+subject = "foretagssektorn: v003TY @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v003TY", "definition" = "v003TY" } }
 evidence = "private:ev-1801"
 
@@ -8626,49 +8626,49 @@ evidence = "private:ev-1809"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0403 @2015"
+subject = "foretagssektorn: v0403 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0403", "definition" = "v0403" } }
 evidence = "private:ev-1810"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0413 @2015"
+subject = "foretagssektorn: v0413 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0413", "definition" = "v0413" } }
 evidence = "private:ev-1811"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0423 @2015"
+subject = "foretagssektorn: v0423 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0423", "definition" = "v0423" } }
 evidence = "private:ev-1812"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0433 @2015"
+subject = "foretagssektorn: v0433 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0433", "definition" = "v0433" } }
 evidence = "private:ev-1813"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0443 @2015"
+subject = "foretagssektorn: v0443 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0443", "definition" = "v0443" } }
 evidence = "private:ev-1814"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0453 @2015"
+subject = "foretagssektorn: v0453 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0453", "definition" = "v0453" } }
 evidence = "private:ev-1815"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0463 @2015"
+subject = "foretagssektorn: v0463 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0463", "definition" = "v0463" } }
 evidence = "private:ev-1816"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v0473 @2015"
+subject = "foretagssektorn: v0473 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v0473", "definition" = "v0473" } }
 evidence = "private:ev-1817"
 
@@ -8704,13 +8704,13 @@ evidence = "private:ev-1822"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v570 @2017"
+subject = "foretagssektorn: v570 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v570", "definition" = "v570" } }
 evidence = "private:ev-1823"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v573 @2017"
+subject = "foretagssektorn: v573 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v573", "definition" = "v573" } }
 evidence = "private:ev-1824"
 
