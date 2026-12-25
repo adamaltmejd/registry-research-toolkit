@@ -12,7 +12,7 @@ per job, marker files, a hand-run disclosure check, copying results back). It gi
   results.
 
 The gate it runs is [reg-export-gate](../reg-export-gate/DESIGN.md); the gate's side of the
-runner (the gate applying the disclosure control itself, `aggregates` version 3, review
+runner (the gate applying the disclosure control itself, the `aggregates` schema, review
 flags, the review renderer, binaries for every platform, deleting server mode) is in that
 note and in
 [reg_export_gate/DESIGN.md](../../reg_export_gate/DESIGN.md). Cross-package topology is in
@@ -255,7 +255,7 @@ timeout = "1h"
 the pipeline built and builds only what it needs. It has no `validate`.
 
 Agents write `runner.toml`, so nothing in it grants anything. What grants lives only in
-the server config: hints, start approval, reviewers, budgets, data paths and the gate
+the server config: start approval, reviewers, budgets, data paths and the gate
 files that are authoritative. `[gate]` only states what the project expects; the runner
 checks it against the server's files ("The gate").
 
@@ -307,11 +307,8 @@ checks it against the server's files ("The gate").
 - **`validate`** (optional, maintainer 2026-12-10) runs before the job, in the snapshot,
   with `REG_MODE=real`, `REG_DATA` unset and no output, cache or keys. Non-zero is
   `pipeline_invalid`. On success its stdout is the job's step list, one name per line,
-  which the runner stores. A job without `validate` goes straight to its job: no dry
-  run, no step list, never `pipeline_invalid`, and a hint can never name a step for it.
-- **Hint file (optional):** names one step. Passed to the agent only if the server config
-  enables hints for the project and the name is in the stored step list; nothing else in
-  the file is read. After the trial; where the job writes it is settled then.
+  which the runner keeps with the run's logs, for humans. A job without `validate` goes
+  straight to its job: no dry run, no step list, never `pipeline_invalid`.
 
 Read the data, use the cache and keys, write the declared output with its truths and
 cell keys to staging, succeed (exit 0, or a listed 10-19): that is the whole contract.
@@ -1153,16 +1150,17 @@ running job is recorded before its supervisor is asked to stop, and while the st
 the runner writes a missing request again on every pass: a runner that died in between, or
 a request it could not write (`runner_error`), does not leave the job running.
 
-**It never serves** logs, timings, counts, exit codes, text from a run, unapproved files, or step names
-unless hints are enabled. The release index leaves out approval times for that reason.
+**It never serves** logs, timings, counts (but a refusal's file sizes), exit codes, text
+from a run, unapproved files or step names. The release index leaves out approval times
+for that reason.
 It serves no review content either, so the review flags and the rendered review never
 reach an agent; the suppression record reaches it only inside an approved package's
 receipt. A refused run's gate findings are part of its status ("The gate").
 
 
 **Feedback to the agent** is the status code (with a refusal's gate findings), the
-server config's message for the job's exit code ("Job messages"), an
-optional hint (off in the trial), or a human's note on a failed or rejected run. The note form shows the rule "no values" and a
+server config's message for the job's exit code ("Job messages") or a human's note on a
+failed or rejected run. The note form shows the rule "no values" and a
 confirm step, and flags anything shaped like a personal identity number with
 `reg_core::identifier_shape`, the gate's backstop scan. The gate is never linked (it
 would bring its Parquet stack for one pure function); the function lives in `reg-core`,
@@ -1243,8 +1241,8 @@ opened at another) instead of the bare `unauthorized` that git and the CLI get.
 folder (optionally a local git repository there; never in this repository). Closed
 types, validated at start and on reload (`SIGHUP`;
 an invalid file leaves the running config in place). It holds projects, data paths,
-gate files, budgets, reviewers, job messages, the hint and start-approval
-settings, the retention window and the package repository's hosts. The gate binary's
+gate files, budgets, reviewers, job messages, the start-approval
+setting, the retention window and the package repository's hosts. The gate binary's
 pin is not in it ("The gate pin").
 
 The config, in the shape it is validated against:
@@ -1384,11 +1382,8 @@ One **laptop session** per `connect` run (maintainer ruling 2026-12-18; the plan
   `400 bad_host` to it. Since the name may resolve to `::1` first, `connect` holds its
   human port on `::1` as well as `127.0.0.1` (where the laptop has IPv6) and refuses
   to start when either is taken. The cookie's name keeps the port (`reg_run_session_<port>`), so
-  two runners on one laptop never overwrite each other. **Unverified in Safari:** the
-  Mac check before merge decides. If Safari does not resolve it or keep its cookie,
-  set `BROWSER_HOST` to `"127.0.0.1"` (one constant; the laptop's pages and printed
-  addresses follow it) and the port-wide cookie stays a stated gap, bounded by the
-  session's life.
+  two runners on one laptop never overwrite each other. Chromium and Safari on a Mac
+  resolve the name and keep its cookie (maintainer's check, 2026-12-20).
 - **Cookie lifetime.** As long as the session. Every use of the cookie needs a live
   forward, which needs `connect`, which needs the human's ssh login. Someone at an
   unlocked laptop with `connect` running also has the token file, so a short cookie
@@ -1843,8 +1838,8 @@ rename; the lock and the temporary file live in that folder, which a project's
   `reg-run local` run is mock, a server run's cache is in the runner's state folder, and
   `run.R` keeps its stores in `.regkit/targets/`. `.regkit/mock-cache/` holds its own
   `.gitignore` (`*`), so the cache stays out of the snapshot and of commits even where
-  the project's `.gitignore` does not cover it. Unlike the server's it is not kept per
-  branch, and nothing locks it: two runs at once on one cache can damage it
+  the project's `.gitignore` does not cover it. Unlike the server's, nothing locks it:
+  two runs at once on one cache can damage it
   (`simplify:`). Deleting the folder starts over;
 - before anything runs, `reg-export-gate check-config` on the pinned schema and policy
   (below), so a stale gate stops in seconds, not after the job: a refusal (exit 10)
@@ -2396,9 +2391,9 @@ of the open questions below.
 
 - Runs bound to the commit through a hidden ref; a force-push or deleted branch leaves
   them running ("A run").
-- One cache per (project, cache name), shared by all branches, under `stores/`; no
-  choice of cache, no copying, automatic removal of trial stores only (maintainer,
-  2026-12-23).
+- One cache per (project, cache name), shared by all branches, under `stores/`; a run
+  takes another by name (`submit --cache`), the runner copies none, and only trial stores
+  are removed on their own (maintainer, 2026-12-23).
 - Whole real runs serialized per project because of key writes.
 - The key store layout and `keys new-epoch` arming the next run ("Cell keys").
 - A new final status, `finished`, for a job with `export = false` (STEER 2, 2026-12-18).
@@ -2446,12 +2441,6 @@ Open until answered on a real server; the design does not assume an answer.
 - Claude Code's matching of a `//` path and a glob in `.claude/settings.local.json`
   for a config folder other than the default (project-setup step 8): from its
   documentation, not run.
-- The browser login (the maintainer's Mac check): Chromium and Safari
-  storing a `SameSite=Strict` cookie set on the answer to a cross-site POST from
-  `file://` and sending it on the next same-site navigation; Safari's Origin on that
-  POST (`null` is what `/login` takes); a `file://` page's script running in Safari's
-  defaults; Safari resolving `reg-run.localhost` and keeping its cookie
-  (`BROWSER_HOST`).
 
 ## Tests
 
@@ -2486,4 +2475,4 @@ Git, socket and subprocess tests exceed the 10 s `crates/` budget, so they are t
 suite with their own tier row. The crate is a workspace member, so `cargo test
 --workspace` would run them; they are an integration test target the workspace run
 leaves out (`test = false`, as `reg-conformance` does), run by name in its own
-`scripts/gate.sh` step inside the `rust` CI job and its 9-minute timeout.
+`scripts/gate.sh` step inside the `rust` CI job.

@@ -4,20 +4,19 @@ The runner moves results from a data server to agents, so its guards are the roo
 `REVIEW.md`'s release blockers in concrete form. For a change under `crates/reg-run/`,
 also check, and mark a failure "release blocker":
 
-- **The agent socket serves only what the agent API lists**: fixed status codes, the
-  server config's slug for a job's exit code (never the code, never words from the
-  project or the run), the run's cache name and the branch and id of the run that had it
-  last, never its path, an approved run's sealed package with its receipt SHA-256, a
-  human's confirmed note, the release index, and git. Never a log, error text, timing,
-  count, step name (unless hints are on), unapproved file or review content. The contract
-  is `openapi.json` and the goldens in `tests/runner/agent_api.json`.
+- **The agent socket serves only what the agent API lists**: git, and the routes and
+  fields of `openapi.json` with the goldens in `tests/runner/agent_api.json`. Of a job's
+  exit code it serves the server config's slug, never the number or words from the job; of
+  a cache its name and the branch and id of the run that had it last, never its path.
+  Never a log, error text, timing, step name, unapproved file or review content, and no
+  count but the file sizes beside a `too_large` finding.
 - **The gate stays a fixed step after the job**, run with the server's pinned binary,
   schema and policy, never the commit's; a run releases only the sealed bytes a human
   approved, checked against the approved receipt SHA-256.
-- **Start approval and review stay human-only**, on the human socket with its token;
-  nothing on the agent socket can approve, start or write a note. The agent socket's
-  cancel reaches only a run the same account submitted there, and only before
-  `awaiting_review`.
+- **Start approval and review stay human-only**: every decision takes a browser session
+  on the human socket (the human token is `browser_session_required`); nothing on the
+  agent socket can approve, start or write a note. The agent socket's cancel reaches only
+  a run the same account submitted there, and only before `awaiting_review`.
 - **Retention never removes** what a run that is queued, awaiting start approval or
   running needs, nor what is kept forever (run records, receipts, approvals, approved
   packages, the key store). An awaiting-review run expires only after the retention
