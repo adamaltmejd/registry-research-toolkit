@@ -96726,7 +96726,7 @@ relation = "continues"
 object = "scb/ulf/av-och-pakladning"
 at = "2002-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP221: Same question on needing help to dress and undress, same two categories, but the population narrowed: old asked the same selection as HA1009, from 2008 only those needing help with all five earlier tasks.\nReview of catalog v0.124.0, 2026-12-25: the successor is delivered from 2002, so the link is dated there (was 2008); the caveat follows the occurrence texts and code lists. This supersedes the periods stated above.\ncatalog:variable_text:scb/ulf/av-och-pakladning:1990-01-01:1991-12-31\ncatalog:variable_text:scb/ulf/ha1109:2002-01-01:2004-12-31"
-caveat = "Urvalet ändras: till och med 1991 var det bredare, 2002–2004 ställs frågan till dem som behöver hjälp med städning, matinköp, matlagning och tvätt, från 2005 enligt SCB till dem som behöver hjälp med någon av dessa, och från 2008 bara till dem som behöver hjälp med alla fyra och med dusch eller bad. Från 2002 betyder kod 1 behöver hjälp och 2 klarar själv; till och med 1991 var det tvärtom."
+caveat = "Urvalet ändras: till och med 1991 var det bredare. För 2002–2007 går SCB:s uppgifter isär om huruvida frågan ställdes bara till dem som behövde hjälp med alla fyra sysslorna städning, matinköp, matlagning och tvätt eller till dem som behövde hjälp med någon av dem. Från 2008 ställs den bara till dem som behöver hjälp med alla fyra och med dusch eller bad. Från 2002 betyder kod 1 behöver hjälp och 2 klarar själv; till och med 1991 var det tvärtom."
 
 [[statement]]
 kind = "link"
@@ -96735,7 +96735,7 @@ relation = "continues"
 object = "scb/ulf/bad"
 at = "2002-01-01.."
 evidence = "#2709 (maintainer ruling 2026-12-01): ULF variables SCB re-keyed at the 2006/2008 EU-SILC transition merge into one variable when the question text and the substantive code scale agree; differing missing-data codes or label wording do not block. A change in the question, population or a threshold is a `continues` link with a caveat.\nP222: Same question on needing help to bathe or shower, same two categories, but the population widened: old asked only those needing help with all of cleaning, shopping, cooking and laundry, from 2008 the broad selection used for HA1009.\nReview of catalog v0.124.0, 2026-12-25: the successor is delivered from 2002, so the link is dated there (was 2008); the caveat follows the occurrence texts and code lists. This supersedes the periods stated above.\ncatalog:variable_text:scb/ulf/bad:1996-01-01:2001-12-31\ncatalog:variable_text:scb/ulf/ha1149:2002-01-01:2004-12-31"
-caveat = "Urvalet breddas: 2002–2004 ställs frågan bara till dem som behöver hjälp med städning, matinköp, matlagning och tvätt, från 2005 enligt SCB till dem som behöver hjälp med någon av dessa, och från 2008 till alla som får frågorna om hjälp med dagliga sysslor."
+caveat = "För 2002–2007 går SCB:s uppgifter isär om huruvida frågan ställdes bara till dem som behövde hjälp med alla fyra sysslorna städning, matinköp, matlagning och tvätt eller till dem som behövde hjälp med någon av dem. Från 2008 ställs den till alla som får frågorna om hjälp med dagliga sysslor."
 
 [[statement]]
 kind = "link"
