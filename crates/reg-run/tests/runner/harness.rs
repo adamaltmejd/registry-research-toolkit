@@ -234,6 +234,34 @@ start_approval = {start_approval}
         );
     }
 
+    /// Dates every run's status changes and every environment two days back, so the
+    /// next start's retention (a window of 1 day) finds them past it. Kill the
+    /// runner first.
+    pub fn age(&self) {
+        let back = |at: &mut serde_json::Value| *at = (at.as_u64().unwrap() - 2 * 86_400).into();
+        for (folder, file) in [("runs", "run.json"), ("envs", "env.json")] {
+            let Ok(entries) = fs::read_dir(self.root.join("state").join(folder)) else {
+                continue;
+            };
+            for entry in entries {
+                let path = entry.unwrap().path().join(file);
+                let Ok(bytes) = fs::read(&path) else {
+                    continue;
+                };
+                let mut record: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+                if folder == "runs" {
+                    let history = record["history"].as_array_mut().unwrap();
+                    for change in history {
+                        back(&mut change["at"]);
+                    }
+                } else {
+                    back(&mut record["at"]);
+                }
+                fs::write(&path, serde_json::to_vec_pretty(&record).unwrap()).unwrap();
+            }
+        }
+    }
+
     /// Kills the runner (its supervisors live on) and waits until its state is free.
     pub fn kill(&mut self) {
         if let Some(mut child) = self.child.take() {

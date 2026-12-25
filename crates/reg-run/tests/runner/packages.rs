@@ -149,8 +149,8 @@ sync = ["sh", "-c", "mkdir lib && touch lib/ready"]
 library_var = "TEST_LIB"
 hosts = ["packages.invalid"]
 "#;
-    // Every environment is past a window of 0 days as soon as it is built.
-    let mut server = Server::start_full(0, SYNC, true);
+    // A window of 1 day, which every environment is aged past below.
+    let mut server = Server::start_full(1, SYNC, true);
     let build = |branch: &str| {
         let (_, info) = server.api("GET", &format!("/projects/p/environment?ref={branch}"), "");
         let (_, held) = server.api("POST", "/hold", "");
@@ -198,6 +198,7 @@ hosts = ["packages.invalid"]
     server.push(&dir, ":agent/w");
     // A restart cleans at its first pass.
     server.kill();
+    server.age();
     server.run();
     let deadline = Instant::now() + Duration::from_secs(10);
     let envs = server.root.join("state/envs");

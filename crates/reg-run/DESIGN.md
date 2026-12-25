@@ -554,8 +554,10 @@ macOS and would still need a wrapper.
   bookkeeping, since it has no hard limits.
   - A run held back by its project's running run does not hold back other projects. A run
     that does not fit the budget holds back every later run. A reload is refused when a
-    queued run needs more than the new budget, since that run would hold back the queue
-    forever.
+    queued run needs more than the new budget, since that run would wait forever. One
+    that is over the whole budget all the same (approved to start after the reload, or
+    queued when the runner restarts into the smaller budget) waits for a larger one and
+    holds back only its own project and those it shares folders with.
   - **Why a queued run waits** (maintainer ruling, 2026-12-21): for every `queued` run,
     the runner exposes the exact reason the scheduler computed — folder overlap with run N
     (project and configured folder path; paths are config, not data), an earlier run of
@@ -1941,7 +1943,9 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
 
 1. **Both sides.** The latest release from `gh release view --repo …`. From the server
    (shell only): `uname -sm` (Linux x86_64 or aarch64), `~/.local/bin/reg-run
-   --version`, where that path links, the rollback record (step 5), the `systemd --user` unit (`LoadState`,
+   --version`, where that path links, the release the runner runs (`/proc/<pid>/exe
+   --version` of the unit's main process, or of one run by hand), the rollback record
+   (step 5), the `systemd --user` unit (`LoadState`,
    `KillMode`, `ExecStart`, `Environment`, `EnvironmentFiles`, with `XDG_RUNTIME_DIR` defaulted as systemd
    does, since a non-interactive ssh command may lack it), and the config `serve`
    reads, without guessing from environments (#2959 review). A running unit: the config
@@ -1962,8 +1966,13 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    state stops it. A unit that runs another binary than `~/.local/bin/reg-run`, or
    whose `KillMode` is not `process` (a restart would kill running jobs), stops it, as
    does a systemd host whose ssh `PATH` has no `systemctl`, and a `~/.local/bin/reg-run`
-   that is missing or does not run (`--rollback` accepts it). A server whose reg-run is
-   already on the latest release still has the release's gate downloaded and verified
+   that is missing or does not run (`--rollback` accepts it). A server is on the latest
+   release only when that release is both installed and running: one left with the new
+   binary in place and the old one running (a change that stopped after the switch), or
+   whose unit runs no runner (a restart that failed), is switched again and restarted.
+   Without a unit, a stopped runner is the human's to start, and `update` says none
+   runs. A server whose reg-run is
+   on the latest release still has the release's gate downloaded and verified
    (alone) before the pin is compared with it; only when they differ does it ask, copy
    and pin the gate and reload (step 6), else the server is left alone. The pin is
    read from the config's state folder; a server with none yet (a first pin) shows
@@ -1996,7 +2005,16 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    `~/.local/lib/regkit/previous` through a rename: the reg-run target and its release
    when reg-run moves, the old gate's binary and version when the gate moves and one
    was pinned. An update that replaces neither (a first pin) removes the file, so no
-   older record outlives it. A failed write stops it with nothing switched. The switch,
+   older record outlives it. The reg-run target is the release that runs, else the
+   installed one; when the installed binary is another release than the running one, the
+   running one is copied from `/proc/<pid>/exe` to its release's folder. Only a
+   release installed and seen running lets a gate move replace the record with the gate
+   alone. Otherwise a record that already names that release stays (its gate too), and
+   so does any record when that release is the one being installed (a change or a
+   rollback that stopped halfway), so `--rollback` still goes back to what last worked;
+   with no record there, no other release is known to have run, so no reg-run is
+   recorded. A failed write of the record
+   stops it with nothing switched. The switch,
    the pin and the restart (or reload) with its check are then one step, so a dropped
    connection cannot stop between them; each action prints `step=<n>` first, so a
    failure names its action. A guard runs in the same step before the switch, and again
@@ -2310,14 +2328,15 @@ answer field and route bumped `RUNNER_PROTOCOL` to 3.
 
 - **Kept forever:** run records, receipts, approvals, every approved package, the key
   store.
-- **Deleted after N days** (server config): snapshots, logs, staging and gate folders
+- **Deleted after N days** (server config, at least 1): snapshots, logs, staging and gate folders
   (an approved run keeps its sealed package and its sealed gate-time review, and a run
   with a refusal's findings its `pins/`, small, which the findings are checked against
   at each start). A run awaiting review past N days becomes `expired`.
 - **Run records:** retention keeps `run.json` for every run, plus `sealed/`,
   `gate-review.json` and the pinned schema the render needs for an approved one;
-  everything else in a run's folder goes, and a removal that fails is tried again. The
-  window counts from the run's last status change.
+  everything else in a run's folder goes, and a removal that fails is tried again (an
+  expired run's at once, not after another N days). The window counts from the run's
+  last status change.
 - **A run's `tmp`** (its `TMPDIR`) does not wait for N days: it goes once `validate` and
   the job can no longer be running, however they ended, since what a killed job leaves
   there may be row-level (`describe_data.R` writes Parquet there). Nothing after the job

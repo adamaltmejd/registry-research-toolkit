@@ -54,6 +54,14 @@ pub struct Budget {
     pub memory: u64,
 }
 
+impl Budget {
+    /// Whether a run claiming `cpus` and `memory` can ever run within the budget.
+    #[must_use]
+    pub fn holds(&self, cpus: u32, memory: u64) -> bool {
+        cpus <= self.cpus && memory <= self.memory
+    }
+}
+
 /// The gate binary, pinned: its SHA-256 is checked before each gate run, and its
 /// version against every receipt. From `<state>/gate.json` ([`GatePin`]), written by
 /// `reg-run gate pin`.
@@ -243,6 +251,10 @@ impl Config {
         plain_form("state", &self.state)?;
         if self.budget.cpus == 0 || self.budget.memory == 0 {
             return Err("the budget must be above zero".into());
+        }
+        // Zero would delete a run's folders, and expire its export, as it ended.
+        if self.retention_days == 0 {
+            return Err("retention_days must be above zero".into());
         }
         for (name, project) in &self.projects {
             if !is_slug(name) {

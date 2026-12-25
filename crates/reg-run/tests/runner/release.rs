@@ -178,9 +178,13 @@ fn approval_needs_the_gate_that_gated_the_run() {
 /// expire, or keeps its working folders.
 #[test]
 fn an_unreviewed_export_expires() {
-    let server = Server::start_with(0);
+    let mut server = Server::start_with(1);
     pushed(&server, &Job::default());
     let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    server.kill();
+    server.age();
+    server.run();
     let deadline = Instant::now() + Duration::from_secs(30);
     while server.status(id) != "expired" {
         assert!(Instant::now() < deadline, "the run did not expire");
