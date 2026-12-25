@@ -169,6 +169,16 @@ The plugin's `scripts/install.sh` installs `reg-mock`, `reg-run` and `reg-export
 a researcher's machine and checks them against the latest release. It ships with the
 plugin and is not a release asset.
 
+The plugin `plugins/regkit` ships with the release and has its version. Both marketplace
+files on `main` name one source that never changes, the folder at the tag `plugin`.
+After publication and deployment `scripts/publish-plugin.sh` commits the version into
+both `plugin.json` files on top of the released commit and moves the tag to that commit,
+so installed skills describe released tools and a plugin change needs no version of its
+own. `project-setup/pinned/` is a copy of `reg_export_gate/`'s R file and stock files,
+changed with them in one pull request, so the released plugin pins the released gate. The
+`version` on `main` is never installed. It stays 0.124.0 because plugins installed from
+`main` (0.41.x) read it to learn they are behind.
+
 The formula `regkit` in the shared Homebrew tap `adamaltmejd/homebrew-tap` installs
 `reg-mock`, `reg-run` and `reg-export-gate` from the newest release (`brew install
 adamaltmejd/tap/regkit`; macOS arm64, Linux arm64 and x86_64); each release rewrites

@@ -3,12 +3,16 @@
 //! places a project or agent reads: `PINS` in the template's `run.R` (MONA), `[gate]`
 //! in the template's `runner.toml` (the schema and the policy) and the table in the
 //! research skill's `references/export-gate.md`; `[gate]` also by the file's own `name`
-//! and `version`. Regression caught: a file in `pinned/` replaced (a gate re-pin, a
+//! and `version`. Regression caught: a file in `pinned/` replaced (a gate change, a
 //! `cell_key.R` change) while one of those pins still names the old bytes or version,
-//! so every new project stops on its first run. The pinned files move only after a
-//! release publishes, from its tag (release skill, "After publish: re-pin the plugin"),
-//! so this checks the plugin against itself, not against the working tree's
-//! `reg_export_gate/`.
+//! so every new project stops on its first run.
+//!
+//! The plugin ships with the release (crates/DESIGN.md, "Distribution"), so the R gate
+//! and the stock files in `pinned/` are copies of `reg_export_gate/`'s. Regression
+//! caught: a gate change that leaves the copy, so the release's plugin pins the old gate.
+//! A gate change copies them, updates the three pins, and in `export-gate.md` the pinned
+//! version line and its "What changed" list (no test reads that prose, nor the version in
+//! `template/AGENTS.md`).
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -46,6 +50,21 @@ fn plugin_gate_pins_name_the_shipped_bytes() {
         let path = entry.unwrap().path();
         let name = path.file_name().unwrap().to_str().unwrap().to_owned();
         shipped.insert(name, sha256_hex(fs::read(&path).unwrap()));
+    }
+
+    let gate = skills.join("../../../reg_export_gate");
+    for source in [
+        "export_gate.R",
+        "schemas/aggregates.schema.json",
+        "schemas/aggregates-min10.policy.json",
+    ] {
+        let name = Path::new(source).file_name().unwrap().to_str().unwrap();
+        let bytes = fs::read(gate.join(source)).unwrap_or_else(|e| panic!("{source}: {e}"));
+        assert_eq!(
+            shipped.get(name),
+            Some(&sha256_hex(bytes)),
+            "pinned/{name} is not reg_export_gate/{source}: copy it and update its pins"
+        );
     }
 
     let run_r = pins_in(&read(&skills.join("project-setup/template/run.R")), '"');

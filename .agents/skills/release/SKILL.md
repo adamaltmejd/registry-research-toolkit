@@ -3,8 +3,7 @@ name: release
 description: >-
   Register Research Toolkit release workflow. Use when the user explicitly asks to
   release the toolkit: dispatch `release.yml`, read a red release run, review the
-  catalog diff and re-pin the plugin after publish, deploy an older release by hand, or
-  recover a release.
+  catalog diff after publish, deploy an older release by hand, or recover a release.
   Usage: /release
 ---
 
@@ -15,9 +14,10 @@ description: >-
 One dispatch of `.github/workflows/release.yml` makes a release. Main is versionless
 (`crates/reg-meta/Cargo.toml` says `0.0.0-dev`); the workflow sets the version in its
 own tree (`scripts/set-version.sh`): the newest `vX.Y.Z` tag plus one minor. The export
-gate and the plugin keep their own committed versions, which PR CI checks against the
-previous release (`crates/xtask/tests/release_versions.rs`, `plugin_gate_pins`). Every
-release publishes on its own; nothing waits for a reader. The workflow header has the
+gate keeps its own committed version, which PR CI checks against the previous release
+(`crates/xtask/tests/release_versions.rs`); the plugin takes the toolkit's
+(crates/DESIGN.md, "Distribution"). Every release publishes on its own; nothing waits for
+a reader. The workflow header has the
 job graph; `scripts/release-build.sh` has steps 8a–8e.
 
 ## Upgrade notes
@@ -99,7 +99,8 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 - `image` (beside `publish`: builds, smoke-tests and pushes the server image from the
   run's catalog; `deploy` ships it later): a red one holds back only `deploy`. Re-run
   it with `gh run rerun <run> --failed`; `deploy` follows.
-- `deploy`, `stewards` or `homebrew`: the release is out. Re-run the failed job
+- `deploy`, `plugin`, `stewards` or `homebrew`: the release is out. Until `plugin` is
+  green, users keep the previous release's plugin. Re-run the failed job
   (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
   green CI on the tag's commit and ships the image `image` smoke-tested. `homebrew`
   rewrites `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
@@ -129,32 +130,6 @@ The notes are the merged PR titles since the previous release plus the 8a, verif
 diff lines. Add a line by hand when the release changes a reusable steward workflow's
 inputs (`steward-build.yml`, `steward-deploy.yml`, `steward-bump.yml`) or
 `HOLDINGS_SCHEMA_VERSION`. Notes stay editable; assets do not.
-
-## After publish: re-pin the plugin
-
-This step runs after `vX.Y.Z` publishes, reading from the tag `vX.Y.Z` rather than
-`main`: pinned files never name an unreleased gate, so a new project always matches a
-server's gate.
-
-Compare the tag's `EXPORT_GATE_VERSION` (`git show vX.Y.Z:reg_export_gate/export_gate.R`)
-with the plugin's pinned copy (`plugins/regkit/skills/project-setup/pinned/export_gate.R`).
-When they differ, open a PR on a branch from `main` that re-pins the plugin to `vX.Y.Z`:
-
-1. Copy `export_gate.R` and the stock schema and policy byte for byte from the tag
-   (`git show vX.Y.Z:reg_export_gate/export_gate.R` and
-   `vX.Y.Z:reg_export_gate/schemas/*`) into
-   `plugins/regkit/skills/project-setup/pinned/`. Leave `cell_key.R` alone unless it
-   moved too.
-2. Update the pins: `PINS` in `template/run.R`, `[gate]` in `template/runner.toml`
-   (when the schema or policy changed) and the table in
-   `research/references/export-gate.md`. `cargo test -p xtask` (`plugin_gate_pins`) names
-   every one that disagrees with `pinned/`. It does not read prose: update the
-   pinned-version line and add a "What changed" entry (plus a schema migration entry if
-   the schema version moved) in `export-gate.md`, and update `template/AGENTS.md` and any
-   other plugin text naming the gate version.
-3. Bump `version` in both `plugins/regkit/.claude-plugin/plugin.json` and
-   `plugins/regkit/.codex-plugin/plugin.json` by one patch (or minor if the schema or
-   template changed materially), verify with `cargo test -p xtask`, and merge the PR.
 
 ## A red steward check
 
@@ -207,13 +182,14 @@ against the new base with that release's `reg-build`
   explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.
 - `publish` failed after it published (its tag check, or a lost response): there is no
-  resume, since a re-run refuses the published tag and `deploy`, `stewards` and
+  resume, since a re-run refuses the published tag and `deploy`, `plugin`, `stewards` and
   `homebrew` never ran. First confirm the tag is the run's commit:
   `gh api repos/adamaltmejd/regkit/commits/tags/vX.Y.Z --jq .sha`
   must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
   nothing, bump nothing, and fix forward with the next release. If it matches, deploy
-  with the break-glass dispatch above (`-f tag=vX.Y.Z`), then dispatch each steward's
-  bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
+  with the break-glass dispatch above (`-f tag=vX.Y.Z`). Once it is deployed, move the
+  plugin from a checkout of the tag (`bash scripts/publish-plugin.sh X.Y.Z`, only while
+  it is the newest release). Then dispatch each steward's bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
   repository in the variable `STEWARD_REPOS`. If `vX.Y.Z` is still the newest
   release (`gh release view --json tagName --jq .tagName`), update the tap by hand:
   download `SHA256SUMS`, check it against the asset digest
