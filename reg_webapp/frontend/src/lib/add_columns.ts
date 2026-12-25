@@ -668,7 +668,7 @@ export function addColumns(
       if (!binds(source))
         // No `type`, so the order reads the catalog's (#2071), and no
         // `classification`: a pin drops the years on any other version.
-        source.bindings.push({ variable, follow_successor: false });
+        source.bindings.push({ variable });
     const [first] = takers;
     if (requested.timeless) first.period = "_default";
     else {

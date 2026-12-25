@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "70b639f5570251b89bc9130a15ad090f677eaff6c79d8496864af5b7a93be168" },
+    "project": { "project_hash": "97c789fefcde8da627fea865a027a7f085ac615ba919a494032b9168e8c7356b" },
     "entries": [
       {
         "source": "lisa",
@@ -57,6 +57,7 @@
         "spelling": "AtgLopNr"
       }
     ],
+    "school_year_tables": [],
     "row_keys": [
       {
         "source": "lisa",

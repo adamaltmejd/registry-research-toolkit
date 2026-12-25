@@ -10,7 +10,7 @@ use reg_core::{Interval, IssueLevel, gaps, intersect, merge, next_iso_day, overl
 use rusqlite::{Connection, OptionalExtension, Row};
 
 use super::{
-    Issue, OrderClip, OrderEntry, OrderValueSet, Serving, clip_ordered, day, days, interval,
+    Issue, OrderClip, OrderEntry, OrderValueSet, Serving, Unit, clip_ordered, day, days, interval,
     iso_day, period, refused, reported_intervals, span, words,
 };
 use crate::ops::{Server, refs};
@@ -35,6 +35,8 @@ pub(super) struct Scope<'a> {
     /// The steward's composed view over a base table: its variables' held segments
     /// (reference occurrences) join the base ones.
     pub composed: bool,
+    /// The year unit gaps are reported in.
+    pub unit: Unit,
 }
 
 /// A binding's findings, entries and clip.
@@ -43,14 +45,6 @@ pub(super) struct Outcome {
     pub findings: Vec<Issue>,
     pub entries: Vec<OrderEntry>,
     pub clip: Option<OrderClip>,
-    pub serving: Vec<Serving>,
-    /// Files the variable is missing from (`absent::files`), reported against `removed`.
-    pub missing: Vec<super::absent::Missing>,
-    /// The requested days the binding's clip reports.
-    pub removed: Vec<Interval>,
-    /// The requested days only a class version the binding's pin leaves out has. Each
-    /// is reported, with no year tolerance: the researcher loses data the catalog has.
-    pub pinned: Vec<Interval>,
     /// What a code filter on the binding is checked against: one per served piece.
     pub coding: Vec<Coding>,
 }
@@ -259,32 +253,8 @@ fn held_class_version(conn: &Connection, pin: &str) -> Result<Option<String>, Er
         .optional()?)
 }
 
-/// One binding over its source's serving tables, with its `variable_absent_from_files`
-/// findings against the whole binding's clips.
+/// One binding over its source's serving tables.
 pub(super) fn binding(scope: &Scope, b: usize, binding: &CatalogBinding) -> Result<Outcome, Error> {
-    let mut out = check(scope, b, binding, None)?;
-    let missing = std::mem::take(&mut out.missing);
-    let delivered = super::entry_days(scope.server, &out.entries);
-    out.findings.extend(super::absent::findings(
-        scope,
-        b,
-        &missing,
-        &out.removed,
-        &delivered,
-    ));
-    Ok(out)
-}
-
-/// [`binding`] before its file findings. A followed binding's hops run this with `hop`,
-/// since their clips are not final until the whole chain is checked: the requested days
-/// past the variable's own end and before its successor starts (#2613). Those days order
-/// nothing; only the hop's files are read on them.
-pub(super) fn check(
-    scope: &Scope,
-    b: usize,
-    binding: &CatalogBinding,
-    hop: Option<&[Interval]>,
-) -> Result<Outcome, Error> {
     let (variable, findings) = refs(
         scope.conn,
         scope.composed,
@@ -316,24 +286,7 @@ pub(super) fn check(
         ));
         return Ok(outcome);
     }
-    if binding.follow_successor == Some(true) {
-        if variable.id > 0 {
-            return super::successor::binding(scope, b, binding);
-        }
-        // simplify: succession of a variable only the holdings database defines
-        // (negative id) on a reference table is refused, not followed; a source whose
-        // table only the holdings database defines runs on that origin and does follow.
-        // Make `successor.rs` origin-aware when a steward needs this.
-        if let Some(mut issue) = replaced(&at)?.into_iter().next() {
-            issue.level = IssueLevel::Error;
-            issue.message.push_str(
-                "; following it on a reference table is not supported, so order each variable on its own.",
-            );
-            outcome.findings.push(issue);
-            return Ok(outcome);
-        }
-    }
-    materialize(scope, b, binding, &variable, outcome, hop)
+    materialize(scope, b, binding, &variable, outcome)
 }
 
 /// Whether the base or, in the composed view, the holdings database states that the
@@ -363,11 +316,8 @@ fn materialize(
     binding: &CatalogBinding,
     variable: &Variable,
     mut outcome: Outcome,
-    hop: Option<&[Interval]>,
 ) -> Result<Outcome, Error> {
     let at = Located { scope, b, variable };
-    // The days the variable may be ordered on: a hop's tail only has its files read.
-    let orderable = gaps(scope.requested, hop.unwrap_or_default().to_vec());
     let mut pieces = Vec::new();
     let mut blocked = Vec::new();
     let mut lanes = Vec::new();
@@ -381,9 +331,7 @@ fn materialize(
     let wanted = gaps(scope.requested, blocked);
     // The pieces the pin leaves out.
     let mut dropped = Vec::new();
-    if let Some(version) = &variable.classification
-        && !orderable.is_empty()
-    {
+    if let Some(version) = &variable.classification {
         // Ambiguous windows must still block: their unresolved version is not a clip.
         (pieces, dropped) = pieces
             .into_iter()
@@ -408,7 +356,7 @@ fn materialize(
                 IssueLevel::Error,
                 "classification_incompatible",
                 scope.table,
-                Some(&hull(&orderable)),
+                Some(&hull(scope.requested)),
                 format!(
                     "{} has no codes from {} over the requested period.",
                     variable.pid,
@@ -427,25 +375,27 @@ fn materialize(
         outcome.findings.extend(replaced(&at)?);
         return Ok(outcome);
     }
-    outcome.pinned = gaps(
+    // The requested days only a class version the pin leaves out has. Each is reported,
+    // with no year tolerance: the researcher loses data the catalog has.
+    let pinned = gaps(
         &merge(dropped.iter().map(|p| p.days.clone()).collect()),
         ordered.clone(),
     );
-    if ordered.is_empty() && !orderable.is_empty() {
-        let requested = hull(&orderable);
+    if ordered.is_empty() {
+        let requested = hull(scope.requested);
         let mut message = format!(
             "{} is not available for {}.",
             variable.pid,
             words::plain_none(&[period(scope.server, &requested)])
         );
         if let Some(pin) = &binding.classification
-            && !outcome.pinned.is_empty()
+            && !pinned.is_empty()
         {
             write!(
                 message,
                 " Its data for {} has no codes from {pin}, the classification pinned on \
                  this column; remove the pin to order it.",
-                words::plain(&periods(scope.server, &outcome.pinned))
+                words::plain(&periods(scope.server, &pinned))
             )
             .expect("a String write");
         }
@@ -457,54 +407,38 @@ fn materialize(
             message,
         ));
         outcome.findings.extend(replaced(&at)?);
-        // A hop's files are named even when it delivers nothing: its days block, and
-        // the findings say which files lack the variable (#2613).
-        if hop.is_some() {
-            outcome.missing =
-                super::absent::files(scope, variable.id, &variable.pid, &wanted, &[], &lanes)?;
-        }
         return Ok(outcome);
     }
     // The days the catalog has the variable on, under any version: a day without data
     // is judged as if there were no pin, and the pin's own days are reported beside it.
-    let had = merge([ordered.as_slice(), outcome.pinned.as_slice()].concat());
-    let absent = reported_intervals(&gaps(&wanted, had.clone()), &wanted, &had);
-    let removed = merge([absent.as_slice(), outcome.pinned.as_slice()].concat());
+    let had = merge([ordered.as_slice(), pinned.as_slice()].concat());
+    let absent = reported_intervals(scope.unit, &gaps(&wanted, had.clone()), &wanted, &had);
+    let removed = merge([absent.as_slice(), pinned.as_slice()].concat());
     if !removed.is_empty() {
-        outcome.clip = Some(clip(scope, b, &variable.pid, &ordered, &outcome.pinned));
+        outcome.clip = Some(clip(scope, b, &variable.pid, &ordered, &pinned));
         if let Some(pin) = &binding.classification {
-            for days in &outcome.pinned {
+            for days in &pinned {
                 outcome
                     .findings
                     .push(pin_clipped(scope, b, &variable.pid, pin, None, days));
             }
         }
-        // A followed binding's gaps are reported once, over the whole binding
-        // (`successor.rs`).
-        for days in absent.iter().filter(|_| hop.is_none()) {
+        for days in &absent {
             let message = format!(
                 "There is no data on {} in {} for {}. That part of the period will not be delivered.",
                 variable.pid,
                 scope.table,
                 span(scope.server, days)
             );
-            outcome.findings.push(at.clipped(
-                days,
-                message,
-                covering(&at, days, None, hop.is_some())?,
-                "",
-            ));
+            outcome
+                .findings
+                .push(at.clipped(days, message, covering(&at, days, None)?, ""));
         }
     }
-    // An ordinary binding's clips are final here, so their files need no lookup.
-    let settled = if hop.is_some() {
-        ordered.clone()
-    } else {
-        merge([ordered.as_slice(), removed.as_slice()].concat())
-    };
-    outcome.missing =
+    // The clips are final here, so the files of their days need no lookup.
+    let settled = merge([ordered.as_slice(), removed.as_slice()].concat());
+    let missing =
         super::absent::files(scope, variable.id, &variable.pid, &wanted, &settled, &lanes)?;
-    outcome.removed = removed;
     // Coverage per named release: a shared day another release serves would hide this
     // one's gap in the union above (days none serves are clipped there already).
     for (name, days) in &lanes {
@@ -540,7 +474,7 @@ fn materialize(
             outcome.findings.push(at.clipped(
                 days,
                 message,
-                covering(&at, days, Some(name), hop.is_some())?,
+                covering(&at, days, Some(name))?,
                 "this release of ",
             ));
         }
@@ -608,12 +542,16 @@ fn materialize(
             ),
         ));
     }
-    let (entries, change) = entries(&at, binding, &pieces);
+    let (entries, change) = entries(&at, &pieces);
     outcome
         .findings
         .extend(type_differs(&at, binding, &entries));
     outcome.entries = entries;
     outcome.findings.extend(change);
+    let delivered = super::entry_days(scope.server, &outcome.entries);
+    outcome.findings.extend(super::absent::findings(
+        scope, b, &missing, &removed, &delivered,
+    ));
     Ok(outcome)
 }
 
@@ -633,6 +571,7 @@ pub(super) fn clip(
         requested: periods(scope.server, scope.requested),
         ordered: clip_ordered(
             scope.server,
+            scope.unit,
             &days(scope.requested),
             &days(ordered),
             &days(pinned),
@@ -1066,8 +1005,8 @@ fn editions(at: &Located, pieces: &[Piece]) -> Result<Vec<Issue>, Error> {
 
 /// `variable_replaced`: an incoming variable `continues` edge whose `at_start` lies
 /// before the request end, or that states no `at` (then with no period: no day is
-/// inferred). This notice does not route the request; opt-in following is handled
-/// by `successor` before the per-window checks.
+/// inferred). This notice does not route the request: the successor is ordered as a
+/// binding of its own.
 fn replaced(at: &Located) -> Result<Vec<Issue>, Error> {
     let scope = at.scope;
     let requested = hull(scope.requested);
@@ -1141,16 +1080,14 @@ fn linked(scope: &Scope, id: i64) -> Result<Vec<(i64, String)>, Error> {
 /// order reads them (`served`: release selection and shadowing), so a `period_clipped`
 /// can name it (#2603); with `lane`, only in that named release. Nothing is guessed from
 /// similar names. A steward's server names none: what it holds is decided per database
-/// and release by materialization, which this check does not repeat. A successor hop names
-/// none either: `successor::finish` rebuilds its clips without them.
+/// and release by materialization, which this check does not repeat.
 fn covering(
     at: &Located,
     days: &Interval,
     lane: Option<&str>,
-    hop: bool,
 ) -> Result<Vec<(String, String, Vec<Interval>)>, Error> {
     let scope = at.scope;
-    if scope.server.catalog.steward().is_some() || hop {
+    if scope.server.catalog.steward().is_some() {
         return Ok(Vec::new());
     }
     let linked_ids = linked(scope, at.variable.id)?;
@@ -1235,11 +1172,7 @@ struct Merged<'p> {
 /// (the unshared days and that release's shared ones) is a `form_change`, naming what
 /// changes at each boundary; two releases' entries on one day are not a change.
 #[allow(clippy::too_many_lines)]
-fn entries(
-    at: &Located,
-    binding: &CatalogBinding,
-    pieces: &[Piece],
-) -> (Vec<OrderEntry>, Option<Issue>) {
+fn entries(at: &Located, pieces: &[Piece]) -> (Vec<OrderEntry>, Option<Issue>) {
     let scope = at.scope;
     let mut lanes: Vec<Option<&String>> = pieces.iter().map(|p| p.lane.as_ref()).collect();
     lanes.sort();
@@ -1359,7 +1292,6 @@ fn entries(
             release: lane.cloned(),
             variable: at.variable.pid.clone(),
             variable_name: String::new(),
-            display_name: binding.display_name.clone(),
             period: period(scope.server, &m.days),
             spelling: p.spelling.clone(),
             dtype: p.dtype.clone(),

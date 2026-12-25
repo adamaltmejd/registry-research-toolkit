@@ -62,6 +62,7 @@ export function sourceModel({
   segments,
   sharedDays,
   table,
+  schoolYears,
   axis,
   bounds,
   loading,
@@ -77,6 +78,8 @@ export function sourceModel({
   /** The days two of the table's releases share (its `show`). */
   sharedDays: NonNullable<TableShow["shared_release_days"]>;
   table: SourceTable | undefined;
+  /** The order lists the table among its `school_year_tables`. */
+  schoolYears: boolean;
   axis: readonly [number, number];
   bounds: [number, number];
   /** The card's reads are in flight, or failed. */
@@ -122,7 +125,7 @@ export function sourceModel({
     catalogPeriodRuns(
       inTableGrain(
         pieces.map((piece) => piece.period),
-        table?.period,
+        schoolYears,
       ),
     ) ?? "";
   const spans: LaneSpanModel[] = [];

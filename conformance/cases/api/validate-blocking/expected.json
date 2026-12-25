@@ -10,10 +10,9 @@
         "ambiguous_window",
         "period_default_on_dated_table",
         "period_on_timeless_table",
-        "period_not_orderable",
         "outside_availability"
       ],
-      "/data/issues/*/level": ["error", "error", "error", "error", "error", "error", "error", "error"],
+      "/data/issues/*/level": ["error", "error", "error", "error", "error", "error", "error"],
       "/data/issues/*/path": [
         "/sources/0/table",
         "/sources/1/bindings/0",
@@ -21,8 +20,7 @@
         "/sources/3/bindings/0",
         "/sources/4/period",
         "/sources/5/period",
-        "/sources/6/period",
-        "/sources/7/bindings/0"
+        "/sources/6/bindings/0"
       ],
       "/data/issues/*/source": [
         "register",
@@ -31,7 +29,6 @@
         "ambiguous",
         "default",
         "timeless",
-        "inverted",
         "chain"
       ],
       "/data/issues/*/variable": [
@@ -39,7 +36,6 @@
         "demo/nam/annan",
         "demo/imp/ink",
         "demo/amb/ny",
-        null,
         null,
         null,
         "demo/suc/bara"
@@ -51,7 +47,6 @@
         "demo/amb",
         "demo/imp",
         "demo/tid",
-        "demo/imp",
         "demo/suc/gammal"
       ],
       "/data/issues/*/period": [
@@ -61,10 +56,9 @@
         {"start": "2019-01-01", "end": "2020-01-01"},
         null,
         null,
-        null,
         {"start": "2019-01-01", "end": "2020-01-01"}
       ],
-      "/data/issues/*/successor_fqid": [null, null, null, null, null, null, null, null]
+      "/data/issues/*/successor_fqid": [null, null, null, null, null, null, null]
     }
   }
 ]

@@ -237,6 +237,7 @@ export function ProjectEditor(props: {
               context={props.context}
               draft={current()}
               issues={shown().data?.issues ?? []}
+              schoolTables={shown().data?.order?.school_year_tables ?? []}
               raw={raw()}
             />
           )}
@@ -678,6 +679,8 @@ function createSourceReads(sources: () => readonly ProjectCatalogSource[]) {
 function Sources(props: {
   draft: ProjectData;
   issues: readonly ValidationIssue[];
+  /** The order's school-year tables; none while the check has no order. */
+  schoolTables: readonly string[];
   raw: string | null;
   context: Context | null;
 }) {
@@ -765,6 +768,7 @@ function Sources(props: {
                     }
                     onRetrySharedDays={() => retrySharedDaysRead(table())}
                     table={reads.tables().find(({ fqid }) => fqid === table())}
+                    schoolYears={props.schoolTables.includes(table())}
                     sharedHeading={catalogSources().some(
                       (other) =>
                         other.table !== table() &&

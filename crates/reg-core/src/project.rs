@@ -24,7 +24,7 @@ use crate::{
 };
 
 /// The `project_data.json` contract this runtime reads, exactly.
-pub const SCHEMA_VERSION: &str = "10.1.0";
+pub const SCHEMA_VERSION: &str = "11.0.0";
 
 /// The project in `raw`, or the issues that reject it without a catalog: the single
 /// entry point the server's validate and order operations share.
@@ -59,13 +59,40 @@ fn version_issue(raw: &Value) -> Option<ValidationIssue> {
         path: "/schema_version".into(),
         message: format!(
             "project schema_version {} is not supported: this build reads \
-             project_data.json schema {SCHEMA_VERSION} exactly. Re-author the project \
-             against the current schema; UPGRADING.md in the regkit plugin \
-             (plugins/regkit/UPGRADING.md) says what to change. No tool converts it.",
-            quote(version)
+             project_data.json schema {SCHEMA_VERSION} exactly. {} UPGRADING.md in the \
+             regkit plugin (plugins/regkit/UPGRADING.md) says what to change. No tool \
+             converts it.",
+            quote(version),
+            update_steps(raw, version),
         ),
         successor_fqid: None,
     })
+}
+
+/// What to do to a document of an older version whose only changes are removed binding
+/// fields, naming those it has; for any other version, only that it must be re-authored.
+fn update_steps(raw: &Value, version: &str) -> String {
+    if !["9.0.0", "10.0.0", "10.1.0"].contains(&version) {
+        return "Re-author the project against the current schema.".to_owned();
+    }
+    let bindings = || {
+        (raw.get("sources")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten())
+        .filter_map(|s| s.get("bindings")?.as_array())
+        .flatten()
+    };
+    let removed: Vec<&str> = ["follow_successor", "display_name"]
+        .into_iter()
+        .filter(|field| bindings().any(|b| b.get(field).is_some()))
+        .collect();
+    let delete = if removed.is_empty() {
+        String::new()
+    } else {
+        format!("delete {}, ", removed.join(" and "))
+    };
+    format!("To update the file: {delete}set schema_version to {SCHEMA_VERSION}.")
 }
 
 /// A closed string enum: one list of `(variant, wire name)` pairs gives the serde
@@ -854,15 +881,11 @@ impl Binding {
 pub struct CatalogBinding {
     /// The binding FQID `<provider>/<register>/<slug>`.
     pub variable: String,
-    /// Follow the variable's continues successors after it ends; absent means false.
-    #[cfg_attr(feature = "openapi", schema(nullable = false, default = false))]
-    pub follow_successor: Option<bool>,
     /// Overrides the catalog type for the whole binding; absent means the catalog type.
     /// An explicit `null` is `invalid_field_type`.
     #[serde(rename = "type")]
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub column_type: Option<ColumnType>,
-    pub display_name: Option<String>,
     /// A classification version's public id `class/<family>/<version>`.
     #[cfg_attr(
         feature = "openapi",
@@ -900,7 +923,6 @@ pub struct CodeFilter {
 #[serde(deny_unknown_fields)]
 pub struct ManualBinding {
     pub manual: ManualColumn,
-    pub display_name: Option<String>,
     /// Delivered physical storage type (the delivered column name is `manual.column`).
     #[cfg_attr(feature = "openapi", schema(nullable = false))]
     pub stored: Option<ManualStored>,
@@ -1039,8 +1061,7 @@ impl SourcePeriod {
             return None;
         }
         let year_of = |day: &str| day.get(..4).and_then(|y| y.parse().ok());
-        self.intervals()
-            .ok()??
+        self.intervals()?
             .iter()
             .map(|(lo, hi)| Some((year_of(lo)?, year_of(hi)?)))
             .collect()
@@ -1049,56 +1070,39 @@ impl SourcePeriod {
     /// The requested days, merged ([`merge`]); `None` for `"_default"`, a
     /// year-independent selection.
     ///
-    /// # Errors
+    /// # Panics
     ///
     /// As [`Self::items`].
-    pub fn intervals(&self) -> Result<Option<Vec<Interval>>, String> {
-        Ok(self.items()?.map(merge))
+    #[must_use]
+    pub fn intervals(&self) -> Option<Vec<Interval>> {
+        self.items().map(merge)
     }
 
     /// The days of each period item, in document order and unmerged; `None` for
     /// `"_default"`.
     ///
-    /// # Errors
-    ///
-    /// A scalar `{from, to}` whose start is after its end, which the structural
-    /// validator accepts (it checks inversion in lists only): the reason the period
-    /// is not orderable.
-    ///
     /// # Panics
     ///
     /// On an endpoint outside the period grammar, which the structural validator
     /// refuses, so a [`ProjectData`] never holds one.
-    pub fn items(&self) -> Result<Option<Vec<Interval>>, String> {
+    #[must_use]
+    pub fn items(&self) -> Option<Vec<Interval>> {
         let segments = match self {
             Self::Segment(PeriodSegment::Value(PeriodValue::Token(t))) if t == "_default" => {
-                return Ok(None);
+                return None;
             }
             Self::Segment(segment) => std::slice::from_ref(segment),
             Self::List(list) => list.as_slice(),
         };
-        let mut days = Vec::new();
-        for segment in segments {
-            days.push(match segment {
-                PeriodSegment::Value(v) => Period::Token(v.token()).iso_bounds(),
-                PeriodSegment::Range(PeriodRange { from, to }) => {
-                    let (lo, hi) = Period::Range {
-                        from: from.token(),
-                        to: to.token(),
-                    }
-                    .iso_bounds();
-                    if lo > hi {
-                        return Err(format!(
-                            "edition range 'from' is after 'to': {}..{}",
-                            quote(&from.spelling()),
-                            quote(&to.spelling())
-                        ));
-                    }
-                    (lo, hi)
-                }
-            });
-        }
-        Ok(Some(days))
+        let days = segments.iter().map(|segment| match segment {
+            PeriodSegment::Value(v) => Period::Token(v.token()).iso_bounds(),
+            PeriodSegment::Range(PeriodRange { from, to }) => Period::Range {
+                from: from.token(),
+                to: to.token(),
+            }
+            .iso_bounds(),
+        });
+        Some(days.collect())
     }
 }
 
@@ -1160,8 +1164,8 @@ pub struct StudyWindow {
 
 impl StudyWindow {
     /// The days the window covers, January 1 of `from` through December 31 of `to`.
-    /// Not held to the period grammar's 1900..=2099 (the window check accepts any
-    /// int years); `None` when `to` is before `from` or a year has no four-digit ISO
+    /// Not held to the validator's 1900..=2099, since the SPA reads a draft it has not
+    /// checked; `None` when `to` is before `from` or a year has no four-digit ISO
     /// spelling (outside 0..=9999).
     #[must_use]
     pub fn interval(&self) -> Option<Interval> {

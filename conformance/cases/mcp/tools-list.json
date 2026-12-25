@@ -5413,6 +5413,13 @@
                 "$ref": "#/$defs/OrderRowKeys"
               },
               "type": "array"
+            },
+            "school_year_tables": {
+              "description": "The school-year tables (delivered 1 July to 30 June) among those `entries` and\n`row_keys` read, by public id. A year of such a table is a school year.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             }
           },
           "required": [
@@ -5422,7 +5429,8 @@
             "row_keys",
             "manual",
             "clips",
-            "findings"
+            "findings",
+            "school_year_tables"
           ],
           "type": "object"
         },
@@ -5859,13 +5867,6 @@
               "description": "The name of the table the provider delivered the period in, before any merge or\nrename (crates/DESIGN.md, \"Merged variants\"); `table_name` for a table with no\nreleases.",
               "type": "string"
             },
-            "display_name": {
-              "description": "As the project states it.",
-              "type": [
-                "string",
-                "null"
-              ]
-            },
             "length": {
               "format": "int64",
               "type": [
@@ -5941,7 +5942,6 @@
             "release",
             "variable",
             "variable_name",
-            "display_name",
             "period",
             "spelling",
             "type",
@@ -5962,12 +5962,6 @@
             "column": {
               "description": "The column name as the delivery spells it.",
               "type": "string"
-            },
-            "display_name": {
-              "type": [
-                "string",
-                "null"
-              ]
             },
             "period": {
               "description": "The source's requested periods, unclipped; `{start: null, end: null}` for a\ntimeless source.",
@@ -6012,7 +6006,6 @@
             "register_name",
             "column",
             "type",
-            "display_name",
             "period"
           ],
           "type": "object"

@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "1fa6c6b769c1e812cb1139ef91b7aacc2a06cdafefdc737f4d0155976fccdfce" },
+    "project": { "project_hash": "92d2b20d4ced7db589487cbe0b0af811e17f1df02c964f3307c3a212241c0f49" },
     "entries": [
       {
         "source": "lisa",
@@ -21,6 +21,7 @@
         "spelling": "Inkomst"
       }
     ],
+    "school_year_tables": [],
     "row_keys": [
       {
         "source": "lisa",

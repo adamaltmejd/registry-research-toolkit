@@ -57,10 +57,7 @@ function gather<Row>(
 }
 
 /** The logical order table by table, as the summary lists it. */
-export function deliveryTables(
-  order: LogicalOrder,
-  tablePeriods: Readonly<Record<string, CatalogPeriod>>,
-): DeliveryTable[] {
+export function deliveryTables(order: LogicalOrder): DeliveryTable[] {
   // A source entered by hand has no table: it is its own group, and the
   // columns entered by hand in a catalog table join that table's group.
   const groups = new Map<
@@ -97,7 +94,10 @@ export function deliveryTables(
     // table's grain, as delivered (#2416).
     const yearsOf = (periods: readonly CatalogPeriod[]) =>
       catalogPeriodRuns(
-        inTableGrain(periods, table ? tablePeriods[table] : undefined),
+        inTableGrain(
+          periods,
+          table !== null && order.school_year_tables.includes(table),
+        ),
       );
     // A group with no catalog column states the years the project asks
     // for, as written (the order does not cut them).

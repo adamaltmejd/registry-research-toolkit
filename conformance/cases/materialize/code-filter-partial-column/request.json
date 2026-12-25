@@ -1,7 +1,7 @@
 {
   "note": "Fails if a code filter on a column that holds its variable over part of a pooled file is accepted: the runner would drop every 2017 and 2018 row, in the other variable's column too. Late is mapped from 2019. Also fails if the gap's finding leaves out that the file still has the column in those years.",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "regkit_version": "0.71.0",
     "catalog": "fixture",
     "name": "Partial filter column",

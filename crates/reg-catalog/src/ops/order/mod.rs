@@ -8,8 +8,9 @@
 //! the period against the table (`_default` exactly on a timeless table); follow the
 //! table's dated `continues` successors, each day going to the table whose `at_start`
 //! window holds it, and report an undated one (`table_succession_undated`, S5) instead
-//! of following it; then per binding clip the request to the variable's segments
-//! (`window.rs`), split it by form and collect the window findings.
+//! of following it; settle the year unit of the source's tables ([`Unit`]); then per
+//! binding clip the request to the variable's segments (`window.rs`), split it by form
+//! and collect the window findings.
 //!
 //! Findings are ordered per source, then per binding (the source's own findings first),
 //! then by code and period start. A finding's `path` is the
@@ -26,7 +27,6 @@ mod filter;
 mod materialize;
 pub(super) mod releases;
 pub(crate) mod rows;
-mod successor;
 mod window;
 mod words;
 
@@ -259,7 +259,6 @@ fn delivered(
     manifest: reg_core::manifest::Manifest,
 ) -> Result<(), Error> {
     let open = server.open;
-    // By binding, not variable: a followed successor's entry names the successor.
     let ordered = |entry: &OrderEntry| {
         manifest
             .clips
@@ -295,7 +294,7 @@ fn delivered(
             let columns = columns(&entry);
             // Only the days a file column delivers: a gap no clip reports (one inside
             // a delivered requested year, #2409) is still not listed as delivered, and
-            // an entry no column delivers (an unheld successor) drops.
+            // an entry no column delivers (an unheld table successor's) drops.
             let delivered = reg_core::days::merge(columns.iter().map(|c| c.0).collect());
             days = reg_core::days::overlap(&days, &delivered);
             days.into_iter()
@@ -321,6 +320,7 @@ fn delivered(
         .clips
         .into_iter()
         .map(|c| {
+            let unit = order.unit(&c.source);
             let pinned = order
                 .clips
                 .iter()
@@ -332,6 +332,7 @@ fn delivered(
                 variable: c.variable,
                 ordered: clip_ordered(
                     server,
+                    unit,
                     &c.requested
                         .iter()
                         .map(|p| p.days(server.open))
@@ -350,6 +351,7 @@ fn delivered(
         .into_iter()
         .map(|issue| NamedIssue::name(issue, &names))
         .collect();
+    order.keep_read_tables();
     Ok(())
 }
 
@@ -610,6 +612,33 @@ pub struct LogicalOrder {
     clips: Vec<OrderClip>,
     /// The non-blocking findings (level `warning` or `info`).
     findings: Vec<NamedIssue>,
+    /// The school-year tables (delivered 1 July to 30 June) among those `entries` and
+    /// `row_keys` read, by public id. A year of such a table is a school year.
+    school_year_tables: Vec<String>,
+    /// The sources whose gaps are reported in school years.
+    #[serde(skip)]
+    school_sources: BTreeSet<String>,
+}
+
+impl LogicalOrder {
+    /// The year unit source `source`'s gaps are reported in.
+    fn unit(&self, source: &str) -> Unit {
+        Unit {
+            school: self.school_sources.contains(source),
+        }
+    }
+
+    /// Cut `school_year_tables` to the tables the rows read.
+    fn keep_read_tables(&mut self) {
+        let read: BTreeSet<&str> = self
+            .entries
+            .iter()
+            .map(|e| e.table.as_str())
+            .chain(self.row_keys.iter().map(|k| k.table.as_str()))
+            .collect();
+        self.school_year_tables
+            .retain(|t| read.contains(t.as_str()));
+    }
 }
 
 /// The catalog generation an order was checked against (`meta`).
@@ -654,9 +683,6 @@ pub struct OrderEntry {
     variable: String,
     /// The variable's name, as `show` gives it.
     variable_name: String,
-    /// As the project states it.
-    #[schema(required = true)]
-    display_name: Option<String>,
     /// The requested period cut to what the table has; `{start: null, end: null}` for a timeless table.
     period: Period,
     /// The exact column name: on a steward server the name the steward's files use
@@ -704,8 +730,6 @@ pub struct OrderManual {
     column: String,
     #[serde(rename = "type")]
     dtype: String,
-    #[schema(required = true)]
-    display_name: Option<String>,
     /// The source's requested periods, unclipped; `{start: null, end: null}` for a
     /// timeless source.
     period: Vec<Period>,
@@ -792,6 +816,9 @@ struct Checked {
     entries: Vec<OrderEntry>,
     row_keys: Vec<OrderRowKeys>,
     clips: Vec<OrderClip>,
+    /// The school-year tables among its serving tables, by public id.
+    school_tables: Vec<String>,
+    unit: Unit,
 }
 
 /// The order check of a structurally valid project: the logical order with its
@@ -832,12 +859,14 @@ fn order_check(
     let mut row_keys = Vec::new();
     let mut clips = Vec::new();
     let mut manual = Vec::new();
+    let mut school_tables = BTreeSet::new();
+    let mut school_sources = BTreeSet::new();
     for (index, source) in project.sources.iter().enumerate() {
         manual.extend(manual_items(server, source));
         let source = match source {
             Source::Catalog(source) => source,
             Source::Manual(source) => {
-                findings.extend(manual_source(index, source));
+                findings.push(manual_source(index, source));
                 continue;
             }
         };
@@ -863,33 +892,12 @@ fn order_check(
         entries.extend(checked.entries);
         row_keys.extend(checked.row_keys);
         clips.extend(checked.clips);
-    }
-    // Editing the study window never rewrites a source's period; a source left wholly
-    // outside it blocks (reg-core DESIGN.md, "Logical selection").
-    if let Some(window) = project.window.as_ref().and_then(StudyWindow::interval) {
-        for (index, source) in project.sources.iter().enumerate() {
-            let Ok(Some(items)) = source.period().items() else {
-                continue;
-            };
-            if overlap(&items, std::slice::from_ref(&window)).is_empty() {
-                findings.push(Issue {
-                    source: Some(source.name().to_owned()),
-                    ..Issue::new(
-                        IssueLevel::Error,
-                        "source_outside_window",
-                        format!("/sources/{index}/period"),
-                        format!(
-                            "{}'s period lies wholly outside the study window {}..{}; change the \
-                         period or the window.",
-                            source.name(),
-                            &window.0[..4],
-                            &window.1[..4]
-                        ),
-                    )
-                });
-            }
+        school_tables.extend(checked.school_tables);
+        if checked.unit.school {
+            school_sources.insert(source.name.clone());
         }
     }
+    findings.extend(outside_window(project));
     if project.sources.is_empty() {
         // A valid draft, but nothing to order (reg-core DESIGN.md, "An empty project").
         findings.push(Issue::new(
@@ -904,7 +912,7 @@ fn order_check(
     }
     let findings = name_order(server, &mut entries, &mut row_keys, &mut clips, findings)?;
     eras::split(server, &conn, held.is_some(), &mut entries, &mut row_keys)?;
-    Ok(Ok(LogicalOrder {
+    let mut order = LogicalOrder {
         catalog: OrderCatalog {
             generation_id: server.catalog.generation().to_owned(),
             catalog_version: server.catalog.meta("catalog_version").to_owned(),
@@ -921,44 +929,69 @@ fn order_check(
         manual,
         clips,
         findings,
-    }))
+        school_year_tables: school_tables.into_iter().collect(),
+        school_sources,
+    };
+    order.keep_read_tables();
+    Ok(Ok(order))
 }
 
-/// A manual source's findings. It has no catalog check, but its period must still be
-/// orderable: an inverted scalar range is otherwise refused only by `requested`.
-fn manual_source(index: usize, source: &ManualSource) -> Vec<Issue> {
-    let issue = |level, code: &str, path: String, message: String| Issue {
-        source: Some(source.name.clone()),
-        ..Issue::new(level, code, path, message)
+/// `source_outside_window`, per source. Editing the study window never rewrites a
+/// source's period; a source left wholly outside it blocks (reg-core DESIGN.md,
+/// "Logical selection").
+fn outside_window(project: &ProjectData) -> Vec<Issue> {
+    let Some(window) = project.window.as_ref().and_then(StudyWindow::interval) else {
+        return Vec::new();
     };
     let mut findings = Vec::new();
-    if let Err(reason) = source.period.items() {
-        findings.push(issue(
-            IssueLevel::Error,
-            "period_not_orderable",
-            format!("/sources/{index}/period"),
-            format!("The period is not orderable: {reason}."),
-        ));
+    for (index, source) in project.sources.iter().enumerate() {
+        let Some(items) = source.period().items() else {
+            continue;
+        };
+        if overlap(&items, std::slice::from_ref(&window)).is_empty() {
+            findings.push(Issue {
+                source: Some(source.name().to_owned()),
+                ..Issue::new(
+                    IssueLevel::Error,
+                    "source_outside_window",
+                    format!("/sources/{index}/period"),
+                    format!(
+                        "{}'s period lies wholly outside the study window {}..{}; change the \
+                         period or the window.",
+                        source.name(),
+                        &window.0[..4],
+                        &window.1[..4]
+                    ),
+                )
+            });
+        }
     }
+    findings
+}
+
+/// A manual source's one finding: it has no catalog check.
+fn manual_source(index: usize, source: &ManualSource) -> Issue {
     let columns: Vec<&str> = source
         .bindings
         .iter()
         .map(|b| b.manual.column.as_str())
         .collect();
-    findings.push(issue(
-        IssueLevel::Info,
-        "manual_item",
-        format!("/sources/{index}"),
-        format!(
-            "{} ({}, {}) is entered by hand, so nothing about it or its columns ({}) was \
-             checked against the catalog.",
-            source.name,
-            source.manual.provider,
-            source.manual.register,
-            columns.join(", ")
-        ),
-    ));
-    findings
+    Issue {
+        source: Some(source.name.clone()),
+        ..Issue::new(
+            IssueLevel::Info,
+            "manual_item",
+            format!("/sources/{index}"),
+            format!(
+                "{} ({}, {}) is entered by hand, so nothing about it or its columns ({}) was \
+                 checked against the catalog.",
+                source.name,
+                source.manual.provider,
+                source.manual.register,
+                columns.join(", ")
+            ),
+        )
+    }
 }
 
 /// A catalog source's one `manual_item` warning naming its columns entered by hand, if it
@@ -999,8 +1032,8 @@ fn manual_columns(index: usize, source: &CatalogSource) -> Option<Issue> {
 /// source's requested periods (one open period for `_default`).
 fn manual_items(server: &Server, source: &Source) -> Vec<OrderManual> {
     let periods: Vec<Period> = match source.period().intervals() {
-        Ok(Some(items)) => items.iter().map(|i| period(server, i)).collect(),
-        _ => vec![Period::default()],
+        Some(items) => items.iter().map(|i| period(server, i)).collect(),
+        None => vec![Period::default()],
     };
     let (table, origin) = match source {
         Source::Catalog(s) => (Some(&s.table), None),
@@ -1016,7 +1049,6 @@ fn manual_items(server: &Server, source: &Source) -> Vec<OrderManual> {
             register_name: origin.map(|o| o.register.clone()),
             column: column.manual.column.clone(),
             dtype: column.manual.column_type.as_str().to_owned(),
-            display_name: column.display_name.clone(),
             period: periods.clone(),
         })
         .collect()
@@ -1128,7 +1160,7 @@ fn check_source(
     let requested = merge(items.clone());
     let (named, refused) = releases::named(server, conn, &table, index, source, &requested)?;
     own.extend(refused);
-    let (mut serving, undated, chain) = serving(server, conn, table, &requested)?;
+    let (serving, undated, chain) = serving(server, conn, table, &requested)?;
     for (successor, continued, past) in undated {
         let mut finding = issue(
             IssueLevel::Info,
@@ -1159,7 +1191,15 @@ fn check_source(
     let own_count = own.len();
     checked.findings = own;
     let table_pid = table_pid.unwrap_or_default();
-    let mut followed = Vec::new();
+    // School years only when every table serving the source is a school-year one.
+    for s in &serving {
+        if releases::school_year(server, conn, s.table.id, composed)? {
+            checked.school_tables.push(s.table.pid.clone());
+        }
+    }
+    checked.unit = Unit {
+        school: !serving.is_empty() && checked.school_tables.len() == serving.len(),
+    };
     let scope = window::Scope {
         server,
         conn,
@@ -1171,6 +1211,7 @@ fn check_source(
         requested: &requested,
         named: &named,
         composed,
+        unit: checked.unit,
     };
     for (b, binding) in source.catalog_bindings() {
         let outcome = window::binding(&scope, b, binding)?;
@@ -1186,10 +1227,6 @@ fn check_source(
         checked.findings.extend(found);
         checked.entries.extend(outcome.entries);
         checked.clips.extend(outcome.clip);
-        followed.extend(outcome.serving);
-    }
-    if !followed.is_empty() {
-        serving = combine_serving(serving, followed);
     }
     checked.findings.extend(releases::ambiguous(
         server, conn, index, source, &serving, &named,
@@ -1248,43 +1285,15 @@ fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
     findings.extend(rest);
 }
 
-/// Coalesce followed table windows once for row keys.
-fn combine_serving(mut serving: Vec<Serving>, followed: Vec<Serving>) -> Vec<Serving> {
-    serving.extend(followed);
-    // Several bindings can follow into the same table; row keys see its
-    // requested days once.
-    serving.sort_by_key(|s| s.table.id);
-    let mut combined: Vec<Serving> = Vec::new();
-    for s in serving {
-        match combined.last_mut() {
-            Some(last) if last.table.id == s.table.id => {
-                last.requested.extend(s.requested);
-                last.requested = merge(std::mem::take(&mut last.requested));
-            }
-            _ => combined.push(s),
-        }
-    }
-    let mut serving = combined;
-    serving.sort_by_key(|s| (s.requested[0].0.clone(), s.table.pid.clone()));
-    serving
-}
-
 /// The days of each period item (`None` when the table did not resolve; one item, the
-/// open sentinel, for `_default`), or the finding that refuses the period:
-/// `period_not_orderable`, or `_default` anywhere but on a timeless table and a dated
-/// period on one.
+/// open sentinel, for `_default`), or the finding that refuses the period: `_default`
+/// anywhere but on a timeless table and a dated period on one.
 fn requested(
     server: &Server,
     source: &CatalogSource,
     table: Option<&Table>,
 ) -> Result<Option<Vec<Interval>>, (&'static str, String)> {
-    let intervals = source.period.items().map_err(|reason| {
-        (
-            "period_not_orderable",
-            format!("The period is not orderable: {reason}."),
-        )
-    })?;
-    match (table, intervals) {
+    match (table, source.period.items()) {
         (None, _) => Ok(None),
         (Some(t), None) if !t.timeless => Err((
             "period_default_on_dated_table",
@@ -1458,24 +1467,17 @@ fn serving(
     Ok((serving, gone, ids))
 }
 
-/// The request's year unit: school years when every requested span (half-open day
-/// numbers) starts and ends on 1 July, else calendar years.
+/// The year unit gaps are reported in: school years (from 1 July) when every table
+/// serving the source is a school-year one ([`releases::school_year`]), else calendar
+/// years, the default.
+#[derive(Clone, Copy, Default)]
 pub(super) struct Unit {
     school: bool,
 }
 
 impl Unit {
-    pub(super) fn of(requested: &[(i64, i64)]) -> Self {
-        Unit {
-            school: !requested.is_empty()
-                && requested.iter().all(|&(lo, hi)| {
-                    iso_day(lo).ends_with("-07-01") && iso_day(hi).ends_with("-07-01")
-                }),
-        }
-    }
-
     /// The unit holding a day, as the year it starts in.
-    pub(super) fn year(&self, d: i64) -> i32 {
+    pub(super) fn year(self, d: i64) -> i32 {
         let iso = iso_day(d);
         let y: i32 = iso[..4].parse().expect("an ISO year");
         let before = if self.school { "07" } else { "01" };
@@ -1483,7 +1485,7 @@ impl Unit {
     }
 
     /// The days of the unit starting in year `y`, half-open.
-    pub(super) fn days(&self, y: i32) -> Option<(i64, i64)> {
+    pub(super) fn days(self, y: i32) -> Option<(i64, i64)> {
         let month_day = if self.school { "07-01" } else { "01-01" };
         let start = |y: i32| reg_core::iso_day_number(&format!("{y:04}-{month_day}"));
         start(y).zip(start(y + 1))
@@ -1491,19 +1493,19 @@ impl Unit {
 }
 
 /// The parts of `gaps` (half-open day numbers, ascending) an order reports, in the
-/// request's [`Unit`]. A unit the request covers whole and `delivered` reaches on some
+/// source's [`Unit`]. A unit the request covers whole and `delivered` reaches on some
 /// day reads as delivered, and no whole unit fills its gap, so a finding or clip would
 /// name a year that comes (`reg_webapp/frontend/DESIGN.md` → Time, #2389; #2409). A unit
 /// the request covers whole and nothing delivers is reported whole, so a gap of data
 /// held on one day of the year (a 31 December snapshot) names its year (#2392).
 pub(super) fn reported_gaps(
+    unit: Unit,
     gaps: &[(i64, i64)],
     requested: &[(i64, i64)],
     delivered: &[(i64, i64)],
 ) -> Vec<(i64, i64)> {
     use reg_core::days::{covered, merge, minus, overlap};
     let delivered = merge(delivered.to_vec());
-    let unit = Unit::of(requested);
     // Only a unit at a gap's edge can be partly a gap; one inside is a gap whole.
     let mut quiet = Vec::new();
     let mut empty = Vec::new();
@@ -1548,6 +1550,7 @@ pub(super) fn entry_days(server: &Server, entries: &[OrderEntry]) -> Vec<Interva
 /// (`pinned`) count as data for that rule and are then left out, however few.
 pub(super) fn clip_ordered(
     server: &Server,
+    unit: Unit,
     requested: &[(i64, i64)],
     delivered: &[(i64, i64)],
     pinned: &[(i64, i64)],
@@ -1556,7 +1559,7 @@ pub(super) fn clip_ordered(
     let requested = merge(requested.to_vec());
     let had = merge([delivered, pinned].concat());
     let missing = minus(&requested, &had);
-    let left = minus(&requested, &reported_gaps(&missing, &requested, &had));
+    let left = minus(&requested, &reported_gaps(unit, &missing, &requested, &had));
     minus(&left, pinned)
         .into_iter()
         .map(|(lo, hi)| server.period(lo, hi))
@@ -1565,11 +1568,12 @@ pub(super) fn clip_ordered(
 
 /// [`reported_gaps`] over inclusive ISO intervals.
 pub(super) fn reported_intervals(
+    unit: Unit,
     gaps: &[Interval],
     requested: &[Interval],
     delivered: &[Interval],
 ) -> Vec<Interval> {
-    reported_gaps(&days(gaps), &days(requested), &days(delivered))
+    reported_gaps(unit, &days(gaps), &days(requested), &days(delivered))
         .into_iter()
         .map(|(lo, hi)| interval(lo, hi))
         .collect()

@@ -51,17 +51,15 @@ const DELIVERY_LAYOUT_KEYS: [&str; 9] = [
 ];
 const DELIVERY_PERIOD_KEYS: [&str; 3] = ["column", "end_column", "encoding"];
 const MANUAL_ORIGIN_KEYS: [&str; 2] = ["provider", "register"];
-const MANUAL_BINDING_KEYS: [&str; 4] = ["manual", "display_name", "stored", "statistics"];
+const MANUAL_BINDING_KEYS: [&str; 3] = ["manual", "stored", "statistics"];
 const MANUAL_COLUMN_KEYS: [&str; 3] = ["column", "type", "codes"];
 const MANUAL_CODE_KEYS: [&str; 3] = ["code", "label", "sentinel"];
 const MANUAL_STORED_KEYS: [&str; 1] = ["type"];
 const STORED_KEYS: [&str; 4] = ["name", "type", "date_encoding", "special_values"];
 const SPECIAL_VALUE_KEYS: [&str; 2] = ["code", "label"];
-const BINDING_KEYS: [&str; 8] = [
+const BINDING_KEYS: [&str; 6] = [
     "variable",
-    "follow_successor",
     "type",
-    "display_name",
     "classification",
     "filter",
     "stored",
@@ -320,7 +318,15 @@ fn check_period(period: &Value, path: String, issues: &mut Issues) {
             "period string {} must match a period grammar form {PERIOD_FORMS}",
             q(s)
         ),
-        Value::Object(_) if period_range(period).is_some() => return,
+        Value::Object(_) if period_range(period).is_some_and(|(lo, hi)| lo <= hi) => return,
+        Value::Object(_) if period_range(period).is_some() => {
+            let (lo, hi) = period_range(period).expect("a range");
+            format!(
+                "period range is inverted (starts {}, ends {}): put 'from' first",
+                iso(lo),
+                iso(hi)
+            )
+        }
         Value::Object(_) => "period object must be {'from': ..., 'to': ...} with int or \
                              period-token endpoints"
             .into(),
@@ -495,7 +501,8 @@ fn check_linkage(linkage: Option<&Value>, issues: &mut Issues) {
     required_string(map, "database", "/linkage", "linkage 'database'", issues);
 }
 
-/// The optional study window: a closed `{"from", "to"}` of int years, `to >= from`.
+/// The optional study window: a closed `{"from", "to"}` of int years from 1900 to 2099,
+/// `to >= from`.
 fn check_window(window: Option<&Value>, issues: &mut Issues) {
     let Some(window) = window else { return };
     let Some(map) = window.as_object() else {
@@ -514,12 +521,18 @@ fn check_window(window: Option<&Value>, issues: &mut Issues) {
             continue;
         };
         *year = value.as_i64();
-        if year.is_none() {
-            issues.error(
+        match *year {
+            None => issues.error(
                 "invalid_field_type",
                 format!("/window/{field}"),
                 format!("{label} must be an integer year"),
-            );
+            ),
+            Some(y) if !(1900..=2099).contains(&y) => issues.error(
+                "invalid_window",
+                format!("/window/{field}"),
+                format!("{label} {y} must be from 1900 to 2099"),
+            ),
+            Some(_) => {}
         }
     }
     if let [Some(from), Some(to)] = years
@@ -671,7 +684,6 @@ fn check_source<'a>(
         return;
     }
     let prefix = parts.as_ref().map(|p| &p[..2]);
-    let mut display_names: Vec<(&str, String)> = Vec::new();
     let mut columns: Vec<(&str, String)> = Vec::new();
     let mut catalog_bindings = 0;
     let mut filtered: Option<String> = None;
@@ -743,18 +755,6 @@ fn check_source<'a>(
                     }
                 }
             }
-        }
-        let Some(dn) = binding.get("display_name").and_then(Value::as_str) else {
-            continue;
-        };
-        let path = format!("{binding_base}/display_name");
-        match display_names.iter().find(|(n, _)| *n == dn) {
-            Some((_, prior)) => issues.error(
-                "display_name_collision",
-                path,
-                format!("display_name {} duplicates the one at {prior}", q(dn)),
-            ),
-            None => display_names.push((dn, path)),
         }
     }
     // Every binding an object of one kind, all of them by hand: the source has no catalog
@@ -869,27 +869,20 @@ fn check_manual_origin(source: &Map<String, Value>, base: &str, issues: &mut Iss
     }
 }
 
-/// A manual binding: a closed `{manual, display_name}` whose `manual` is a closed
+/// A manual binding: a closed `{manual, stored, statistics}` whose `manual` is a closed
 /// `{column, type, codes}`. The column name, when it is a non-blank string.
 fn check_manual_binding<'a>(
     binding: &'a Map<String, Value>,
     base: &str,
     issues: &mut Issues,
 ) -> Option<&'a str> {
-    // `follow_successor`, `classification` and the binding `type` name catalog facts,
-    // so they are unknown keys here, `null` included.
+    // `classification` and the binding `type` name catalog facts, so they are unknown
+    // keys here, `null` included.
     check_unexpected_keys(
         binding,
         &MANUAL_BINDING_KEYS,
         base,
         "manual binding",
-        issues,
-    );
-    optional_string(
-        binding,
-        "display_name",
-        base,
-        "binding 'display_name'",
         issues,
     );
     let manual = required(binding, "manual", base, "binding 'manual'", issues)?;
@@ -1507,16 +1500,6 @@ fn check_binding(
     issues: &mut Issues,
 ) {
     check_unexpected_keys(binding, &BINDING_KEYS, base, "binding", issues);
-    if binding
-        .get("follow_successor")
-        .is_some_and(|value| !value.is_boolean())
-    {
-        issues.error(
-            "invalid_field_type",
-            format!("{base}/follow_successor"),
-            "follow_successor must be a boolean".into(),
-        );
-    }
     if let Some(variable) = required_string(binding, "variable", base, "binding 'variable'", issues)
     {
         match three_part(variable) {
@@ -1571,14 +1554,6 @@ fn check_binding(
             "binding 'type' must be a string".into(),
         ),
     }
-
-    optional_string(
-        binding,
-        "display_name",
-        base,
-        "binding 'display_name'",
-        issues,
-    );
 
     match get(binding, "classification") {
         None => {}

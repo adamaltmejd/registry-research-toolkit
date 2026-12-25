@@ -1,0 +1,23 @@
+{
+  "note": "`gap` is a calendar table with no release for 2017. Ordering LA2015..LA2017 must report calendar 2017: each school year it touches has some delivery, so a request in school years does not turn the table into a school-year one. Fails if the `period_clipped` or the clip goes, or names school years, or if `school_year_tables` lists `demo/gap`. Oracle: the fixture's JSONL and crates/DESIGN.md → the clip rule.",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "11.0.0",
+    "regkit_version": "0.124.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "s",
+        "table": "demo/gap",
+        "period": {"from": "LA2015", "to": "LA2017"},
+        "bindings": [
+          {
+            "variable": "demo/gap/x"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "1.0.0",
   "catalog": "global",
   "name": "lisa_two_years",
@@ -11,8 +11,7 @@
       "period": 2018,
       "bindings": [
         {
-          "variable": "scb/lisa/lopnr",
-          "display_name": "LopNr_PersonNr"
+          "variable": "scb/lisa/lopnr"
         },
         {
           "variable": "scb/lisa/kon",
@@ -26,8 +25,7 @@
       "period": 2019,
       "bindings": [
         {
-          "variable": "scb/lisa/lopnr",
-          "display_name": "LopNr_PersonNr"
+          "variable": "scb/lisa/lopnr"
         },
         {
           "variable": "scb/lisa/kon",

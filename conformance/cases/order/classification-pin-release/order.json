@@ -27,7 +27,6 @@
       "binding": 0,
       "classification": "class/kind/v1",
       "delivered_table": "Waves",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2022-01-01",
@@ -52,7 +51,6 @@
       "binding": 0,
       "classification": "class/kind/v1",
       "delivered_table": "Waves",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2023-01-01",
@@ -142,7 +140,8 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.64.0",
-    "schema_version": "10.1.0"
+    "schema_version": "11.0.0"
   },
+  "school_year_tables": [],
   "row_keys": []
 }

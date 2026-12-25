@@ -10,6 +10,7 @@
       { "source": "vard", "binding": 5, "table": "scb/v/vard", "release": null, "variable": "scb/v/belopp", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "belopp" },
       { "source": "vard", "binding": 6, "table": "scb/v/vard", "release": null, "variable": "scb/v/datum", "period": { "start": "2021-01-01", "end": "2023-01-01" }, "spelling": "datum" }
     ],
+    "school_year_tables": [],
     "row_keys": []
   },
   "meta": { "generation": "g1" }

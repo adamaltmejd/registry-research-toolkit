@@ -139,6 +139,7 @@ fn write_answers_ok(project_path: &Path, dir: &Path) {
                 order_entry("lisa", 2, t, "scb/lisa/antal_float", "AntalFloat"),
                 order_entry("lisa", 3, t, "scb/lisa/antal_ovr_dec", "AntalOvrDec"),
             ],
+            "school_year_tables": [],
             "row_keys": [{
                 "source": "lisa",
                 "table": t,
@@ -200,6 +201,7 @@ fn write_answers_refused(project_path: &Path, dir: &Path) {
                     "spelling": "ConflictDate"
                 }
             ],
+            "school_year_tables": [],
             "row_keys": [
                 {
                     "source": "keys",

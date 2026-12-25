@@ -1,7 +1,7 @@
 {
   "note": "Fails if a binding held only in part blocks, or is clipped silently: the 2021 availability no steward column holds is a clip and a coverage_gap warning, and every range is bounded at the edge of the stated delivery too (the table may hold rows past it).",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "extract_format": "dta",
     "regkit_version": "0.71.0",
     "catalog": "fixture",

@@ -2550,7 +2550,8 @@
           "row_keys",
           "manual",
           "clips",
-          "findings"
+          "findings",
+          "school_year_tables"
         ],
         "properties": {
           "catalog": {
@@ -2593,6 +2594,13 @@
               "$ref": "#/components/schemas/OrderRowKeys"
             },
             "description": "Per source, then by period start."
+          },
+          "school_year_tables": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The school-year tables (delivered 1 July to 30 June) among those `entries` and\n`row_keys` read, by public id. A year of such a table is a school year."
           }
         }
       },
@@ -3110,7 +3118,6 @@
           "release",
           "variable",
           "variable_name",
-          "display_name",
           "period",
           "spelling",
           "type",
@@ -3134,13 +3141,6 @@
           "delivered_table": {
             "type": "string",
             "description": "The name of the table the provider delivered the period in, before any merge or\nrename (crates/DESIGN.md, \"Merged variants\"); `table_name` for a table with no\nreleases."
-          },
-          "display_name": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "As the project states it."
           },
           "length": {
             "type": [
@@ -3218,7 +3218,6 @@
           "register_name",
           "column",
           "type",
-          "display_name",
           "period"
         ],
         "properties": {
@@ -3230,12 +3229,6 @@
           "column": {
             "type": "string",
             "description": "The column name as the delivery spells it."
-          },
-          "display_name": {
-            "type": [
-              "string",
-              "null"
-            ]
           },
           "period": {
             "type": "array",
@@ -3487,20 +3480,9 @@
             "description": "A classification version's public id `class/<family>/<version>`.",
             "pattern": "^class/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$"
           },
-          "display_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "filter": {
             "$ref": "#/components/schemas/ProjectCodeFilter",
             "description": "Keep only rows whose value is one of these codes; at most one binding of a\nsource has one."
-          },
-          "follow_successor": {
-            "type": "boolean",
-            "description": "Follow the variable's continues successors after it ends; absent means false.",
-            "default": false
           },
           "statistics": {
             "$ref": "#/components/schemas/ProjectStatisticsClass",
@@ -3817,12 +3799,6 @@
           "manual"
         ],
         "properties": {
-          "display_name": {
-            "type": [
-              "string",
-              "null"
-            ]
-          },
           "manual": {
             "$ref": "#/components/schemas/ProjectManualColumn"
           },

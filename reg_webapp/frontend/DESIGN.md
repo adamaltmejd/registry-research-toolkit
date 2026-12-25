@@ -857,7 +857,9 @@ are proposals approved through that instruction, rather than individual rulings.
   not from the drawing's year cells, so a school-year register reads `1972/1973–2023/2024`
   beside its bar (maintainer, PR #2389, 2026-11-10: fold). On `/project`, the years a
   table delivers (the delivery summary, a source card's lanes) read in the table's grain,
-  which wins over the cut piece's own alignment: in a school-year table, a piece cut by
+  which wins over the cut piece's own alignment. The order answer says which tables are
+  school-year ones (`school_year_tables`, crates/DESIGN.md), so while the order is
+  blocked each piece reads by its own days. In a school-year table, a piece cut by
   the study years starts or ends at the school year the cut falls in, since that year's
   file is delivered whole, so study years 1981–2024 on Avgångsår read
   `avgar 1980/1981–1988/1989` and `AvgAr 1989/1990–2023/2024`, not `1981–1989`; a

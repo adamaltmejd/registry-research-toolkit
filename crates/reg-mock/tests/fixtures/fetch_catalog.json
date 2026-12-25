@@ -1,9 +1,9 @@
 {
-  "project": { "schema_version": "10.1.0", "name": "stub", "sources": [ { "name": "lisa", "bindings": [ {}, { "filter": { "prefixes": ["F321"] } } ] } ] },
+  "project": { "schema_version": "11.0.0", "name": "stub", "sources": [ { "name": "lisa", "bindings": [ {}, { "filter": { "prefixes": ["F321"] } } ] } ] },
   "calls": [
     {
       "tool": "order",
-      "arguments": { "operation": "order", "project": { "schema_version": "10.1.0", "name": "stub", "sources": [ { "name": "lisa", "bindings": [ {}, { "filter": { "prefixes": ["F321"] } } ] } ] } },
+      "arguments": { "operation": "order", "project": { "schema_version": "11.0.0", "name": "stub", "sources": [ { "name": "lisa", "bindings": [ {}, { "filter": { "prefixes": ["F321"] } } ] } ] } },
       "saved_as": "order.json",
       "document": {
         "data": {
@@ -16,6 +16,7 @@
               "variable": "scb/lisa/kod", "period": { "start": "2018-01-01", "end": "2019-01-01" },
               "spelling": "Kod" }
           ],
+          "school_year_tables": [],
           "row_keys": [
             { "source": "lisa", "table": "scb/lisa/individer", "release": null,
               "period": { "start": "2018-01-01", "end": "2019-01-01" },

@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "1.0.0",
   "catalog": "global",
   "name": "every_documented_field",
@@ -47,7 +47,6 @@
       "bindings": [
         {
           "variable": "scb/lisa/lopnr",
-          "display_name": "LopNr_PersonNr",
           "stored": {
             "name": "lopnr",
             "type": "int64"
@@ -56,8 +55,6 @@
         {
           "variable": "scb/lisa/ar",
           "type": "integer",
-          "display_name": "AR",
-          "follow_successor": true,
           "stored": {
             "name": "ar"
           },
@@ -65,7 +62,6 @@
         },
         {
           "variable": "scb/lisa/ssyk",
-          "display_name": "Ssyk4",
           "classification": "class/ssyk/2012",
           "filter": {
             "codes": [

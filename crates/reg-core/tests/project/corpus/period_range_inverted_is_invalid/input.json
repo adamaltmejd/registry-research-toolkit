@@ -1,0 +1,15 @@
+{
+  "schema_version": "11.0.0",
+  "regkit_version": "1.0.0",
+  "catalog": "global",
+  "name": "demo",
+  "extract_format": "parquet",
+  "sources": [
+    {
+      "name": "lisa",
+      "table": "scb/lisa",
+      "period": {"from": 2020, "to": 2019},
+      "bindings": [{"variable": "scb/lisa/kon"}]
+    }
+  ]
+}

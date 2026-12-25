@@ -9,7 +9,7 @@ use reg_core::{Interval, IssueLevel, fold_identity};
 use rusqlite::Connection;
 
 use super::{Issue, Serving, Table, interval, span};
-use crate::ops::Server;
+use crate::ops::{Server, iso_day};
 use crate::{Error, rows};
 
 /// Requested days of one serving table that the same two or more primary releases
@@ -166,6 +166,48 @@ pub(super) fn named(
         named.push(body.clone());
     }
     Ok((named, found))
+}
+
+/// Whether table `table` is a school-year one: every primary release placed on the
+/// timeline (on a composed server, the holdings' own too) runs from a 1 July to a 1 July.
+/// A table with no such release is judged by its own dated bounds instead. Every other
+/// table, one that mixes the two included, is a calendar one.
+pub(super) fn school_year(
+    server: &Server,
+    conn: &Connection,
+    table: i64,
+    composed: bool,
+) -> Result<bool, Error> {
+    let base = "SELECT r.start, r.end FROM main.release r
+                WHERE r.table_id = ?1 AND r.is_primary = 1";
+    let sql = if composed {
+        format!(
+            "{base} UNION ALL
+             SELECT r.start, r.end FROM held.release r
+               JOIN held.tbl ht ON ht.id = r.table_id JOIN main.tbl bt ON bt.pid = ht.pid
+             WHERE bt.id = ?1 AND r.is_primary = 1"
+        )
+    } else {
+        base.to_owned()
+    };
+    let span = |row: &rusqlite::Row| -> rusqlite::Result<(Option<i64>, Option<i64>)> {
+        Ok((row.get(0)?, row.get(1)?))
+    };
+    let mut bounds: Vec<i64> = rows(conn, &sql, [table], span)?
+        .into_iter()
+        .filter_map(|(start, end)| start.zip(end))
+        .flat_map(|(start, end)| [start, end])
+        .collect();
+    if bounds.is_empty() {
+        let (start, end) = conn.query_row(
+            "SELECT start, end FROM main.tbl WHERE id = ?1",
+            [table],
+            span,
+        )?;
+        bounds.extend(start.filter(|&d| d != server.open.0));
+        bounds.extend(end.filter(|&d| d != server.open.1));
+    }
+    Ok(!bounds.is_empty() && bounds.into_iter().all(|d| iso_day(d).ends_with("-07-01")))
 }
 
 /// `release_ambiguous`: per serving table, each run of requested days two or more primary

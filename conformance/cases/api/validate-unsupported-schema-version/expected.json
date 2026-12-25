@@ -12,5 +12,16 @@
       "/data/issues/*/period": [null],
       "/data/issues/*/successor_fqid": [null]
     }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/ok": false,
+      "/data/issues/*/code": ["unsupported_schema_version"],
+      "/data/issues/*/path": ["/schema_version"],
+      "/data/issues/*/message": [
+        "project schema_version '10.1.0' is not supported: this build reads project_data.json schema 11.0.0 exactly. To update the file: delete follow_successor and display_name, set schema_version to 11.0.0. UPGRADING.md in the regkit plugin (plugins/regkit/UPGRADING.md) says what to change. No tool converts it."
+      ]
+    }
   }
 ]

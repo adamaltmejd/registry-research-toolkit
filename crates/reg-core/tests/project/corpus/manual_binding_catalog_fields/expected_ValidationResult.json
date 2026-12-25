@@ -11,13 +11,6 @@
     {
       "level": "error",
       "code": "unexpected_field",
-      "path": "/sources/0/bindings/0/follow_successor",
-      "message": "unexpected key 'follow_successor' on manual binding",
-      "successor_fqid": null
-    },
-    {
-      "level": "error",
-      "code": "unexpected_field",
       "path": "/sources/0/bindings/0/type",
       "message": "unexpected key 'type' on manual binding",
       "successor_fqid": null

@@ -10,7 +10,6 @@
       "classification": null,
       "delivered_table": "Leveranser",
       "release": null,
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2004-01-01",
@@ -32,7 +31,6 @@
       "classification": null,
       "delivered_table": "Leveranser",
       "release": "2003 - 2004",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2005-01-01",
@@ -84,7 +82,8 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.64.0",
-    "schema_version": "10.1.0"
+    "schema_version": "11.0.0"
   },
+  "school_year_tables": [],
   "row_keys": []
 }

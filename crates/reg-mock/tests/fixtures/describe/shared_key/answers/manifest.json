@@ -9,8 +9,8 @@
       "holdings": { "owner": "demo", "generation": "g1" },
       "base_generation": "g1",
       "project": {
-        "schema_version": "10.1.0",
-        "project_hash": "4264a94469bfb8a8531447e693fa2074696e3a1c49bfcab2bc04f2a5826b2c08",
+        "schema_version": "11.0.0",
+        "project_hash": "a2f9bbf10f576230f40abcd3eccb0335a6ea25adefe2d2d3dc3b557fe2487bfb",
         "name": "Shared key fixture"
       }
     },

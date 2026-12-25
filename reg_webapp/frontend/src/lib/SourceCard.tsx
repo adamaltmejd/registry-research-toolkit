@@ -52,6 +52,7 @@ export function SourceCard(props: {
   sharedDaysError: boolean;
   onRetrySharedDays: () => void;
   table: SourceTable | undefined;
+  schoolYears: boolean;
   axis: [number, number];
   bounds: [number, number];
   loading: boolean;
@@ -85,6 +86,7 @@ export function SourceCard(props: {
       segments: props.segments,
       sharedDays: props.sharedDays,
       table: props.table,
+      schoolYears: props.schoolYears,
       axis: props.axis,
       bounds: props.bounds,
       loading: props.loading,

@@ -246,3 +246,13 @@
 {"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020q2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"over","table":"","release":"o2020h2","column":"Kod","source_key":"k1","label":"Kod","dtype":"int"}
 {"kind":"occurrence","provider":"demo","register":"opn","table":"","column":"Z","source_key":"k2","label":"Antal","dtype":"int","from":"2018-01-01"}
+{"kind":"register","provider":"demo","register":"skift","name":"Skiftregistret"}
+{"kind":"table","provider":"demo","register":"skift","table":"gammal","name":"Läsårstabell"}
+{"kind":"table","provider":"demo","register":"skift","table":"ny","name":"Årstabell"}
+{"kind":"release","provider":"demo","register":"skift","table":"gammal","release":"s2016","name":"Skift 2016/2017","from":"2016-07-01","to":"2017-06-30","grain":"span","edition":"final"}
+{"kind":"release","provider":"demo","register":"skift","table":"ny","release":"s2019","name":"Skift 2019","from":"2019-01-01","to":"2019-12-31","grain":"year","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"skift","table":"gammal","release":"s2016","column":"Poang","source_key":"k1","label":"Poäng","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"skift","table":"ny","release":"s2019","column":"Poang","source_key":"k1","label":"Poäng","dtype":"int"}
+{"kind":"link","relation":"continues","subject":{"kind":"table","provider":"demo","register":"skift","table":"ny"},"object":{"kind":"table","provider":"demo","register":"skift","table":"gammal"},"at":"2019-01-01"}
+{"kind":"release","provider":"demo","register":"las","table":"","release":"la2022","name":"Läsår 2022/2023","from":"2022-07-01","to":"2023-06-30","grain":"span","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"las","table":"","release":"la2022","column":"Betyg","source_key":"k1","label":"Betyg","dtype":"int"}

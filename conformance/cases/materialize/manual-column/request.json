@@ -1,7 +1,7 @@
 {
   "note": "A column entered by hand beside a catalog variable, which the steward declines (unmap) and stores as date. Fails if the order file copies the stated spelling instead of the held one (BirthDay), drops the column, places it after the row key, gives it a variable, loses the steward's reason, or stops warning that it is unchecked, declined or of another type than stated.",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "regkit_version": "0.71.0",
     "catalog": "fixture",
     "name": "Manual column",

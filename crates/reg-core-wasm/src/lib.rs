@@ -69,18 +69,13 @@ pub fn source_period_from_wire(wire: &str) -> String {
 
 /// The days a `Source.period` JSON value requests: `{intervals: [[lo, hi], ...]}`,
 /// merged; `{intervals: null}` for the year-independent `"_default"`; or `{error:
-/// "invalid_period", message}` when the period's structural check or its range
-/// order refuses it.
+/// "invalid_period", message}` when the period's structural check refuses it.
 #[wasm_bindgen]
 #[must_use]
 pub fn source_period_intervals(json: &str) -> String {
-    let refused = |message: String| json!({"error": "invalid_period", "message": message});
     let answer = match checked_period(json) {
-        Err(message) => refused(message),
-        Ok(period) => match period.intervals() {
-            Ok(intervals) => json!({ "intervals": intervals }),
-            Err(message) => refused(message),
-        },
+        Err(message) => json!({"error": "invalid_period", "message": message}),
+        Ok(period) => json!({ "intervals": period.intervals() }),
     };
     answer.to_string()
 }

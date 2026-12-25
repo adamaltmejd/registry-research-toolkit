@@ -23,7 +23,7 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
 
 1. **Order from the catalog the data comes from, and record it.**
    - Read `meta.project_schema_version` from one of its responses. This skill writes
-     project schema `10.1.0`. If the server advertises another version, stop and draft
+     project schema `11.0.0`. If the server advertises another version, stop and draft
      nothing: tell the user the catalog (a steward's, usually) has to move to the current
      toolkit release first. Otherwise set `schema_version` to it.
    - In a steward's project that is the project's `steward-catalog` server, for the
@@ -182,7 +182,7 @@ A minimal document on the global catalog (set `schema_version`, `regkit_version`
 
 ```json
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "X.Y.Z",
   "catalog": "global",
   "name": "example",
@@ -248,8 +248,9 @@ server: everything comes through the gated package, the catalog, or documentatio
 2. Order the file: `reg-mock order ... --operation order`, with the fallback of step 8 of
    "Drafting a project". It returns the logical order as flat lists, each element tagged
    with its `source`: `entries` (the table, the period and the spelling delivered, per
-   variable), `row_keys` (a table's row-key columns), `manual` (columns entered by hand), `clips` (periods that cannot be
-   delivered) and `findings`. Ambiguous
+   variable), `school_year_tables` (the tables among them whose years run from 1 July),
+   `row_keys` (a table's row-key columns), `manual` (columns entered by hand), `clips`
+   (periods that cannot be delivered) and `findings`. Ambiguous
    windows block it: the call fails with `order_blocked` and lists every issue, and
    `validate` lists the same issues. A window only a preliminary release covers does not
    block; it is warned (`preliminary_data`), so tell the user. There are no physical files yet; give the user the logical order and the

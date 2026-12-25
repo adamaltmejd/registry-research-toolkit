@@ -11,12 +11,10 @@
       "period": 2018,
       "bindings": [
         {
-          "variable": "scb/lisa/lopnr",
-          "display_name": "LopNr_PersonNr"
+          "variable": "scb/lisa/lopnr"
         },
         {
           "variable": "scb/lisa/kon",
-          "display_name": "Kon",
           "classification": "class/sun/2020"
         }
       ]

@@ -2,7 +2,7 @@ import type { JSX } from "@solidjs/web";
 import { createMemo, For, Show } from "solid-js";
 import type { LogicalOrder } from "./api";
 import { catalogHref } from "./catalog";
-import { catalogNameRead, catalogTablePeriods } from "./catalog_names";
+import { catalogNameRead } from "./catalog_names";
 import styles from "./DeliverySummary.module.css";
 import { type DeliveryColumn, deliveryTables } from "./delivery_model";
 import { MANUAL_LABEL } from "./manual_items";
@@ -60,17 +60,7 @@ export function DeliverySummary(props: {
     pending().includes(ref) && !names().has(ref);
   const busyName = (ref: string | null) =>
     ref !== null && loadingName(ref) ? "true" : undefined;
-  const tablePeriods = createCatalogRead(() =>
-    catalogTablePeriods(
-      distinct([
-        ...props.order.entries.map((entry) => entry.table),
-        ...props.order.manual.flatMap((item) =>
-          item.table ? [item.table] : [],
-        ),
-      ]),
-    ),
-  );
-  const tables = createMemo(() => deliveryTables(props.order, tablePeriods()));
+  const tables = createMemo(() => deliveryTables(props.order));
 
   const VariableName = (own: { fqid: string }) => (
     <Show
