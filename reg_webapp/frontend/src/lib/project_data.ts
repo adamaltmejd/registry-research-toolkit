@@ -1,4 +1,4 @@
-/** The 5.1 project document. reg-core checks its shape at every read boundary. */
+/** The project document. reg-core checks its shape at every read boundary. */
 import type { components } from "./api-types-rust";
 import { projectSchemaVersion } from "./reg_core";
 

@@ -334,7 +334,10 @@ public edge served a response from cache.
 
 Search origin p95 must stay under 500 ms. Catalog reads target p95 under 200 ms and
 project validation/order under 1 s. Measurements at the origin remain separate from edge
-evidence.
+evidence: a cache hit does not stand in for a cold origin. Classification and value-set
+initial responses are bounded by bucket or page limits, not by the total code count, and
+cold and repeat rendered routes target CLS under 0.1. These are v1 targets, not
+CI-enforced.
 
 ## Compiled artifact identity
 

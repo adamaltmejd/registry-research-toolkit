@@ -1,4 +1,4 @@
-//! `segments`: a variable's segments, the reader's main row (schema §1.2), with each
+//! `segments`: a variable's segments, the reader's main row, with each
 //! segment's occurrences when `evidence` is asked for.
 
 use std::collections::HashSet;

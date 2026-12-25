@@ -1,4 +1,4 @@
-//! `schema` and `diff` (schema.md §2.1, "Schema of a table" and "Schema diff"): one
+//! `schema` and `diff`: one
 //! line per (table, variable, folded spelling) over a period, and two periods' lines
 //! joined on variable.
 

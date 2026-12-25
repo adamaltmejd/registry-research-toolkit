@@ -1,4 +1,4 @@
-//! Search rows (`search_item` and the contentless FTS index `search`, schema §2.1).
+//! Search rows (`search_item` and the contentless FTS index `search`).
 //! The builder only writes rows: ranking and matching belong to the reader. Ids follow
 //! `sort_key` byte order across all kinds, so they are stable for the same pins.
 

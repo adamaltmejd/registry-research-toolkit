@@ -1,4 +1,4 @@
-//! `validate` and `order`: the order check of design v4 §9 over the v4 catalog
+//! `validate` and `order`: the order check over the catalog
 //! (crates/DESIGN.md, "The logical order"). One function, [`check`], answers both
 //! operations (through [`checked`], which adds the holdings stage on a steward
 //! server), which is what makes their results identical, except that a successful
@@ -1382,7 +1382,7 @@ fn refused(
 /// `continues` successors, followed transitively; each day goes to the table whose
 /// `at_start` window holds it. Also each undated succession whose successor the request
 /// would need (it reaches past the table's coverage end inside the table's window), as
-/// [`Undated`]; it is not followed (S5): no day is inferred from coverage (v4 §2.1).
+/// [`Undated`]; it is not followed: no day is inferred from coverage.
 /// Last, the ids of the whole chain (the table and every dated successor), whether or
 /// not it serves a requested day.
 fn serving(

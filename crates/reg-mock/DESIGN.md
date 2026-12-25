@@ -8,7 +8,7 @@ drives it lives in `plugins/regkit`.
 ## Boundaries
 
 - **No data rows.** Mocks read catalog metadata, the project and the researcher's reviewed
-  rules (crates/DESIGN.md, "Local mock skill, later"). `calibrate` also reads a gated
+  rules. `calibrate` also reads a gated
   export package that the user has approved for model access: published aggregates, never
   rows. Keys are synthetic, never real person numbers.
 - **Not a server capability.** The hosted MCP exposes metadata only. Mock generation

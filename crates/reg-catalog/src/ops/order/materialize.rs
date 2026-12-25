@@ -2029,9 +2029,7 @@ struct Held<'a> {
 /// The file's code filter (crates/DESIGN.md, "Row filters by code"): each source with an
 /// ordered column in the file and a filtered binding filters on the column placing that
 /// binding here; the file keeps their union when every such source filters one column.
-/// A source with only row keys here neither filters nor widens the file. simplify: its
-/// key rows follow the others' filter; give such files a rule if a key-only file of a
-/// filtering source appears.
+/// A source that binds only a key of the file counts as unfiltered.
 /// simplify: entries are bound as parameters, not loaded into a temporary table
 /// ([`CODE_FILTER_MAX`], [`PARAMS_MAX`]); load them into a table if a real order needs more.
 fn code_filter(
