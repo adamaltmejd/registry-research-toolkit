@@ -114,7 +114,10 @@ Everything the project writes on MONA stays inside it.
    - They also read the text columns of the new and changed rows for ids and personal
      names; in a `describe_data.R` package these hold the delivery's file and column names.
    - And they check for what the gate does not stop: a minimum, a maximum or a percentile
-     outside `quantiles.parquet`; a small share or an exact count given as a statistic; a
+     outside `quantiles.parquet`; a small share or an exact count given as a statistic; the
+     labels of rows flagged `id_like_labels`, which may be ids; a row flagged `dominance`,
+     which they do not approve as it is (merge the group or leave the figure null, and run
+     again); a row flagged `zero_contributors`, a figure that is not 0 where no value is; a
      weighted quantile where a few persons carry much of the weight; and a Total row
      whose shown groups leave one out, which the difference gives back
      ([export-gate.md](export-gate.md), "The review on MONA").
