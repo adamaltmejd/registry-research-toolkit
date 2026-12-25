@@ -1,0 +1,23 @@
+{
+  "note": "`las` is a school-year table (every release runs 1 July to 30 June) with no release for 2021/2022. Ordering calendar 2020..2022 must report that school year: each calendar year it touches has some delivery, so judging the gap in the request's unit says nothing (#2392 reversed). Fails if the `period_clipped` or the clip goes, or names anything but July 2021 to June 2022, or if `school_year_tables` omits `demo/las`. Oracle: the fixture's JSONL and crates/DESIGN.md → the clip rule.",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "11.0.0",
+    "regkit_version": "0.124.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "s",
+        "table": "demo/las",
+        "period": {"from": 2020, "to": 2022},
+        "bindings": [
+          {
+            "variable": "demo/las/betyg"
+          }
+        ]
+      }
+    ]
+  }
+}

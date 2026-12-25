@@ -31,7 +31,7 @@ drives it lives in `plugins/regkit`.
   lookup file supplying them). Delivery facts
   (`unit`, `unit_key`, delivered file names and subfolders `delivery.{path,file,files}`,
   delimited text `delivery.layout`, `delivery.period`, and per-binding `stored` names and
-  types and date facts) live in `project_data.json` (schema 10.1.0), not in `mock_rules.json`; source
+  types and date facts) live in `project_data.json` (schema 11.0.0), not in `mock_rules.json`; source
   `unit`, `rename` and `layout` were removed in rules version 3 (#2597).
 - `mock_spec.json` (`spec.rs`, version 3): everything `generate` reads, compiled. Committed in the
   project so a reviewer sees exactly what is generated.
@@ -80,8 +80,9 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    the request touches 2019 and 2020. A delivery of several years keeps the requested
    ones. Either way a column is missing only in years its placement holds no segment. A
    standard file is one table-year, and its columns' period is that year within the
-   order. simplify: one code list per column, not per year; give codes years if a
-   pipeline checks codes by year.
+   order; a table the order lists in `school_year_tables` is split at 1 July instead,
+   its `_2019` file holding 2019/20 (dates drawn in it use 2019). simplify: one code list
+   per column, not per year; give codes years if a pipeline checks codes by year.
 4. **Rules** (`apply_rules`): a file's sources agree on unit, population, rows and text
    layout; a column's sources agree on its column rule; a rule naming no column is
    refused.

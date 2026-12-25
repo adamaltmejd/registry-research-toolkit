@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "c9ae090fc9a1027269d61b5b90fb73877e1e204f4c45c4e1468f65b4af5f07b3" },
+    "project": { "project_hash": "e817edcc38fdd14fd5dbe9e5bd21c43d68d63354ab88be1f1360ee12d0f5f6b7" },
     "entries": [
       {
         "source": "kurs",
@@ -20,7 +20,8 @@
         "period": { "start": "2021-01-01", "end": "2022-01-01" },
         "columns": [{ "variable": "scb/komvux/personnr", "spelling": "PersonNr" }]
       }
-    ]
+    ],
+    "school_year_tables": []
   },
   "meta": { "generation": "g1" }
 }

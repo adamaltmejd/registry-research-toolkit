@@ -23,7 +23,7 @@ use crate::Error;
 const MARKS: [char; 2] = ['.', ','];
 
 /// The findings of `binding`'s filter over `coding`, the facts of every piece it is
-/// served from (successor hops included). None without a filter or a served piece.
+/// served from. None without a filter or a served piece.
 pub(super) fn check(
     conn: &Connection,
     composed: bool,

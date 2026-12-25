@@ -1,7 +1,7 @@
 {
   "note": "Fails if a dta order lacks the v3 alias on a header that is no Stata name (first 25 characters made safe, _ and 6 hex digits of its SHA-256), or gives one to a valid name.",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "extract_format": "dta",
     "regkit_version": "0.71.0",
     "catalog": "fixture",

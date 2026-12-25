@@ -41,7 +41,7 @@
 # cursor encodes (generation_id, last key), so a cursor from another generation is
 # `stale_cursor`.
 
-api_version = "10.0.0"
+api_version = "11.0.0"
 
 [[operation]]
 name = "search"

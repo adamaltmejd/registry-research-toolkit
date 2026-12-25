@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "0.70.0",
   "catalog": "global",
   "name": "Codes that spell an empty cell",
@@ -12,7 +12,6 @@
       "unit": "person",
       "bindings": [
         {
-          "display_name": "Numbered",
           "manual": {
             "column": "Numbered",
             "type": "integer",
@@ -26,11 +25,9 @@
           }
         },
         {
-          "display_name": "Amount",
           "manual": { "column": "Amount", "type": "decimal", "codes": [{ "code": "blank" }] }
         },
         {
-          "display_name": "Written",
           "manual": { "column": "Written", "type": "text", "codes": [{ "code": "." }, { "code": "A" }] }
         }
       ]

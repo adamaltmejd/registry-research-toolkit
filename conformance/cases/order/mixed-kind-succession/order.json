@@ -1,0 +1,106 @@
+{
+  "catalog": {"catalog_version": "dev", "schema_version": "21"},
+  "project": {"name": "Order case", "schema_version": "11.0.0", "regkit_version": "0.124.0"},
+  "entries": [
+    {
+      "source": "s",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/skift",
+      "table": "demo/skift/gammal",
+      "table_name": "Läsårstabell",
+      "delivered_table": "Läsårstabell",
+      "release": null,
+      "variable": "demo/skift/poang",
+      "variable_name": "Poäng",
+      "period": {"start": "2016-07-01", "end": "2017-07-01"},
+      "spelling": "Poang",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    },
+    {
+      "source": "s",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/skift",
+      "table": "demo/skift/ny",
+      "table_name": "Årstabell",
+      "delivered_table": "Årstabell",
+      "release": null,
+      "variable": "demo/skift/poang",
+      "variable_name": "Poäng",
+      "period": {"start": "2019-01-01", "end": "2019-07-01"},
+      "spelling": "Poang",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    }
+  ],
+  "school_year_tables": ["demo/skift/gammal"],
+  "row_keys": [],
+  "manual": [],
+  "clips": [
+    {"source": "s", "variable": "demo/skift/poang", "variable_name": "Poäng", "requested": [{"start": "2016-07-01", "end": "2019-07-01"}], "ordered": [{"start": "2016-07-01", "end": "2018-01-01"}, {"start": "2019-01-01", "end": "2019-07-01"}]}
+  ],
+  "findings": [
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "There is no data on demo/skift/poang in demo/skift/gammal for 2018. That part of the period will not be delivered.",
+      "path": "/sources/0/bindings/0",
+      "period": {"start": "2018-01-01", "end": "2019-01-01"},
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/skift/gammal",
+      "table_name": "Läsårstabell",
+      "variable": "demo/skift/poang",
+      "variable_name": "Poäng"
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/skift/gammal has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/0",
+      "period": null,
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/skift/gammal",
+      "table_name": "Läsårstabell",
+      "variable": null,
+      "variable_name": null
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/skift/ny has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/0",
+      "period": null,
+      "source": "s",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/skift/ny",
+      "table_name": "Årstabell",
+      "variable": null,
+      "variable_name": null
+    },
+{
+  "level": "info",
+  "code": "sensitive_variables",
+  "path": "",
+  "message": "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is incomplete, so check every ordered variable; it marks none of them. Research on sensitive personal data needs approval from the Swedish Ethical Review Authority (Etikprövningsmyndigheten).",
+  "source": null,
+  "variable": null,
+  "variable_name": null,
+  "table": null,
+  "table_name": null,
+  "period": null,
+  "successor_fqid": null,
+  "successor_name": null
+}
+  ]
+}

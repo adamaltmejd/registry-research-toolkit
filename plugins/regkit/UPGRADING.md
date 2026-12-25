@@ -49,6 +49,7 @@ have their old meaning: leave the entry until that catalog moves.
 | bindings under `scb/innovation-foretag/` in `project_data.json`         | After 0.123.0: CIS cooperation bindings  |
 | dotted diagnosis codes in a `filter` or in `mock_rules.json`           | After 0.123.0: dotted diagnosis filters  |
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.123.0: category columns are text |
+| `schema_version` `10.1.0` or older in `project_data.json`               | After 0.124.0: project 11.0.0            |
 | `"prefixes"` in a binding's `filter`                                    | After 0.124.0: mock codes under a prefix |
 | `"quantiles"` in `mock_rules.json`                                      | After 0.124.0: quantiles stop at 0       |
 | a column listed there, in `project_data.json` or `mock_rules.json`      | After 0.124.0: corrected code lists      |
@@ -1280,6 +1281,34 @@ type:
 Nothing to edit where a code became a missing-value code, which the mock now draws as an empty
 cell: `scb/arbetsorsakade-besvar/kontaktl`, `scb/gyst/insamlingsmetod`,
 `scb/intradet-pa-arbetsmarknaden/utlandsk-bakgrund`.
+
+## After 0.124.0: project 11.0.0
+
+`project_data.json` is read at `11.0.0` only.
+
+1. Check that the serving catalog answers `meta.project_schema_version` `11.0.0`. If it
+   does not, stop and tell the user, and change nothing: a steward's server on an older
+   toolkit reads `10.1.0` only. For a project older than `10.1.0`, also make the file
+   edits of "After 0.120.0: project 10.1.0", without its server check, and leave its
+   `reg-mock` runs to step 5 here.
+2. Set `schema_version` to `11.0.0`. Delete every `follow_successor` and `display_name`,
+   on catalog columns and on columns entered by hand. The site wrote
+   `follow_successor: false` on every column it added, so nearly every project made there
+   has it. The project's hash changes.
+3. Where `follow_successor` was `true`, the order no longer runs on into the variable's
+   successor. `validate` warns `variable_replaced` and names it: order the successor as
+   its own column, in a source on the successor's table. **Report the added column to the
+   researcher**: it changes the order.
+4. A `{from, to}` period that runs backward and a `window` year outside 1900–2099 are now
+   refused: put `from` first, and correct a mistyped year.
+5. Run `reg-mock fetch` again, then `reg-mock compile` and `reg-mock generate`, as in the
+   [mock-data](skills/mock-data/SKILL.md) skill. Commit the answers and `mock_spec.json`.
+   A school-year table's mock files (the order lists it in `school_year_tables`) now run
+   from 1 July: `_2019` is 2019/20, so their names and content change.
+   In `delivery`, the year of such a file is the school year's first: key the 2019/20 file
+   `2019` in `files` (a year with no key falls back to `file`, or the standard name, without a
+   warning) and check what `{year}` in `file` now names. A period in calendar years can now
+   reach one school year more. Generate `describe_data.R` again.
 
 ## After 0.124.0: mock codes under a prefix
 

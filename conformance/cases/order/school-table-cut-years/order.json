@@ -1,0 +1,106 @@
+{
+  "catalog": {"catalog_version": "dev", "schema_version": "21"},
+  "project": {"name": "Order case", "schema_version": "11.0.0", "regkit_version": "0.124.0"},
+  "entries": [
+    {
+      "source": "held",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/las",
+      "table": "demo/las",
+      "table_name": "Läsårsregistret",
+      "delivered_table": "Läsårsregistret",
+      "release": null,
+      "variable": "demo/las/betyg",
+      "variable_name": "Betyg",
+      "period": {"start": "2019-07-01", "end": "2021-07-01"},
+      "spelling": "Betyg",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    },
+    {
+      "source": "early",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/las",
+      "table": "demo/las",
+      "table_name": "Läsårsregistret",
+      "delivered_table": "Läsårsregistret",
+      "release": null,
+      "variable": "demo/las/betyg",
+      "variable_name": "Betyg",
+      "period": {"start": "2019-07-01", "end": "2020-01-01"},
+      "spelling": "Betyg",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    }
+  ],
+  "school_year_tables": ["demo/las"],
+  "row_keys": [],
+  "manual": [],
+  "clips": [
+    {"source": "early", "variable": "demo/las/betyg", "variable_name": "Betyg", "requested": [{"start": "2018-01-01", "end": "2020-01-01"}], "ordered": [{"start": "2019-07-01", "end": "2020-01-01"}]}
+  ],
+  "findings": [
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "There is no data on demo/las/betyg in demo/las for 2017/2018 to 2018/2019. That part of the period will not be delivered.",
+      "path": "/sources/1/bindings/0",
+      "period": {"start": "2017-07-01", "end": "2019-07-01"},
+      "source": "early",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/las",
+      "table_name": "Läsårsregistret",
+      "variable": "demo/las/betyg",
+      "variable_name": "Betyg"
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/las has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/0",
+      "period": null,
+      "source": "held",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/las",
+      "table_name": "Läsårsregistret",
+      "variable": null,
+      "variable_name": null
+    },
+    {
+      "code": "row_key_undeclared",
+      "level": "info",
+      "message": "demo/las has no stated row identifier, so its file carries only the columns you choose",
+      "path": "/sources/1",
+      "period": null,
+      "source": "early",
+      "successor_fqid": null,
+      "successor_name": null,
+      "table": "demo/las",
+      "table_name": "Läsårsregistret",
+      "variable": null,
+      "variable_name": null
+    },
+    {
+      "level": "info",
+      "code": "sensitive_variables",
+      "path": "",
+      "message": "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is incomplete, so check every ordered variable; it marks none of them. Research on sensitive personal data needs approval from the Swedish Ethical Review Authority (Etikprövningsmyndigheten).",
+      "source": null,
+      "variable": null,
+      "variable_name": null,
+      "table": null,
+      "table_name": null,
+      "period": null,
+      "successor_fqid": null,
+      "successor_name": null
+    }
+  ]
+}

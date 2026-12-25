@@ -2,7 +2,7 @@
   "note": "A code filter on a variable stated `undotted`, whose code list writes sub-codes with a dot. Fails if a dotted code or prefix is accepted, if the other entries are not checked against the listed codes with their dots removed (`I219` and `J450` are listed as `I21.9` and `J45.0`; `I2199` is no code), or if a dot the delivery cannot write is still warned of. Oracle: the fixture's dotted code list and its `code_spelling` statement.",
   "fixture": "classification-pins",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "regkit_version": "0.64.0",
     "catalog": "global",
     "name": "Order case",

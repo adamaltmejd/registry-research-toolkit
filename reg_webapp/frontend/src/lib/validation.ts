@@ -42,7 +42,6 @@ const TITLES: Readonly<Record<string, string>> = {
   invalid_window: "Study years are invalid",
   empty_bindings: "Table has no columns",
   duplicate_source_name: "Table names must be unique",
-  display_name_collision: "Two columns of one table are given the same name",
   duplicate_panel_id: "Panel names must be unique",
   empty_members: "Panel has no tables",
   panel_member_unknown_source: "Panel names a table that is not in the project",
@@ -74,7 +73,6 @@ const TITLES: Readonly<Record<string, string>> = {
   release_outside_period: "This release has none of the requested years",
   period_default_on_dated_table: "Choose years for this dated table",
   period_on_timeless_table: "This table has no years",
-  period_not_orderable: "These years cannot be read",
   project_empty: "Project has no variables",
   // The steward's tables (a steward server's `order` runs this stage too).
   // `mapping_caveat` is not shown (api.ts `forReaders`).

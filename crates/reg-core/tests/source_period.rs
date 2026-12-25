@@ -26,14 +26,14 @@ fn source_period_matches_corpus() {
                 got.insert("from_wire".into(), json!(shaped));
             }
             match SourcePeriod::from_value(period).map(|p| (p.intervals(), p.year_spans())) {
-                Ok((Ok(intervals), years)) => {
+                Ok((intervals, years)) => {
                     if let Some(days) = &intervals {
                         got.insert("render".into(), json!(render(days)));
                     }
                     got.insert("intervals".into(), json!(intervals));
                     got.insert("years".into(), json!(years));
                 }
-                Err(_) | Ok((Err(_), _)) => {
+                Err(_) => {
                     got.insert("error".into(), json!("invalid_period"));
                 }
             }

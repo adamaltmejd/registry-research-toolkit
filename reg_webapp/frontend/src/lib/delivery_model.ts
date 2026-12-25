@@ -57,10 +57,7 @@ function gather<Row>(
 }
 
 /** The logical order table by table, as the summary lists it. */
-export function deliveryTables(
-  order: LogicalOrder,
-  tablePeriods: Readonly<Record<string, CatalogPeriod>>,
-): DeliveryTable[] {
+export function deliveryTables(order: LogicalOrder): DeliveryTable[] {
   // A source entered by hand has no table: it is its own group, and the
   // columns entered by hand in a catalog table join that table's group.
   const groups = new Map<
@@ -91,14 +88,23 @@ export function deliveryTables(
   for (const [key, group] of groups)
     if (!firstOfSource.has(group.source)) firstOfSource.set(group.source, key);
 
+  const schoolTable = (table: string) =>
+    order.school_year_tables.includes(table);
+  // The server judges a source's gaps in school years only when every table
+  // serving it is a school-year one; its clips read the same way.
+  const schoolSource = (source: string) =>
+    [...order.entries, ...order.row_keys]
+      .filter((row) => row.source === source)
+      .every((row) => schoolTable(row.table));
+
   return [...groups].map(([key, group]) => {
     const { source, table, entries, manual } = group;
     // Every period here is cut to the study years; it reads in the
     // table's grain, as delivered (#2416).
-    const yearsOf = (periods: readonly CatalogPeriod[]) =>
-      catalogPeriodRuns(
-        inTableGrain(periods, table ? tablePeriods[table] : undefined),
-      );
+    const yearsOf = (
+      periods: readonly CatalogPeriod[],
+      school = table !== null && schoolTable(table),
+    ) => catalogPeriodRuns(inTableGrain(periods, school));
     // A group with no catalog column states the years the project asks
     // for, as written (the order does not cut them).
     const years = yearsOf(
@@ -150,7 +156,7 @@ export function deliveryTables(
               {
                 key: JSON.stringify(clip),
                 variable: clip.variable,
-                years: yearsOf(missing),
+                years: yearsOf(missing, schoolSource(clip.source)),
               },
             ]
           : [];

@@ -26,7 +26,6 @@
     {
       "binding": 0,
       "classification": null,
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2021-07-01",
@@ -96,8 +95,9 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.81.5",
-    "schema_version": "10.1.0"
+    "schema_version": "11.0.0"
   },
+  "school_year_tables": ["demo/las"],
   "row_keys": [],
   "manual": []
 }

@@ -11,7 +11,6 @@
         "binding": 0,
         "classification": null,
         "delivered_table": "Individer, 15 år och äldre",
-        "display_name": null,
         "length": 1,
         "period": {
           "end": "2023-01-01",
@@ -36,7 +35,6 @@
         "binding": 1,
         "classification": null,
         "delivered_table": "Individer, 15 år och äldre",
-        "display_name": null,
         "length": null,
         "period": {
           "end": "2023-01-01",
@@ -59,10 +57,11 @@
     "manual": [],
     "project": {
       "name": "reference-income-by-sex",
-      "project_hash": "ef0a96355e7dc8be255609c034e82612b00fca9cb6cc31a92fe607eeae739f39",
+      "project_hash": "aa651096bf0f2d2c432e04d9f70435b237e62223d282e2e960acc4d6e619eaa9",
       "regkit_version": "0.117.0",
-      "schema_version": "10.1.0"
+      "schema_version": "11.0.0"
     },
+    "school_year_tables": [],
     "row_keys": [
       {
         "columns": [
@@ -88,6 +87,6 @@
     "api_version": "8.0.0",
     "catalog_version": "0.110.0",
     "generation": "5e7b00cc9c42bce692471b4a63beb29676cca3ad72dcce4dd1f6cdadc1e7986a",
-    "project_schema_version": "10.1.0"
+    "project_schema_version": "11.0.0"
   }
 }

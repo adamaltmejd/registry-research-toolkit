@@ -33,7 +33,8 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
     a steward's project is refused (`order_on_steward`);
   - the global catalog (`https://regkit.se/mcp`) with mode `order`. Files then
     follow the standard names: the table's public id with `_` for `/` and `-`, one file
-    per year (`scb_lsum_individer_sociala_agi_ku_2019`).
+    per year (`scb_lsum_individer_sociala_agi_ku_2019`). A school-year table (the order's
+    `school_year_tables`) has one per school year, named by its first: `_2019` is 2019/20.
 - `reg-mock order` and `fetch` call the catalog themselves; they do not use the agent's
   MCP servers. For a steward behind a sign-in they need a credential, which the user sets
   up as the `catalog-search` skill's `references/data-stewards.md` says, "Stewards behind a

@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "issues": [
+    {
+      "level": "error",
+      "code": "invalid_window",
+      "path": "/window/from",
+      "message": "window 'from' 1899 must be from 1900 to 2099",
+      "successor_fqid": null
+    },
+    {
+      "level": "error",
+      "code": "invalid_window",
+      "path": "/window/to",
+      "message": "window 'to' 2100 must be from 1900 to 2099",
+      "successor_fqid": null
+    }
+  ]
+}

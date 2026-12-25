@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "1.0.0",
   "catalog": "global",
   "name": "lisa_retired_version_suffix",

@@ -1,10 +1,9 @@
 //! `variable_absent_from_files` (crates/DESIGN.md, order findings; #2603): the primary
 //! releases (the delivered files) of a serving table a binding's variable has no segment
 //! in, on requested days the source reads that file. [`files`] collects them per check
-//! (each hop of a followed binding), and [`findings`] reports them once against the whole
-//! binding's clips, so only a gap no `period_clipped` reports is named: one inside a
-//! requested year the binding delivers on some day (#2389). A gap inside a file, or with
-//! no file, gives nothing.
+//! and [`findings`] reports them once against the whole binding's clips, so only a gap no
+//! `period_clipped` reports is named: one inside a requested year the binding delivers on
+//! some day (#2389). A gap inside a file, or with no file, gives nothing.
 
 use std::collections::BTreeMap;
 
@@ -12,7 +11,7 @@ use reg_core::{Interval, IssueLevel, gaps, merge, overlap};
 use rusqlite::params;
 
 use super::window::{Scope, not_selected, segments};
-use super::{Issue, Unit, day, days, interval, period, words};
+use super::{Issue, day, interval, period, words};
 use crate::{Error, rows};
 
 /// A file the variable is missing from, with the requested days it leaves without data.
@@ -112,7 +111,7 @@ pub(super) fn findings(
     removed: &[Interval],
     delivered: &[Interval],
 ) -> Vec<Issue> {
-    let unit = Unit::of(&days(scope.requested));
+    let unit = scope.unit;
     let mut by: BTreeMap<(i32, &str, &str), Vec<Interval>> = BTreeMap::new();
     for m in missing {
         for (lo, hi) in gaps(&m.days, removed.to_vec()) {

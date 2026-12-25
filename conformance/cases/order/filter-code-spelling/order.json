@@ -1,6 +1,6 @@
 {
   "catalog": {"catalog_version": "dev", "schema_version": "21"},
-  "project": {"name": "Order case", "schema_version": "10.1.0", "regkit_version": "0.64.0"},
+  "project": {"name": "Order case", "schema_version": "11.0.0", "regkit_version": "0.64.0"},
   "entries": [
     {
       "source": "one",
@@ -13,7 +13,6 @@
       "release": null,
       "variable": "demo/pins/diag",
       "variable_name": "Diagnosis",
-      "display_name": null,
       "period": {"start": "2018-01-01", "end": "2019-01-01"},
       "spelling": "Diag",
       "type": "text",
@@ -33,7 +32,6 @@
       "release": null,
       "variable": "demo/pins/diag",
       "variable_name": "Diagnosis",
-      "display_name": null,
       "period": {"start": "2018-01-01", "end": "2019-01-01"},
       "spelling": "Diag",
       "type": "text",
@@ -42,6 +40,7 @@
       "classification": "class/dotted/v1"
     }
   ],
+  "school_year_tables": [],
   "row_keys": [
     {
       "source": "one",

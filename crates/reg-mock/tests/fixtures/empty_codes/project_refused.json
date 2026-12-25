@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "0.70.0",
   "catalog": "global",
   "name": "Categories on numeric columns",
@@ -12,7 +12,6 @@
       "unit": "person",
       "bindings": [
         {
-          "display_name": "Hustyp",
           "manual": {
             "column": "Hustyp",
             "type": "integer",
@@ -20,11 +19,9 @@
           }
         },
         {
-          "display_name": "Bransch",
           "manual": { "column": "Bransch", "type": "decimal", "codes": [{ "code": "G01" }] }
         },
         {
-          "display_name": "Belopp",
           "manual": {
             "column": "Belopp",
             "type": "integer",

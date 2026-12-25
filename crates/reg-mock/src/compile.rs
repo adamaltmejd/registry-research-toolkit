@@ -451,21 +451,28 @@ pub fn standard_file_name(table: &str, year: Option<i32>, release: Option<&str>)
     name
 }
 
+/// The month and day a year starts on: a school year (1 July to 30 June), named by its
+/// first calendar year, or a calendar year.
+fn year_starts(school: bool) -> &'static str {
+    if school { "07-01" } else { "01-01" }
+}
+
 /// The years a period touches, or `None` for a timeless (all-open) period.
 ///
 /// # Errors
 ///
 /// A period open at one end only, which a served order never has.
-fn years(period: &Period) -> Result<Option<Vec<i32>>, ()> {
+fn years(period: &Period, school: bool) -> Result<Option<Vec<i32>>, ()> {
     let (start, end) = match (&period.start, &period.end) {
         (None, None) => return Ok(None),
         (Some(start), Some(end)) => (start, end),
         _ => return Err(()),
     };
     let year = |iso: &str| iso.get(..4).and_then(|y| y.parse::<i32>().ok()).ok_or(());
-    let first = year(start)?;
-    // `end` is exclusive: a period ending on 1 January ends in the year before.
-    let last = year(end)? - i32::from(end.ends_with("-01-01"));
+    let starts = year_starts(school);
+    let first = year(start)? - i32::from(start.get(5..).is_some_and(|d| d < starts));
+    // `end` is exclusive: a period ending as a year starts ends in the year before.
+    let last = year(end)? - i32::from(end.get(5..).is_some_and(|d| d <= starts));
     Ok(Some((first..=last).collect()))
 }
 
@@ -861,7 +868,8 @@ impl<'a> Context<'a> {
         // shares its stored facts with every bound reference to that physical column in
         // the same file.
         for column in ordered.chain(keys) {
-            let Ok(years) = years(column.period) else {
+            let school = order.school_year_tables.iter().any(|t| t == column.table);
+            let Ok(years) = years(column.period, school) else {
                 refusals.push(open_period(column.source, column.variable));
                 continue;
             };
@@ -874,7 +882,7 @@ impl<'a> Context<'a> {
                 // between and within years.
                 let mut r = column.clone();
                 r.year_periods = year
-                    .map(|y| within(year_period(y), column.period))
+                    .map(|y| within(year_period(y, school), column.period))
                     .into_iter()
                     .collect();
                 let refs = files
@@ -1007,7 +1015,7 @@ impl<'a> Context<'a> {
             // order.
             let mut years = BTreeSet::new();
             for r in file.columns.iter().flat_map(|c| &c.refs) {
-                match self::years(&r.period) {
+                match self::years(&r.period, false) {
                     Ok(Some(ys)) => years.extend(ys),
                     Ok(None) => {}
                     Err(()) => refusals.push(open_period(
@@ -1045,7 +1053,14 @@ impl<'a> Context<'a> {
             built.file.years = years.into_iter().collect();
             // Each file year, not their span: a gap year's value sets are not extracted.
             let file_years: Vec<Period> = own.map_or_else(
-                || built.file.years.iter().map(|&y| year_period(y)).collect(),
+                || {
+                    built
+                        .file
+                        .years
+                        .iter()
+                        .map(|&y| year_period(y, false))
+                        .collect()
+                },
                 |(_, days)| days,
             );
             for column in &file.columns {
@@ -1272,7 +1287,12 @@ impl<'a> Context<'a> {
         let mut held = BTreeSet::new();
         for segment in &self.answers.segments {
             if segment.file.as_deref() == Some(file) && segment.column.as_deref() == Some(column) {
-                held.extend(years(&segment.period).ok().flatten().unwrap_or_default());
+                held.extend(
+                    years(&segment.period, false)
+                        .ok()
+                        .flatten()
+                        .unwrap_or_default(),
+                );
             }
         }
         held.into_iter().collect()
@@ -1717,7 +1737,7 @@ impl<'a> Context<'a> {
                 }
                 Source::Manual(manual) => {
                     let years: Vec<Option<i32>> = match manual.period.items() {
-                        Ok(Some(items)) => {
+                        Some(items) => {
                             // Per item: merged, two items can lose a year of one.
                             let years: BTreeSet<i32> = items
                                 .iter()
@@ -1725,15 +1745,7 @@ impl<'a> Context<'a> {
                                 .collect();
                             years.into_iter().map(Some).collect()
                         }
-                        Ok(None) => vec![None],
-                        Err(reason) => {
-                            refusals.push(Refusal::new(
-                                "period_not_orderable",
-                                format!("/sources/{name}/period"),
-                                reason,
-                            ));
-                            continue;
-                        }
+                        None => vec![None],
                     };
                     for year in years {
                         let file_name = match year {
@@ -2117,11 +2129,12 @@ fn latest_spelling<'a>(refs: &[Column<'a>]) -> &'a str {
         .name
 }
 
-/// The one-year period `[year-01-01, year+1-01-01)`.
-fn year_period(year: i32) -> Period {
+/// The one-year period from the start of `year` to the start of the next ([`year_starts`]).
+fn year_period(year: i32, school: bool) -> Period {
+    let starts = year_starts(school);
     Period {
-        start: Some(format!("{year:04}-01-01")),
-        end: Some(format!("{:04}-01-01", year + 1)),
+        start: Some(format!("{year:04}-{starts}")),
+        end: Some(format!("{:04}-{starts}", year + 1)),
     }
 }
 

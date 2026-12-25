@@ -86,20 +86,9 @@
           "description": "A classification version's public id `class/<family>/<version>`.",
           "pattern": "^class/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$"
         },
-        "display_name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "filter": {
           "$ref": "#/$defs/ProjectCodeFilter",
           "description": "Keep only rows whose value is one of these codes; at most one binding of a\nsource has one."
-        },
-        "follow_successor": {
-          "type": "boolean",
-          "description": "Follow the variable's continues successors after it ends; absent means false.",
-          "default": false
         },
         "statistics": {
           "$ref": "#/$defs/ProjectStatisticsClass",
@@ -343,12 +332,6 @@
         "manual"
       ],
       "properties": {
-        "display_name": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "manual": {
           "$ref": "#/$defs/ProjectManualColumn"
         },

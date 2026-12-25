@@ -1,7 +1,7 @@
 {
   "data": {
     "project": {
-      "project_hash": "a78c09de4522792a4de8ed97dac01ad52639ea38ce0ba32ae41551f922ab6ef4"
+      "project_hash": "c156d9db2289ff34aa8f6f057610c0a488ee80012c764366e7d0077f758f07b4"
     },
     "entries": [
       {
@@ -41,6 +41,7 @@
         "spelling": "Klass"
       }
     ],
+    "school_year_tables": [],
     "row_keys": [
       {
         "source": "grundskola",

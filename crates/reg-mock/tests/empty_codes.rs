@@ -34,6 +34,7 @@ fn compile(fixture: &Path, project: &str, dir: &Path) -> Output {
         "data": {
             "project": { "project_hash": reg_core::project::project_hash(&checked) },
             "entries": [],
+            "school_year_tables": [],
             "row_keys": []
         },
         "meta": { "generation": "g1" }

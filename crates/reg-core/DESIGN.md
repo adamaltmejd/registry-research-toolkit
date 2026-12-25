@@ -74,12 +74,6 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
   layer checks the shape only; whether the steward needs one and whether the id is one
   of its databases are holdings findings (`database_required`, `database_unknown`,
   `not_in_database`; [../DESIGN.md](../DESIGN.md), "Linkage spaces").
-- **`Binding.follow_successor`** is an optional boolean in schema 5.1.0. Absent or
-  false orders only the named variable. True permits the catalog order layer to extend
-  along `continues` successors after that variable ends; the precise chain and refusal
-  rules live in [../DESIGN.md](../DESIGN.md). The structural layer refuses non-boolean
-  values, including explicit `null`; catalog resolution ensures the binding names a
-  variable. Other object types remain closed and refuse this field.
 - **`Binding.type`** is an optional override of the catalog type for the whole binding
   (schema 6.0.0, maintainer G10–G12 in #2071), in the catalog's published type names:
   `integer`, `decimal`, `text`, `date`, `datetime`, `boolean`, `geometry`, `uuid`,
@@ -115,7 +109,7 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
   - a catalog source keeps at least one catalog binding (`catalog_source_unbound`):
     without one its period goes unchecked, it gets no file on a steward and its manual
     columns have no mock file to join;
-  - `follow_successor`, `classification`, `type` and `filter` on a manual binding are
+  - `classification`, `type` and `filter` on a manual binding are
     `unexpected_field`: each names a catalog fact. The manual column's type lives in
     `manual.type`, because the binding `type` means "override the catalog";
   - `codes` on an `identifier` column is `identifier_codes`: the project is posted to
@@ -229,7 +223,9 @@ major, a newer minor or a different patch, as one `unsupported_schema_version` i
 would read the document as the current contract, the claim just rejected. Nothing is
 migrated or reinterpreted. An absent or non-string `schema_version` is a malformed
 document, not a version claim, and gets the structural layer's `missing_required_field`
-or `invalid_field_type`. `regkit_version` is the toolkit release as plain `X.Y.Z` (the
+or `invalid_field_type`. For a 9.0.0, 10.0.0 or 10.1.0 document the message also names
+the removed binding fields the file has (`follow_successor`, `display_name`), to delete,
+and the version to set. `regkit_version` is the toolkit release as plain `X.Y.Z` (the
 release tag is `vX.Y.Z`), and `/api/context` reports the same field. It is a record, not
 a check: nothing compares it with the loaded catalog, and the order manifest echoes it.
 
@@ -242,8 +238,7 @@ The crate splits a shape layer from a rule layer:
 
 - **Types** (`project.rs`) are pure shape. They keep each value's raw spelling (an int
   year stays an int, `"2018"` stays a string) and serialize every optional field, absent
-  as `null`; that encoding is what the project hash covers. `follow_successor` retains
-  absence separately from explicit false, although both disable following. Structural
+  as `null`; that encoding is what the project hash covers. Structural
   rules are not re-encoded as deserialization failures: that would turn the
   issue-accumulating contract into a fail-fast one, and every consumer needs the full
   list.
@@ -291,11 +286,10 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `filter_duplicate`                     | A `filter` entry repeats an earlier one in its list.                                                                                                                                                                                                                                                                |
   | `filter_multiple`                      | A second binding of one source has a `filter`.                                                                                                                                                                                                                                                                      |
   | `fqid_table_mismatch`                  | A binding's provider and register differ from its source's `table`. The table lives once, on the source.                                                                                                                                                                                                            |
-  | `invalid_period`                       | A `Source.period` is not an int year in 1900–2099, a period token, bare `"_default"`, a range with valid finite endpoints, or a valid list (empty, a non-segment member, an inverted member, unsorted or overlapping members; member paths `/period/<i>`). A calendar-impossible day (`2019-02-29`) is invalid too. |
-  | `invalid_window`                       | The study window's `to` is before its `from`.                                                                                                                                                                                                                                                                       |
+  | `invalid_period`                       | A `Source.period` is not an int year in 1900–2099, a period token, bare `"_default"`, a range with valid finite endpoints in order (`from` not after `to`), or a valid list (empty, a non-segment member, an inverted member, unsorted or overlapping members; member paths `/period/<i>`). A calendar-impossible day (`2019-02-29`) is invalid too. |
+  | `invalid_window`                       | The study window's `to` is before its `from`, or a year is outside 1900–2099.                                                                                                                                                                                                                                     |
   | `empty_bindings`                       | A source has no bindings.                                                                                                                                                                                                                                                                                           |
   | `duplicate_source_name`                | Two sources share a `name`.                                                                                                                                                                                                                                                                                         |
-  | `display_name_collision`               | Two bindings of one source share an explicit `display_name`.                                                                                                                                                                                                                                                        |
   | `duplicate_panel_id`                   | Two panels share a `panel_id`.                                                                                                                                                                                                                                                                                      |
   | `empty_members`                        | A panel has no members.                                                                                                                                                                                                                                                                                             |
   | `source_referenced_by_multiple_panels` | One source appears in two panels.                                                                                                                                                                                                                                                                                   |

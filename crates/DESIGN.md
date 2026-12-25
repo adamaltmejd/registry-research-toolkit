@@ -729,8 +729,7 @@ variable can still be sensitive.
   a cycle or give a table a second successor on one day refuse at their statement
   locations. The existing link stage still drops invalid source-only successions;
   curation does not choose between them or change that evidence. Order following uses
-  these same rows (`follow_successor`, D-10); continuation proposals use the findings
-  output described above.
+  these same rows; continuation proposals use the findings output described above.
 - `label_of` is a relation consumed by the runtime's graph endpoint. The converter's
   legacy code/label pairs created presentation groups; D-3c does not synthesize those
   legacy groups, change identity or alter order bindings.
@@ -1697,7 +1696,7 @@ with `--catalog <steward>` ("Holdings").
 
 ## The logical order
 
-`order` runs the order check on a 10.1.0 project and returns the logical order as
+`order` runs the order check on an 11.0.0 project and returns the logical order as
 `data`, or the error `order_blocked`. `validate` runs the same check and returns the
 same findings as issues. Both transports call the one implementation in `reg-catalog`,
 which is what makes their results identical, except for one note only a successful
@@ -1738,7 +1737,7 @@ for the open sentinels; a timeless table has `{start: null, end: null}`.
 the source names none of, located at the source), `release_unresolved` and
 `release_outside_period` (a named release the table lacks or that has no requested day,
 located at the name), `classification_incompatible`, `period_default_on_dated_table`,
-`period_on_timeless_table`, `period_not_orderable` and `project_empty` (no sources; a
+`period_on_timeless_table` and `project_empty` (no sources; a
 whole-project finding) and `source_outside_window` (a dated source period wholly outside
 the study window). Warnings and infos do not: `classification_version_ambiguous`,
 `preliminary_data` (a window only a preliminary release covers; final wins where both
@@ -1756,8 +1755,9 @@ the order check's to state in its own tests; the rules that shape them:
 
 - A retired id reports "retired in <version>" and names no successor; no operation
   follows `ident_retired`.
-- `variable_replaced` reports an incoming `continues` edge. By default it is a warning
-  and the edge is not followed. Opt-in refusal can raise it to an error (below).
+- `variable_replaced` is a warning for an incoming variable `continues` edge, naming
+  the successor. The edge is not followed: ordering the successor is a binding of its
+  own.
 - Of the window kinds, only `ambiguous` blocks. A preliminary segment orders with a
   warning (selecting an edition is deferred until curation), and two class versions on
   one day that the binding does not pin are a warning.
@@ -1813,27 +1813,36 @@ the order check's to state in its own tests; the rules that shape them:
   reported, by the logical check or the holdings stage (no `period_clipped`, no
   `coverage_gap`, no clip when nothing else is missing): that year reads as delivered,
   and no whole year fills the gap (frontend DESIGN.md → Time, #2389; #2409). A steward
-  order still lists only the delivered days as entries. The year is the request's unit:
-  a school year when every requested span starts and ends on 1 July, else a calendar
-  year. A unit the request covers whole that nothing delivers is reported whole, so a
-  missing 31 December snapshot names its year, not its day. A clip's `ordered` is its
-  `requested` less the reported gaps, so `requested` less `ordered` names exactly the
-  units the findings report (#2392; maintainer, PR #2389, 2026-11-10: the server fixes
-  the gaps). One such gap is named, without changing the clip or the entries: where it
+  order still lists only the delivered days as entries. The year is the table's unit,
+  not the request's. A table is a **school-year table** when every primary release runs
+  from a 1 July to a 1 July (a steward's own releases included); one with no releases is
+  judged by its own dated bounds, and every other table, a mixed one included, is a
+  calendar one. A source is judged in school years only when every table serving it is a
+  school-year one, so a source that runs into a calendar successor table is judged by
+  calendar years. The order check derives this from the releases, not the catalog build,
+  and answers `school_year_tables`, the school-year tables among those the order reads:
+  the project page takes its grain from it and `reg-mock` splits those tables' files at
+  1 July. Three published tables mix the two and are judged as calendar ones:
+  `scb/aes/undersokningen-om-vuxnas-deltagande-i-utbildning-aes`,
+  `scb/utbildningsanalyser/distansundervisning-grundskola` and
+  `scb/utbildningsanalyser/distansundervisning-gymnasieskolan`. A unit the request
+  covers whole that nothing delivers is reported whole, so a
+  missing 31 December snapshot names its year, not its day. A request for whole calendar
+  years cuts a school year at each end. The half it asks for is judged by the calendar
+  year it lies in: nothing is reported for it where that year has delivery, and where it
+  has none the finding names the whole school year, days outside the request included. A
+  clip's `ordered` is its `requested` less the reported gaps, so `requested` less
+  `ordered` names the requested days of the units the findings report (#2392; maintainer,
+  PR #2389, 2026-11-10: the server fixes the gaps). One such gap is named, without changing the clip or the entries: where it
   is whole delivered files (primary releases of a serving table, read on the days the
   source selects them, that the variable has no segment in, such as three of four
   quarterly files), `variable_absent_from_files` is one info per table and requested
-  year naming those files' periods, judged against the whole binding's clips (a followed
-  binding's too, after its hops); a file
+  year naming those files' periods, judged against the whole binding's clips; a file
   crossing a year boundary counts in each year it misses (COS ruling 2026-11-20,
   #2603). A file's period is named less the days the order delivers from another file
   or table, so a file overlapping one that has the variable names only the days nothing
-  delivers, and overlapping periods read as one (#2617). A followed binding reads each hop's files through that hop: the
-  days past a variable's end before its successor starts are the earlier hop's, in its
-  tables; outside the source's chain a successor's table serves from its first to its
-  last segment day, the table of its last day on through the hop's last requested day. A day of a later hop with no
-  successor segment still blocks (`outside_availability`), and the info names its file
-  (#2613). A gap inside a file, or where no file is delivered, still gives nothing.
+  delivers, and overlapping periods read as one (#2617). A gap inside a file, or where no
+  file is delivered, still gives nothing.
 - A `period_clipped` names another variable that has data in a serving table on the
   clipped days when the catalog links the two: a `continues` edge either way, or the
   same delivered column (the folded column name) in that table. Each is named with the
@@ -1841,9 +1850,8 @@ the order check's to state in its own tests; the rules that shape them:
   may be only part of the clip; a named release's own clip names those in that release.
   The finding lists their fqids in `related_fqids`, so a reader resolves their names
   as it does `variable`'s (#2616).
-  Nothing is guessed from similar names (COS ruling 2026-11-20, #2603). A followed
-  binding (`follow_successor`) rebuilds its clips over the whole chain and names none,
-  and a steward's server names none: what a steward holds is decided per database and
+  Nothing is guessed from similar names (COS ruling 2026-11-20, #2603). A steward's
+  server names none: what a steward holds is decided per database and
   release by the holdings stage, which this check does not repeat. The holdings stage
   drops a `variable_absent_from_files` for a year it clips whole.
 - Finding messages write their days in plain words at their grain: `2019`, `2018 to
@@ -2900,7 +2908,7 @@ holdings pair come from startup configuration, with no request owner override. T
 order file is written in the project's `extract_format` (`dta`, `parquet` or `csv`),
 a required project field (reg-core DESIGN.md, "Scope"), so materialization resolves no
 default. `project.rs::SCHEMA_VERSION` admits
-10.1.0 exactly; every other version is `unsupported_schema_version`. Older projects are
+11.0.0 exactly; every other version is `unsupported_schema_version`. Older projects are
 re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Maturity and
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
 format is refused with `missing_required_field` at `/extract_format`. The manifest
@@ -3118,9 +3126,8 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   where its level is: nothing as a warning (those years are not delivered), other years
   or removing the variable as an error (#2220). A day of an
   `ambiguous_delivered_owners` notice that names the variable among its rivals is `mapping_missing` even when the rest is held. A clip is
-  the binding's own: its requested days are the logical clip recorded under the project
-  binding's variable, so a `follow_successor` binding whose entries name only successors
-  still reports the days lost between hops.
+  the binding's own: its requested days are the logical clip recorded under the binding's
+  variable.
 - A steward order already names catalog sources' files, format and stored columns, so
   `validate`, `order` and `materialize_order` refuse `delivery.{path,file,files,layout}`,
   `binding.stored`, and `delivery.period` on a row-filtered file as
@@ -3186,7 +3193,7 @@ to resolve against.
 - **Order check.** A catalog source is checked over its catalog bindings, and keeps at
   least one; its manual bindings are skipped (no resolution, no clip, no
   `binding_type_differs`). A manual source gets no catalog check, only the
-  document-only rules `source_outside_window` and `period_not_orderable`. Each source
+  document-only rule `source_outside_window`. Each source
   with manual items gets one `manual_item` at `/sources/<i>` naming its manual
   columns, not one per column: `order.manual` already lists each (Operator). It is a
   warning on a catalog source, whose manual columns the order file extracts, and an info
@@ -3196,7 +3203,7 @@ to resolve against.
   gap or a clip, and a project with no catalog source skips that stage (it would
   otherwise block on `database_required`).
 - **`LogicalOrder.manual`** lists each manual binding, by source then binding:
-  `source`, `binding`, the stated `column`, `type` and `display_name`, the source's
+  `source`, `binding`, the stated `column` and `type`, the source's
   `table` (a catalog source) or its `provider_name` and `register_name` (a manual
   source), and the source's requested `period`, unclipped since nothing says where it
   is delivered. Codes are not copied; the project is their one home. Putting them in
@@ -3330,8 +3337,7 @@ shows the variable's codes of four or more characters without a dot; a column th
 shows only three-character codes is not evidence. On such a column a dotted entry is
 `filter_code_spelling`, whether or not the column has a code list, and the other entries
 are checked against the listed codes with their dots removed, with no
-`filter_spelling_unstated` for a dot (a comma still warns). A followed binding is
-refused only where every variable it is served from states it. `reg-mock` writes such a
+`filter_spelling_unstated` for a dot (a comma still warns). `reg-mock` writes such a
 variable's codes without dots, and holds a column to the spelling where every variable
 in it states it.
 
@@ -3376,7 +3382,7 @@ source, as `row_filter_union`:
   requested or not. A column of the `Owners` kind holds one variable in 2017 and another
   in 2019 with no period column, so a filter on the 2017 variable would also read, and
   wrongly keep or drop, the 2019 rows. The variable's own mappings are those that serve
-  its references, a successor hop's included. Days a blocked placement left to rival owners
+  its references. Days a blocked placement left to rival owners
   (a holdings notice with candidates, such as `ambiguous_delivered_owners`) refuse the
   same way where the file reads them: their rows' variable is unsettled. All three are rare; narrowing the period or
   removing the filter is the remedy and the message says so. A source that binds only
@@ -3842,42 +3848,6 @@ has no tables, so the mismatch is shown.
 
 The reader takes its own project version exactly (`unsupported_schema_version`), with no
 migration path.
-
-`follow_successor` is optional and accepts only a boolean; explicit null is refused.
-Absence and false leave order routing unchanged. It belongs to a binding's variable, not
-a source, panel or other object (unknown keys remain `unexpected_field`). Every binding
-must resolve to a variable; a non-variable reference is `fqid_unresolved`, also when the
-field is present and false.
-
-With true, follow incoming variable-to-variable `continues` rows, regardless of whether
-their provenance is source or curated. Retain the original binding index, display name
-and type declarations, but emit each entry with its actual variable, provider, register,
-table, spelling and form. Each hop starts at the later of the predecessor's exclusive
-coverage end and the relation's stated start day. Never replace an earlier window or
-fill an internal gap in the predecessor. Follow transitively, including intermediate
-variables outside the requested period; stop when no requested day remains or no
-successor exists. A missing interval between hops is explicitly clipped. No date is
-inferred for an undated relation.
-
-A successor remains a separate register-scoped variable. Prefer the source's explicit
-table succession chain when the successor occurs there, honoring its dated table
-routing. Otherwise use the successor's segment tables, requiring exactly one table per
-requested day. This also permits a cross-register successor without inventing a
-cross-register variable or a new source. Those serving tables contribute their own row
-keys. Overlapping candidate tables are `ambiguous_window`, never an arbitrary table
-choice.
-
-When the request extends beyond a predecessor's end, multiple successor rows or an
-undated successor block with `variable_replaced` at error level. A cycle or a hop that
-cannot advance is `ambiguous_window`. Ordinary segment checks still apply: ambiguous
-successor segments block with `ambiguous_window`. Every uncovered requested successor
-window blocks with `outside_availability`: withheld occurrences retain no variable
-identity, so missing successor coverage cannot safely be treated as an ordinary clip.
-This is deliberately conservative even for a terminal successor. A withheld identity
-absent from the published catalog cannot be invented or resolved by its label. Only
-published relation endpoints can be followed. Ordinary bindings and the predecessor
-retain explicit clipping; preliminary data remains a warning. A refusal blocks the whole
-order with the existing structured findings, never returns a partial order.
 
 A panel is a named grouping of sources with a comment. Which keys join across members is
 the researcher's call; the order check does not compare them. The document names no keys:

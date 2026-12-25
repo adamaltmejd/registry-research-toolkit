@@ -1,0 +1,12 @@
+{
+  "ok": false,
+  "issues": [
+    {
+      "level": "error",
+      "code": "invalid_period",
+      "path": "/sources/0/period",
+      "message": "period range is inverted (starts 2020-01-01, ends 2019-12-31): put 'from' first",
+      "successor_fqid": null
+    }
+  ]
+}

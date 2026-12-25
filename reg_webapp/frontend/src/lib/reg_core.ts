@@ -115,8 +115,8 @@ export function sourcePeriodYears(period: unknown): [number, number][] | null {
 }
 
 /** The days a study window (`{from, to}` int years) covers, January 1 through
- * December 31, not held to the period grammar's years (the window check accepts
- * any int years); null for an inverted window or a year past four digits. */
+ * December 31, not held to the period grammar's years (the page reads a draft it
+ * has not checked, as `StudyWindow::interval` in `project.rs` does); null for an inverted window or a year past four digits. */
 export function studyWindowInterval(window: {
   from: number;
   to: number;

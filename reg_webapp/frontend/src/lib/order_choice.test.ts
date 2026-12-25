@@ -53,7 +53,7 @@ function press(
       table: TABLE,
       period: { from, to },
       releases: named,
-      bindings: [{ variable, follow_successor: false }],
+      bindings: [{ variable }],
     })),
   };
   const input = {
@@ -89,7 +89,7 @@ function press(
     coverage: [],
     sharedDays: new Map([[TABLE, shared(releases)]]),
     draft: {
-      schema_version: "10.1.0",
+      schema_version: "11.0.0",
       regkit_version: "0.0.0-dev",
       catalog: "global",
       name: "Order",

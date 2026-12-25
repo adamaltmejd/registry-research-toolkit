@@ -2,7 +2,7 @@
   "note": "`demo/pins/h` has a spring release on class/kind/v1 and an autumn release on class/kind/v2, both in 2024. A pin on v1 removes July to December 2024. A requested year delivered on some day usually reads as delivered (#2389), but a pin's days are data the catalog has and the order leaves out, so they are a `period_clipped` naming the pin, and `clips` ends at July. Fails if the year tolerance hides the pin's days. Oracle: the fixture's JSONL releases and the two `set classification` statements.",
   "fixture": "classification-pins",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "regkit_version": "0.64.0",
     "catalog": "global",
     "name": "Order case",

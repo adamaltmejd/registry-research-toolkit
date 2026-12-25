@@ -1,7 +1,7 @@
 {
   "note": "Halves (no period column) holds all of 2024. `demo/waves/kod` and `demo/waves/alt` follow class/kind/v1 to June and v2 from July, and both bindings pin v1, so the entries and clips end at July while the file still holds both columns after it. `Kod` stays `kod`: its note says the codes are not the pinned ones. The steward gives `Alt` to `demo/waves/other` from July: its note says the values may be another variable's. Fails if a finding claims the days will not be delivered, omits its column, calls `Kod` another variable, or says `Alt` holds `alt` under other codes. Oracle: the fixture's releases, its `set classification` statements, halves.toml's mappings and crates/DESIGN.md (order findings).",
   "project": {
-    "schema_version": "10.1.0",
+    "schema_version": "11.0.0",
     "extract_format": "parquet",
     "regkit_version": "0.71.0",
     "catalog": "fixture",

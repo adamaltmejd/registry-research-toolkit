@@ -9,7 +9,6 @@
       "binding": 0,
       "classification": null,
       "delivered_table": "Kvartalsregistret",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2020-04-01",
@@ -31,7 +30,6 @@
       "binding": 0,
       "classification": null,
       "delivered_table": "Kvartalsregistret",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2020-10-01",
@@ -101,7 +99,8 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.92.0",
-    "schema_version": "10.1.0"
+    "schema_version": "11.0.0"
   },
+  "school_year_tables": [],
   "row_keys": []
 }

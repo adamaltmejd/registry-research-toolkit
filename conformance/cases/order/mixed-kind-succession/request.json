@@ -1,0 +1,23 @@
+{
+  "note": "`skift/ny` (calendar releases) continues `skift/gammal` (school years) from 2019-01-01. Ordering LA2016..LA2018 is served by both, so the source is judged in calendar years: 2017 has delivery and reads as ordered, 2018 is reported. Fails if the finding names 2017/2018 (the unit of the first table or of the request), if the days either table serves are dropped, or if `school_year_tables` is not exactly `demo/skift/gammal`. Oracle: the fixture's JSONL and crates/DESIGN.md → the clip rule.",
+  "fixture": "orders",
+  "project": {
+    "schema_version": "11.0.0",
+    "regkit_version": "0.124.0",
+    "catalog": "global",
+    "name": "Order case",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "s",
+        "table": "demo/skift/gammal",
+        "period": {"from": "LA2016", "to": "LA2018"},
+        "bindings": [
+          {
+            "variable": "demo/skift/poang"
+          }
+        ]
+      }
+    ]
+  }
+}

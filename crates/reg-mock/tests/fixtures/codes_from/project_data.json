@@ -1,5 +1,5 @@
 {
-  "schema_version": "10.1.0",
+  "schema_version": "11.0.0",
   "regkit_version": "0.70.0",
   "catalog": "global",
   "name": "Codes from lookup fixture",
@@ -12,19 +12,15 @@
       "unit": "person",
       "bindings": [
         {
-          "variable": "scb/lisa/sun2000inr",
-          "display_name": "Sun2000Inr"
+          "variable": "scb/lisa/sun2000inr"
         },
         {
-          "display_name": "PersonNr",
           "manual": { "column": "PersonNr", "type": "identifier" }
         },
         {
-          "display_name": "Sjukhus",
           "manual": { "column": "Sjukhus", "type": "text" }
         },
         {
-          "display_name": "Avdelning",
           "manual": {
             "column": "Avdelning",
             "type": "text",
@@ -32,51 +28,41 @@
           }
         },
         {
-          "display_name": "OutsideUp",
           "manual": { "column": "OutsideUp", "type": "text" }
         },
         {
-          "display_name": "OutsideAbs",
           "manual": { "column": "OutsideAbs", "type": "text" }
         },
         {
-          "display_name": "OutsideSymlink",
           "manual": { "column": "OutsideSymlink", "type": "text" }
         },
         {
-          "display_name": "Dup",
           "manual": { "column": "Dup", "type": "text" }
         },
         {
-          "display_name": "Empty",
           "manual": { "column": "Empty", "type": "text" }
         },
         {
-          "display_name": "MissingCol",
           "manual": { "column": "MissingCol", "type": "text" }
         },
         {
-          "display_name": "BadQuote",
           "manual": { "column": "BadQuote", "type": "text" }
         },
-        { "variable": "scb/lisa/diagnos", "display_name": "Diagnos" },
-        { "variable": "scb/lisa/operation", "display_name": "Operation" },
+        { "variable": "scb/lisa/diagnos" },
+        { "variable": "scb/lisa/operation" },
         {
           "variable": "scb/lisa/examdatum",
-          "display_name": "Examdatum",
           "stored": { "type": "text" }
         },
         {
           "variable": "scb/lisa/startdatum",
-          "display_name": "Startdatum",
           "stored": { "type": "text", "date_encoding": "yyyymmdd" }
         },
         {
           "variable": "scb/lisa/slutdatum",
-          "display_name": "Slutdatum",
           "stored": { "type": "int32" }
         },
-        { "variable": "scb/lisa/kontroll", "display_name": "Kontroll" }
+        { "variable": "scb/lisa/kontroll" }
       ]
     }
   ]

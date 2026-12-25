@@ -253,19 +253,15 @@ export function catalogPeriodRuns(
 }
 
 /** `pieces` of a table, cut to a project's days, in the table's own grain
- * (DESIGN.md → Time). A table delivered in school years (its catalog period's
- * dated bounds on 1 July) widens each piece to the school years its days fall
- * in: the file of a school year cut at 1 January is delivered whole, so the
- * piece reads `1980/1981–…`, not `1981–…` (#2416, maintainer 2026-11-11). Any
- * other table's pieces, and open bounds, are returned as they are. */
+ * (DESIGN.md → Time). A school-year table (the order's `school_year_tables`)
+ * widens each piece to the school years its days fall in: the file of a school
+ * year cut at 1 January is delivered whole, so the piece reads `1980/1981–…`,
+ * not `1981–…` (#2416, maintainer 2026-11-11). Any other table's pieces, and
+ * open bounds, are returned as they are. */
 export function inTableGrain(
   pieces: readonly CatalogPeriod[],
-  table: CatalogPeriod | undefined,
+  school: boolean,
 ): CatalogPeriod[] {
-  const bounds = table ? [table.start, table.end] : [];
-  const school =
-    bounds.some((bound) => bound !== null) &&
-    bounds.every((bound) => bound === null || bound.endsWith("-07-01"));
   if (!school) return [...pieces];
   // The 1 July on or before `day`, or on or after it.
   const july = (day: string, after: boolean) => {

@@ -1,6 +1,6 @@
 {
   "data": {
-    "project": { "project_hash": "59563309703af7d35e5f4c533ff4bcd0f6a693a1d70db98f2d131bef25ca21b2" },
+    "project": { "project_hash": "f782e760bc37cf007a11772d2aa94f0a519f2d218a2e5f14bbd88c9812aee27b" },
     "entries": [
       {
         "source": "lisa",
@@ -66,6 +66,7 @@
         "spelling": "Kontroll"
       }
     ],
+    "school_year_tables": [],
     "row_keys": []
   },
   "meta": { "generation": "g1" }

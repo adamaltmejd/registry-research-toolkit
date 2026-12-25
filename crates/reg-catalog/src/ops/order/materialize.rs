@@ -199,8 +199,8 @@ fn build(
             entry.release.as_deref(),
             space,
         )?;
-        // Keyed by the project binding's own variable: a followed successor's entry
-        // names the successor, but its logical clip is recorded under the binding.
+        // Keyed by the project binding's own variable, which its logical clip is
+        // recorded under.
         let binding = bindings.entry((s, entry.binding)).or_insert_with(|| {
             (
                 project
@@ -431,6 +431,7 @@ fn build(
             row_filter.as_ref(),
             &Held {
                 server,
+                order,
                 owners: &owners,
                 scanned: &scanned,
                 days: &draft.days,
@@ -1223,7 +1224,7 @@ fn clip(
 ) -> Vec<Clip> {
     let open = server.open;
     let mut clips = Vec::new();
-    for (&(s, b), (variable, requested, holds)) in bindings.iter_mut() {
+    for (&(s, b), (variable, _, holds)) in bindings.iter_mut() {
         let path = format!("/sources/{s}/bindings/{b}");
         let by_release = std::mem::take(holds);
         let held = merge(by_release.values().flatten().copied().collect());
@@ -1241,26 +1242,16 @@ fn clip(
         let source = sources[s].name();
         // The source's own request, not the logical entries: those are already cut to
         // catalog coverage, and the logical check may have left that cut unreported.
-        let stated = match sources[s].period().items() {
-            Ok(Some(items)) => Some(merge(
+        let asked = match sources[s].period().items() {
+            Some(items) => merge(
                 items
                     .iter()
                     .map(|(lo, hi)| (super::day(lo), super::day(hi) + 1))
                     .collect(),
-            )),
-            Ok(None) => Some(vec![open]),
-            Err(_) => None,
+            ),
+            None => vec![open],
         };
-        let asked = stated.unwrap_or_else(|| {
-            order
-                .clips
-                .iter()
-                .find(|c| c.source == source && &c.variable == variable)
-                .map_or_else(
-                    || merge(std::mem::take(requested)),
-                    |c| merge(c.requested.iter().map(|p| p.days(open)).collect()),
-                )
-        });
+        let unit = order.unit(source);
         // A gap inside a requested year the binding delivers in part is not reported
         // (#2409), judged over the whole binding: its entries can split mid-year
         // ([`reported_gaps`]).
@@ -1278,7 +1269,7 @@ fn clip(
             };
             let release = lane_gaps.iter().find(|(g, _)| *g == f).map(|(_, r)| r);
             let delivered = release.map_or_else(|| held.clone(), lane);
-            let reported = reported_gaps(&[piece], &asked, &delivered);
+            let reported = reported_gaps(unit, &[piece], &asked, &delivered);
             release_clipped |= release.is_some() && !reported.is_empty();
             for sub in reported {
                 let mut part = f.clone();
@@ -1325,7 +1316,7 @@ fn clip(
             .any(|c| c.source == source && c.binding == b && !c.pinned.is_empty());
         if pinned
             || release_clipped
-            || !reported_gaps(&minus(&asked, &held), &asked, &held).is_empty()
+            || !reported_gaps(unit, &minus(&asked, &held), &asked, &held).is_empty()
         {
             let periods = |days: &[Span]| days.iter().map(|&(a, z)| server.period(a, z)).collect();
             clips.push(Clip {
@@ -2018,6 +2009,7 @@ fn row_filter(
 /// each source asked of any file, those its tables deliver, and the open window.
 struct Held<'a> {
     server: &'a Server,
+    order: &'a LogicalOrder,
     owners: &'a BTreeMap<String, Owners>,
     scanned: &'a [Span],
     days: &'a SourceDays,
@@ -2223,7 +2215,8 @@ fn source_filter(
             .collect(),
     );
     let without = on_delivered(&minus(&held.days[&s], &covered), held.delivered);
-    let without = reported_gaps(&without, &held.asked[&s], &covered);
+    let unit = held.order.unit(name);
+    let without = reported_gaps(unit, &without, &held.asked[&s], &covered);
     if !without.is_empty() {
         return Err(error(
             "filter_column_missing",
@@ -2252,7 +2245,7 @@ fn refusal(
     // The runner filters every row it reads, so a column that holds another variable
     // in some of them (by the holdings' mappings over those days, requested or not)
     // would lose those rows to this variable's codes. The variable's own are the
-    // mappings that serve its references (a successor hop's included).
+    // mappings that serve its references.
     let refs: Vec<(i64, i64)> = column
         .refs
         .iter()

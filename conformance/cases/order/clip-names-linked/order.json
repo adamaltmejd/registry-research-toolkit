@@ -27,7 +27,6 @@
       "binding": 0,
       "classification": null,
       "delivered_table": "Bytesregistret",
-      "display_name": null,
       "length": null,
       "period": {
         "end": "2020-01-01",
@@ -115,7 +114,8 @@
   "project": {
     "name": "Order case",
     "regkit_version": "0.92.0",
-    "schema_version": "10.1.0"
+    "schema_version": "11.0.0"
   },
+  "school_year_tables": [],
   "row_keys": []
 }

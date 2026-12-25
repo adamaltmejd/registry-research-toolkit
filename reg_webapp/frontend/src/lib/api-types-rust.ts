@@ -717,6 +717,11 @@ export interface components {
             project: components["schemas"]["OrderProject"];
             /** @description Per source, then by period start. */
             row_keys: components["schemas"]["OrderRowKeys"][];
+            /**
+             * @description The school-year tables (delivered 1 July to 30 June) among those `entries` and
+             *     `row_keys` read, by public id. A year of such a table is a school year.
+             */
+            school_year_tables: string[];
         };
         /** @description The order file: one file per table and delivery, with its columns. */
         Manifest: {
@@ -885,8 +890,6 @@ export interface components {
              *     releases.
              */
             delivered_table: string;
-            /** @description As the project states it. */
-            display_name: string | null;
             /** Format: int64 */
             length: number | null;
             /** @description The requested period cut to what the table has; `{start: null, end: null}` for a timeless table. */
@@ -921,7 +924,6 @@ export interface components {
             binding: number;
             /** @description The column name as the delivery spells it. */
             column: string;
-            display_name: string | null;
             /**
              * @description The source's requested periods, unclipped; `{start: null, end: null}` for a
              *     timeless source.
@@ -994,17 +996,11 @@ export interface components {
         ProjectCatalogBinding: {
             /** @description A classification version's public id `class/<family>/<version>`. */
             classification?: string | null;
-            display_name?: string | null;
             /**
              * @description Keep only rows whose value is one of these codes; at most one binding of a
              *     source has one.
              */
             filter?: components["schemas"]["ProjectCodeFilter"];
-            /**
-             * @description Follow the variable's continues successors after it ends; absent means false.
-             * @default false
-             */
-            follow_successor: boolean;
             /**
              * @description Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
              *     refused beside `type = "identifier"`.
@@ -1157,7 +1153,6 @@ export interface components {
         };
         /** @description A column the catalog does not document, entered by hand. */
         ProjectManualBinding: {
-            display_name?: string | null;
             manual: components["schemas"]["ProjectManualColumn"];
             /**
              * @description Override for `describe_data.R`'s statistics class (`code`, `number`, or `date`);
