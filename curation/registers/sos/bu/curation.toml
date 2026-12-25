@@ -1182,3 +1182,45 @@ kind = "set"
 subject = "var:specifikation-insatsen"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the grounds for care under LVU: the home environment, the young person's own behaviour or both. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:insats-form"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the legal basis of the care: codes 05 and 26 are taking into care and care under LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:instyp"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the type of measure: codes 05 and 26 are taking into care and care under LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:pagins"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the ongoing measure: codes 05 and 26 are taking into care and care under LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:plac-form"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the type of home the child or young person was placed in: code G is a special residential home under 12 § LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:placform"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the type of home the child or young person was placed in: code 6 is a residential home under 12 § LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vartbarn"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states where the child or young person went after the measure: code 06 is care under LVU. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:efter-insats"
+fields = { "sensitive" = true }
+evidence = "COS reading 2026-12-25, on two grounds: it follows from the maintainer's yes (2026-12-25) to values that only show care was given, and from LVM care already being marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the child's or young person's situation after the measure: code 6 is placement under LVU. Socialstyrelsen states no sensitivity."
