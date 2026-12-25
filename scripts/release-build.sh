@@ -150,7 +150,7 @@ verify_out=${private:-$evidence}
 (
 	# Exit 0: no changes, 1: changes to review, 2: error.
 	status=0
-	target/release/reg-build diff "$prev" "$db" > "$evidence/catalog-diff.txt" \
+	target/release/reg-build diff "$prev" "$db" -n 1000000 > "$evidence/catalog-diff.txt" \
 		2> "$evidence/catalog-diff.err" || status=$?
 	json=0
 	target/release/reg-build diff "$prev" "$db" --json > "$verify_out/catalog-diff.json" \
