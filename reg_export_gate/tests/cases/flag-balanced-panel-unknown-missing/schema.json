@@ -1,0 +1,53 @@
+{
+  "format": "reg-export-gate/schema",
+  "format_version": 1,
+  "name": "rows",
+  "version": 1,
+  "files": [
+    {
+      "name": "rows.parquet",
+      "columns": [
+        {
+          "name": "year",
+          "type": "integer",
+          "role": "dimension"
+        },
+        {
+          "name": "n_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "rows_true",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "rows_key",
+          "type": "integer",
+          "role": "check_only"
+        },
+        {
+          "name": "n_persons",
+          "type": "integer",
+          "role": "person_count",
+          "units": "n_true",
+          "cell_key": "n_key"
+        },
+        {
+          "name": "n_rows",
+          "type": "integer",
+          "role": "count",
+          "units": "rows_true",
+          "cell_key": "rows_key",
+          "persons": "n_true"
+        }
+      ]
+    }
+  ]
+}

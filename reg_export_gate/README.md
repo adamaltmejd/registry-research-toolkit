@@ -113,13 +113,28 @@ counts <- data.frame(
 by_year <- cells("year")
 means <- aggregate(list(value = d$value), d["year"], mean, na.rm = TRUE)
 by_year <- merge(by_year, means)
+# Persons with a value that is not zero: a mean on 1 or 2 of them is suppressed.
+some <- d[!is.na(d$value) & d$value != 0, ]
+totals <- aggregate(list(total = some$value), some[c("year", "id")], sum)
+by_year$nonzero_true <- as.integer(table(factor(totals$year, by_year$year)))
+# The share of the year's total held by the largest person and the two largest: the gate
+# flags `dominance` from them. NA for a value that can be negative.
+share <- function(n) {
+  vapply(by_year$year, function(y) {
+    x <- sort(totals$total[totals$year == y], decreasing = TRUE)
+    if (length(x)) sum(head(x, n)) / sum(x) else 0
+  }, 0)
+}
+non_negative <- all(d$value >= 0, na.rm = TRUE)
 statistics <- data.frame(
   table = "mean_by_year", year = as.integer(by_year$year), group_1 = NA_character_,
   group_2 = NA_character_, group_3 = NA_character_, group_4 = NA_character_,
   group_5 = NA_character_, unit = NA_character_,
-  statistic = "mean_value", n_true = by_year$n_true, n_key = by_year$n_key,
-  units_true = NA_integer_, units_key = NA_integer_, top_1_share = NA_real_,
-  top_2_share = NA_real_, review_flag = NA_character_, value = by_year$value
+  statistic = "mean", variable = "value", n_true = by_year$n_true, n_key = by_year$n_key,
+  units_true = NA_integer_, units_key = NA_integer_, nonzero_true = by_year$nonzero_true,
+  top_1_share = if (non_negative) share(1) else NA_real_,
+  top_2_share = if (non_negative) share(2) else NA_real_,
+  review_flag = NA_character_, value = by_year$value
 )
 # A mean over no values is NaN in R; the gate refuses NaN, so make it NA.
 statistics$value[is.nan(statistics$value)] <- NA
@@ -203,7 +218,7 @@ digits, then capitals, then lowercase),
   | `setup`      | A path, package, schema or policy problem, or writing the export failed; see the rule                                      |
   | `inventory`  | `staging` does not hold exactly the schema's files: one missing, an extra or hidden file, a folder, a stray `receipt.json` |
   | `structure`  | A file is not Parquet, a column is missing, extra, out of order or of the wrong type, or a truth, key or design figure is impossible (a negative truth, a key on a true 0) |
-  | `disclosure` | A NaN (use `NA`), or a statistic without its truth                                                                         |
+  | `disclosure` | A NaN (use `NA`), or a statistic without its truth or its `nonzero_true`                                                   |
   | `backstop`   | A published value, text or number, looks like a personnummer                                                               |
 
 The `backstop` scan is a last check, not a control. MONA data carries pseudonymized

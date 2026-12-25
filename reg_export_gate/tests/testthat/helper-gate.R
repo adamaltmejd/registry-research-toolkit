@@ -108,6 +108,19 @@ splice_before_footer <- function(path, text) {
   writeBin(c(bytes[seq_len(at)], charToRaw(text), bytes[(at + 1L):n]), path)
 }
 
+# Overwrites every occurrence of `text` in the file with the bytes `hex` names,
+# as many as it has: text no writer would write.
+replace_bytes <- function(path, text, hex) {
+  bytes <- readBin(path, "raw", file.size(path))
+  to <- as.raw(strtoi(substring(hex, seq(1L, nchar(hex), 2L), seq(2L, nchar(hex), 2L)), 16L))
+  at <- grepRaw(text, bytes, fixed = TRUE, all = TRUE)
+  stopifnot(length(at) > 0L, length(to) == nchar(text))
+  for (i in at) {
+    bytes[i + seq_along(to) - 1L] <- to
+  }
+  writeBin(bytes, path)
+}
+
 # An entry's optional `repeat` count (base R's %||% needs R 4.4).
 repeats <- function(x) if (is.null(x$`repeat`)) 1L else x$`repeat`
 
@@ -142,7 +155,15 @@ materialize <- function(dir, files) {
           schema <- schema$SetField(i - 1L, schema[[i]]$WithMetadata(meta))
         }
       }
-      arrow::write_parquet(table$cast(schema), path)
+      swap <- spec$replace_bytes
+      arrow::write_parquet(
+        table$cast(schema),
+        path,
+        compression = if (is.null(swap)) "snappy" else "uncompressed"
+      )
+      if (!is.null(swap)) {
+        replace_bytes(path, swap$text, swap$hex)
+      }
       if (!is.null(spec$inner_bytes)) {
         splice_before_footer(path, spec$inner_bytes)
       }

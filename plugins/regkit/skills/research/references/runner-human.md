@@ -45,11 +45,25 @@ while the human browses. `connect` opens the default browser, so for that profil
 the login page it prints in that profile, within a minute.
 
 Before approving a run there, read the text columns of its tables for ids and personal
-names; in a `describe` run they hold the delivery's file and column names. Check also
+names; in a `describe` run they hold the delivery's file and column names, and on rows
+flagged `id_like_labels` the labels may be ids. Check also
 for what the export gate does not stop: a minimum, a maximum or a percentile outside
-`quantiles.parquet`; a small share or an exact count given as a statistic; a weighted
-quantile where a few persons carry much of the weight; and a Total row whose shown groups
-leave one out, which the difference gives back.
+`quantiles.parquet`; a small share or an exact count given as a statistic; a row flagged
+`zero_contributors`, a figure that is not 0 where no value is; a weighted quantile where a
+few persons carry much of the weight; and a Total row whose shown groups leave one out,
+which the difference gives back.
+
+On a row flagged `dominance` one unit holds half the total or two hold 70%, so another
+contributor can estimate the largest one's value. About firms or other organisations, do
+not approve it: have the group merged or the figure left null, and run again. About
+persons it is a prompt to look, not a stop: approve only if someone who knows the group
+could not tell who the largest person is, and have small or local groups and sensitive
+outcomes merged. A variable that can be negative gets no such flag from the gate, so read
+its means on small groups yourself.
+
+A regression's intercept, a difference beside its control mean, or a term of a model without
+an intercept, can give a group's mean the gate would suppress (1 or 2 persons with a
+non-zero value): check the group.
 
 ## The git remote
 

@@ -75,7 +75,9 @@ Its `mock/` is a project's `.regkit/mock/`.
    data only: assert it there, not on the mock.
 3. **Disclosure** (the end of the same file). One function turns the rows into the
    schema's tables: every count as its true persons and cell key (`cell_counts()`, with
-   the keys `read_keys(cell_keys)` reads once per step), every statistic as computed,
+   the keys `read_keys(cell_keys)` reads once per step), every statistic as computed with
+   its `nonzero_true` (`dominance_shares()`; the gate suppresses a mean on 1 or 2 persons
+   with a non-zero value),
    the minimal set only, and an optional `review_flag`. The gate perturbs, suppresses
    and rounds; nothing in the project does ([export-gate.md](references/export-gate.md),
    "The disclosure policy"). For a regression, `term_counts()` gives every staged

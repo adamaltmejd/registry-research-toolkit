@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "The gate flags a published magnitude whose largest unit holds at least half its total, or whose two largest hold at least 70% (the policy's (n, k) pairs, inclusive): a largest share of exactly 0.5 is flagged, and so is a combined share of exactly 0.7; 0.4999 and 0.6999 are not. The gate's code follows the pipeline's on the row, each once. A suppressed value and a row without shares get no flag. A mean published as a coefficient row (a comparison group's mean, an intercept-only fit) is flagged the same way, on the shares of the raw non-negative variable whatever its transformation: a demeaned income's negative mean whose largest unit holds 60% of the raw total is flagged. Flags are review-only: nothing is suppressed for dominance.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
@@ -183,13 +183,26 @@
           "name": "statistic",
           "type": "string",
           "values": [
-            "mean_turnover",
-            "mean_turnover",
-            "mean_turnover",
-            "mean_turnover",
-            "mean_turnover",
-            "mean_turnover",
-            "mean_turnover"
+            "mean",
+            "mean",
+            "mean",
+            "mean",
+            "mean",
+            "mean",
+            "mean"
+          ]
+        },
+        {
+          "name": "variable",
+          "type": "string",
+          "values": [
+            "turnover",
+            "turnover",
+            "turnover",
+            "turnover",
+            "turnover",
+            "turnover",
+            "turnover"
           ]
         },
         {
@@ -242,6 +255,19 @@
             null,
             null,
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            40,
+            40,
+            40,
+            40,
+            40,
+            9,
+            40
           ]
         },
         {
@@ -516,6 +542,13 @@
           "type": "int64",
           "values": [
             null
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            50
           ]
         },
         {

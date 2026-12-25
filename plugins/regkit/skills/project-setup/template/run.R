@@ -20,9 +20,9 @@ SCHEMA <- "aggregates.schema.json" # in src/
 POLICY <- "aggregates-min10.policy.json" # in src/
 # The pinned files in src/: SHA-256 of each, line endings normalized to LF.
 PINS <- c(
-  "export_gate.R" = "963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f",
-  "aggregates.schema.json" = "2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24",
-  "aggregates-min10.policy.json" = "eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735",
+  "export_gate.R" = "17d9bed857b3f744c9466c49b77acff92fa15a901c6f54b2c6b6424a62ab5768",
+  "aggregates.schema.json" = "d5db5b13dc0b76f91a22c10e477c21acb348c5766d7482651a6c76c67855ac3a",
+  "aggregates-min10.policy.json" = "3ae1d9686b9b5ae8f3aa2b1164c86b195193fbaa845ce9d1f7518c702f2fa542",
   "cell_key.R" = "fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54"
 )
 # Every package the run loads. Locally the same names are in rproject.toml (rv).
@@ -328,8 +328,62 @@ Sys.setenv(
 )
 # One store per mode: a real run never reuses a mock run's results.
 store <- file.path(".regkit", "targets", mode)
+
+# targets does not rerun a step when R or a package changes, so the store records the
+# versions each result was made with. A record holds only for the very result it was
+# written for: a result with none, or rebuilt by a run cut off before recording, is
+# "unknown", never given the installed versions.
+# simplify: PACKAGES only, not their dependencies; record those too if an update of one
+# is ever what moves a result.
+versions <- c(
+  list(R = as.character(getRversion())),
+  lapply(setNames(nm = PACKAGES), function(p) as.character(packageVersion(p)))
+)
+record_file <- file.path(store, "built_with.rds")
+read_record <- function() {
+  tryCatch(
+    readRDS(record_file),
+    error = function(e) list(),
+    warning = function(w) list()
+  )
+}
+target_meta <- function() {
+  targets::tar_meta(
+    fields = c("type", "parent", "data", "time", "seconds"),
+    targets_only = TRUE,
+    store = store
+  )
+}
+stamps <- function(meta) {
+  setNames(paste(meta$data, as.numeric(meta$time), meta$seconds), meta$name)
+}
+# A failure here never stops the run, nor replaces the pipeline's own error: what it
+# did not record no longer matches its stamp, so it reads as "unknown".
+record_made <- function() {
+  tryCatch(
+    {
+      progress <- targets::tar_progress(store = store)
+      made <- progress$name[progress$progress == "completed"]
+      if (length(made)) {
+        stamp <- stamps(target_meta())
+        record <- read_record()
+        record[made] <- lapply(made, function(name) {
+          list(stamp = unname(stamp[name]), versions = versions)
+        })
+        saveRDS(record, record_file)
+      }
+    },
+    error = function(e) say("versions not recorded:", conditionMessage(e))
+  )
+}
+
 say("pipeline: start")
-targets::tar_make(script = file.path("src", "pipeline.R"), store = store)
+# So that the progress read below is this run's, also when it stops before any step.
+targets::tar_destroy(destroy = "progress", ask = FALSE, store = store)
+tryCatch(
+  targets::tar_make(script = file.path("src", "pipeline.R"), store = store),
+  finally = record_made()
+)
 # The steps whose result came with warnings, a skipped step's from its last build. By
 # name only: a warning's text can hold row values.
 meta <- targets::tar_meta(
@@ -359,6 +413,19 @@ if (!length(list.files(staging))) {
     "the pipeline wrote nothing to staging: its last target is `staged` (src/staging.R)"
   )
 }
+# This run's results and what each was made with. A pattern is only its branches.
+results <- target_meta()
+results <- results[results$name %in% ran & results$type != "pattern", ]
+results <- results[order(results$name, method = "radix"), ]
+stamp <- stamps(results)
+record <- read_record()
+built_with <- lapply(setNames(nm = results$name), function(name) {
+  if (identical(record[[name]]$stamp, stamp[[name]])) {
+    record[[name]]$versions
+  } else {
+    "unknown"
+  }
+})
 
 
 # ---- The baseline: the last approved export, as archived on this server ----
@@ -500,10 +567,9 @@ or_remove_export(
       export_gate = EXPORT_GATE_VERSION,
       cell_key = CELL_KEY_VERSION,
       target_warnings = as.list(warned),
-      r = as.character(getRversion()),
-      packages = lapply(setNames(nm = PACKAGES), function(p) {
-        as.character(packageVersion(p))
-      }),
+      r = versions$R,
+      packages = versions[PACKAGES],
+      built_with = built_with,
       key_epoch = key_epoch,
       receipt = receipt,
       baseline = or(baseline, NA),
@@ -588,6 +654,44 @@ if (compared && prior[["key_epoch"]] == "unknown") {
     epoch(key_epoch),
     "): every count has new noise ===="
   ))
+}
+# Kept results made with other versions than the installed ones, by name. A branch
+# goes by its target's name.
+label <- ifelse(is.na(results$parent), results$name, results$parent)
+named <- function(hit) {
+  paste(sort(unique(label[hit]), method = "radix"), collapse = ", ")
+}
+changed <- FALSE
+for (p in names(versions)) {
+  was <- vapply(
+    built_with,
+    function(v) if (is.list(v) && !is.null(v[[p]])) v[[p]] else versions[[p]],
+    ""
+  )
+  old <- was != versions[[p]]
+  if (any(old)) {
+    changed <- TRUE
+    say(paste0(
+      "==== VERSION CHANGED: ",
+      p,
+      " is ",
+      versions[[p]],
+      " now, but was ",
+      paste(sort(unique(was[old]), method = "radix"), collapse = ", "),
+      " when these results were made: ",
+      named(old),
+      " ===="
+    ))
+  }
+}
+unknown <- !vapply(built_with, is.list, NA)
+if (any(unknown)) {
+  say("==== VERSIONS UNKNOWN for these results:", named(unknown), "====")
+}
+if (changed || any(unknown)) {
+  say(
+    "==== To remake them: delete .regkit/targets/ (never .regkit/keys/), run again ===="
+  )
 }
 if (!copies_ok) {
   say("==== REVIEW COPIES NOT WRITTEN: read the tables in", export, "====")

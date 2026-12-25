@@ -59,6 +59,8 @@ have their old meaning: leave the entry until that catalog moves.
 | a `describe_data.R`, or a package one made                             | After 0.124.0: describe values           |
 | `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
+| `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
+| a step staging statistics or coefficients, or a `describe_data.R`       | After 0.125.0: export gate 0.16.0        |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1592,6 +1594,51 @@ under the new suffix.
 
 A merged variable can list other codes and years than the one removed: check filters, recodes and
 mock rules on the column.
+
+## After 0.125.0: the run records the versions behind each result
+
+**MONA (`run.R`).** `targets` keeps a step's result when R or a package changes, and
+`run_manifest.json` named only the installed versions. The new `run.R` records them per
+result (`built_with`) and names at the end of `run.Rout` the results made with other ones;
+it does not stop on them.
+
+1. Note `DATA_DIR`, `PACKAGES`, any `MEMORY_GIB` or `TEMP_DIR`, and a `SCHEMA` or
+   `POLICY` line of the project's own with its `PINS` entry, copy the `project-setup`
+   skill's `template/run.R` over `run.R` and put them back. If its other `PINS` differ
+   from the old file's, do "Re-pin the gate files" too.
+2. `Rscript run.R` (a mock run).
+3. Tell the researcher to upload `run.R`. Results already in `.regkit\targets\` on MONA
+   have no record, so their versions are `"unknown"` until a step is built again; to
+   record all of them, delete `.regkit\targets\` (never `.regkit\keys\`) before the run.
+
+## After 0.125.0: export gate 0.16.0
+
+Gate 0.16.0 reads `aggregates` schema 6 and policy `aggregates-min10` version 8. It suppresses
+a mean, a standard deviation or a control mean on 1 or 2 units with a non-zero value
+(`contributors_too_small`), and a count whose cell key is 0. Change the pipeline when the
+project takes that gate ("Re-pin the gate files"), with the helpers the plugin ships with
+it; a runner server gets the gate with `reg-run update`, and a run awaiting review under
+the old gate is submitted again.
+
+1. In `statistics.parquet`, `statistic` is `mean` or `sd`, and `variable` names what it is
+   of: `statistic = "mean_income"` becomes `statistic = "mean"`, `variable = "income"`. Any
+   other figure staged as a statistic is refused (`design_invalid`): a share or a count
+   belongs in `counts.parquet`, a model's figure in the model files.
+2. Every `value`, and the `estimate` of an intercept-only row (a control mean or a weighted
+   share, `params_true` 1), needs `nonzero_true`: the persons whose weighted sum of the raw
+   variable is not zero (a weight of 0 counts for none), and where the row counts a second
+   unit, the fewer of the two. Without it the run is refused (`unsupported_statistic`).
+   Merge `dominance_shares(rows, by, value)` on the rows, which now returns it beside the
+   shares; pass `shares = FALSE` only for a variable that can be negative. On a control
+   mean, merge all its columns. Other coefficient rows are staged as before.
+3. A project with its own policy and the shipped schema adds `"min_contributors": 3`, and
+   names schema version 6 (`policy_schema_mismatch` otherwise). A project with its own
+   schema that names `dominance` also names `nonzero`, a check-only count, on those columns
+   (`schema_invalid` otherwise), and its policy then needs `min_contributors` too.
+4. `reg-mock calibrate` reads a describe package of schema 6 only, and a `describe_data.R`
+   generated from now on stops at the start on an older pinned schema: re-pin the gate
+   first, then generate it again with `reg-mock describe`.
+5. `reg-run local pipeline`, then read what the mock run suppressed.
 
 ## Smaller plugin install (optional)
 

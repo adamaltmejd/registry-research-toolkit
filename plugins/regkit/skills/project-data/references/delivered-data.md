@@ -82,7 +82,7 @@ describe` writes it at the project root (beside `run.R` or `runner.toml`, never 
 `src/`) with the project's spec baked in from `project_data.json` and the saved catalog
 answers (`.regkit/mock/answers/`). It does not need `mock_rules.json` or a compiled mock
 spec, so it works before any mock exists. Everything leaves through the project's pinned
-export gate (`aggregates` schema 5, one policy, same key store as research runs).
+export gate (`aggregates` schema 6, one policy, same key store as research runs).
 
 1. **Generate `describe_data.R`** (after `reg-mock fetch` has saved the current project's
    answers into `.regkit/mock/answers/`).

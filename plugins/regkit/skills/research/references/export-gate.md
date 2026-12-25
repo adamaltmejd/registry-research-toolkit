@@ -9,7 +9,7 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate 
 `reg-export-gate` binary a runner server and `reg-run local` run), which is the reference
 and can be ahead of it.
 
-**Pinned versions: export gate 0.15.0 (`export_gate.R`, which MONA runs), cell key
+**Pinned versions: export gate 0.16.0 (`export_gate.R`, which MONA runs), cell key
 0.8.0.** The files ship with this plugin, in the `project-setup` skill's `pinned/` folder,
 and a project copies them from there, byte for byte: never from the network. Their versions
 are the plugin's, independent of the catalog release a project orders from
@@ -21,14 +21,14 @@ release instead, whose version can be newer than the R file's.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.15.0)       | `963442bf26e03167678a8f0e680bff58d896c267ab7a5b4c6a2314a12a80e99f` |
-| `aggregates.schema.json` (5)   | `2edecdb1f9685a2fbc48477cf070ded17e43bdbf56717761d1b415ce63aafc24` |
-| `aggregates-min10.policy.json` (7) | `eb2a371e450129505e29c5983add8a39c005fead4d5685a7a551d8ff90471735` |
+| `export_gate.R` (0.16.0)       | `17d9bed857b3f744c9466c49b77acff92fa15a901c6f54b2c6b6424a62ab5768` |
+| `aggregates.schema.json` (6)   | `d5db5b13dc0b76f91a22c10e477c21acb348c5766d7482651a6c76c67855ac3a` |
+| `aggregates-min10.policy.json` (8) | `3ae1d9686b9b5ae8f3aa2b1164c86b195193fbaa845ce9d1f7518c702f2fa542` |
 | `cell_key.R` (0.8.0)           | `fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54` |
 
 ## What the project holds
 
-- The schema and its policy, `aggregates.schema.json` (version 5: long-form counts,
+- The schema and its policy, `aggregates.schema.json` (version 6: long-form counts,
   means, quantiles, model estimates, model tests and estimator settings by groups, and
   the support cells model rows rest on) and
   `aggregates-min10.policy.json` (the policy named `aggregates-min10`; the file is named
@@ -79,6 +79,11 @@ every disclosure parameter is configurable per project. The default policy
   `n_persons` those persons are counted in (setup refuses it otherwise). Listing a unit is a policy change
   a human makes and the reviewer sees; never list persons, households, schools, firms or
   any other unit a count could identify;
+- at least 3 units with a non-zero value under every mean, standard deviation and control
+  mean, or none: on 1 or 2 the figure is suppressed (`contributors_too_small`), since times
+  its published count it is their total, and one of two takes their own value from it. A
+  regression term or a difference is not floored this way. A count whose cell key is 0 is
+  suppressed too (`cell_key_zero`);
 - 4 significant digits for every statistic, rounded by the gate. `statistic_significant_digits`
   applies to every statistic: raising it for a large estimate also publishes shares,
   small means and single-cell terms at that precision, which pins their N. Raise it
@@ -86,13 +91,17 @@ every disclosure parameter is configurable per project. The default policy
   always be applied after import;
 - review flag codes the pipeline may set on a row: `small_group`, `nested_sample`,
   `sensitive_outcome`, `few_clusters`, `discrete_outcome`, `dominance`;
-- two flags the gate sets for the reviewer, never a suppression: `dominance` on a
+- the flags the gate sets for the reviewer, never a suppression: `dominance` on a
   magnitude whose largest unit holds at least 50% of its total or whose two largest hold
-  at least 70% (from the dominance shares the pipeline supplies), and `balanced_panel` on
-  a count of rows that divides back to its exact persons.
+  at least 70% (from the dominance shares the pipeline supplies); `balanced_panel` on
+  a count of rows that divides back to its exact persons; `cell_key_zero`;
+  `zero_contributors` on a figure that is not 0 beside a `nonzero_true` of 0; `small_share`
+  on a mean between 0 and 1 that reads as a share of under 10 persons; and
+  `id_like_labels` on a table of 20 or more labelled rows with 90% of its counts
+  suppressed, whose labels may be ids.
 
 Each choice and its source is in the design (`DESIGN.md` above), "The disclosure control",
-"`aggregates` version 5".
+"`aggregates` version 6".
 
 **What the gate does with a small cell.** It suppresses the figure (a null) and
 everything resting on it, records the suppression in `receipt.json` (file, column,
@@ -102,8 +111,9 @@ means a pipeline bug, which the mock run shows too: `structure` for an impossibl
 truth or key (a negative count, a key on a true 0, a cell above its row's persons, a
 parameter count below the rank), an impossible design figure (a rank of 0, more
 clusters than rows, a p-value on a `normal` row), a support cell that matches no row or
-is declared twice, or an unknown review flag; `disclosure` for a NaN or a statistic
-without its truth or its cells.
+is declared twice, a `statistic` other than `mean` or `sd`, more non-zero contributors
+than persons, or an unknown review flag; `disclosure` for a NaN or a statistic without
+its truth, its cells or its `nonzero_true`.
 Real data can still refuse where the mock passed: a file over the size caps (`structure`,
 `too_large`), a real value of identifier shape (`backstop`), or an impossible real
 value the mock data did not have. The researcher investigates those on the server.
@@ -150,13 +160,17 @@ the staging writer. It writes, for each table:
    `clusters_key`, from which the gate writes `clusters`; under multiway clustering pass
    the dimension with fewer clusters. A comparison group's mean of a continuous outcome
    (a control mean) is an intercept-only model's `(Intercept)` row on the comparison
-   group, that group its one cell ([regression.md](regression.md)).
+   group, that group its one cell ([regression.md](regression.md)). That row alone carries
+   `nonzero_true` among the coefficient rows, from `dominance_shares()`.
 3. **Statistics as computed.** Means, quantiles, estimates and standard errors
-   unrounded and unsuppressed: the gate does both. Never stage a minimum, a maximum or a
+   unrounded and unsuppressed: the gate does both. In `statistics.parquet`, `statistic` is
+   `mean` or `sd` and `variable` names what it is of, and every row carries
+   `nonzero_true` (`dominance_shares()`), the persons with a non-zero value, the fewer of
+   persons and units where the row counts a unit. Never stage a minimum, a maximum or a
    percentile (the median included) outside `quantiles.parquet`, as a statistic or an
    estimate: it can be one person's value, and only that file has the floors for it. Nor
    a share or an exact count as a `statistics.parquet` value: a small share gives its
-   count back (3 of 1,200 as 0.0025). The gate does not read a statistic's name, so it
+   count back (3 of 1,200 as 0.0025). `statistic` says only `mean` or `sd`, so the gate
    does not stop these. Quantiles on an integer scale use
    `type = 1` (no interpolation, e.g. `quantile(x, probs, type = 1)`), since interpolated
    fractional quantiles narrow N. A statistic is null only where it
@@ -168,8 +182,8 @@ the staging writer. It writes, for each table:
    unit), check-only, for the gate's `dominance` flag, in `statistics.parquet` and on a
    mean published as a coefficient row (a control mean). A mean of a transformed
    non-negative variable (demeaned, standardized, logged) carries the raw variable's
-   shares (`dominance_shares(..., value = "income_demeaned", raw = "income")`). Any
-   other statistic, a variable that can be negative included, leaves them null.
+   shares (`dominance_shares(..., value = "income_demeaned", raw = "income")`). A variable
+   that can be negative takes `shares = FALSE`, which leaves them null.
 4. **The minimal set.** Never publish what a reader can derive from the published
    figures: no degrees of freedom, adjusted R², model F or its p-value, Wald p-value,
    and no p-value or interval on the normal or t reference from `estimate` and
@@ -199,7 +213,7 @@ the staging writer. It writes, for each table:
    persons (`term_counts(..., outcome =)` sets it on a 0/1 term whose smallest cell has
    fewer than 300), and `dominance` for a magnitude over units one of which may
    dominate where the gate has no shares (a variable that can be negative). The gate
-   adds its own `dominance` and `balanced_panel` after the pipeline's code. The flags go
+   adds its own flags after the pipeline's code. The flags go
    to the human's review, never to the export.
 
 A check-only pair is named `<x>_true` and `<x>_key`: the suffix `_key` marks the sum of
@@ -216,10 +230,16 @@ gives it `units` and `cell_key` columns the same way; setup refuses one without
 and gives the file `rank`, naming `params_true` as its `parameters`, beside an `n_obs`
 count, as the shipped `coefficients.parquet` does. A `wald_chi2` also names
 `fit_params_true` as its own `parameters`, a check-only integer nothing else names, as
-the shipped `models.parquet` does. Setup refuses either binding missing or pointed at
-another column (`schema_invalid`). Each of these parameter counts, and the truths of
-`n_obs` and `clusters`, is a column of its own that no other field names (one column,
-one role; setup refuses a shared one).
+the shipped `models.parquet` does. A mean, standard deviation or estimate names a
+check-only integer column as its `nonzero`, as the shipped ones name `nonzero_true`, and
+its policy sets `min_contributors`; one that names `dominance` must. The count is read on every
+row, but not for an `estimate` with `cells` on a row whose parameter count is 2 or more (so
+in the shipped `coefficients.parquet` only on an intercept-only row). On a regression row
+nothing else goes with a suppressed figure, so every own figure on the same values (SD, SE,
+interval, total) names the same `nonzero`. Setup refuses either parameter binding missing or
+pointed at another column (`schema_invalid`). Each of these parameter counts, and the truths
+of `n_obs` and `clusters`, is a column of its own that no other field names (one column, one
+role; setup refuses a shared one).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
 unchanged into the project as `src/cell_key.R`, pinned beside the gate's files. Its
@@ -346,7 +366,7 @@ checked like any other, and the review never changes a pass or a refusal.
   `<column>.approved` beside each changed column; a dot never occurs in a schema
   column name), `<file>.removed.csv` and `unchanged/<file>.csv`. Every row also shows
   `review.flags` (the row's review flags, space-separated: the pipeline's code, then the
-  gate's `dominance` and `balanced_panel`) and `review.suppressed` (the cells the gate
+  gate's own) and `review.suppressed` (the cells the gate
   suppressed, `column:rule`): a flagged row, above all a new or changed one, gets the
   check its code names.
 - **The console.** After the source id, `BASELINE: <hash16>, source id …, run …`
@@ -374,7 +394,24 @@ reviewer's checks:
 
 - **A statistic that should not be one:** a minimum, a maximum or a percentile outside
   `quantiles.parquet`, or a small share or an exact count among the `statistics.parquet`
-  values (`statistic` names each).
+  values (`variable` names each; `small_share` flags only a mean between 0 and 1, so not
+  a percentage).
+- **A table flagged `id_like_labels`:** read its labels, which may be ids.
+- **A row flagged `dominance`:** one unit holds half the total or two hold 70%, so another
+  contributor can estimate the largest one's value.
+  - Figures about firms or other organisations: do not approve; have the pipeline merge the
+    group or leave the figure null, and run again.
+  - Figures about persons: a prompt to look, not a stop. Approve only if someone who knows
+    the group could not tell who the largest person is; have small or local groups and
+    sensitive outcomes merged.
+
+  A variable that can be negative gets no flag from the gate, so read its means on small
+  groups yourself.
+- **A regression's intercept, a difference beside its control mean, or a term of a model
+  without an intercept,** can give a group's mean the gate would suppress (1 or 2 persons
+  with a non-zero value): check the group.
+- **A row flagged `zero_contributors`:** a figure that is not 0 where no value is; check
+  that a missing value was not filled with 0.
 - **A weighted quantile.** The quantile floors count persons, not weight: where a few
   persons carry much of the weight, it can be one person's value.
 - **A total less its shown groups.** Where one group is suppressed or left out beside a
@@ -474,16 +511,18 @@ released; the project never calls the gate there ([runner.md](runner.md)).
 ## Schema migrations
 
 A gate reads one version of the `aggregates` schema, the one in this plugin's `pinned/`
-folder (now 5): a gate that adds a version drops the old one, and release notes and the
+folder (now 6): a gate that adds a version drops the old one, and release notes and the
 plugin update say so. A project pinned to another version is refused at setup
 (`schema_invalid` or `policy_schema_mismatch`, by what differs), and the gate (Rust and R)
 and `reg-run local` print a line beside the refusal naming the version the gate reads and
 the one the project pins.
 
-A project on toolkit 0.119.0 or later pins version 5, so no move is listed here. An older
-one takes the current pinned files ([UPGRADING.md](../../../UPGRADING.md), "Re-pin the
-gate files") and makes what it stages match the shipped schema, starting from the
-template's `src/staging.R` and `src/disclosure.R`. Outputs a gate wrote under an old
+**5 to 6** (gate 0.16.0): `statistics.parquet` gains `variable`, its `statistic` is
+`mean` or `sd`, and it and `coefficients.parquet` gain `nonzero_true` ("What changed",
+"After 0.125.0: export gate 0.16.0"). A project on toolkit 0.119.0 or later pins version 5.
+An older one takes the current pinned files ([UPGRADING.md](../../../UPGRADING.md),
+"Re-pin the gate files") and makes what it stages match the shipped schema, starting from
+the template's `src/staging.R` and `src/disclosure.R`. Outputs a gate wrote under an old
 version stay valid as record; a newer gate does not verify their receipts.
 
 ## What changed
@@ -492,6 +531,21 @@ Each version of the gate or the template that a project on toolkit 0.119.0 or la
 re-pins to, newest first: which files to replace unchanged, what changes in the project's
 own code, and what the first review after it shows. Copy replaced files from the
 `project-setup` skill's `pinned/` and `template/`, never by hand.
+
+### After 0.125.0: export gate 0.16.0
+
+- **Replace unchanged:** the schema and policy (versions 6 and 8), and on MONA
+  `export_gate.R` and `run.R` for its `PINS`; on a runner server the two `[gate]` lines of
+  `runner.toml`, then `reg-run update <server>`. `src/disclosure.R` from the template,
+  keeping the project's own functions out of it.
+- **In the project's code:** name each statistic `mean` or `sd` with its `variable`;
+  merge `dominance_shares()` on every statistic's rows and on a control mean's row
+  (`shares = FALSE` only for a variable that can be negative)
+  ([UPGRADING.md](../../../UPGRADING.md), "After 0.125.0: export gate 0.16.0").
+- **What changed:** a mean, standard deviation or control mean on 1 or 2 units with a
+  non-zero value is suppressed, as is a count with a cell key of 0; new review flags.
+- **First review after it:** every `statistics.parquet` row is new (its keys gained
+  `variable`), and suppressed figures show as changed.
 
 ### Plugin 0.39.0: cell key 0.8.0
 

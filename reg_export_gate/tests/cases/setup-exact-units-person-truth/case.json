@@ -1,5 +1,5 @@
 {
-  "gate_min": "0.13.0",
+  "gate_min": "0.16.0",
   "description": "A public unit's count drops only its own noise and floor, so its persons must be the truth of a gate-written n_persons in the same file, and its own truth named by nothing but its units and statistics' unit_support, whatever role the naming columns declare. Here a file reporting only cutoff counts has no n_persons, and n_units's units and persons are swapped (its truth n_true; its persons units_true): nothing else names n_true, so only the missing person count shows the swap, yet under a policy listing cutoff n_units would publish the exact persons (9 people beside 12 cutoffs floored on the 12). Setup refuses it (exact_units_without_persons), located on the column. Its allowed twin is pass-exact-public-units.",
   "schema": "schema.json",
   "policy": "../pass-exact-public-units/policy.json",

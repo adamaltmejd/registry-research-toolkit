@@ -229,8 +229,8 @@ by a smaller server.
 
 ```toml
 [gate]
-schema = { name = "aggregates", version = 5, sha256 = "…" }
-policy = { name = "aggregates-min10", version = 6, sha256 = "…" }
+schema = { name = "aggregates", version = 6, sha256 = "…" }
+policy = { name = "aggregates-min10", version = 8, sha256 = "…" }
 
 [environment]
 lockfile = "rv.lock"
@@ -769,7 +769,7 @@ cell key, and a small cell never refuses a run.
   difference is `gate_config_mismatch`. The gate pin (below) names the gate binary by
   SHA-256, checked before each gate run. The gate version, the two file hashes and each
   file's source, name and version are recorded with the run; the run page says "schema
-  stock aggregates version 5 (gate 0.14.0)" or "the server's file", so a later reader
+  stock aggregates version 6 (gate 0.16.0)" or "the server's file", so a later reader
   knows whose policy applied ("Gated by" once the gate gave a seal or a refusal, "Gate selected
   for this run" before). The receipt is unchanged: it records the files' names,
   versions and hashes, and the gate cannot know the source.
@@ -996,17 +996,26 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   nulls from the pipeline's.
 - **Review flags.** A rendered row may carry `flags`, a list of closed codes: the
   pipeline's (`small_group`, `nested_sample`, `sensitive_outcome`, `few_clusters`,
-  `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`;
-  gate 0.10.0). The page shows a warning pill per code on a flagged row, a stronger one
+  `discrete_outcome`, `dominance`), then the gate's own (`dominance`, `balanced_panel`,
+  `cell_key_zero`, `zero_contributors`, `small_share`, `id_like_labels`; gate 0.16.0). The
+  page shows a warning pill per code on a flagged row, a stronger one
   when a flagged row is `changed` or `new` against the baseline, and a "flagged only"
   filter. A removed row has no flag: flags are the current export's.
 - **Reviewer guidance:** watch for figures that pin a group's exact N, especially across
   repeated exports and partitions (a Total row beside all group means); read the text
   columns for ids and personal names before approving (in a describe run they hold the
-  delivery's file and column names); and check for what the gate does not stop: a minimum,
-  a maximum or a percentile outside `quantiles.parquet`, a small share or an exact count
-  given as a statistic, a weighted quantile whose weight sits on a few persons, and a
-  Total row whose shown groups leave one out. The review page lists these.
+  delivery's file and column names), and on rows flagged `id_like_labels` read the labels,
+  which may be ids; on a row flagged `dominance`, not to approve a figure about firms or
+  other organisations (the pipeline merges the group or nulls it), and to approve one about
+  persons only if someone who knows the group could not tell who the largest person is
+  (small or local groups and sensitive outcomes are merged); that a variable that can be
+  negative gets no `dominance` flag, so the approver reads its means on small groups; that a
+  regression's intercept, a difference beside its control mean, or a term of a model without
+  an intercept, can give a group's mean the gate would suppress; and check for what the gate
+  does not stop: a minimum, a maximum or a percentile outside `quantiles.parquet`, a small
+  share or an exact count given as a statistic (`small_share` misses a percentage), a
+  weighted quantile whose weight sits on a few persons, and a Total row whose shown groups
+  leave one out. The review page lists these.
 - **It never shows** staging, true figures or cell keys. The page is viewed on the
   reviewer's laptop, where browser extensions and in-browser AI can read it, so no view
   and no command reveals a true figure, and the render takes no staging; a human with
