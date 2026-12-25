@@ -25,7 +25,7 @@ evidence = "private:ev-0123"
 
 [[statement]]
 kind = "assert"
-subject = "konkurser-offentliga-ackord: tidning @1997..2024"
+subject = "konkurser-offentliga-ackord: tidning @1997..2020"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Nummer på postgumman (från och med 1997)", "definition" = "Nummer på postgumman (från och med 1997)" } }
 evidence = "private:ev-0124"
 
