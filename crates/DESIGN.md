@@ -1864,110 +1864,8 @@ the order check's to state in its own tests; the rules that shape them:
   families the holdings build compares storage by), since the researcher then describes
   the real file (G14).
 
-### A clear order
-
-Catalog (illustrative): table `scb/lisa/individ` with yearly spans 2003 onward. Variable
-`scb/lisa/dispink` has two segments: `DispInk` over `[2003-01-01, 2004-01-01)`, then
-`DispInk04` from 2004, both `int`. Variable `scb/lisa/sun2000niva` starts in 2004.
-`scb/lisa/lopnr` is the row key throughout.
-
-Request: source `lisa`, table `scb/lisa/individ`, period `2003..2006`, binding `dispink`
-and `sun2000niva`.
-
-```json
-{
-  "data": {
-    "catalog": {"generation_id": "9f2c…", "catalog_version": "0.65.0", "schema_version": "4"},
-    "project": {"name": "income-panel", "schema_version": "10.1.0",
-                "regkit_version": "0.65.0", "project_hash": "51ab…"},
-    "entries": [
-      {"source": "lisa", "binding": 0, "provider": "scb", "register": "scb/lisa",
-       "table": "scb/lisa/individ", "table_name": "Individer",
-       "variable": "scb/lisa/dispink", "variable_name": "Disponibel inkomst",
-       "display_name": null,
-       "period": {"start": "2003-01-01", "end": "2004-01-01"},
-       "spelling": "DispInk", "type": "integer", "length": 8, "value_set": null,
-       "classification": null},
-      {"source": "lisa", "binding": 0, "provider": "scb", "register": "scb/lisa",
-       "table": "scb/lisa/individ", "table_name": "Individer",
-       "variable": "scb/lisa/dispink", "variable_name": "Disponibel inkomst",
-       "display_name": null,
-       "period": {"start": "2004-01-01", "end": "2007-01-01"},
-       "spelling": "DispInk04", "type": "integer", "length": 8, "value_set": null,
-       "classification": null},
-      {"source": "lisa", "binding": 1, "provider": "scb", "register": "scb/lisa",
-       "table": "scb/lisa/individ", "table_name": "Individer",
-       "variable": "scb/lisa/sun2000niva", "variable_name": "Utbildningsnivå",
-       "display_name": null,
-       "period": {"start": "2004-01-01", "end": "2007-01-01"},
-       "spelling": "Sun2000niva", "type": "text", "length": 3,
-       "value_set": {"hash": "c41e…", "n_items": 31}, "classification": null}
-    ],
-    "row_keys": [
-      {"source": "lisa", "table": "scb/lisa/individ", "table_name": "Individer",
-       "period": {"start": "2003-01-01", "end": "2007-01-01"},
-       "columns": [{"variable": "scb/lisa/lopnr", "variable_name": "Löpnummer",
-                    "spelling": "LopNr"}]}
-    ],
-    "manual": [],
-    "clips": [
-      {"source": "lisa", "variable": "scb/lisa/sun2000niva",
-       "variable_name": "Utbildningsnivå",
-       "requested": [{"start": "2003-01-01", "end": "2007-01-01"}],
-       "ordered": [{"start": "2004-01-01", "end": "2007-01-01"}]}
-    ],
-    "findings": [
-      {"level": "info", "code": "period_clipped", "path": "/sources/0/bindings/1",
-       "message": "There is no data on scb/lisa/sun2000niva in scb/lisa/individ for 2003.
-                  That part of the period will not be delivered.",
-       "source": "lisa", "variable": "scb/lisa/sun2000niva", "table": "scb/lisa/individ",
-       "period": {"start": "2003-01-01", "end": "2004-01-01"}, "successor_fqid": null,
-       "variable_name": "Utbildningsnivå", "table_name": "Individer", "successor_name": null},
-      {"level": "info", "code": "form_change", "path": "/sources/0/bindings/0",
-       "message": "scb/lisa/dispink changes form. From 2004, the column name changes from
-                  DispInk to DispInk04.",
-       "source": "lisa", "variable": "scb/lisa/dispink", "table": "scb/lisa/individ",
-       "period": {"start": "2003-01-01", "end": "2007-01-01"}, "successor_fqid": null,
-       "variable_name": "Disponibel inkomst", "table_name": "Individer", "successor_name": null}
-    ]
-  },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "10.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
-}
-```
-
-### A blocked order
-
-Catalog (illustrative): in `scb/lisa/individ`, two variables claim the folded spelling
-`kommun` over 2019 and no neighbouring release or curation settles which, so both
-segments are `ambiguous` there. `scb/lisa/dispink` for 2020
-is delivered only by a `preliminary` release.
-
-Request: source `lisa`, period `2018..2020`, bindings `kommun` and `dispink`.
-
-```json
-{
-  "error": {
-    "code": "order_blocked",
-    "class": "order_blocked",
-    "message": "the order is blocked by 1 finding",
-    "remediation": "Narrow the period around the blocked windows; an ambiguous window needs curation.",
-    "fields": {
-      "findings": [
-        {"level": "error", "code": "ambiguous_window", "path": "/sources/0/bindings/0",
-         "message": "scb/lisa/kommun shares its column with another variable in scb/lisa/individ for 2019; pick a shorter period or ask the maintainer",
-         "source": "lisa", "variable": "scb/lisa/kommun", "table": "scb/lisa/individ",
-         "period": {"start": "2019-01-01", "end": "2020-01-01"}, "successor_fqid": null,
-         "variable_name": "Kommun", "table_name": "Individer", "successor_name": null}
-      ]
-    }
-  },
-  "meta": {"api_version": "8.0.0", "project_schema_version": "10.1.0", "generation": "9f2c…", "catalog_version": "0.65.0"}
-}
-```
-
-The 2020 window of `dispink` does not block: it orders, with the warning
-`preliminary_data` (no final release covers it). The finding stays until curation
-resolves the ambiguity; narrowing the period to 2018 alone also clears it.
+The order's shape is shown by `conformance/cases/order/form-change-merge` (an order that
+goes through) and `conformance/cases/order/blocked-pin-and-window` (a blocked one).
 
 ## Holdings
 
@@ -2074,8 +1972,8 @@ not single open bounds, keeps the hull ordered. A hull open at both ends (one pe
 open at the start, another at the end) has no span either.
 
 The 27 SWECOV-only providers are public in a legal sense but **must not enter the global
-catalog**. Their normal semantic tables live in the holdings file's supplemental part,
-built from this repo. This differs from reviewed SWECOV-generated knowledge about
+catalog** (maintainer 2026-10-29). Their normal semantic tables live in the holdings
+file's supplemental part, built from this repo. This differs from reviewed SWECOV-generated knowledge about
 providers already in the global catalog: that remains eligible for global curation under
 the existing ruling. Delivery-only wide slots are separate steward variables, with
 reviewed per-column routes; existing interval-valid D variables still win. Supplemental
@@ -2096,26 +1994,10 @@ holdings outputs cannot overwrite the reference catalog.
 
 The compiler has explicit paths and pins; it reads no neighbouring files implicitly.
 
-**History: the SWECOV conversion (e-holdings).** The SWECOV inputs were converted once
-from the legacy steward tree and the private inputs repository's `swecov/` subtree into
-the dedicated steward repository: the physical census, the storage export, 28 legacy
-provider TOML files (converted to transcription CSV, read by
-`reg-readers/src/transcription.rs`), the generated placement inventory, 55 legacy slug
-pin files (converted to `ids.toml` ledgers) and selected delivery-document evidence.
-Every legacy mapping was converted, dropped with a reason, or refused at its source.
-Missing targets were retargeted to existing ids with evidence, minted as steward-only
-definitions or slots, corrected through reviewed global curation, or held or unmapped
-with a reason. The legacy paths survive in `steward.toml` only as conversion provenance;
-the compiler never reads them. The physical census converted then was retired for the
-storage export alone in #2548 (see "Physical possession").
-
-The 27 providers absent from the reference catalog have legally public definitions but
-no global-catalog home (maintainer 2026-10-29): they live in the holdings file's
-supplemental semantic part. The private storage export, inventory and original
-documents are not published; release assets include only admitted metadata and safe
-source locators. One generic holdings compiler reads the authored definitions and the
-storage export directly. There is no generate-then-reparse inventory stage and no steward-specific
-code.
+The private storage export, inventory and original documents are not published; release
+assets include only admitted metadata. One generic holdings compiler reads the authored
+definitions and the storage export directly: there is no generate-then-reparse inventory
+stage and no steward-specific code.
 
 The ordinary catalog pipeline handles missing logical facts before holdings compile:
 `reg-readers` → `reg-frame` → `reg-resolve` → `reg-build` emission. Existing-provider
@@ -2144,11 +2026,8 @@ confined to readers/configuration, as for the catalog builder.
 ### Routing and auto-mapping
 
 Each physical table in the steward's `inputs.holdings` topology lists its default
-current `table_pid`s (`table_pids`) in its named source register; `series/*.toml` is
-conversion evidence, not read by the compiler. The one-shot conversion resolved old
-`register` + `variants` through D's `[tables]` ledger using source table handles, never
-by copying an old slug. `bu_insats_pnrq0` already routes to `sos/bu/bu-insats-pnrq0`; an
-implicit logical table uses its register pid.
+current `table_pid`s (`table_pids`) in its named source register. An implicit logical
+table uses its register pid.
 
 A reviewed per-column `table_pid`/`variable_pid` override may route a received slot to a
 different explicitly declared register. With the adopted steward slot model (maintainer
@@ -2884,36 +2763,21 @@ Admission refuses a pair without it, checks both schemas exactly and
 the pairing pins; it does not accept another generation because the public ids happen to
 resolve.
 
-Holdings schema 4 adds the optional `holding_column.slot_family`; older holdings are
-recompiled. Family declarations and their evidence remain steward input facts, with no
-register or physical-table naming rules in the compiler.
+The optional `holding_column.slot_family` names a documented position family. Family
+declarations and their evidence remain steward input facts, with no register or
+physical-table naming rules in the compiler.
 
-Holdings schema 5 adds `holding_notice_candidate` (#2123) and drops background data from
-the published pair (#2113): the `locator` columns of `holding_table`, `holding_column`,
-`holding_mapping` and `holding_notice`,
-`holding_reference_occurrence.locator`/`evidence`, and `meta.input_pins`. Both stay
+The published pair carries no steward background data (#2113): no `locator` column on
+`holding_table`, `holding_column`, `holding_mapping` or `holding_notice`, no
+`holding_reference_occurrence.locator`/`evidence` and no `meta.input_pins`. Both stay
 steward input: a locator on every decision locates compiler and verifier refusals, and
 the evidence on every reference occurrence records its review in the steward repo.
-`meta.input_manifest_sha256` (one digest over the sorted `path\tsha256` pins) replaces
-the per-file pins; `steward_repo`, `steward_commit` and `steward_config` stay because
-`reg-build verify --steward-repo` needs them to admit the pinned checkout and recompute
-that digest. Build provenance for review lives in the `--report` JSON under `steward`:
-repo, commit, config and every input pin. That report is private release evidence.
-
-Holdings schema 7 replaces the unique `holding_table.physical_name` with a unique
-(`schema_name`, `physical_name`) for schema-keyed stewards (see "Schema-keyed holdings").
-
-Holdings schema 8 adds `holding_space` and `holding_table.space` (see "Linkage spaces").
-
-Holdings schema 10 adds `holding_table.release` (see "Concurrent releases").
-
-Holdings schema 12 takes column ordinals from the storage export's `ordinal_position`
-and renames the accounting meta keys to `held_tables` and `held_columns` (see "Physical
-possession"). A steward meets it at its bump to the release that ships it.
-
-Holdings schema 14 adds `holding_column.lopnr` (see "SCB löpnummer columns").
-Holdings schema 15 adds `holding_column.packed` (see "Packed code columns").
-Holdings schema 16 adds `holding_table.period_end_column_id` (see "Spell overlap").
+`meta.input_manifest_sha256` (one digest over the sorted `path\tsha256` pins) stands in
+for the per-file pins; `steward_repo`, `steward_commit` and `steward_config` are
+published because `reg-build verify --steward-repo` needs them to admit the pinned
+checkout and recompute that digest. Build provenance for review lives in the `--report`
+JSON under `steward`: repo, commit, config and every input pin. That report is private
+release evidence.
 
 The following tables describe the physical layer's grains; all intervals use the
 catalog's half-open day convention:
@@ -2978,14 +2842,14 @@ in force. A child's required held keys may add entity components absent from the
 instruction.
 
 This follows the maintainer's 2026-10-18 rulings "Projection, all 6 years" for
-`RTB_PostNr_YYYY` of `RTBYYYY` (`series/rtb-postnr.toml`) and "HUSH projection of PERS"
-(`series/swecov-sos-ekb-hush.toml`) for the EKB household extract: postal codes and
+`RTB_PostNr_YYYY` of `RTBYYYY` and "HUSH projection of PERS" for the EKB household
+extract: postal codes and
 household amounts are child-only data, not claims that the parent holds them.
 
 Index mappings by logical table, variable and start/end and columns by holding/name.
 Coverage is computed from indexed facts, not stored guesses about future UI summaries.
 Include the input-manifest digest and the accepted export accounting (`held_tables`,
-`held_columns`) in `meta`; publish no steward locators or per-file pins (schema 5).
+`held_columns`) in `meta`; publish no steward locators or per-file pins.
 
 `reg-build verify` is the sole publication validator. It checks exact export accounting
 (one disposition per table; every physical column represented), stored disposition and
@@ -3003,12 +2867,11 @@ blockers; they count in coverage but do not order until a valid mapping exists.
 Excluded, lookup and retained-unknown tables are accounted with reasons; a lookup used
 as a logical codelist is not thereby observation data.
 
-For example, `Swedbank_V15` is explicitly partition `v15` for 2020
-(`series/swedbank-v15.toml`); its label is not inferred from its name. Conversely,
+For example, `Swedbank_V15` is explicitly partition `v15` for 2020; its label is not
+inferred from its name. Conversely,
 `FK_VBBARN_lev4` is projection `barn` of `FK_VB_lev4`, over 2015–2022. Its recipient ×
 child × month rows carry both `P1105_LopNr_PersonNr` and `P1105_LopNr_Barn_PersonNr`;
-they must never be merged into recipient rows. This is a settled maintainer ruling
-recorded in `series/fk-vbbarn-lev4.toml` (2026-10-16).
+they must never be merged into recipient rows (maintainer ruling 2026-10-16).
 
 A steward's holdings layer, `reg_meta_<steward>.db.zst`, is published by the steward's
 repository against the `v*` release whose `reg_meta.db.zst`, the reference
@@ -3041,8 +2904,8 @@ promised (the runner deliberately has no `ORDER BY`).
 `order` MCP tool. The hosted request is only `project`; the serving steward and pinned
 holdings pair come from startup configuration, with no request owner override. The
 order file is written in the project's `extract_format` (`dta`, `parquet` or `csv`),
-required from project schema 8.0.0 ("Project document 8.0.0"), so materialization
-resolves no default. `project.rs::SCHEMA_VERSION` admits
+a required project field (reg-core DESIGN.md, "Scope"), so materialization resolves no
+default. `project.rs::SCHEMA_VERSION` admits
 10.1.0 exactly; every other version is `unsupported_schema_version`. Older projects are
 re-authored, not migrated or admitted by a compatibility path (AGENTS.md, "Maturity and
 compatibility"; ARCHITECTURE.md, "Project schema version"). A project that states no
@@ -3137,16 +3000,15 @@ a new catalog series entity.
 For example, in the adopted SV slot model, select the thirty adopted slot variables as a
 set; each maps to exactly one literal `DIA<N>` column, and the person row key is added
 once. CIS has two distinct `emp04` cases: `CIS2006.emp04` fold-matches D's
-`scb/innovation-foretag/emp04-enligt-leverans`, asserted over 2006
-(`scb/r257/curation.toml:613`). `CIS2004.emp04` does not fold-match that target at 2004:
-D documents `antal-anstallda` as `EMP`. It needs the explicit reviewed mapping from
-`series/cis.toml:1907–1909` to `antal-anstallda` at 2004, or stays `mapping_missing`.
+`scb/innovation-foretag/emp04-enligt-leverans`, asserted over 2006. `CIS2004.emp04` does
+not fold-match that target at 2004: D documents `antal-anstallda` as `EMP`. It needs an
+explicit reviewed mapping to `antal-anstallda` at 2004, or stays `mapping_missing`.
 Neither case mints a duplicate year slot or uses reference-year meaning to extend
 documented delivery coverage. The slot model is settled; the SV ids above remain
 illustrative until normal ledger review mints them.
 
-Column windows narrow a mapping independently of slot metadata. In
-`swecov-sos-barn-insats.toml`, `P1105_LopNr_PersonNr` serves the current BU shape over
+Column windows narrow a mapping independently of slot metadata. For example,
+`P1105_LopNr_PersonNr` serves the current BU shape over
 2007–2021 and the older `bu-insats-pnrq0` shape over 2015–2016. `PLACDAT1` is an
 ordinary 2015–2016 window onto the already-declared D table `bu-insats-pnrq0`
 (`sos/bu/ids.toml`, handle `bu_insats_pnrq0`); it needs no new semantic composition
@@ -3164,8 +3026,8 @@ older-table mapping remain ordinary column windows, outside this coding decision
 The six `RTB_PostNr_YYYY` projections are a worked key-only case: ordering the person
 key is served by the main `RTBYYYY` placement; a selected projection retains its own
 key, even if its selected content reduces to that key. It remains a separate file. The
-projection and year-end interpretation are settled by `series/rtb-postnr.toml`
-(maintainer rulings 2026-10-16 and 2026-10-18); neither requires a new policy decision.
+projection and year-end interpretation are maintainer rulings (2026-10-16 and
+2026-10-18).
 
 ### MONA order file
 
@@ -3201,27 +3063,14 @@ filter applies only when one physical table spans several requested periods; it 
 the requested ranges for that file, with any inclusion-over-request reported. This
 confirms the existing union-filter rule (maintainer 2026-10-29).
 
-**Physical-table filenames (maintainer 2026-10-29).** This replaces the 2026-10-23 v3
-rule: `<provider>_<register>_<variant>[_<placement>][_<period>]`, omitting `_default`
-and adding the physical id when sibling names collide
-(`git show f5993d7d8^:crates/DESIGN.md`, "The file's name"). Neither that text nor its
-`file_stem` implementation includes `_default`; omission is part of the baseline.
-Keeping the rule has real costs: it names the held edition rather than the filtered
-request (so the period can be read incorrectly as extracted coverage), and it names a
-shared physical table after one majority variant. D also removes that old variant
-selector vocabulary. The adopted names follow the physical table, with periods in
-manifest metadata instead; no accidental `_default` leak is asserted. Forty-four census
-table names contain characters outside `[A-Za-z0-9_]`. Reuse `reg_resolve::slugify`'s
-existing transliteration, run-coalescing and leading-letter rule, with `_` as separator
-instead of implementing another normalizer; then apply runner length, Windows-device,
-log-name and case-insensitive collision checks. The current helper hardcodes `-`, so
-implementation parameterizes that same helper or uses its output with `-`→`_`, rather
-than pretending it already has a separator argument. An empty or colliding result
-refuses with `holdings_filename_invalid`; never disambiguate by iteration order. An
-authored `file_name` override is added when the first real collision appears. Normalize
-and store `holding_table.file_name` in `reg-build`, which already depends on
-`reg-resolve`; readers consume it without gaining a dependency on the resolver. The old
-physical-id suffix mechanism is accounted as changed, not silently forgotten.
+**Physical-table filenames (maintainer 2026-10-29).** A file is named after its physical
+table (`schema_name` first when it has one), not after a variant or the requested period;
+periods are manifest metadata. `reg-build` slugifies the name with
+`reg_resolve::slugify`, writes `_` for `-`, applies `safe_file_name`'s rules and stores
+it as `holding_table.file_name`, so readers need no dependency on the resolver. An
+unsafe or colliding result refuses with `holdings_filename_invalid`; never disambiguate
+by iteration order. simplify: no authored `file_name` override; add one when the first
+real collision appears.
 
 The runner keeps its operational contract ([runner
 design](../reg_mona_runner/DESIGN.md), "The run", "SQL", "Types per format", "No row
@@ -3236,7 +3085,7 @@ overlap: "Spell overlap"); each range has optional inclusive
 table may hold rows past what the steward states. Omit one only where the delivery and
 the request are both open. A request that covers the whole stated delivery has no row
 filter at all (whether it should is the maintainer's choice). Preserve interrupted and
-open-ended ranges (`row-filter-disjoint`, `row-filter-open-ended` runner cases).
+open-ended ranges.
 NULL/unparseable period values do not pass a filter; `run_log.csv` counts the rows a
 filtered file leaves out for one (`rows_without_period`). Unfilterable pooled holdings
 report that all rows are included; they do not pretend that selecting columns restricts rows.
@@ -3259,13 +3108,8 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
 `reg_core::issue` so the manifest owns its findings type. The cases are
 `conformance/cases/materialize/`.
 
-- `version` is the integer `9`; the runner refuses every other (v5 added the column's
-  `lopnr`, "SCB löpnummer columns"; v6 the file's `code_filter`, "Row filters by code";
-  v7 the column's `packed`, "Packed code columns"; v8 the row filter's `end_column`,
-  "Spell overlap"; v9 the `manual` role, a null `variable` on its references and the
-  column's `declined`, "Manual columns"). `extract_format` is the
-  project's. `stata_name` is
-  the v3 rule byte for byte, emitted only on a `dta` order.
+- `version` is the integer `9`; the runner refuses every other. `extract_format` is the
+  project's. `stata_name` is the v3 rule byte for byte, emitted only on a `dta` order.
 - Provenance: `catalog.generation` is the served pair (`meta.generation`),
   `base_generation` the reference catalog's `generation_id`, `holdings.generation` the
   holdings file's.
@@ -3284,6 +3128,11 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   the binding's own: its requested days are the logical clip recorded under the project
   binding's variable, so a `follow_successor` binding whose entries name only successors
   still reports the days lost between hops.
+- A steward order already names catalog sources' files, format and stored columns, so
+  `validate`, `order` and `materialize_order` refuse `delivery.{path,file,files,layout}`,
+  `binding.stored`, and `delivery.period` on a row-filtered file as
+  `delivery_in_manifest`. `delivery.period` is permitted when the source's files have no
+  `row_filter`; manual sources keep their delivery facts.
 - A partition member is selected when it places a requested entry; a sibling without
   that column is no gap. A projection serves a (table, variable) only over the requested
   days its parent does not place it; a request the parent covers selects no projection
@@ -3341,6 +3190,31 @@ names a column the catalog does not describe, and the steward's curation of it i
 consulted beyond the checks below. Manual sources stay by hand: they have no held table
 to resolve against.
 
+- **Order check.** A catalog source is checked over its catalog bindings, and keeps at
+  least one; its manual bindings are skipped (no resolution, no clip, no
+  `binding_type_differs`). A manual source gets no catalog check, only the
+  document-only rules `source_outside_window` and `period_not_orderable`. Each source
+  with manual items gets one `manual_item` at `/sources/<i>` naming its manual
+  columns, not one per column: `order.manual` already lists each (Operator). It is a
+  warning on a catalog source, whose manual columns the order file extracts, and an info
+  on a manual source. It is emitted by the order check, so it reaches `validate`,
+  `order.findings` and the order file's `findings`. On a steward the holdings stage
+  resolves a catalog source's manual columns but never makes one `mapping_missing`, a
+  gap or a clip, and a project with no catalog source skips that stage (it would
+  otherwise block on `database_required`).
+- **`LogicalOrder.manual`** lists each manual binding, by source then binding:
+  `source`, `binding`, the stated `column`, `type` and `display_name`, the source's
+  `table` (a catalog source) or its `provider_name` and `register_name` (a manual
+  source), and the source's requested `period`, unclipped since nothing says where it
+  is delivered. Codes are not copied; the project is their one home. Putting them in
+  `entries` would null its required catalog fields.
+- **All-manual projects.** A manual source has no held table, so the data manager learns
+  of it from its `manual_item` finding and adds it by hand. A project whose sources are
+  all manual has nothing for the runner, which refuses an empty `files`, so
+  `materialize_order` refuses it with `order_manual_only` (usage, 422), checked beside
+  `project_unnamed`; `validate` and `order` accept it. That is the second exception, with
+  `project_unnamed`, to `validate`'s `ok` matching a `materialize_order` that does not
+  block.
 - **Resolution.** In each file a catalog source's entries place, the manual binding
   names the held column (`holding_column`, every exported column, mapped or not) its
   stated `column` folds to (`fold_identity`, as held spellings are matched). The column
@@ -3391,14 +3265,14 @@ to resolve against.
 
 ### Row filters by code
 
-#2604 (overnight 2026-11-24; "ruling N" is the Operator's numbered ruling, under the
-maintainer's delegation), awaiting the maintainer's review.
+#2604; "ruling N" below is a numbered ruling made under the maintainer's delegation
+(2026-11-24).
 
-An order selects rows by period only. A trial project's extract (2026-11-24) delivered
-prescriptions (LMED) 2015–2026 as one file of about 1.5 billion rows, most of 33 GB,
-for a project that needs a few ATC groups. A code filter only removes rows from a file
-the order already plans: it changes no file, column, key, reference or clip. Spell
-tables stay unfiltered (maintainer ruling 2026-11-21 on #2608).
+An order selects rows by period, which can leave a file far larger than the project
+needs: a trial project's extract delivered prescriptions (LMED) 2015–2026 as one file of
+about 1.5 billion rows, most of 33 GB, for a project that needs a few ATC groups. A code
+filter only removes rows from a file the order already plans: it changes no file, column,
+key, reference or clip.
 
 #### Contract and checks
 
@@ -3603,41 +3477,21 @@ löpnummer, written as int64.
 **Out of scope** (ruling 6): cohort filters (a key list on MONA), a steward refusing a large unfiltered order, more than
 one filtered variable per source, ranges and negation.
 
-#### Versions and checks
-
-- Project document 8.1.0 (below) for `filter`; every `project_hash` changes.
-- The manifest version takes the step after #2656's (v5, the `lopnr` mark) for
-  `code_filter`: 6; `extract.R` and `reg-mock` refuse every other.
-- Packed columns (a separate PR by the maintainer's 2026-11-25 ruling): manifest version 7
-  for the column's `packed`, `HOLDINGS_SCHEMA_VERSION` 15 for `holding_column.packed`.
-  `CATALOG_SCHEMA_VERSION` unchanged.
-- The new codes are findings, not error codes, so `errors.toml` is unchanged; the SPA
-  titles them (`validation.ts`). The generated OpenAPI and project schema follow from
-  `bash scripts/gate.sh regen`.
-- The `project-data` skill learns `filter` (with the `values` tool to find codes); the
-  plugin version is bumped.
-- Tests (AGENTS.md, Testing policy): one materialize conformance case at the hardest
-  case: two sources sharing a file, one filtering by code (the union and
-  `code_filter_dropped`). One order case for `filter_prefix_unknown` beside an
-  admitted prefix. The runner's testthat suite gains the manifest refusals only; the SQL
-  is checked by hand on MONA.
-
 ### Spell overlap
 
 #2608. A spell table (sickness or disability benefit) has a start and an end per row.
 Filtered on its start, it loses spells that began before the request; on its end, spells
-that end after it or are open. Such tables were delivered whole (from 1994 in a trial
-project's order). The maintainer's 2026-11-25 ruling reverses the 2026-11-21 "spell tables stay
-unfiltered" ruling and builds the overlap filter.
+that end after it or are open. So a table that states both is filtered by overlap
+(maintainer 2026-11-25).
 
 **The invariant.** A spell-filtered file is resolved exactly as an unfiltered file is,
 over its whole delivery: keys, column references, clips and the mock's years do not
 change. The filter only drops spells that end before the request or begin after it, so
-the delivered rows are a subset of a delivery the order already covers. This is why
-#2609 was closed: it resolved a spell-filtered file over the requested days, and every
-later step (keys, references, clips, release attribution, projection precedence, the
-mock) then met spells that began before them. In `materialize`, `extracted` returns
-the whole delivery for a spell table, as for a table without a period column.
+the delivered rows are a subset of a delivery the order already covers. Resolving such a
+file over the requested days instead would make every later step (keys, references,
+clips, release attribution, projection precedence, the mock) meet spells that began
+before them (#2609). So in `materialize`, `extracted` returns the whole delivery for a
+spell table, as for a table without a period column.
 
 **Holdings.** A steward table may declare `period_end_column` beside `period_column`
 (then the spell start); both share `period_encoding`. An end column without a period
@@ -3646,8 +3500,7 @@ column, naming the start column or naming a column the table lacks is
 `CHECK (period_end_column_id IS NULL OR period_column_id IS NOT NULL)`; `verify`
 re-derives it (`holdings_period_source_mismatch`) and refuses a foreign column, and
 `reg-build diff --holdings` lists an end column added, removed or redirected (`spell_ends`). A row
-key with `period_key = "column"` keeps reading the start. Declaring the columns on a
-steward's tables waits for the release that ships this.
+key with `period_key = "column"` keeps reading the start.
 
 **Order file.** `row_filter` gains optional `end_column`. Ranges are computed from the
 requested days as for any filtered file (union, widened to the encoding's grain, every
@@ -3678,12 +3531,6 @@ the last), draws the start in Y no later than that range's `to`, and writes the 
 (`Attribute::YearEnd`) as the later of Y's last day and the range's `from`. Every mock
 spell then ends on or after its start and passes the runner's filter, including rows
 in the years outside the request that a whole-delivery key reference brings in.
-
-**Versions and tests.** Manifest version 8, `HOLDINGS_SCHEMA_VERSION` 16,
-`CATALOG_SCHEMA_VERSION` unchanged. One materialize case (`spell-overlap`: a spell table
-asked for its last two years, whose earlier identifier column the file must still
-carry) and one holdings refusal (`spell-end-is-start`). The SQL is checked by hand on
-MONA.
 
 ### Integer codes
 
@@ -3997,179 +3844,10 @@ check of its own: it asks the server, which refuses. The SPA leaves a project dr
 on another catalog as it is (no study-window clamp at open) and checks it even when it
 has no tables, so the mismatch is shown.
 
-### Project document 10.1.0
+### Bindings, panels and catalog rules
 
-`schema_version` `10.1.0` adds the optional `stored.date_encoding` and
-`stored.special_values` on catalog bindings: how the delivery writes a date, and what it
-holds in place of one ("Date encodings"). Every `project_hash` changes. A 10.0.0 document
-is re-authored by setting `schema_version`; 10.0.0 below holds otherwise.
-
-### Project document 10.0.0
-
-`schema_version` `10.0.0` records delivery facts in `project_data.json` so
-`mock_rules.json` (version 3) keeps only mock choices (#2597, part of #2984): per-source
-`unit` (`person` | `firm`), `unit_key`, and `delivery` (`path`, `file`, `files`,
-delimited text `layout` moved from mock rules, and `period: {column, end_column?,
-encoding}`, replacing #2670 item 2's manifest v10); and per-binding `stored` (delivered
-column name and/or physical `StoredType`) and `statistics` override (`code` | `number` |
-`date`, refused beside `type = "identifier"`). On a steward server, `validate`, `order`
-and `materialize_order` refuse any `delivery` or `stored` fact on a catalog source that
-the order file already gives (`delivery_in_manifest`: `path`, `file`, `files`, `layout`,
-`stored`, and `period` on a row-filtered file; `delivery.period` is permitted when the
-source's files have no `row_filter`, and manual sources keep their delivery facts). Every
-`project_hash` changes. A 9.0.0 document is re-authored by setting `schema_version`; 9.0.0
-below holds otherwise.
-
-### Project document 9.0.0
-
-`schema_version` `9.0.0` renames the required top-level `reg_meta_version` to
-`regkit_version`, which holds the toolkit release as plain `X.Y.Z` (the release tag is
-`vX.Y.Z`; installer design, 2026-12-15). `/api/context` reports the same field under the
-same name, and `API_VERSION` 8.0.0 carries that rename. Every `project_hash` changes. An
-8.1.0 document is re-authored by setting `schema_version`, renaming the field and
-writing its value as plain `X.Y.Z` (`reg_meta/v0.105.0` becomes `0.105.0`; the structural
-layer checks only that it is a string); 8.1.0 below holds otherwise.
-
-### Project document 8.1.0
-
-`schema_version` `8.1.0` adds the optional catalog-binding field `filter`
-(`{codes, prefixes}`), the codes of the binding's variable the project wants rows for
-(#2604; "Row filters by code").
-Its structural and order-check refusals are listed there. Every `project_hash` changes.
-An 8.0.0 document is re-authored by setting `schema_version`; 8.0.0 below holds
-otherwise.
-
-### Project document 8.0.0
-
-`schema_version` `8.0.0` makes the top-level `extract_format` required (maintainer
-ruling 2026-11-20). An absent field meant `dta`, then `parquet`; a required field has
-no default to disagree about, and the extract runner already requires it in the order
-file. Absent is `missing_required_field` at `/extract_format`; the other rules are
-5.2.0's. No reader supplies a format: `materialize_order` and `reg-mock compile` take
-the project's. Every `project_hash` changes. A 7.0.0
-document is re-authored by setting `schema_version` and stating `extract_format`; 7.0.0
-below holds otherwise.
-
-### Project document 7.0.0
-
-`schema_version` `7.0.0` adds the required top-level `catalog`: `global` or a steward
-id, the catalog the project is drafted on and ordered from (#2566; design note and
-maintainer ruling 2026-11-19). It reverses 5.0.0's removal of `steward`
-([reg-core/DESIGN.md](reg-core/DESIGN.md), "Logical selection, not physical delivery").
-The field names the catalog by id only, never its URL (the user's MCP configuration)
-or a version (`regkit_version` records the release). The structural layer checks its
-shape (`missing_required_field`, `invalid_field_type`, `invalid_slug`); the comparison
-is above. Every `project_hash` changes. A 6.3.0 document is re-authored by setting
-`schema_version` and adding `catalog`; 6.3.0 below holds otherwise.
-
-### Project document 6.3.0
-
-`schema_version` `6.3.0` adds the optional catalog-source field `releases`: the names
-of the primary releases that serve the days two of the table's releases share
-("Concurrent releases"; maintainer ruling 2026-11-16: an order names a release by its
-name, required only on shared days). The structural layer refuses an empty list or a
-non-string or blank name (`invalid_field_type`), a name repeating an earlier one under
-case folding (`duplicate_release`), and `releases` on a manual source
-(`unexpected_field`: a hand-entered source has no catalog releases). The order check
-resolves each name (`release_unresolved`, `release_outside_period`). Each order entry
-and row key gains `release`, the release it is delivered from on a shared day and
-`null` elsewhere. Every `project_hash` changes. A 6.2.0 document is re-authored by
-setting `schema_version`; 6.2.0 below holds otherwise.
-
-### Project document 6.2.0
-
-`schema_version` `6.2.0` adds manual items: data the catalog does not document, entered
-by hand (a trial project's report, maintainer 2026-11-13). A binding with `manual` in
-place of `variable` is a column the delivery has that the catalog does not describe; a
-source with `manual` in place of `table` is a file or years the catalog has no table for.
-The shape and structural rules are in [reg-core/DESIGN.md](reg-core/DESIGN.md) ("Manual
-items"). What each tool does with them:
-
-- **Order check.** A catalog source is checked over its catalog bindings, and keeps at
-  least one; its manual bindings are skipped (no resolution, no clip, no
-  `binding_type_differs`). A manual source gets no catalog check, only the
-  document-only rules `source_outside_window` and `period_not_orderable`. Each source
-  with manual items gets one `manual_item` at `/sources/<i>` naming its manual
-  columns, not one per column: `order.manual` already lists each (Operator, Q9). It is a
-  warning on a catalog source, whose manual columns the order file extracts, and an info
-  on a manual source ("Manual columns"). It is emitted by the order check, so it reaches
-  `validate`, `order.findings` and the order file's `findings`. On a steward the
-  holdings stage resolves a catalog source's manual columns ("Manual columns") but never
-  makes one `mapping_missing`, a gap or a clip, and a project with no catalog source
-  skips that stage (it would otherwise block on `database_required`).
-- **`LogicalOrder.manual`** lists each manual binding, by source then binding:
-  `source`, `binding`, the stated `column`, `type` and `display_name`, the source's
-  `table` (a catalog source) or its `provider_name` and `register_name` (a manual
-  source), and the source's requested `period`, unclipped since nothing says where it
-  is delivered. Codes are not copied; the project is their one home. Putting them in
-  `entries` would null its required catalog fields.
-- **The order file** extracts a catalog source's manual columns by name from the
-  steward's tables ("Manual columns", manifest version 9, 2026-12-17). A manual source
-  has no held table, so the data manager learns of it from its `manual_item` finding and
-  adds it by hand. A project whose sources are all manual
-  has nothing for the runner, which refuses an empty `files`, so `materialize_order`
-  refuses it with `order_manual_only` (usage, 422), checked beside `project_unnamed`;
-  `validate` and `order` accept it. That is the second exception, with
-  `project_unnamed`, to `validate`'s `ok` matching a `materialize_order` that does not
-  block.
-
-Every `project_hash` changes. A 6.1.0 document is re-authored by setting
-`schema_version`. Nothing else changes: 6.1.0 below holds otherwise.
-
-### Project document 6.1.0
-
-`schema_version` `6.1.0` adds the optional top-level `linkage`, a closed
-`{"database": <string>}`: the steward database (linkage space) the order draws from. The
-structural check tests the shape only (`unexpected_field`, `missing_required_field`,
-`invalid_field_type` under `/linkage`); whether the id is one of the steward's, and
-whether the steward needs one, are holdings findings ("Linkage spaces"). Optional fields
-hash as `null`, so every `project_hash` changes (maintainer, 2026-11-06). A 6.0.0
-document is re-authored by setting `schema_version`.
-
-Nothing else changes: 6.0.0 below holds otherwise.
-
-### Project document 6.0.0
-
-`schema_version` `6.0.0` makes the binding `type` an optional override of the catalog
-type for the whole binding, in the catalog's published names (`integer`, `decimal`,
-`text`, `date`, `datetime`, `boolean`, `geometry`, `uuid`, `binary`, `identifier`), and
-removes `id_subtype`, `numeric_subtype`, `date_format` and `datetime_format` (#2071,
-maintainer G10–G12). Absent means the catalog type. A 5.x type name is
-`invalid_enum_value`, a removed field `unexpected_field`, an explicit `null` type
-`invalid_field_type`. The extract's storage is the steward's SQL type, so the override
-reaches no order file; the order check compares it with the catalog
-(`binding_type_differs`, "The logical order"). A 5.2.0 document is re-authored by
-deleting `type` and the four fields.
-
-Nothing else changes: 5.2.0 below holds otherwise.
-
-### Project document 5.2.0
-
-`schema_version` `5.2.0` adds the optional top-level `extract_format`, one of `dta`,
-`parquet` or `csv`: the file format of the order's extract files, one per project. It is
-a string; an explicit `null` is `invalid_field_type`, any other string is
-`invalid_enum_value`, both at `/extract_format`. Through 7.0.0 the field was optional
-and the order file resolved an absent one to a default; 8.0.0 requires it ("Project
-document 8.0.0").
-
-Nothing else changes. The field tables and rules below hold for 5.2.0, except that
-`extract_format` is a known top-level key.
-
-### Project document fields (5.1.0 and later)
-
-Optional boolean `follow_successor` on variable bindings (default false) arrived in
-5.1.0. The reader takes its own version exactly (`unsupported_schema_version`), with no
-migration path. The tables give each field and its reason.
-
-Source:
-
-  | Field                  | 5.1.0                                    | Why                                                                                                                                                                                                    |
-  | ---------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `register_variant`     | replaced by `table`: a table's public id | v4 has tables, not variants (design §2.2). A 2-part id names a register with one implicit table; for a register with named tables it is `table_is_register`.                                           |
-  | `period`               | same grammar                             | `_default` now means "a timeless table" (design §2.1), checked against the catalog (`period_default_on_dated_table`).                                                                                  |
-  | `edition`, `qualifier` | removed                                  | Selecting an edition or a qualifier is deferred until curation; the primary segments serve every order (final over preliminary). A preliminary-only window orders with the `preliminary_data` warning. |
-
-Binding and panel:
+The reader takes its own project version exactly (`unsupported_schema_version`), with no
+migration path.
 
 `follow_successor` is optional and accepts only a boolean; explicit null is refused.
 Absence and false leave order routing unchanged. It belongs to a binding's variable, not
@@ -4207,16 +3885,15 @@ published relation endpoints can be followed. Ordinary bindings and the predeces
 retain explicit clipping; preliminary data remains a warning. A refusal blocks the whole
 order with the existing structured findings, never returns a partial order.
 
-  | Field                                     | 5.1.0                                                    | Why                                                                                                                                                                                                                                                                      |
-  | ----------------------------------------- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-  | `value_set`                               | replaced by `classification`: `class/<family>/<version>` | A value set is content-addressed by hash in v5; the pin selects an exact curated class version (schema §2.2). Missing versions are `fqid_unresolved`; unrelated versions are refused.                                                                                    |
-  | `representation`                          | removed                                                  | A spelling is evidence, not a selector (design §7). The order check splits by form and returns the spelling per window. Where two spellings claim a window it is `ambiguous` and blocks; curation fixes it, a pin does not.                                              |
-  | `type`, `display_name`, subtypes, formats | unchanged                                                | The researcher's declared output column. Nothing in v4 replaces it.                                                                                                                                                                                                      |
-  | panel `members`                           | source names only                                        | The member object form existed only to override keys.                                                                                                                                                                                                                    |
-  | panel `entity_key`, `time_key`            | removed                                                  | Steward keys come from the pinned holdings table's declared entity/time requirements, not identifiers. Reference-only orders use the catalog's curated row-key segments; their time axis is the member table's `time_point` / `time_start` segment, else the source period. |
-
 A panel is a named grouping of sources with a comment. Which keys join across members is
-the researcher's call; the order check does not compare them.
+the researcher's call; the order check does not compare them. The document names no keys:
+a steward's come from the pinned holdings table's declared entity and time requirements,
+not from identifiers, and a reference-only order uses the catalog's curated row-key
+segments.
+
+A spelling is evidence, not a selector: the order check splits by form and returns the
+spelling per window, and where two spellings claim a window it is `ambiguous` and blocks.
+Curation fixes it; a `classification` pin does not.
 
 Catalog rules are the order check's, listed in "The logical order": `fqid_unresolved`
 (also for an unknown table or classification), `retired_ref`,

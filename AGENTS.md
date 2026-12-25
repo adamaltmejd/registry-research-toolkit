@@ -37,6 +37,8 @@ exported**, whatever the state of the tooling.
 
 - `DESIGN.md` per package documents design rationale and constraints. Design decisions
   live there and implementation history in git: no frozen specs or permanent trackers.
+- A design note states the rule as it is now: a change edits the old text instead of
+  adding a section that reverses it. No plans, test lists or version steps.
 - A refactor of several PRs over weeks may keep one root-level tracker with a stated
   completion gate; delete it at that gate.
 
