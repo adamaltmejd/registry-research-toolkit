@@ -4,6 +4,9 @@
 //! (Basic on `/git/*` only). A browser logs in with a one-time code and gets a
 //! browser session of its own, which ends with its laptop session.
 //!
+//! The control socket also says which gate the runner checks exports with
+//! ([`runner_line`]).
+//!
 //! `serve` alone owns them ([`Sessions`]): `<state>/sessions.json`, 0600, holds each
 //! session's id, laptop id, kind, creation time and its tokens' and browser
 //! sessions' SHA-256, never a token. Login codes live in memory only. `reg-run tunnel`
@@ -18,6 +21,7 @@ use std::time::{Duration, Instant};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::config::GateBinary;
 use crate::fsx;
 use crate::locked;
 use crate::store::now;
@@ -31,6 +35,35 @@ const CODES_MAX: usize = 16;
 const LINE_MAX: u64 = 64 << 10;
 /// The start of an answer that refuses the request.
 pub const REFUSED: &str = "refused: ";
+/// The control request for the gate the runner checks exports with, answered with
+/// [`gate_answer`].
+pub const GATE_REQUEST: &str = "gate";
+/// [`runner_line`] when the running runner checks exports with the pinned gate, the
+/// only line `update` takes as live.
+pub const RUNS_PIN: &str = "runner: runs this gate";
+
+/// The answer to [`GATE_REQUEST`].
+#[must_use]
+pub fn gate_answer(gate: &GateBinary) -> String {
+    format!("{} {}", gate.sha256, gate.version)
+}
+
+/// What `reg-run gate` says of the runner at `socket`, beside `pin`, the gate on
+/// disk: whether it checks exports with it (DESIGN.md, "The gate pin").
+#[must_use]
+pub fn runner_line(socket: &Path, pin: &GateBinary) -> String {
+    match request(socket, GATE_REQUEST) {
+        Ok(answer) if answer == gate_answer(pin) => RUNS_PIN.to_owned(),
+        Ok(answer) => match answer.split_once(' ') {
+            Some((sha256, version)) if reg_core::is_sha256_hex(sha256) => {
+                format!("runner: runs gate {version} (sha256 {sha256}), not this one")
+            }
+            // A runner of a release before the request refuses it.
+            _ => "runner: does not say which gate it runs".to_owned(),
+        },
+        Err(e) => format!("runner: {e}"),
+    }
+}
 
 /// What made a session: a new one of a kind ends the laptop's older ones of that
 /// kind, so a `packages` run never ends a `connect`'s session, nor the reverse.

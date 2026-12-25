@@ -42,7 +42,7 @@ use crate::protocol::{
     VERSION_HEADER,
 };
 use crate::repo::ROLE_VAR;
-use crate::sessions::{REFUSED, Sessions, control_socket};
+use crate::sessions::{GATE_REQUEST, REFUSED, Sessions, control_socket, gate_answer};
 use crate::status::{self, CacheUse, STATUS_VERSION, Status};
 use crate::store::{Role, Run, Size, Store, Submitter};
 
@@ -191,7 +191,7 @@ pub fn serve(config_path: &Path) -> Result<(), String> {
         let tending = engine.clone();
         std::thread::spawn(move || tending.tend_stores_forever());
         tokio::spawn(reload_on_hangup(engine.clone(), config_path.to_owned()));
-        tokio::spawn(answer_control(control, sessions.clone()));
+        tokio::spawn(answer_control(control, engine.clone(), sessions.clone()));
         let app = |role| App {
             engine: engine.clone(),
             sessions: sessions.clone(),
@@ -239,7 +239,7 @@ fn warn_without_linger() {
 /// The control socket (`crate::sessions`): one request line per connection, one
 /// answer line. Only the runner's account reaches the socket's folder, nothing
 /// forwards it, and a peer of any other account is refused all the same.
-async fn answer_control(control: UnixListener, sessions: Arc<Sessions>) {
+async fn answer_control(control: UnixListener, engine: Arc<Engine>, sessions: Arc<Sessions>) {
     use tokio::io::{AsyncBufReadExt as _, AsyncReadExt as _, AsyncWriteExt as _};
     let me = nix::unistd::geteuid().as_raw();
     loop {
@@ -252,7 +252,7 @@ async fn answer_control(control: UnixListener, sessions: Arc<Sessions>) {
                 .await;
             continue;
         }
-        let sessions = sessions.clone();
+        let (engine, sessions) = (engine.clone(), sessions.clone());
         tokio::spawn(async move {
             let (read, mut write) = stream.into_split();
             let mut line = String::new();
@@ -268,9 +268,14 @@ async fn answer_control(control: UnixListener, sessions: Arc<Sessions>) {
                 return;
             };
             let line = line.to_owned();
-            let answer = tokio::task::spawn_blocking(move || sessions.answer(&line))
-                .await
-                .unwrap_or_else(|_| format!("{REFUSED}runner_error"));
+            // The gate of the config in memory: a refused reload leaves it.
+            let answer = if line == GATE_REQUEST {
+                gate_answer(&engine.config().gate)
+            } else {
+                tokio::task::spawn_blocking(move || sessions.answer(&line))
+                    .await
+                    .unwrap_or_else(|_| format!("{REFUSED}runner_error"))
+            };
             let _ = write.write_all(format!("{answer}\n").as_bytes()).await;
         });
     }

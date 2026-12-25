@@ -348,8 +348,7 @@ impl Engine {
         }
         // A queued run of a project the config no longer has could never start: it
         // ends now, as its start would, whatever holds the queue. A record that
-        // fails stops the runner: going on would keep the old config, and its gate pin,
-        // while `update` reports the new one live.
+        // fails stops the runner: going on would keep the old config and its gate pin.
         for run in runs
             .values_mut()
             .filter(|r| r.status == Status::Queued && !config.projects.contains_key(&r.project))

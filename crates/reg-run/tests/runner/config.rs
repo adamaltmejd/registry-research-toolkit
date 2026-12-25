@@ -1,9 +1,13 @@
 //! The config folder (DESIGN.md, "The config folder"): where reg-run looks, and the
 //! server commands' check against the running runner's config.
 
+use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
 use std::process::{Command, Output};
+use std::time::{Duration, Instant};
 
 use crate::harness::Server;
+use crate::support::gate;
 
 fn reg_run(args: &[&str], env: &[(&str, Option<&str>)]) -> Output {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_reg-run"));
@@ -83,4 +87,39 @@ fn a_server_command_on_another_config_than_the_runner_is_refused() {
     assert_eq!(out.status.code(), Some(1), "{out:?}");
     let (own, other) = (own.to_str().unwrap(), other.to_str().unwrap());
     assert!(stderr.contains(other) && stderr.contains(own), "{stderr}");
+}
+
+/// `reg-run gate` says whether the running runner checks exports with the pinned
+/// gate, the line `update` waits for before it reports a gate live. Fails if it is
+/// answered from the pin on disk, which a refused reload leaves unused.
+#[test]
+fn gate_says_whether_the_runner_runs_the_pin() {
+    let server = Server::start();
+    // The same gate as another binary.
+    let next = server.root.join("next-gate");
+    let script = format!("#!/bin/sh\nexec '{}' \"$@\"\n", gate().bin.display());
+    fs::write(&next, &script).unwrap();
+    fs::set_permissions(&next, fs::Permissions::from_mode(0o755)).unwrap();
+    let run = |args: &[&str]| {
+        let config = server.config.to_str().unwrap();
+        let out = reg_run(&[&["gate", "--config", config], args].concat(), &[]);
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap()
+    };
+    let runner = || run(&[]).lines().last().unwrap().to_owned();
+    run(&["pin", next.to_str().unwrap()]);
+    assert_eq!(
+        runner(),
+        format!(
+            "runner: runs gate {} (sha256 {}), not this one",
+            gate().version,
+            reg_core::sha256_hex(fs::read(&gate().bin).unwrap()),
+        )
+    );
+    server.reload();
+    let deadline = Instant::now() + Duration::from_secs(10);
+    while runner() != "runner: runs this gate" {
+        assert!(Instant::now() < deadline, "{}", runner());
+        std::thread::sleep(Duration::from_millis(50));
+    }
 }
