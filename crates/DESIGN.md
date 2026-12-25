@@ -210,22 +210,27 @@ branch merged with `main` (else `main`) against the candidate's catalog, builds 
 holdings and runs pair conformance, keeps their output on the runner and publishes
 nothing. The results come back to the public repository only as the commit status
 `steward-checks`, whose target is the candidate's run and whose text names the
-artifact id, catalog sha256 and generation. A main push skips only a commit whose
-candidate already passed; a failed one is rebuilt, so a toolkit fix can replace it. A
-release carries the candidate nearest on its commit's history
-(`scripts/find-candidate.sh`, `scripts/fetch-candidate.sh`; `release-base-reuse
+artifact id, catalog sha256 and generation. A main push is skipped when nothing
+`--since` compares changed since the newest release, even if that release's server code
+never passed, or since a candidate that passed. A failed candidate never stands, so a
+toolkit fix can replace it. A release carries the candidate nearest on its commit's
+history (`scripts/find-candidate.sh`, `scripts/fetch-candidate.sh`; `release-base-reuse
 --candidate`, then `reg-build restamp` to the release version) when no builder input
 changed since it and its status is green for that very artifact, and refuses a catalog
 that is neither carried from the previous release nor from such a candidate, unless
-dispatched with `steward_override`. That refusal guards the catalog, not the server:
-a release that carries the previous release's catalog reads no status, and one that
+dispatched with `steward_override`. That refusal guards the catalog, not the server: a
+release that carries the previous release's catalog reads no status, and one that
 carries a candidate takes the nearest that has an artifact, so either can publish server
 code no passed check ran. A same-repository PR labelled `check-stewards` runs the same
 pipeline on its head, as advice (status `steward-checks/pr`): only main's candidates
-count for a release. A steward change the next toolkit needs goes on the steward's `next-toolkit` branch, which the check tests. The bump to the release
-that carries the checked candidate artifact (named in its notes; a release that carried
-that catalog forward counts too, back to the steward's pin; an overridden check does
-not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward.
+count for a release. A steward change the next toolkit needs goes on the steward's
+`next-toolkit` branch, which the check tests. The bump to the release that carries the
+checked candidate artifact (named in its notes; a release that carried that catalog
+forward counts too, back to the steward's pin; an overridden check does not) lands it
+with the new pin, in one PR, and any other release's bump leaves it. A candidate for a
+server change alone, with the builder's inputs unchanged since the previous release, is
+not carried, so a steward change its check needs must work with both toolkits and be on
+the steward's `main` before the release. Every release bumps every steward.
 
 **Holdings rebase.** A steward release whose holdings would compile to the same content
 reuses its previous release's holdings instead of rebuilding them (maintainer

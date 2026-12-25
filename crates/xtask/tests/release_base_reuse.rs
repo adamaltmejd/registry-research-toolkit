@@ -81,8 +81,9 @@ fn reuse(repo: &Path, args: &[&str]) -> (i32, String) {
 }
 
 /// A workspace (`reg-build` → `reg-core`; `reader`, `reg-meta`, `reg-conformance` and
-/// `xtask` outside the closure) committed and tagged `v0.1.0`, and that release's catalog as far as the check reads
-/// it: its meta records. Returns the scratch root, the repository and the catalog.
+/// `xtask` outside the closure) committed and tagged `v0.1.0`, and that release's
+/// catalog as far as the check reads it: its meta records. Returns the scratch root, the
+/// repository and the catalog.
 fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
     let root = std::env::temp_dir().join(format!(
         "xtask-reuse-{}-{}",

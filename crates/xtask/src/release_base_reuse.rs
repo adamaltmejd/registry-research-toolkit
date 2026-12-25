@@ -52,8 +52,8 @@
 //! again on the carried catalog (8b-8e).
 //!
 //! A missing or inconsistent record fails closed. Exit 0: carry the catalog (`--since`:
-//! neither's inputs changed). Exit 1: build it (changed; `--since`: run a candidate). Exit 2: the records
-//! do not support a carry, or the arguments are wrong; build it.
+//! neither's inputs changed). Exit 1: build it (changed; `--since`: run a candidate).
+//! Exit 2: the records do not support a carry, or the arguments are wrong; build it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
