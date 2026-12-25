@@ -46,12 +46,14 @@ That commit must be strictly ahead of the previous release and its `ci.yml` gree
 previous release (no builder input changed since it), or the catalog candidate
 (crates/DESIGN.md, "Catalog candidates") nearest on its history, whose commit status
 `steward-checks` is green for that very artifact (the status links the candidate's run
-and names its artifact id). After a catalog-changing merge, wait for its
-`candidate.yml` run and its steward checks
+and names its artifact id). `candidate.yml` runs after a merge that changes the
+catalog, or only the code the stewards' check runs (`reg-meta`, `reg-catalog`,
+`reg-conformance`): wait for that run and its steward checks
 (`gh api repos/adamaltmejd/regkit/commits/<sha>/status`) before
-dispatching. A candidate artifact lives 30 days. `-f steward_override=true` releases
-anyway (it carries a candidate with a red check, or builds) and needs the maintainer's
-go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
+dispatching. Read the status yourself after a server change: a release that carries the
+previous release's catalog reads none, so `release.yml` does not refuse a red one. A
+candidate artifact lives 30 days. `-f steward_override=true` releases anyway (it
+carries a candidate with a red check, or builds) and needs the maintainer's go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
 URL. Main keeps moving during the run; a later merge goes into the next release.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the

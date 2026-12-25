@@ -187,13 +187,17 @@ plugin declares one hosted MCP server whose URL is a user setting: the global ca
 default, a hosted steward catalog (`https://data.swecov.se/mcp`) instead.
 
 **Catalog candidates.** The catalog is built after the merge that changes it, not at
-release. A main push whose builder inputs changed since the newest release and since
-the nearest candidate on its history (`cargo xtask release-base-reuse --since`, the
-same closure 8a diffs) runs `candidate.yml`: `scripts/release-build.sh` at main's own
-`0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also runs), with
-the id compare, diff and release conformance against the newest release. A rerun of an
-older run never cancels a newer one, and a push never cancels a running build: its build
-queues behind it, one pending at most, the newest push replacing an older pending one.
+release. A main push runs `candidate.yml` when, since the newest release and since the
+nearest candidate on its history, either the builder's inputs changed or the code the
+steward check runs did: the workspace closures of `reg-meta` and `reg-conformance`
+(`cargo xtask release-base-reuse --since`, 8a's diff plus those closures). When only
+the latter changed, 8a carries the existing catalog, so the candidate takes minutes and
+holds that catalog with this commit's binaries. It runs `scripts/release-build.sh` at
+main's own `0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also
+runs), with the id compare, diff and release conformance against the newest release. A
+rerun of an older run never cancels a newer one, and a push never cancels a running
+build: its build queues behind it, one pending at most, the newest push replacing an
+older pending one.
 Its artifact `catalog-candidate` (kept 30 days) holds
 the catalog, the Linux `reg-build` and `reg-meta`, the conformance test binary and an
 `identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. A candidate's
@@ -213,10 +217,12 @@ release carries the candidate nearest on its commit's history
 --candidate`, then `reg-build restamp` to the release version) when no builder input
 changed since it and its status is green for that very artifact, and refuses a catalog
 that is neither carried from the previous release nor from such a candidate, unless
-dispatched with `steward_override`. A same-repository PR labelled `check-stewards`
-runs the same pipeline on its head, as advice (status `steward-checks/pr`): only
-main's candidates count for a release. A steward change the next toolkit needs goes on
-the steward's `next-toolkit` branch, which the check tests. The bump to the release
+dispatched with `steward_override`. That refusal guards the catalog, not the server:
+a release that carries the previous release's catalog reads no status, and one that
+carries a candidate takes the nearest that has an artifact, so either can publish server
+code no passed check ran. A same-repository PR labelled `check-stewards` runs the same
+pipeline on its head, as advice (status `steward-checks/pr`): only main's candidates
+count for a release. A steward change the next toolkit needs goes on the steward's `next-toolkit` branch, which the check tests. The bump to the release
 that carries the checked candidate artifact (named in its notes; a release that carried
 that catalog forward counts too, back to the steward's pin; an overridden check does
 not) lands it with the new pin, in one PR, and any other release's bump leaves it. Every release bumps every steward.
