@@ -469,27 +469,15 @@ evidence = "Totalen hör ihop med lönesummans komponenter.\ncatalog:variable_te
 
 [[statement]]
 kind = "set"
-subject = "var:manadsforman"
-fields = { "sets" = ["manadslon"] }
-evidence = "Samma månadslöneförmån är uppdelad mellan perioder; definition och källkolumn stöder kopplingen till manadslon-formaner.\ncatalog:occurrence:445631\ncatalog:occurrence:445676"
-
-[[statement]]
-kind = "set"
-subject = "var:manadsforman"
-fields = { "tags" = ["income"] }
-evidence = "Samma månadslöneförmån är uppdelad mellan perioder; definition och källkolumn stöder kopplingen till manadslon-formaner.\ncatalog:occurrence:445631\ncatalog:occurrence:445676"
-
-[[statement]]
-kind = "set"
 subject = "var:manadslon-formaner"
 fields = { "sets" = ["manadslon"] }
-evidence = "Samma månadslöneförmån är uppdelad mellan perioder; definition och källkolumn stöder kopplingen till manadsforman.\ncatalog:occurrence:445631\ncatalog:occurrence:445676"
+evidence = "Förmånsdelen av månadslönen.\ncatalog:variable_text:scb/slp/manadslon-formaner:16436:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:manadslon-formaner"
 fields = { "tags" = ["income"] }
-evidence = "Samma månadslöneförmån är uppdelad mellan perioder; definition och källkolumn stöder kopplingen till manadsforman.\ncatalog:occurrence:445631\ncatalog:occurrence:445676"
+evidence = "Förmånsdelen av månadslönen.\ncatalog:variable_text:scb/slp/manadslon-formaner:16436:20454"
 
 [[statement]]
 kind = "set"
@@ -892,12 +880,6 @@ evidence = "#2100 group name: slug words restored from catalog wording, then adj
 
 [[statement]]
 kind = "set"
-subject = "var:manadsforman"
-fields = { "label" = "Förmån (månadsförmåner)" }
-evidence = "#2102 same-label cluster 'Förmån' (2 variables): judged different meaning, medium confidence; Two concurrent columns, MFormaner and SumFormaner; no text beyond the shared definition."
-
-[[statement]]
-kind = "set"
 subject = "var:sumforman"
 fields = { "label" = "Förmån (summa förmåner)" }
 evidence = "#2102 same-label cluster 'Förmån' (2 variables): judged different meaning, medium confidence; Two concurrent columns, MFormaner and SumFormaner; no text beyond the shared definition."
@@ -962,6 +944,12 @@ kind = "set"
 subject = "set:manadslon"
 fields = { "description" = "Månadslön omräknad till heltid, per lönekomponent och härledd från insamlade lönekomponenter och arbetstidsvariabler: grundlön, skift- och OB-tillägg, jour- och beredskapsersättning samt förmåner, förmåner (från 2014) och totallön." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording; a group reads as one bigger variable (#2322).\n\nMedlemmarna är heltidsmånadsbelopp för olika lönekomponenter med samma härledning.\ncatalog:variable_text:49723:9496:12418\ncatalog:variable_text:49724:16071:16436\ncatalog:variable_text:49725:16436:20089\ncatalog:variable_text:49726:9496:12418\ncatalog:variable_text:49727:9496:12418\ncatalog:variable_text:49728:9496:12418"
+
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-privat-sektor-slp: MFormaner where key = 'v31093'"
+fields = { "variable" = "manadslon-formaner" }
+evidence = "crates/DESIGN.md (identity): column MFormaner, same definition in 2014 as from 2015.\ncatalog:variable_text:scb/slp/manadsforman:16071:16436\ncatalog:variable_text:scb/slp/manadslon-formaner:16436:20454"
 
 # Row keys: the columns that identify a row (set row_key).
 

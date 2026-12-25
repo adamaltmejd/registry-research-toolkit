@@ -54,7 +54,6 @@ public = "mabra"
 "rafforlust" = ["Månatlig bränsle-, gas och lagerstatistik: RAFFORLUST"]
 "referensperiod" = ["Månatlig bränsle-, gas och lagerstatistik: CollectionRoundId"]
 "scb-nummer" = ["Månatlig bränsle-, gas och lagerstatistik: ScbId @ 2018-01-01"]
-"scbid" = ["Månatlig bränsle-, gas och lagerstatistik: ScbId @ 2024-01-01"]
 "summa" = ["Månatlig bränsle-, gas och lagerstatistik: SUMMA"]
 "svinn" = ["Månatlig bränsle-, gas och lagerstatistik: SVINN"]
 "tabell" = ["Månatlig bränsle-, gas och lagerstatistik: Tabell"]

@@ -833,6 +833,12 @@ kind = "set"
 subject = "var:leveranser-egna-aterforsaljare"
 fields = { "label" = "Leveranser till återförsäljare", "description" = "Leveranser av bränslen till egna återförsäljare, i kubikmeter eller ton. För kol och koks avser kolumnen leveranser till återförsäljare, i ton." }
 evidence = "Maintainer ruling 2026-11-14: variants of one concept for different row kinds are merged and the variable carries a label and description covering both kinds.\nVarId 20671 (\"Leveranser av olika bränslen till egna återförsäljare\") and VarId 20672 (\"Leveranser av kol och koks till återförsäljare\") share the column ATERFORS in 2008-2017."
+[[statement]]
+kind = "set"
+subject = "manatlig-bransle-gas-och-lagerstatistik: ScbId @2026-01-01.. where key = 'v19529'"
+fields = { "variable" = "scb-nummer" }
+evidence = "crates/DESIGN.md (identity): column ScbId stays the SCB respondent number; open-ended after the yearly statements above.\ncatalog:variable_text:scb/mabra/scbid:20454:20819\ncatalog:variable_text:scb/mabra/scb-nummer:17532:20454"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

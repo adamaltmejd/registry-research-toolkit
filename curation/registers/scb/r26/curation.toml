@@ -1378,19 +1378,7 @@ evidence = "Maintainer ruling 2026-11-12 (#2322): every level of one measure (pe
 kind = "set"
 subject = "var:antal-sysselsatta-foretag-syssreg"
 fields = { "tags" = ["employment"] }
-evidence = "Samma företagsmått som scb/rams/antal-sysselsatta-foretaget är uppdelat på angränsande perioder.\ncatalog:occurrence:417197\ncatalog:occurrence:417238"
-
-[[statement]]
-kind = "set"
-subject = "var:antal-sysselsatta-foretaget"
-fields = { "sets" = ["antal-sysselsatta"] }
-evidence = "Maintainer ruling 2026-11-12 (#2322): every level of one measure (person or employment, company, workplace, municipality, household) belongs in one group; different meaning stays out. Operator in/out test: an additive amount or count whose higher-level text defines it as the sum or count of the lower one, or the same definition with only the unit changed.\n\nCompany antal-sysselsatta is defined as 'Summeras utifrån antal sysselsatta enligt RAMS, Arbetsställen'; every company member (syssreg, RAMS Individer, FAD år 1/år 2, 1985) has a workplace twin with the same definition and only the unit changed. Riders from the workplace group: the sex and sex × education sub-counts (antal-kvinnor-*, antal-man-*, antal-kv-*), which have no company counterpart but are already grouped with the workplace total. set:antal-sysselsatta-pa-foretaget merges into set:antal-sysselsatta."
-
-[[statement]]
-kind = "set"
-subject = "var:antal-sysselsatta-foretaget"
-fields = { "tags" = ["employment"] }
-evidence = "Samma företagsmått som scb/rams/antal-sysselsatta-foretag-syssreg är uppdelat på angränsande perioder.\ncatalog:occurrence:417197\ncatalog:occurrence:417238"
+evidence = "Företagsmått på sysselsättning.\ncatalog:variable_text:scb/rams/antal-sysselsatta-foretag-syssreg:5844:18993"
 
 [[statement]]
 kind = "set"
@@ -1772,27 +1760,9 @@ evidence = "Ersättningen kommer från Försäkringskassan.\ncatalog:variable_te
 
 [[statement]]
 kind = "set"
-subject = "var:etableringsgrans"
-fields = { "sets" = ["etableringsgrans"] }
-evidence = "Samma gränsbelopp och beräkningsdefinition som scb/rams/etableringsgrans-arbmark är uppdelat på intilliggande perioder.\ncatalog:occurrence:419447\ncatalog:occurrence:419540"
-
-[[statement]]
-kind = "set"
-subject = "var:etableringsgrans"
-fields = { "tags" = ["employment", "income"] }
-evidence = "Samma gränsbelopp och beräkningsdefinition som scb/rams/etableringsgrans-arbmark är uppdelat på intilliggande perioder.\ncatalog:occurrence:419447\ncatalog:occurrence:419540"
-
-[[statement]]
-kind = "set"
-subject = "var:etableringsgrans-arbmark"
-fields = { "sets" = ["etableringsgrans"] }
-evidence = "Samma gränsbelopp och beräkningsdefinition som scb/rams/etableringsgrans är uppdelat på intilliggande perioder.\ncatalog:occurrence:419447\ncatalog:occurrence:419540"
-
-[[statement]]
-kind = "set"
 subject = "var:etableringsgrans-arbmark"
 fields = { "tags" = ["employment", "income"] }
-evidence = "Samma gränsbelopp och beräkningsdefinition som scb/rams/etableringsgrans är uppdelat på intilliggande perioder.\ncatalog:occurrence:419447\ncatalog:occurrence:419540"
+evidence = "Gränsbeloppet för etablering bygger på inkomst.\ncatalog:variable_text:scb/rams/etableringsgrans-arbmark:12053:17897"
 
 [[statement]]
 kind = "set"
@@ -4320,12 +4290,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:etableringsgrans"
-fields = { "label" = "Etableringsgräns" }
-evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (diacritics)."
-
-[[statement]]
-kind = "set"
 subject = "set:examensar"
 fields = { "label" = "Examensår" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -5266,6 +5230,30 @@ subject = "set:antal-anstallda"
 fields = { "description" = "Antal anställda per företag (1985–2021) och per arbetsställe (1985–2021), och på personens rad antalet anställda enligt sysselsättningsregistret på personens företag (1985–2021; från 1986 det företag där personen har sin huvudsakliga sysselsättning) och på det fasta arbetsstället (2019–2021). Per företag finns antalet enligt FDB och enligt kontrolluppgift, det vill säga personer som får kontant ersättning från arbetsgivaren för utfört arbete. Per arbetsställe avser antalet personer som är anställda vid mättillfället, för vilka arbetsgivaren är skyldig att redovisa A-skatt och som beräknas ha en årlig arbetsinkomst över ett prisbasbelopp." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): every level of one measure belongs in one group.\n\nAntal anställda per företag och arbetsställe 1985–2021 och på personens rad; storleksklassen ingår inte i gruppen.\ncatalog:variable_text:47907:5479:12053\ncatalog:variable_text:47907:12053:12418\ncatalog:variable_text:47908:5479:5844\ncatalog:variable_text:47909:5844:6209\ncatalog:variable_text:47909:12053:12418\ncatalog:variable_text:47909:16071:16436\ncatalog:variable_text:47909:17897:18993\ncatalog:variable_text:47910:5479:18993\ncatalog:variable_text:47900:5479:18993\ncatalog:variable_text:47946:17897:18993"
 
+[[statement]]
+kind = "set"
+subject = "individer: AntalSyss where key = 'v37409'"
+fields = { "variable" = "antal-sysselsatta-foretag-syssreg" }
+evidence = "crates/DESIGN.md (identity): column AntalSyss, same definition, counted per company in the employment register (Syssreg) in 1985 as from 1986.\ncatalog:variable_text:scb/rams/antal-sysselsatta-foretaget:5479:5844\ncatalog:variable_text:scb/rams/antal-sysselsatta-foretag-syssreg:5844:18993"
+
+[[statement]]
+kind = "set"
+subject = "individer: RAKS_EtablGrans where key = 'v42929'"
+fields = { "variable" = "etableringsgrans-arbmark" }
+evidence = "crates/DESIGN.md (identity): column RAKS_EtablGrans, same limit with the same definition and calculation 2019-2021 as 2003-2018.\ncatalog:variable_text:scb/rams/etableringsgrans:17897:18993\ncatalog:variable_text:scb/rams/etableringsgrans-arbmark:12053:17897"
+
+[[statement]]
+kind = "set"
+subject = "individer: RAKS_EtablGrans where key = 'v42929'"
+fields = { "label" = "Gräns för individens etablering till arbetsmarknaden" }
+evidence = "crates/DESIGN.md (identity): column RAKS_EtablGrans, same limit with the same definition and calculation 2019-2021 as 2003-2018.\ncatalog:variable_text:scb/rams/etableringsgrans:17897:18993\ncatalog:variable_text:scb/rams/etableringsgrans-arbmark:12053:17897"
+
+[[statement]]
+kind = "set"
+subject = "var:etableringsgrans-arbmark"
+fields = { "description" = "Gränsvärde för individens etablering på arbetsmarknaden, angivet i tusentals kronor. En individ med lägre inkomst av förvärvsarbete än gränsen anses svagt etablerad. Gränsen är medianinkomsten för individer med högst 9 (10) års förgymnasial utbildning i varje åldersgrupp och kön, multiplicerad med 0,6." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. The former set description, now on the one variable.\ncatalog:variable_text:scb/rams/etableringsgrans:17897:18993\ncatalog:variable_text:scb/rams/etableringsgrans-arbmark:12053:17897"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -5339,12 +5327,6 @@ kind = "set"
 subject = "set:arbetsstallets-fad-klassificering"
 fields = { "description" = "Klassificering av arbetsställen i FAD som kvarvarande, nybildade eller nedlagda, framtagen genom att följa individer och grupper av individer under ett årspar." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma definition av arbetsställets klassificering.\ncatalog:variable_text:48415:6209:15706"
-
-[[statement]]
-kind = "set"
-subject = "set:etableringsgrans"
-fields = { "description" = "Gränsvärde för individens etablering på arbetsmarknaden, angivet i tusentals kronor. En individ med lägre inkomst av förvärvsarbete än gränsen anses svagt etablerad. Gränsen är medianinkomsten för individer med högst 9 (10) års förgymnasial utbildning i varje åldersgrupp och kön, multiplicerad med 0,6." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma definition av etableringsgränsen.\ncatalog:variable_text:48356:17897:18993"
 
 [[statement]]
 kind = "set"

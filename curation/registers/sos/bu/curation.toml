@@ -937,13 +937,15 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 kind = "set"
 subject = "bu-barn-19602013: var:personnr"
 fields.row_key = true
-evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14).\ncatalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx: 'Metadata - Variabelnivå' row 3 (bu_barn_19602013 PNR), quality note: from 2001 there are invalid person numbers with x in the last four digits."
+caveat = "Från 2001 finns ogiltiga personnummer med x i de fyra sista siffrorna, så flera barn kan ha samma värde. Radnyckeln är inte säkert unik per barn."
 
 [[statement]]
 kind = "set"
 subject = "bu-barn-endastxnr: var:personnr"
 fields.row_key = true
-evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14)."
+evidence = "Row key: personnr is the table's only identifier and names its unit (K1 exact-name list; maintainer ruling 2026-11-14).\ncatalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx: 'Metadata - Variabelnivå' row 3 (bu_barn_19602013 PNR), quality note: invalid person numbers from 2001 carry x in the last four digits. The endastxnr tables' PNRQ rows list only 8=Ogiltigt pnr."
+caveat = "I tabellen med endast x-nummer har personnumren x i stället för de fyra sista siffrorna, så flera barn kan ha samma värde. Radnyckeln är inte säkert unik per barn."
 
 [[statement]]
 kind = "set"
@@ -967,7 +969,8 @@ evidence = "Row key: personnr identifies a row: the child is the unit of each in
 kind = "set"
 subject = "bu-insats-endastxnr: var:personnr"
 fields.row_key = true
-evidence = "Row key: personnr identifies a row: the child is the unit of each intervention, the decision date and municipality are attributes, and the key is not unique per row (maintainer ruling 2026-11-14)."
+evidence = "Row key: personnr identifies a row: the child is the unit of each intervention, the decision date and municipality are attributes, and the key is not unique per row (maintainer ruling 2026-11-14).\ncatalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx: 'Metadata - Variabelnivå' row 3 (bu_barn_19602013 PNR), quality note: invalid person numbers from 2001 carry x in the last four digits. The endastxnr tables' PNRQ rows list only 8=Ogiltigt pnr."
+caveat = "I tabellen med endast x-nummer har personnumren x i stället för de fyra sista siffrorna, så flera barn kan ha samma värde. Radnyckeln är inte säkert unik per barn."
 
 [[statement]]
 kind = "set"
@@ -991,7 +994,8 @@ evidence = "Row key: personnr identifies a row: the child is the unit of each pl
 kind = "set"
 subject = "bu-plac-endastxnr: var:personnr"
 fields.row_key = true
-evidence = "Row key: personnr identifies a row: the child is the unit of each placement, the decision date is an attribute, and the key is not unique per row (maintainer ruling 2026-11-14)."
+evidence = "Row key: personnr identifies a row: the child is the unit of each placement, the decision date is an attribute, and the key is not unique per row (maintainer ruling 2026-11-14).\ncatalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx: 'Metadata - Variabelnivå' row 3 (bu_barn_19602013 PNR), quality note: invalid person numbers from 2001 carry x in the last four digits. The endastxnr tables' PNRQ rows list only 8=Ogiltigt pnr."
+caveat = "I tabellen med endast x-nummer har personnumren x i stället för de fyra sista siffrorna, så flera barn kan ha samma värde. Radnyckeln är inte säkert unik per barn."
 
 [[statement]]
 kind = "set"

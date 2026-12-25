@@ -51,6 +51,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a binding `filter`, on a steward's catalog                              | After 0.124.0: partial filter columns    |
 | a `describe_data.R`, or a package one made                             | After 0.124.0: describe values           |
 | `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
+| bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match, in the order below. "After X" means a change newer than
@@ -1416,6 +1417,168 @@ A `describe_data.R` from 0.124.0 or older can get delivered data wrong in three 
 `compile` now warns `row_key_repeats` where the mock can still repeat a row key. Let
 `src/` assert that key on real data only, and remove any dedup added to get a mock run
 through: on real data it would hide real duplicates.
+
+## After 0.124.0: check bindings against their columns
+
+More variables held two different things, or one thing under two ids. For every source using a
+register in the tables below, compare its bindings with the catalog's columns and years. A
+successful validation does not show that the project still requests the intended data.
+
+These `binding.variable` suffixes were removed. Replace one with the new suffix for the column
+and years the source orders.
+
+| Register | Removed suffix | Column | New suffix | Years |
+| --- | --- | --- | --- | --- |
+| `scb/aku` | `anknytningsgrad-aku` | `Grad` | `anknytningsgrad` | 2013–2015 |
+| `scb/aku` | `grad` | `GRAD` | `anknytningsgrad` | 2005–2012 |
+| `scb/arbetsmiljoundersokningen` | `annatarb05-3851` | `AnnatArb05` | `annatarb05` | 2005 |
+| `scb/arbetsmiljoundersokningen` | `besvar-byte-av-yrke` | `BESVABYT` | `besvar-orsak-yrkesbyte` | 1997 |
+| `scb/arbetsmiljoundersokningen` | `besvar-i-tidigare-yrke` | `BESVARAV` | `arbetsbesvar-tidigare-yrke` | 1997 |
+| `scb/arbetsmiljoundersokningen` | `fortfarande-besvar-tidigare-yrke` | `FORTFARA` | `fortfarande-dessa-besvar` | 1997 |
+| `scb/arbetsmiljoundersokningen` | `kvallsarbete-halvdag-hs` | `kvallant` | `kvallsarbete-minst-halvdag` | 2021 |
+| `scb/arbetsmiljoundersokningen` | `lan-enligt-folkbokforingen` | `Lan` | `lan` | 2024 |
+| `scb/arbetsmiljoundersokningen` | `nattarbete-halvdag-hs` | `nattant` | `nattarbete-minst-halften` | 2021 |
+| `scb/arbetsmiljoundersokningen` | `vridenmy` | `VRIDENMY` | `vriden-arbetsstallning` | 1997, 1999, 2001 |
+| `scb/arlig-energistatistik` | `kontrollnr` | `knr` | `foretagets-id-nummer` | 2023–2025 |
+| `scb/arlig-energistatistik` | `sammanlagd-generatoreffekt-max-netto-knr` | `KNr` | `foretagets-id-nummer` | 2022 |
+| `scb/branslestatistik` | `bransleslag-maxi` | `Maxi` | `bransleslag-maxi-kvbr` | 2006 |
+| `scb/branslestatistik` | `bransleslag-mini` | `Mini` | `bransleslag-mini-kvbr` | 2006 |
+| `scb/branslestatistik` | `ovriga-branslen` | `BBen` | `ovriga-branslen-i-klartext` | 2006 |
+| `scb/branslestatistik` | `text1-2581` | `Text1` | `text1` | 2026 |
+| `scb/esk` | `namn` | `namn` | `firmanamn-scbidnamn` | 2026 |
+| `scb/fasit` | `bbrnvx` | `BBRNVX` | `vaxelvist-boende-barn` | 2024 |
+| `scb/fasit` | `ietabe` | `IETABE` | `etableringstillagg` | 2024 |
+| `scb/frida` | `aavkastf` | `AAVKASTF` | `underlag-avkastningsskatt-15-pens` | 2024 |
+| `scb/frida` | `aavkastf2` | `AAVKASTF2` | `underlag-avkastningsskatt-30-forsak` | 2024 |
+| `scb/frida` | `avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13` | `V701_13` | `elkraftavdrag-kemisk-reduktion-volymer` | 2014–2023 |
+| `scb/frida` | `avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17` | `V701_17` | `elkraftavdrag-framstallning-volymer` | 2014–2023 |
+| `scb/frida` | `avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19` | `V701_19` | `elkraftavdrag-overforing-elnatet-volymer` | 2014–2023 |
+| `scb/frida` | `avdr-for-skatt-pa-kraft-som-forbr-v701-15` | `V701_15` | `elkraftavdrag-energieffektivisering-vol` | 2014–2017 |
+| `scb/frida` | `avdr-for-skatt-pa-ratallolja-export-v736-11` | `V736_11` | `avdrag-ratallolja-export-volym` | 2014–2022 |
+| `scb/frida` | `avsattning-periodiseringsfond-2-ar` | `NSKPERU` | `avsattning-till-periodiseringsfond` | 2016 |
+| `scb/frida` | `fastighetsskatt-hyreshus-04-ht` | `AFSKHT` | `underlag-fastighetsskatt-tomt-hyreshus` | 2024 |
+| `scb/frida` | `handelbolagets-rakenskapsar-fr-o-m` | `V7015` | `rakenskapsarets-borjan` | 2024 |
+| `scb/frida` | `handelbolagets-rakenskapsar-t-o-m` | `V7016` | `rakenskapsarets-slut-v7016` | 2024 |
+| `scb/frida` | `ovriga-forandringar-2` | `VG51` | `ovriga-forandringar` | 2017–2020, 2022–2024 |
+| `scb/frida` | `v4505` | `V4505` | `utdelning-beskattats-tjanst-forenkl` | 2024 |
+| `scb/frida` | `v7500` | `V7500` | `varor-och-legoarbeten` | 2024 |
+| `scb/frida` | `v7706` | `V7706` | `skogsavdrag-substansminskningsavdrag` | 2024 |
+| `scb/frida` | `v7761` | `V7761` | `skogsavdrag-substansminskningsavdrag` | 2024 |
+| `scb/gymnasieskola-betyg` | `inriktninggr` | `InriktningGr` | `inriktning-fristaende-grundskola-inriktning` | 2024–2025 |
+| `scb/hek` | `allmanna-avdrag-samt-forlustavdrag-aallmfl` | `AALLMFL` | `aallmfl` | 1995 |
+| `scb/hek` | `antal-objekt-i-ram` | `BSTORAN` | `stora-n-per-stratum` | 1995, 2001–2002 |
+| `scb/hek` | `bostadsratt-typ-av-overlatelse` | `BBSTYP` | `typ-overlatelse-arv-gava` | 1995 |
+| `scb/hek` | `bvikt-2` | `BVIKT` | `hushallsvikt-okalibrerad` | 1995 |
+| `scb/hek` | `marginalskatt-total` | `SMSKTOT` | `marginalskatt-procent-total` | 1975 |
+| `scb/hek` | `marginalskatt` | `SMSKS` | `marginalskatt-i-procent` | 1975 |
+| `scb/intradet-pa-arbetsmarknaden` | `sysselsattningsstatus-november-2` | `SyssStat_Far` | `sysselsattningsstatus-november-far` | 2006 |
+| `scb/intradet-pa-arbetsmarknaden` | `sysselsattningsstatus-november-3` | `SyssStat_Mor` | `sysselsattningsstatus-november-mor` | 2006 |
+| `scb/iot` | `ags-sarskild-loneskatt-individ` | `PAGSFT` | `pagsft` | 2025 |
+| `scb/iot` | `clonf` | `CLONF` | `summa-lon-och-formaner-enligt-kontrolluppgifter-ckulonf-2` | 2025 |
+| `scb/iot` | `nedsattning-avkastningsskatt-pga-avtal` | `BAAVK` | `nedsattning-avkastningsskatt-avtal` | 2010–2015 |
+| `scb/iot` | `papens` | `PAPENS` | `summa-pension-enligt-kontrolluppgift-kupenst-2` | 2025 |
+| `scb/iot` | `pssp` | `PSSP` | `summa-allman-pension-tjanstepension-tjanst-kuapens-2` | 2025 |
+| `scb/iot` | `tlonf` | `TLONF` | `summa-vissa-skattepliktiga-formaner-kulonf-2` | 2025 |
+| `scb/iot` | `underlag-efterlevandepensionsavgift` | `AEPAVGX` | `underlag-efterlevande-pension-forar` | 2009 |
+| `scb/it-anvandning` | `ai-hinder-brist-expertis` | `E_AI_BLE` | `ai-ej-brist-expertis` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-dataskydd` | `E_AI_BCDP` | `ai-ej-dataskydd` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-datatillgang` | `E_AI_BDDT` | `ai-ej-datatillgang` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-ej-anvandbar` | `E_AI_BNU` | `ai-ej-anvandbar` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-etik` | `E_AI_BEC` | `ai-ej-etik` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-hog-kostnad` | `E_AI_BCST` | `ai-ej-hog-kostnad` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-inkompabilitet` | `E_AI_BINC` | `ai-ej-inkompabilitet` | 2021 |
+| `scb/it-anvandning` | `ai-hinder-rattslig-klarhet` | `E_AI_BLEG` | `ai-ej-rattslig-klarhet` | 2021 |
+| `scb/it-anvandning` | `edi-bestallningar-fran-ovriga-eu` | `AXSEU` | `tog-emot-edi-bestallningar-eu` | 2026 |
+| `scb/it-anvandning` | `edi-bestallningar-fran-resten-varlden` | `AXSWW` | `tog-emot-edi-bestallningar-varlden` | 2026 |
+| `scb/it-anvandning` | `edi-bestallningar-fran-sverige` | `AXSHM` | `tog-emot-edi-bestallningar-sverige` | 2026 |
+| `scb/it-anvandning` | `foretaget-anvander-erp-system` | `ITERP1` | `anvander-erp-affarssystem` | 2026 |
+| `scb/it-anvandning` | `spelat-eller-laddat-ner-spel` | `B3m` | `spela-ladda-ner-spel` | 2026 |
+| `scb/ivp` | `antanst` | `AntAnst` | `antal-anstallda` | 2025 |
+| `scb/ivp` | `metlev` | `MetLev` | `imputeringsmetod-lev` | 2002–2015 |
+| `scb/ivp` | `metlev2` | `MetLev2` | `imputeringsmetod-lev-enhet2` | 2002–2015 |
+| `scb/ivp` | `mettot` | `MetTot` | `imputeringsmetod-tot` | 2002–2015 |
+| `scb/ivp` | `mettot2` | `MetTot2` | `imputeringsmetod-tot-enhet2` | 2002–2015 |
+| `scb/kkv` | `fodelseland-varldsdel-flergen` | `FodelseLand_Varldsdel_Flergen` | `fodelseland-varldsdel` | 2025 |
+| `scb/kommunalekonomisk-utjamning` | `utjamning-kommuner-utfall-kr-inv` | `Utfall` | `utjamning-utfall-kr-per-inv` | 2023 |
+| `scb/lararreg` | `nivakodtjl` | `NivaKodTjl` | `tjanstgoringsniva-tjanstlediga` | 2025–2026 |
+| `scb/lararreg` | `tjanstledig-prtjledig` | `PrTjLedig` | `tjanstledig-hosttermin` | 2025–2026 |
+| `scb/linda` | `fastighetsskattereduktion-hushall` | `SREDBOH` | `underlag-skattereduktion-fastighetsskatt` | 2001–2004 |
+| `scb/linda` | `underlag-efterlevandepensionsavgift` | `AEPAVGX` | `underlag-efterlevande-pension-forar` | 2009 |
+| `scb/lokal-demokrati` | `politisk-majoritet-annat-parti-fritext` | `Fr1a_9_text` | `politisk-majoritet-annat-parti` | 2024 |
+| `scb/mabra` | `scbid` | `ScbId` | `scb-nummer` | 2026 |
+| `scb/moms` | `redovisningsmanad-momsregistret` | `RedMan` | `redovisningsmanad` | 1999–2003 |
+| `scb/rams` | `antal-sysselsatta-foretaget` | `AntalSyss` | `antal-sysselsatta-foretag-syssreg` | 1985 |
+| `scb/rams` | `etableringsgrans` | `RAKS_EtablGrans` | `etableringsgrans-arbmark` | 2019–2021 |
+| `scb/slk` | `sjuklon-andra-period` | `sjuk2` | `sjuklon-2` | 2016–2017 |
+| `scb/slk` | `sjuklon-forsta-period` | `sjuk1` | `sjuklon-1` | 2016–2017 |
+| `scb/slp` | `manadsforman` | `MFormaner` | `manadslon-formaner` | 2014 |
+| `scb/slr` | `overenskommen-sysselsattningsgrad` | `anform` | `anstallningsform-hel-del-ovrig` | 2025 |
+| `scb/slr` | `sjuklon-andra-period` | `sjab` | `sjuklon-2` | 2016–2017 |
+| `scb/slr` | `sjuklon-forsta-period` | `sjukl` | `sjuklon-1` | 2016–2017 |
+| `scb/stativ` | `belagenhet-gy-avgangen` | `DeSOgyAvg` | `belagenhet-gy-avg` | 2022–2024 |
+| `scb/stativ` | `belagenhet-gy-elev` | `DeSOGy` | `belagenhet-gy` | 2022–2024 |
+| `scb/stativ` | `desobostad` | `DeSOBostad` | `belagenhet-for-bostad` | 2022–2024 |
+| `scb/stativ` | `desogrund` | `DeSOGrund` | `belagenhet-grundskola` | 2022–2024 |
+| `scb/stativ` | `grund-for-bosattning-klassgrupp` | `GFB_KlassGrupp` | `grund-for-bosattning-grupperad` | 2022–2024 |
+| `scb/ulf` | `am0040a` | `AM0040A` | `am0040` | 2008–2013, 2016–2017, 2020 |
+| `scb/ulf` | `am0254` | `AM0254`, `PLAM0254A` | `stillasittande-arbete` | 2002–2007, 2022, 2025 |
+| `scb/ulf` | `am0360a` | `AM0360A` | `otillracklig-ventilation-direkt-intervjuade` | 2010–2011 |
+| `scb/ulf` | `annan-nedskarning-inskrankning-make-maka-sambo-2010-2011` | `SM0806A` | `annan-nedskarning-inskrankning-make-maka` | 2010–2011 |
+| `scb/ulf` | `antal-invanare-i-kommun-1-jan` | `BA0099` | `antal-invanare-1-jan` | 2002–2005 |
+| `scb/ulf` | `antal-invanare-kommun-31-dec` | `BA0098` | `antal-invanare-31-dec` | 2002–2005 |
+| `scb/ulf` | `arbetstider-passar-eller-onskas-andra-tider` | `AT0703A` | `forlaggning-av-arbetstid` | 2010–2011 |
+| `scb/ulf` | `at0716a` | `AT0716A` | `orsak-vill-ha-andra-tider` | 2010–2011 |
+| `scb/ulf` | `civilstand-enligt-rtb` | `BA0021` | `civilstand-ba0021` | 1990–1991, 1993–1995 |
+| `scb/ulf` | `faders-nationalitet-2003` | `BA0077` | `faders-nationalitet-2002` | 2003–2007 |
+| `scb/ulf` | `fu2112` | `FU2112` | `vardnad-barn-1` | 1993 |
+| `scb/ulf` | `inflytande-arbetstempo` | `AM0030A` | `arbetstempo` | 2008–2013, 2016–2017, 2020 |
+| `scb/ulf` | `inflytande-over-forlaggning-av-plats-for-arbete` | `AM0072A` | `forlaggning-av-plats-for-arbete` | 2008–2013 |
+| `scb/ulf` | `inflytande-over-forlaggning-av-semester` | `AM0070A` | `forlaggning-av-semester` | 2008–2013 |
+| `scb/ulf` | `inflytande-planering-av-arbetet` | `AM0020A` | `planering-av-arbete` | 2008–2013, 2016–2017, 2020 |
+| `scb/ulf` | `moders-nationalitet-2003` | `BA0078` | `moders-nationalitet-2002` | 2003–2007 |
+| `scb/ulf` | `mycket-ensamarbete-pa-arbetsplats` | `AM0390A` | `mycket-ensamarbete` | 2010–2011 |
+| `scb/ulf` | `omorganisation-make-maka-sambo-2010-2011` | `SM0807A` | `omorganisation-make-maka` | 2010–2011 |
+| `scb/ulf` | `pagaende-studier-3` | `UT2340` | `typ-av-pagaende-studier` | 1980–1985, 1990–1991, 1993–2001 |
+| `scb/ulf` | `poststratum` | `poststratum` | `stratum-tidsjamforelse` | 1990–1991, 1993–1995 |
+| `scb/ulf` | `sjuknarvaro-senaste-aret` | `AM1023A` | `sjuknarvaro` | 2010–2011 |
+| `scb/ulf` | `tk0195` | `TK0195` | `tillgang-till-postombud-1-tk0195` | 1990–1991 |
+| `scb/ulf` | `uppsagning-personal-make-maka-sambo-2010-2011` | `SM0802A` | `sm0802` | 2010–2011 |
+| `scb/ulf` | `utflyttning-annan-ort-make-maka-sambo-2010-2011` | `SM0803A` | `sm0803` | 2010–2011 |
+| `scb/utrikeshandel` | `produktgrupp-spin-2007` | `SPIN2007` | `spin` | 2001–2003, 2005–2008, 2017–2018 |
+
+These suffixes remain but lost the columns or years below. A binding that orders them now belongs
+under the new suffix.
+
+| Register | Retained suffix | Column (table) | New suffix | Years |
+| --- | --- | --- | --- | --- |
+| `scb/aku` | `alnyk83` | `AlYrkStall` (`aku-1987-mars-2005`) | `yrkesstallning-senaste-arbetet` | 1996–2005 |
+| `scb/arbetsmiljoundersokningen` | `vriden-arbetsstallning` | `VRIDEROF` (`arbetsmiljoundersokningen`) | `vriderof` | 1997 |
+| `scb/hek` | `sarskilt-bostadstillagg-pensionarer` | `IBTPSZ` (`kosthushall`) | `sarskilt-bostadstillagg-pensionarer-hushall` | 1995 |
+| `scb/iot` | `familjetyp-bfamtyp` | `Famtyp` (`individer-och-dodsbon`) | `familjetyp-famtyp` | 2025 |
+| `scb/rtb` | `lan` | `Lan` (`inrikes-flyttningar-kvartal`) | `lan-efter-inrikes-flytt` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`civilstandsandringar-skilda`) | `lan-vid-civilstandsandring` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`doda-kvartal`) | `lan-vid-dodsfall` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`fodda-kvartal`) | `lan-vid-fodelse` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`invandringar-kvartal`) | `lan-vid-invandring` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`medborgarskapsandringar-kvartal`) | `lan-vid-medborgarskapsandring` | 2026 |
+| `scb/rtb` | `lan` | `Lan` (`utvandringar-kvartal`) | `lan-vid-utvandring` | 2026 |
+| `scb/slh` | `ssyk3` | `ssyk12_3` (`lonestrukturstatistik-hela-ekonomin`) | `ssyk12-3` | 2014–2015 |
+| `scb/slh` | `ssyk4-huvud` | `ssyk12_4` (`lonestrukturstatistik-hela-ekonomin`) | `ssyk12-4` | 2014–2015 |
+| `scb/taxeringsutfallet` | `ulagforaldraforsavg-220` | `UlagForaldraForsAvg` (`taxeringsutfallet`) | `ulagforaldraforsavg-tot` | 2014–2020 |
+| `scb/yrkesreg` | `ssyk3-nast` | `KU2Ssyk3_2012` (`grundregister-yrkesreg`) | `ku2ssyk3-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk3-ovrigt` | `OvrSsyk3_2012` (`grundregister-yrkesreg`) | `ovrssyk3-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk3-storsta` | `KU1Ssyk3_2012` (`grundregister-yrkesreg`, `yrkesverksamma`) | `yrke-ssyk3-storsta` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk3` | `Ssyk3_2012` (`forvarvsarbetande`, `grundregister-yrkesreg`) | `ssyk3-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk4-nast` | `KU2Ssyk4_2012` (`grundregister-yrkesreg`) | `ku2ssyk4-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk4-nov2` | `Nov2Ssyk4_2012` (`forvarvsarbetande`, `grundregister-yrkesreg`) | `nov2ssyk4-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk4-ovrigt` | `OvrSsyk4_2012` (`grundregister-yrkesreg`) | `ovrssyk4-2012` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk4-storsta` | `KU1Ssyk4_2012` (`grundregister-yrkesreg`, `yrkesverksamma`) | `yrke-ssyk4-storsta` | 2014–2015 |
+| `scb/yrkesreg` | `ssyk4` | `Ssyk4_2012` (`forvarvsarbetande`, `grundregister-yrkesreg`) | `ssyk4-2012` | 2014–2015 |
+
+A merged variable can list other codes and years than the one removed: check filters, recodes and
+mock rules on the column. Validate and review the order, then run `reg-mock fetch`,
+`reg-mock compile` and `reg-mock generate` again. Review the column rules in `mock_rules.json`
+where the compiled columns change. Do not change the project's cell keys or epoch.
 
 ## Smaller plugin install (optional)
 

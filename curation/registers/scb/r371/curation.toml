@@ -31599,9 +31599,9 @@ evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): BK
 
 [[statement]]
 kind = "set"
-subject = "individregister: bbrnvx @2018-01-01..2023-12-31 where key = 'v42258'"
+subject = "individregister: bbrnvx @2018-01-01.. where key = 'v42258'"
 fields = { "variable" = "vaxelvist-boende-barn" }
-evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): BBAVX in barnregister; BBRNVX in individregister: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Only one member has an opdef (regression by BV/BEV with own adjustments); the other has none, so no conflict); folded into vaxelvist-boende-barn."
+evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): BBAVX in barnregister; BBRNVX in individregister: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Only one member has an opdef (regression by BV/BEV with own adjustments); the other has none, so no conflict); folded into vaxelvist-boende-barn.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/fasit/bbrnvx:19723:20089"
 
 [[statement]]
 kind = "set"
@@ -32034,6 +32034,12 @@ kind = "set"
 subject = "individregister: TTJU @2020 where key = 'v45733'"
 fields = { "variable" = "none" }
 evidence = "SCB Registerinformation, FASIT Individregister 2020 (RegVerID 18394) documents column TTJU under VarId 37635 \"Inkomst av tjänst, 2 år gamla\" (CVID 855700) and VarId 45733 \"Inkomst av tjänst, utländskt beskattad\" (CVID 861107). 37635 is TTJU in 2006-2020 and moves to TTJ_TAR2 in 2021-2023, where 45733 takes TTJU. The source does not settle which for 2020; 37635 is the more plausible owner because the 2020 TTJU series is unbroken from 2006 and the rename to TTJ_TAR2, which frees TTJU for 45733, first appears in 2021 (maintainer 2026-11-14: place under the more plausible owner). The 45733 row is withheld."
+[[statement]]
+kind = "set"
+subject = "individregister: ietabe @2024-01-01.. where key = 'v28160'"
+fields = { "variable" = "etableringstillagg" }
+evidence = "crates/DESIGN.md (identity): column IETABE is the paid establishment supplement in 2024 as in 2018-2023; open-ended after the yearly statements.\ncatalog:variable_text:scb/fasit/ietabe:19723:20089\ncatalog:variable_text:scb/fasit/etableringstillagg:14975:19723"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

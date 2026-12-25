@@ -52,6 +52,7 @@ rows = [
   ["1965", "1", "obduktion"],
   ["1992-", "1", "Klinisk obduktion"],
   ["", "2-3", "rättsmedicinsk undersökning"],
+  ["", "01-19", "sjukhusregion"],
   ["", "övr koder", "annan"],
   ["", "Kod", "Beskrivning"],
   ["", "10 och 11", "likbesiktning"],

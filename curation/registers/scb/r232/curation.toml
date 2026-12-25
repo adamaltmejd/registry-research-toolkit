@@ -6941,9 +6941,9 @@ evidence = "#2102 same-label cluster 'Typ av anställning' (3 variables): held i
 
 [[statement]]
 kind = "set"
-subject = "tjansteregistret: nivakodtjl @2014-07-01..2025-06-30 where key = 'v35203'"
+subject = "tjansteregistret: nivakodtjl @2014-07-01.. where key = 'v35203'"
 fields = { "variable" = "tjanstgoringsniva-tjanstlediga" }
-evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): PrNivaKodTjl in personregistret; NivaKodTjl in tjansteregistret: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Identical text apart from a typo ('är inte är')); folded into tjanstgoringsniva-tjanstlediga."
+evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): PrNivaKodTjl in personregistret; NivaKodTjl in tjansteregistret: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Identical text apart from a typo ('är inte är')); folded into tjanstgoringsniva-tjanstlediga.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/lararreg/nivakodtjl:20270:20635"
 
 [[statement]]
 kind = "set"
@@ -7125,6 +7125,12 @@ kind = "set"
 subject = "table:lararprognos-skola-forskola"
 fields = { series_break = { at = "2017", text = "År 2017 ändrades insamlingen för förskoleklass. Tidigare ingick all pedagogisk personal. From år 2017 går det att särsklja på lärare och övriga pedagogisk personal." } }
 evidence = "current-scb-inputs.zip/Timeseries.csv row=117\n\nRegisterVariant 1497 resolves to this table. \"År 2017 ändrades insamlingen\"."
+[[statement]]
+kind = "set"
+subject = "personregistret: PrTjLedig @2025-07-01.. where key = 'v13671'"
+fields = { "variable" = "tjanstledig-hosttermin" }
+evidence = "crates/DESIGN.md (identity): column PrTjLedig continues as the autumn-term leave flag; open-ended after the yearly statements above.\ncatalog:variable_text:scb/lararreg/tjanstledig-prtjledig:20270:20635\ncatalog:variable_text:scb/lararreg/tjanstledig-hosttermin:9312:20270"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

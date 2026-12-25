@@ -2449,193 +2449,97 @@ evidence = "Samma begrepp är uppdelat mellan perioder; grupperingen och taggen 
 kind = "set"
 subject = "var:ai-ej-anvandbar"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-ej-anvandbar.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-anvandbar"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-ej-anvandbar.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-brist-expertis"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-brist-expertis.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-brist-expertis"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-brist-expertis.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-dataskydd"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-dataskydd.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-dataskydd"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-dataskydd.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-datatillgang"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-datatillgang.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-datatillgang"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-datatillgang.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-etik"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-etik.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-etik"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-etik.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-hog-kostnad"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-hog-kostnad.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-hog-kostnad"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-hog-kostnad.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-inkompabilitet"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-inkompabilitet.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-inkompabilitet"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-inkompabilitet.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-rattslig-klarhet"
 fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-rattslig-klarhet.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
 
 [[statement]]
 kind = "set"
 subject = "var:ai-ej-rattslig-klarhet"
 fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-hinder-rattslig-klarhet.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-brist-expertis"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-brist-expertis.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-brist-expertis"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-brist-expertis.\ncatalog:occurrence:292854\ncatalog:occurrence:293070"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-dataskydd"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-dataskydd.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-dataskydd"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-dataskydd.\ncatalog:occurrence:292849\ncatalog:occurrence:293065"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-datatillgang"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-datatillgang.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-datatillgang"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-datatillgang.\ncatalog:occurrence:292851\ncatalog:occurrence:293067"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-ej-anvandbar"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-anvandbar.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-ej-anvandbar"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-anvandbar.\ncatalog:occurrence:292856\ncatalog:occurrence:293072"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-etik"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-etik.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-etik"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-etik.\ncatalog:occurrence:292852\ncatalog:occurrence:293068"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-hog-kostnad"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-hog-kostnad.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-hog-kostnad"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-hog-kostnad.\ncatalog:occurrence:292850\ncatalog:occurrence:293066"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-inkompabilitet"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-inkompabilitet.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-inkompabilitet"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-inkompabilitet.\ncatalog:occurrence:292853\ncatalog:occurrence:293069"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-rattslig-klarhet"
-fields = { "sets" = ["hinder-for-ai-anvandning"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-rattslig-klarhet.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
-
-[[statement]]
-kind = "set"
-subject = "var:ai-hinder-rattslig-klarhet"
-fields = { "tags" = ["digital"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder med ai-ej-rattslig-klarhet.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
+evidence = "Variabeln gäller ett skäl till att företaget har avstått från att använda AI-tekniker.\ncatalog:occurrence:292855\ncatalog:occurrence:293071"
 
 [[statement]]
 kind = "set"
@@ -16741,37 +16645,37 @@ evidence = "Källkolumnerna har andra ägare i andra perioder.\ncatalog:occurren
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-eu"
 fields = { "sets" = [] }
-evidence = "AXSEU-etiketterna visar samma begrepp som scb/it-anvandning/edi-bestallningar-fran-ovriga-eu i skilda perioder.\ncatalog:occurrence:292060\ncatalog:occurrence:292276\ncatalog:variable_text:32932:15706:16071\ncatalog:variable_text:33741:16436:16801\ncatalog:variable_text:33741:17167:17532\ncatalog:variable_text:33741:17897:18262\ncatalog:variable_text:33741:18628:18993"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från övriga EU-länder.\ncatalog:occurrence:292060\ncatalog:occurrence:292276\ncatalog:variable_text:32932:15706:16071\ncatalog:variable_text:33741:16436:16801\ncatalog:variable_text:33741:17167:17532\ncatalog:variable_text:33741:17897:18262\ncatalog:variable_text:33741:18628:18993"
 
 [[statement]]
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-eu"
 fields = { "tags" = ["digital", "trade"] }
-evidence = "AXSEU-etiketterna visar samma begrepp som scb/it-anvandning/edi-bestallningar-fran-ovriga-eu i skilda perioder.\ncatalog:occurrence:292060\ncatalog:occurrence:292276\ncatalog:variable_text:32932:15706:16071\ncatalog:variable_text:33741:16436:16801\ncatalog:variable_text:33741:17167:17532\ncatalog:variable_text:33741:17897:18262\ncatalog:variable_text:33741:18628:18993"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från övriga EU-länder.\ncatalog:occurrence:292060\ncatalog:occurrence:292276\ncatalog:variable_text:32932:15706:16071\ncatalog:variable_text:33741:16436:16801\ncatalog:variable_text:33741:17167:17532\ncatalog:variable_text:33741:17897:18262\ncatalog:variable_text:33741:18628:18993"
 
 [[statement]]
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-sverige"
 fields = { "sets" = [] }
-evidence = "Samma EDI-mått är uppdelat mellan perioder med scb/it-anvandning/edi-bestallningar-fran-sverige.\ncatalog:occurrence:292061\ncatalog:occurrence:292277"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från Sverige.\ncatalog:occurrence:292061\ncatalog:occurrence:292277"
 
 [[statement]]
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-sverige"
 fields = { "tags" = ["business", "digital"] }
-evidence = "Samma EDI-mått är uppdelat mellan perioder med scb/it-anvandning/edi-bestallningar-fran-sverige.\ncatalog:occurrence:292061\ncatalog:occurrence:292277"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från Sverige.\ncatalog:occurrence:292061\ncatalog:occurrence:292277"
 
 [[statement]]
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-varlden"
 fields = { "sets" = [] }
-evidence = "Samma EDI-mått är uppdelat mellan perioder med scb/it-anvandning/edi-bestallningar-fran-resten-varlden.\ncatalog:occurrence:292063\ncatalog:occurrence:292279"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från resten av världen.\ncatalog:occurrence:292063\ncatalog:occurrence:292279"
 
 [[statement]]
 kind = "set"
 subject = "var:tog-emot-edi-bestallningar-varlden"
 fields = { "tags" = ["business", "digital"] }
-evidence = "Samma EDI-mått är uppdelat mellan perioder med scb/it-anvandning/edi-bestallningar-fran-resten-varlden.\ncatalog:occurrence:292063\ncatalog:occurrence:292279"
+evidence = "Variabeln gäller EDI-beställningar som företaget tog emot från resten av världen.\ncatalog:occurrence:292063\ncatalog:occurrence:292279"
 
 [[statement]]
 kind = "set"
@@ -17219,7 +17123,7 @@ evidence = "Both specify laptop internet connection with the same equipment-use 
 
 [[statement]]
 kind = "set"
-subject = "befolkningens-it-anvandning: b3m @2024-01-01..2024-12-31 where key = 'v35525'"
+subject = "befolkningens-it-anvandning: b3m @2024.. where key = 'v35525'"
 fields = { "variable" = "spela-ladda-ner-spel" }
 evidence = "Both definitions ask exactly whether games were played or downloaded. Their observed periods do not overlap in the population IT use table. Shared codes consistently mean yes, no and, where present, don't know. The survivor has three occurrences versus two."
 
@@ -17309,19 +17213,19 @@ evidence = "The 2015 AWSWW and 2017-2024 AWSWW occurrences measure website or ap
 
 [[statement]]
 kind = "set"
-subject = "it-anvandning-i-foretag: axseu @2013-01-01..2013-12-31 where key = 'v26893'"
+subject = "it-anvandning-i-foretag: axseu @2013.. where key = 'v26893'"
 fields = { "variable" = "tog-emot-edi-bestallningar-eu" }
 evidence = "Both measure receipt of EDI orders from customers in other EU countries. Their enterprise-table periods do not overlap, and both use the identical complete four-code value set 7898. The later definition explicitly excludes website and app orders."
 
 [[statement]]
 kind = "set"
-subject = "it-anvandning-i-foretag: axshm @2013-01-01..2013-12-31 where key = 'v26892'"
+subject = "it-anvandning-i-foretag: axshm @2013.. where key = 'v26892'"
 fields = { "variable" = "tog-emot-edi-bestallningar-sverige" }
 evidence = "Both measure receiving EDI orders from customers in Sweden. The later definition explicitly excludes website and app orders, consistent with EDI ordering. Their complete four-code lists match, and their used periods do not overlap."
 
 [[statement]]
 kind = "set"
-subject = "it-anvandning-i-foretag: axsww @2013-01-01..2013-12-31 where key = 'v26894'"
+subject = "it-anvandning-i-foretag: axsww @2013.. where key = 'v26894'"
 fields = { "variable" = "tog-emot-edi-bestallningar-varlden" }
 evidence = "Both measure receipt of EDI orders from customers in the rest of the world. Their enterprise-table periods do not overlap, and both use the identical complete four-code value set 7898. The later definition explicitly excludes website and app orders."
 
@@ -17357,7 +17261,7 @@ evidence = "Both define ERP use as electronic information sharing between compan
 
 [[statement]]
 kind = "set"
-subject = "it-anvandning-i-foretag: iterp1 @2025-01-01..2025-12-31 where key = 'v46790'"
+subject = "it-anvandning-i-foretag: iterp1 @2025.. where key = 'v46790'"
 fields = { "variable" = "anvander-erp-affarssystem" }
 evidence = "Both define ERP use as electronic information sharing between company functions, including linked applications, shared databases and automatically processable exchanges. Their complete four-code lists match, and their used periods do not overlap."
 
@@ -20538,3 +20442,51 @@ kind = "set"
 subject = "it-anvandning-i-foretag: NgS1 @2025"
 fields = { "operational_definition" = "Variabeln hämtas från urvalsramen SAMU november 2024" }
 evidence = "Maintainer ruling 2026-12-22 (#2431): where the texts of a column-year mean the same, state SCB's best wording; any doubt keeps all. One row names the year of the November sample frame the other leaves out.\ncatalog:variable_text:40829:18628:18993\ncatalog:variable_text:40829:18993:19358\ncatalog:variable_text:40829:19358:19723\ncatalog:variable_text:40829:19723:20089\ncatalog:variable_text:40829:20089:20454\ncatalog:variable_text:40829:20454:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bcdp @2021 where key = 'v44749'"
+fields = { "variable" = "ai-ej-dataskydd" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BCDP asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-dataskydd:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-dataskydd:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bddt @2021 where key = 'v44748'"
+fields = { "variable" = "ai-ej-datatillgang" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BDDT asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-datatillgang:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-datatillgang:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bnu @2021 where key = 'v44754'"
+fields = { "variable" = "ai-ej-anvandbar" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BNU asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-ej-anvandbar:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-anvandbar:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bec @2021 where key = 'v44750'"
+fields = { "variable" = "ai-ej-etik" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BEC asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-etik:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-etik:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_binc @2021 where key = 'v44751'"
+fields = { "variable" = "ai-ej-inkompabilitet" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BINC asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-inkompabilitet:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-inkompabilitet:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bleg @2021 where key = 'v44753'"
+fields = { "variable" = "ai-ej-rattslig-klarhet" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BLEG asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-rattslig-klarhet:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-rattslig-klarhet:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_ble @2021 where key = 'v44747'"
+fields = { "variable" = "ai-ej-brist-expertis" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BLE asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-brist-expertis:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-brist-expertis:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "it-anvandning-i-foretag: e_ai_bcst @2021 where key = 'v44752'"
+fields = { "variable" = "ai-ej-hog-kostnad" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BCST asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-hog-kostnad:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-hog-kostnad:19358:20819"

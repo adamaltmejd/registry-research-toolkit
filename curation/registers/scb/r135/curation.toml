@@ -249,49 +249,49 @@ evidence = "Anger imputering och dess orsak.\ncatalog:valueset:2023\ncatalog:var
 kind = "set"
 subject = "var:imputeringsmetod-lev"
 fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/metlev.\ncatalog:occurrence:293777\ncatalog:occurrence:293811\ncatalog:variable_text:33826:17532:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-lev"
 fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/metlev.\ncatalog:occurrence:293777\ncatalog:occurrence:293811\ncatalog:variable_text:33826:17532:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-lev-enhet2"
 fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/metlev2.\ncatalog:occurrence:293778\ncatalog:occurrence:293812\ncatalog:variable_text:33827:16801:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev-enhet2:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-lev-enhet2"
 fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/metlev2.\ncatalog:occurrence:293778\ncatalog:occurrence:293812\ncatalog:variable_text:33827:16801:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev-enhet2:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-tot"
 fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/mettot.\ncatalog:occurrence:293779\ncatalog:occurrence:293813\ncatalog:variable_text:33828:17532:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-tot"
 fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/mettot.\ncatalog:occurrence:293779\ncatalog:occurrence:293813\ncatalog:variable_text:33828:17532:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-tot-enhet2"
 fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/mettot2.\ncatalog:occurrence:293780\ncatalog:occurrence:293814\ncatalog:variable_text:33829:16801:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot-enhet2:16801:20454"
 
 [[statement]]
 kind = "set"
 subject = "var:imputeringsmetod-tot-enhet2"
 fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/mettot2.\ncatalog:occurrence:293780\ncatalog:occurrence:293814\ncatalog:variable_text:33829:16801:20089"
+evidence = "Imputeringsmetod för en varas kvantitet.\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot-enhet2:16801:20454"
 
 [[statement]]
 kind = "set"
@@ -436,54 +436,6 @@ kind = "set"
 subject = "var:levkvant2"
 fields = { "tags" = ["business"] }
 evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/leverad-kvantitet-enhet2.\ncatalog:occurrence:293776\ncatalog:occurrence:293810\ncatalog:variable_text:33842:15706:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:metlev"
-fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-lev.\ncatalog:occurrence:293777\ncatalog:occurrence:293811\ncatalog:variable_text:33843:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:metlev"
-fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-lev.\ncatalog:occurrence:293777\ncatalog:occurrence:293811\ncatalog:variable_text:33843:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:metlev2"
-fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-lev-enhet2.\ncatalog:occurrence:293778\ncatalog:occurrence:293812\ncatalog:variable_text:33844:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:metlev2"
-fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-lev-enhet2.\ncatalog:occurrence:293778\ncatalog:occurrence:293812\ncatalog:variable_text:33844:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:mettot"
-fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-tot.\ncatalog:occurrence:293779\ncatalog:occurrence:293813\ncatalog:variable_text:33845:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:mettot"
-fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-tot.\ncatalog:occurrence:293779\ncatalog:occurrence:293813\ncatalog:variable_text:33845:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:mettot2"
-fields = { "sets" = ["imputeringsmetod"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-tot-enhet2.\ncatalog:occurrence:293780\ncatalog:occurrence:293814\ncatalog:variable_text:33846:12053:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:mettot2"
-fields = { "tags" = ["methods"] }
-evidence = "Samma begrepp är uppdelat på perioder med scb/ivp/imputeringsmetod-tot-enhet2.\ncatalog:occurrence:293780\ncatalog:occurrence:293814\ncatalog:variable_text:33846:12053:16801"
 
 [[statement]]
 kind = "set"
@@ -975,9 +927,9 @@ evidence = "#2102 same-label cluster 'Näringsgren' (3 variables): judged differ
 
 [[statement]]
 kind = "set"
-subject = "returravara: antanst @2020-01-01..2024-12-31 where key = 'v2478'"
+subject = "returravara: antanst @2020-01-01.. where key = 'v2478'"
 fields = { "variable" = "antal-anstallda" }
-evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): Anst in industrins-varuproduktion; AntAnst in returravara: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Both say employees counted at the rapportenhet (aggregated from LVE); returravara has no opdef); folded into antal-anstallda."
+evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): Anst in industrins-varuproduktion; AntAnst in returravara: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Both say employees counted at the rapportenhet (aggregated from LVE); returravara has no opdef); folded into antal-anstallda.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/ivp/antanst:20089:20454"
 
 [[statement]]
 kind = "set"
@@ -1068,6 +1020,30 @@ kind = "set"
 subject = "set:total-producerad-kvantitet"
 fields = { "description" = "Totalt producerad kvantitet av en vara, i den kvantitetsenhet som gäller för varunumret: ett mått för kvantitetsenhet 1 och ett för kvantitetsenhet 2. Enhet 1 samlas in i blankettens avdelning 3.1 och 3.2; enhet 2 samlas inte in från 2013, eftersom den inte längre används. 2002 avser den värdemässigt största delen företag med 20 eller fler anställda (10 i vissa branscher), med uppgifter från en postenkät, medan produktionen i mindre företag modellskattas utifrån standardiserade räkenskapssammandrag (SRU)." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording; a group reads as one bigger variable (#2322).\n\nAlla medlemmar är total producerad kvantitet; axeln är kvantitetsenhet, och upphörd insamling av enhet 2 är en angiven ändring.\ncatalog:variable_text:40663:11688:12053\ncatalog:variable_text:40663:15706:18993\ncatalog:variable_text:40663:19358:20089\ncatalog:variable_text:40664:16801:20089\ncatalog:variable_text:40668:11688:12053\ncatalog:variable_text:40668:12053:15706\ncatalog:variable_text:40668:15706:16801"
+
+[[statement]]
+kind = "set"
+subject = "industrins-varuproduktion: MetLev where key = 'v4998'"
+fields = { "variable" = "imputeringsmetod-lev" }
+evidence = "crates/DESIGN.md (identity): column MetLev of one table is the imputation method for the same quantity before and from 2016.\ncatalog:variable_text:scb/ivp/metlev:11688:16801\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev:16801:20454"
+
+[[statement]]
+kind = "set"
+subject = "industrins-varuproduktion: MetLev2 where key = 'v4999'"
+fields = { "variable" = "imputeringsmetod-lev-enhet2" }
+evidence = "crates/DESIGN.md (identity): column MetLev2 of one table is the imputation method for the same quantity before and from 2016.\ncatalog:variable_text:scb/ivp/metlev2:11688:16801\ncatalog:variable_text:scb/ivp/imputeringsmetod-lev-enhet2:16801:20454"
+
+[[statement]]
+kind = "set"
+subject = "industrins-varuproduktion: MetTot where key = 'v5000'"
+fields = { "variable" = "imputeringsmetod-tot" }
+evidence = "crates/DESIGN.md (identity): column MetTot of one table is the imputation method for the same quantity before and from 2016.\ncatalog:variable_text:scb/ivp/mettot:11688:16801\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot:16801:20454"
+
+[[statement]]
+kind = "set"
+subject = "industrins-varuproduktion: MetTot2 where key = 'v5001'"
+fields = { "variable" = "imputeringsmetod-tot-enhet2" }
+evidence = "crates/DESIGN.md (identity): column MetTot2 of one table is the imputation method for the same quantity before and from 2016.\ncatalog:variable_text:scb/ivp/mettot2:11688:16801\ncatalog:variable_text:scb/ivp/imputeringsmetod-tot-enhet2:16801:20454"
 
 # Row keys: the columns that identify a row (set row_key).
 

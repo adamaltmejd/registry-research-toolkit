@@ -25,7 +25,8 @@
 //! period covers is unbound. A row with no period before it, or under one the reader
 //! cannot interpret (reported), applies to every period. A code with two labels in one
 //! part keeps the first and is reported. A code cell that is no code is left out and
-//! reported; `blank` is the blank code and `10 och 11` two codes.
+//! reported; `blank` is the blank code; `10 och 11`, and adjacent digits as in `2-3`, are
+//! two codes.
 //!
 //! Known gap: calamine exposes no number formats, so a zero-padded numeric code (`001`
 //! stored as 1) loses its padding, undetected.
@@ -354,11 +355,7 @@ impl Context<'_> {
             if h.code.contains(&text.to_lowercase()) {
                 continue;
             }
-            let Some(codes) = text
-                .split(" och ")
-                .map(listed_code)
-                .collect::<Option<Vec<_>>>()
-            else {
+            let Some(codes) = column_codes(&text) else {
                 rejected.insert(text);
                 continue;
             };
@@ -768,6 +765,17 @@ fn split_year(text: &str, end: bool) -> Option<String> {
         _ => second.to_owned(),
     };
     bound(if end { &second } else { first }, end)
+}
+
+/// The codes a cell of a code column lists: `10 och 11` names two, and so does a range of
+/// two adjacent digits (`2-3`). A longer range states no codes.
+fn column_codes(text: &str) -> Option<Vec<String>> {
+    if let [a @ b'0'..=b'9', b'-', b @ b'0'..=b'9'] = *text.trim().as_bytes()
+        && b == a + 1
+    {
+        return Some(vec![char::from(a).to_string(), char::from(b).to_string()]);
+    }
+    text.split(" och ").map(listed_code).collect()
 }
 
 /// A cell of a code column as one code; `blank` is the blank code. Prose (spaces), a

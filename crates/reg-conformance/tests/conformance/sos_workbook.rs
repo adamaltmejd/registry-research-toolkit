@@ -15,7 +15,8 @@ use crate::common::read_json;
 fn each_occurrence_holds_the_code_list_of_its_own_period() {
     // Fails if a variable's list mixes the codes of several periods, a blank period cell
     // means every period, a period form or a `Från`/`Till` pair is not read, a named
-    // sheet is not bound, a text that is no code is published as one, a comma-separated
+    // sheet is not bound, a text that is no code is published as one, `2-3` is not read as
+    // two codes or a longer range is, a comma-separated
     // cell is dropped, or a code with two labels or a skipped cell goes unreported.
     let case = cases().join("sos-workbook");
     let expected = read_json(&case.join("expected.json")).unwrap();

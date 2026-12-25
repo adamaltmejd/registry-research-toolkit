@@ -4029,18 +4029,6 @@ evidence = "Beloppskolumnen har flera överlappande ägare.\ncatalog:occurrence:
 
 [[statement]]
 kind = "set"
-subject = "var:sammanlagd-generatoreffekt-max-netto-knr"
-fields = { "sets" = [] }
-evidence = "Samma kolumn är överlappande mappad till generatoreffekt och företagets id-nummer.\ncatalog:occurrence:29523\ncatalog:occurrence:29525"
-
-[[statement]]
-kind = "set"
-subject = "var:sammanlagd-generatoreffekt-max-netto-knr"
-fields = { "tags" = ["energy"] }
-evidence = "Samma kolumn är överlappande mappad till generatoreffekt och företagets id-nummer.\ncatalog:occurrence:29523\ncatalog:occurrence:29525"
-
-[[statement]]
-kind = "set"
 subject = "var:sammanlagd-generatoreffekt-maxnetto"
 fields = { "sets" = [] }
 evidence = "Generatoreffekt och dess bränslevariant är besläktade mått, men en användbar gruppkandidat saknas.\ncatalog:variable_text:4920:16071:17532\ncatalog:variable_text:4920:17532:18993\ncatalog:variable_text:4921:14245:20089"
@@ -5945,12 +5933,6 @@ evidence = "#2102 same-label cluster 'Sammanlagd generatoreffekt max netto' (4 v
 kind = "set"
 subject = "var:sammanlagd-generatoreffekt-maxnetto"
 fields = { "label" = "Sammanlagd generatoreffekt max netto (vid huvudbränsle)" }
-evidence = "#2102 same-label cluster 'Sammanlagd generatoreffekt max netto' (4 variables): held in #2127 as unclear or rename-or-different; re-judged against every occurrence's opdef, code list and table, column code where no source text separates the members; maxnettoopt opdef is 'Värmekraftstationer, optimalt bränsle' and maxnethuv1 is defined as 'Maxnetto vid huvudbränsle' in the opdef; maxnetto itself covers hydro/wind per table; KNr carries the maxnethuv1 opdef."
-
-[[statement]]
-kind = "set"
-subject = "var:sammanlagd-generatoreffekt-max-netto-knr"
-fields = { "label" = "Sammanlagd generatoreffekt max netto (KNr)" }
 evidence = "#2102 same-label cluster 'Sammanlagd generatoreffekt max netto' (4 variables): held in #2127 as unclear or rename-or-different; re-judged against every occurrence's opdef, code list and table, column code where no source text separates the members; maxnettoopt opdef is 'Värmekraftstationer, optimalt bränsle' and maxnethuv1 is defined as 'Maxnetto vid huvudbränsle' in the opdef; maxnetto itself covers hydro/wind per table; KNr carries the maxnethuv1 opdef."
 
 [[statement]]
@@ -12300,6 +12282,30 @@ kind = "set"
 subject = "elproducerande-industriforetag: BRKOD @2019..2024 where key = 'v35301'"
 fields = { "variable" = "bransleforbrukning-transporter-brkod" }
 evidence = "Held with the register until the catalog models its dimension values (maintainer 2026-11-14, option 2; COS 2026-11-14): SCB Registerinformation documents column BRKOD of elproducerande-industriforetag in 2019..2024 under several variables (bransleforbrukning (v1721), bransleforbrukning-transporter-brkod (v35301)); the listing keeps its own variable, as before the neighbouring-owner rule, and the window stays ambiguous."
+[[statement]]
+kind = "set"
+subject = "elnatforetag-nat: knr where key = 'v20251'"
+fields = { "variable" = "foretagets-id-nummer" }
+evidence = "crates/DESIGN.md (identity): column KNr of the network-company table stays the company id number 2023-2025.\ncatalog:variable_text:scb/arlig-energistatistik/kontrollnr:19358:20454\ncatalog:variable_text:scb/arlig-energistatistik/foretagets-id-nummer:14245:20454"
+
+[[statement]]
+kind = "set"
+subject = "elnatforetag-nat: knr where key = 'v20251'"
+fields = { "label" = "Företagets id-nummer" }
+evidence = "crates/DESIGN.md (identity): column KNr of the network-company table stays the company id number 2023-2025.\ncatalog:variable_text:scb/arlig-energistatistik/kontrollnr:19358:20454\ncatalog:variable_text:scb/arlig-energistatistik/foretagets-id-nummer:14245:20454"
+
+[[statement]]
+kind = "set"
+subject = "var:rad"
+fields = { "definition" = "Rad i gasföretagens blankett. Tillsammans med Tabell anger den vilken uppgift ett värde avser.", "unit" = "" }
+evidence = "#2141 Q3 (maintainer 2026-11-03): the column locates a value in the SCB form. The definition and unit the metadata gives each listing are those of the value beside it, not of the coordinate; a coordinate has no unit, so the unit is left blank.\ncatalog:variable_text:scb/arlig-energistatistik/rad:15706:16436"
+
+[[statement]]
+kind = "set"
+subject = "var:tabell"
+fields = { "definition" = "Tabell i gasföretagens blankett. Tillsammans med Rad anger den vilken uppgift ett värde avser.", "unit" = "" }
+evidence = "#2141 Q3 (maintainer 2026-11-03): the column locates a value in the SCB form. The definition and unit the metadata gives each listing are those of the value beside it, not of the coordinate; a coordinate has no unit, so the unit is left blank.\ncatalog:variable_text:scb/arlig-energistatistik/tabell:15706:16436"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

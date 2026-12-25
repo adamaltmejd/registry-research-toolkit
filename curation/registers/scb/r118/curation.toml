@@ -3376,3 +3376,15 @@ kind = "set"
 subject = "var:skattereduktion-sjuk-aktivitet"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "taxeringsutfallet: UlagForaldraForsAvg where key = 'v16186'"
+fields = { "variable" = "ulagforaldraforsavg-tot" }
+evidence = "crates/DESIGN.md (identity): column UlagForaldraForsAvg with the same definition is the whole basis in 2009-2013 (labelled totalt) and in 2014-2020, when no separate youth basis is delivered. The 2008 column UlagForaldraForsAvg220 stays apart: that year the youth basis has its own column.\ncatalog:variable_text:scb/taxeringsutfallet/ulagforaldraforsavg-tot:14245:16071\ncatalog:variable_text:scb/taxeringsutfallet/ulagforaldraforsavg-220:13879:18628"
+
+[[statement]]
+kind = "set"
+subject = "taxeringsutfallet: UlagForaldraForsAvg where key = 'v16186'"
+fields = { "label" = "Underlag för föräldraförsäkringsavgift, totalt" }
+evidence = "crates/DESIGN.md (identity): column UlagForaldraForsAvg with the same definition is the whole basis in 2009-2013 (labelled totalt) and in 2014-2020, when no separate youth basis is delivered. The 2008 column UlagForaldraForsAvg220 stays apart: that year the youth basis has its own column.\ncatalog:variable_text:scb/taxeringsutfallet/ulagforaldraforsavg-tot:14245:16071\ncatalog:variable_text:scb/taxeringsutfallet/ulagforaldraforsavg-220:13879:18628"

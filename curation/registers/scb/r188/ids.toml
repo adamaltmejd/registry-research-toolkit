@@ -21,7 +21,6 @@ public = "utrikeshandel"
 "manad-intrastat" = ["Varu- och landfördelad i löpande priser, Intrastat: Manad @ 2005-01-01"]
 "mig" = ["Volymutveckling i fasta priser: MIG"]
 "person-orgnr" = ["Varu- och landfördelad i löpande priser, Extrastat: Orgnr"]
-"produktgrupp-spin-2007" = ["Varu- och landfördelad i löpande priser, Extrastat: SPIN2007 @ 2017-01-01"]
 "sitc" = ["Varu- och landfördelad i löpande priser, Extrastat: SITC5 @ 2005-01-01"]
 "sni97-5" = ["Varu- och landfördelad i löpande priser, Extrastat: SNI97_5"]
 "spin" = ["Varu- och landfördelad i löpande priser, Extrastat: SPIN2007 @ 2005-01-01"]

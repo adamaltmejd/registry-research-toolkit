@@ -6297,7 +6297,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "fodda-kvartal: lan @1961-01-01..2025-12-31 where key = 'v49'"
+subject = "fodda-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-fodelse" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6321,7 +6321,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "doda-kvartal: lan @1968-01-01..2025-12-31 where key = 'v49'"
+subject = "doda-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-dodsfall" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6345,7 +6345,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "civilstandsandringar-skilda: lan @1968-01-01..2025-12-31 where key = 'v49'"
+subject = "civilstandsandringar-skilda: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-civilstandsandring" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6369,7 +6369,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "inrikes-flyttningar-kvartal: lan @1968-01-01..2025-12-31 where key = 'v49'"
+subject = "inrikes-flyttningar-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-efter-inrikes-flytt" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6393,7 +6393,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "invandringar-kvartal: lan @1998-01-01..2025-12-31 where key = 'v49'"
+subject = "invandringar-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-invandring" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6417,7 +6417,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "utvandringar-kvartal: lan @1998-01-01..2025-12-31 where key = 'v49'"
+subject = "utvandringar-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-utvandring" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 
@@ -6441,7 +6441,7 @@ evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definiti
 
 [[statement]]
 kind = "set"
-subject = "medborgarskapsandringar-kvartal: lan @1968-01-01..2025-12-31 where key = 'v49'"
+subject = "medborgarskapsandringar-kvartal: lan where key = 'v49'"
 fields = { "variable" = "lan-vid-medborgarskapsandring" }
 evidence = "rel070-base/reg_meta.db: v49 Lan table-specific operational definitions, including child (427595+), mother (425870), death (424776+), migration and civil-status events. See item-1.jsonl for every occurrence."
 

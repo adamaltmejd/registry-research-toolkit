@@ -2686,6 +2686,18 @@ kind = "set"
 subject = "investeringsenkaten-fullstandigt: Komm @2016..2018 where key = 'v1653'"
 fields = { "variable" = "none" }
 evidence = "SCB Registerinformation, Fullständigt innehåll, versions 2016, 2017, 2018 (RegVerID 7518, 12024, 13323), documents column Komm under VarId 1937 \"Kommentar\" and VarId 1653 \"Kommentar från uppgiftslämnare\". The source does not settle which: Komm abbreviates the first word of both names and both rows are in every version; VarId 1937 is the more plausible owner because the column name equals its name and its definition (\"Kommentar av intervjuare, uppgiftslämnare etc.\") includes the respondent's comments (maintainer 2026-11-14: place under the more plausible owner); the VarId 1653 row is withheld."
+[[statement]]
+kind = "set"
+subject = "var:bkelinst"
+fields = { "definition" = "Kolumnen BKelinst i investeringsenkätens resultattabell. SCB:s metadata knyter den till många olika variabler samtidigt, och dess innebörd är inte dokumenterad." }
+evidence = "#2141 Q3 (maintainer 2026-11-03): one physical column listed under many variables; the published definition was that of one of them (the stratum sample count).\ncatalog:variable_text:scb/investeringsenkaten/bkelinst:13514:14975"
+
+[[statement]]
+kind = "set"
+subject = "var:bkbyggm"
+fields = { "definition" = "Kolumnen BKbyggm i investeringsenkätens resultattabell. SCB:s metadata knyter den till många olika variabler samtidigt, och dess innebörd är inte dokumenterad." }
+evidence = "#2141 Q3 (maintainer 2026-11-03): one physical column listed under many variables; the published definition was that of one of them (the stratum sample count).\ncatalog:variable_text:scb/investeringsenkaten/bkbyggm:13514:14975"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

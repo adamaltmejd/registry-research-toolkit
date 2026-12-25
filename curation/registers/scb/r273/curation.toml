@@ -1149,19 +1149,13 @@ evidence = "Variabeln avser betyg från grundskolan. Coordinator group membershi
 kind = "set"
 subject = "var:belagenhet-for-bostad"
 fields = { "sets" = ["bostadens-belagenhet"] }
-evidence = "Bostadens geografiska belägenhet fortsätter i desobostad med samma DeSO-kolumn.\ncatalog:occurrence:460403\ncatalog:occurrence:460624"
+evidence = "Bostadens geografiska belägenhet.\ncatalog:variable_text:scb/stativ/belagenhet-for-bostad:9862:18993"
 
 [[statement]]
 kind = "set"
 subject = "var:belagenhet-for-bostad"
 fields = { "tags" = ["geography"] }
-evidence = "Bostadens geografiska belägenhet fortsätter i desobostad med samma DeSO-kolumn.\ncatalog:occurrence:460403\ncatalog:occurrence:460624"
-
-[[statement]]
-kind = "set"
-subject = "var:belagenhet-grundskola"
-fields = { "sets" = ["grundskolans-belagenhet"] }
-evidence = "Grundskolans geografiska belägenhet fortsätter i desogrund med samma DeSO-kolumn.\ncatalog:occurrence:460404\ncatalog:occurrence:460625"
+evidence = "Bostadens geografiska belägenhet.\ncatalog:variable_text:scb/stativ/belagenhet-for-bostad:9862:18993"
 
 [[statement]]
 kind = "set"
@@ -1173,13 +1167,13 @@ evidence = "Grundskolans geografiska belägenhet fortsätter i desogrund med sam
 kind = "set"
 subject = "var:belagenhet-gy"
 fields = { "sets" = ["gymnasieskolans-belagenhet"] }
-evidence = "Samma belägenhetsbegrepp är uppdelat per period med scb/stativ/belagenhet-gy-elev.\ncatalog:occurrence:460405\ncatalog:occurrence:460626"
+evidence = "Gymnasieskolans belägenhet för den inskrivna eleven.\ncatalog:variable_text:scb/stativ/belagenhet-gy:17167:18993"
 
 [[statement]]
 kind = "set"
 subject = "var:belagenhet-gy"
 fields = { "tags" = ["geography"] }
-evidence = "Samma belägenhetsbegrepp är uppdelat per period med scb/stativ/belagenhet-gy-elev.\ncatalog:occurrence:460405\ncatalog:occurrence:460626"
+evidence = "Gymnasieskolans belägenhet för den inskrivna eleven.\ncatalog:variable_text:scb/stativ/belagenhet-gy:17167:18993"
 
 [[statement]]
 kind = "set"
@@ -1192,30 +1186,6 @@ kind = "set"
 subject = "var:belagenhet-gy-avg"
 fields = { "tags" = ["geography"] }
 evidence = "Källbeskrivningarna för elev och avgången är omkastade mellan perioder.\ncatalog:occurrence:460406\ncatalog:occurrence:460627\ncatalog:variable_text:44244:17167:18628\ncatalog:variable_text:44244:18628:18993"
-
-[[statement]]
-kind = "set"
-subject = "var:belagenhet-gy-avgangen"
-fields = { "sets" = ["gymnasieskolans-belagenhet"] }
-evidence = "Den angränsande variabelns populationsbeskrivningar är motstridiga.\ncatalog:occurrence:460406\ncatalog:occurrence:460627"
-
-[[statement]]
-kind = "set"
-subject = "var:belagenhet-gy-avgangen"
-fields = { "tags" = ["geography"] }
-evidence = "Den angränsande variabelns populationsbeskrivningar är motstridiga.\ncatalog:occurrence:460406\ncatalog:occurrence:460627"
-
-[[statement]]
-kind = "set"
-subject = "var:belagenhet-gy-elev"
-fields = { "sets" = ["gymnasieskolans-belagenhet"] }
-evidence = "Samma belägenhetsbegrepp är uppdelat per period med scb/stativ/belagenhet-gy.\ncatalog:occurrence:460405\ncatalog:occurrence:460626"
-
-[[statement]]
-kind = "set"
-subject = "var:belagenhet-gy-elev"
-fields = { "tags" = ["geography"] }
-evidence = "Samma belägenhetsbegrepp är uppdelat per period med scb/stativ/belagenhet-gy.\ncatalog:occurrence:460405\ncatalog:occurrence:460626"
 
 [[statement]]
 kind = "set"
@@ -1384,30 +1354,6 @@ kind = "set"
 subject = "var:civilstand"
 fields = { "tags" = ["family-household"] }
 evidence = "Variabeln mäter civilstånd.\ncatalog:variable_text:44263:18993:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:desobostad"
-fields = { "sets" = ["bostadens-belagenhet"] }
-evidence = "Bostadens geografiska belägenhet fortsätter från belagenhet-for-bostad med samma DeSO-kolumn.\ncatalog:occurrence:460403\ncatalog:occurrence:460624"
-
-[[statement]]
-kind = "set"
-subject = "var:desobostad"
-fields = { "tags" = ["geography"] }
-evidence = "Bostadens geografiska belägenhet fortsätter från belagenhet-for-bostad med samma DeSO-kolumn.\ncatalog:occurrence:460403\ncatalog:occurrence:460624"
-
-[[statement]]
-kind = "set"
-subject = "var:desogrund"
-fields = { "sets" = ["grundskolans-belagenhet"] }
-evidence = "Grundskolans geografiska belägenhet fortsätter från belagenhet-grundskola med samma DeSO-kolumn.\ncatalog:occurrence:460404\ncatalog:occurrence:460625"
-
-[[statement]]
-kind = "set"
-subject = "var:desogrund"
-fields = { "tags" = ["geography"] }
-evidence = "Grundskolans geografiska belägenhet fortsätter från belagenhet-grundskola med samma DeSO-kolumn.\ncatalog:occurrence:460404\ncatalog:occurrence:460625"
 
 [[statement]]
 kind = "set"
@@ -2547,13 +2493,13 @@ evidence = "Variabeln kodar faderns grund för bosättning.\ncatalog:variable_te
 kind = "set"
 subject = "var:grund-for-bosattning-grupperad"
 fields = { "sets" = ["grund-for-bosattning"] }
-evidence = "Samma klassningsgruppering är uppdelad per period med scb/stativ/grund-for-bosattning-klassgrupp.\ncatalog:occurrence:460445\ncatalog:occurrence:460668"
+evidence = "Gruppering av klassningskoden för grund för bosättning.\ncatalog:variable_text:scb/stativ/grund-for-bosattning-grupperad:9862:18993"
 
 [[statement]]
 kind = "set"
 subject = "var:grund-for-bosattning-grupperad"
 fields = { "tags" = ["migration"] }
-evidence = "Samma klassningsgruppering är uppdelad per period med scb/stativ/grund-for-bosattning-klassgrupp.\ncatalog:occurrence:460445\ncatalog:occurrence:460668"
+evidence = "Gruppering av klassningskoden för grund för bosättning.\ncatalog:variable_text:scb/stativ/grund-for-bosattning-grupperad:9862:18993"
 
 [[statement]]
 kind = "set"
@@ -2566,18 +2512,6 @@ kind = "set"
 subject = "var:grund-for-bosattning-grupperad-2"
 fields = { "tags" = ["migration"] }
 evidence = "Suffixet 2 kommer inte från källkolumnen.\ncatalog:variable_text:44368:9862:14975"
-
-[[statement]]
-kind = "set"
-subject = "var:grund-for-bosattning-klassgrupp"
-fields = { "sets" = ["grund-for-bosattning"] }
-evidence = "Samma klassningsgruppering är uppdelad per period med scb/stativ/grund-for-bosattning-grupperad.\ncatalog:occurrence:460445\ncatalog:occurrence:460668"
-
-[[statement]]
-kind = "set"
-subject = "var:grund-for-bosattning-klassgrupp"
-fields = { "tags" = ["migration"] }
-evidence = "Samma klassningsgruppering är uppdelad per period med scb/stativ/grund-for-bosattning-grupperad.\ncatalog:occurrence:460445\ncatalog:occurrence:460668"
 
 [[statement]]
 kind = "set"
@@ -4801,12 +4735,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:grundskolans-belagenhet"
-fields = { "label" = "Grundskolans belägenhet" }
-evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (casing)."
-
-[[statement]]
-kind = "set"
 subject = "set:gymnasiebehorighet"
 fields = { "label" = "Gymnasiebehörighet" }
 evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
@@ -5587,12 +5515,6 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 
 [[statement]]
 kind = "set"
-subject = "set:grundskolans-belagenhet"
-fields = { "description" = "Det område där den grundskola ligger som personen slutförde sin grundskoleutbildning vid. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; 2022–2023 härleds DeSO även med folkbokföringen enligt RTB." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nOP anger SAMS 1998–2016 och DeSO 2017–2021 ur geografidatabasen; desogrund 2022–2023 härleds ur DeSO och folkbokföring enligt RTB.\ncatalog:variable_text:51060:10227:14610\ncatalog:variable_text:51060:14610:16436\ncatalog:variable_text:51060:16436:17167\ncatalog:variable_text:51060:17167:18993\ncatalog:variable_text:51088:18993:19723"
-
-[[statement]]
-kind = "set"
 subject = "set:gymnasiebehorighet"
 fields = { "description" = "Om eleven är behörig till gymnasieskolans nationella program, för elever som avslutat grundskolan under vårterminen aktuellt år. Fram till 2011 krävdes lägst godkänt i svenska eller svenska som andraspråk, engelska och matematik; från hösten 2011 krävs godkänt i totalt åtta ämnen för yrkesprogram och tolv för högskoleförberedande program, och eleven räknas som behörig om eleven är behörig till minst ett sådant program." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nBåda avser behörighet för vårens grundskoleavgångna; DEF 1998–2011 och OP 2011–2023 beskriver de skärpta kraven från hösten 2011.\ncatalog:variable_text:51057:10227:15340\ncatalog:variable_text:51165:14975:18993\ncatalog:variable_text:51165:18993:19723"
@@ -5600,7 +5522,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:gymnasieskolans-belagenhet"
-fields = { "description" = "Det område där personens gymnasieskola ligger, antingen skolan eleven är inskriven på aktuellt år eller skolan där eleven avslutade sina gymnasiestudier under våren. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen." }
+fields = { "description" = "Det område där personens gymnasieskola ligger, antingen skolan eleven är inskriven på aktuellt år eller skolan där eleven avslutade sina gymnasiestudier under våren. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; från 2024 används indelningen DeSO 2025." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDEF och OP skiljer inskriven och avgången elev; OP anger SAMS till 2016 och DeSO från 2017.\ncatalog:variable_text:51061:17167:18628\ncatalog:variable_text:51061:18628:18993\ncatalog:variable_text:51063:18993:19723\ncatalog:variable_text:51064:18993:19723\ncatalog:variable_text:51065:16436:17167\ncatalog:variable_text:51243:9862:14610\ncatalog:variable_text:51243:14610:16436\ncatalog:variable_text:51244:9862:14610\ncatalog:variable_text:51244:14610:16436\ncatalog:variable_text:51244:16436:17167"
 
 [[statement]]
@@ -6028,6 +5950,54 @@ kind = "set"
 subject = "var:forsorjningsstod-delat"
 fields = { series_break = { at = "2013", text = "Från referensåret 2013 fördelas beloppet på alla personer i hushållet över 16 år. Tidigare fördelades beloppet på alla över 18 år." } }
 evidence = "current-scb-inputs.zip/Timeseries.csv row=91\n\nCVID 368884 = STATIV 2013 column SocBidrForStod, ledger \"STATIV: SocBidrForStod @ 1997-01-01\". \"Från referensåret 2013\"."
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOBostad where key = 'v47059'"
+fields = { "variable" = "belagenhet-for-bostad" }
+evidence = "crates/DESIGN.md (identity): column DeSOBostad with the same definition and derivation from 2022 as 2017-2021.\ncatalog:variable_text:scb/stativ/desobostad:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-for-bostad:9862:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOBostad where key = 'v47059'"
+fields = { "label" = "Belägenhet för bostad" }
+evidence = "crates/DESIGN.md (identity): column DeSOBostad with the same definition and derivation from 2022 as 2017-2021.\ncatalog:variable_text:scb/stativ/desobostad:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-for-bostad:9862:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOGrund where key = 'v47060'"
+fields = { "variable" = "belagenhet-grundskola" }
+evidence = "crates/DESIGN.md (identity): column DeSOGrund with the same definition and derivation from 2022 as 2017-2021.\ncatalog:variable_text:scb/stativ/desogrund:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-grundskola:10227:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOGrund where key = 'v47060'"
+fields = { "label" = "Belägenhet för grundskola" }
+evidence = "crates/DESIGN.md (identity): column DeSOGrund with the same definition and derivation from 2022 as 2017-2021.\ncatalog:variable_text:scb/stativ/desogrund:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-grundskola:10227:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOGy where key = 'v47058'"
+fields = { "variable" = "belagenhet-gy" }
+evidence = "crates/DESIGN.md (identity): column DeSOGy is the location of the upper secondary school the pupil attends, from 2022 as 2017-2020 (SCB's 2021 rows swap the DeSOGy and DeSOGyAvg definitions).\ncatalog:variable_text:scb/stativ/belagenhet-gy-elev:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-gy:17167:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: DeSOGyAvg where key = 'v47051'"
+fields = { "variable" = "belagenhet-gy-avg" }
+evidence = "crates/DESIGN.md (identity): column DeSOGyAvg is the location of the upper secondary school the pupil finished at, from 2022 as 2017-2020 (SCB's 2021 rows swap the DeSOGy and DeSOGyAvg definitions).\ncatalog:variable_text:scb/stativ/belagenhet-gy-avgangen:18993:20089\ncatalog:variable_text:scb/stativ/belagenhet-gy-avg:17167:18993"
+
+[[statement]]
+kind = "set"
+subject = "stativ: GFB_KlassGrupp where key = 'v27129'"
+fields = { "variable" = "grund-for-bosattning-grupperad" }
+evidence = "crates/DESIGN.md (identity): column GFB_KlassGrupp with the same definition and class-group code list from 2022 as 1997-2021.\ncatalog:variable_text:scb/stativ/grund-for-bosattning-klassgrupp:18993:20089\ncatalog:variable_text:scb/stativ/grund-for-bosattning-grupperad:9862:18993"
+
+[[statement]]
+kind = "set"
+subject = "var:belagenhet-grundskola"
+fields = { "description" = "Det område där den grundskola ligger som personen slutförde sin grundskoleutbildning vid. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; 2022–2024 härleds DeSO även med folkbokföringen enligt RTB, och från 2024 används indelningen DeSO 2025." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. The former set description, now on the one variable.\ncatalog:variable_text:scb/stativ/belagenhet-grundskola:10227:18993\ncatalog:variable_text:scb/stativ/desogrund:18993:20089"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

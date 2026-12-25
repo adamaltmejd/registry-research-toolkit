@@ -66,7 +66,6 @@ public = "moms"
 "redovisningsar" = ["Momsdeklarationsregistret: RedAr"]
 "redovisningsgrupp-moms" = ["Momsdeklarationsregistret: Period"]
 "redovisningsmanad" = ["Momsdeklarationsregistret: RedMan @ 2004-01-01"]
-"redovisningsmanad-momsregistret" = ["Momsdeklarationsregistret: RedMan @ 1999-01-01"]
 "referensperiod-antal-manader" = ["Momsdeklarationsregistret: LangdPeriod"]
 "sateskommun" = ["Momsdeklarationsregistret: Kommun"]
 "naringsgren-sni-92" = ["Momsdeklarationsregistret: Sni92"]

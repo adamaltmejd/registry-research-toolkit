@@ -861,49 +861,25 @@ evidence = "Heltidsuppräknade rörliga tillägg ingår i kandidatgruppen.\ncata
 kind = "set"
 subject = "var:sjuklon-1"
 fields = { "sets" = ["sjuklon"] }
-evidence = "Samma första sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-forsta-period.\ncatalog:occurrence:447045\ncatalog:occurrence:447097"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slr/sjuklon-1:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-1"
 fields = { "tags" = ["transfers"] }
-evidence = "Samma första sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-forsta-period.\ncatalog:occurrence:447045\ncatalog:occurrence:447097"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slr/sjuklon-1:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-2"
 fields = { "sets" = ["sjuklon"] }
-evidence = "Samma andra sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-andra-period.\ncatalog:occurrence:447044\ncatalog:occurrence:447096"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slr/sjuklon-2:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-2"
 fields = { "tags" = ["transfers"] }
-evidence = "Samma andra sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-andra-period.\ncatalog:occurrence:447044\ncatalog:occurrence:447096"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-andra-period"
-fields = { "sets" = ["sjuklon"] }
-evidence = "Samma andra sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-2.\ncatalog:occurrence:447044\ncatalog:occurrence:447096"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-andra-period"
-fields = { "tags" = ["transfers"] }
-evidence = "Samma andra sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-2.\ncatalog:occurrence:447044\ncatalog:occurrence:447096"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-forsta-period"
-fields = { "sets" = ["sjuklon"] }
-evidence = "Samma första sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-1.\ncatalog:occurrence:447045\ncatalog:occurrence:447097"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-forsta-period"
-fields = { "tags" = ["transfers"] }
-evidence = "Samma första sjuklöneperiod är uppdelad mellan angränsande perioder med scb/slr/sjuklon-1.\ncatalog:occurrence:447045\ncatalog:occurrence:447097"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slr/sjuklon-2:9496:16801"
 
 [[statement]]
 kind = "set"
@@ -1363,7 +1339,7 @@ evidence = "The operational definitions measure agreed employment extent without
 
 [[statement]]
 kind = "set"
-subject = "var:sjuklon-forsta-period"
+subject = "var:sjuklon-1"
 fields = { "description" = "Sjuklön för första perioden." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRättar stavning utan att ändra innebörden.\ncatalog:variable_text:42994:16801:17532"
 
@@ -1371,13 +1347,13 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRät
 kind = "set"
 subject = "lonestrukturstatistik-regioner: sjukl @2016-01-01..2016-12-31 where key = 'v36036'"
 fields = { "label" = "Sjuklön för första perioden" }
-evidence = "Part of #2040. scb/slr/sjuklon-forsta-period: Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
+evidence = "Part of #2040. scb/slr/sjuklon-1 (2016-2017): Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
 
 [[statement]]
 kind = "set"
 subject = "lonestrukturstatistik-regioner: sjukl @2017-01-01..2017-12-31 where key = 'v36036'"
 fields = { "label" = "Sjuklön för första perioden" }
-evidence = "Part of #2040. scb/slr/sjuklon-forsta-period: Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
+evidence = "Part of #2040. scb/slr/sjuklon-1 (2016-2017): Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
 
 [[statement]]
 kind = "set"
@@ -1619,6 +1595,24 @@ subject = "var:tjanstgoringsomfattning"
 fields = { "description" = "Faktisk tjänstgöringstid i förhållande till heltid. Härleds från överenskommen sysselsättningsgrad minskad med tjänstledighetsomfattningen." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; rättar 'Tjänsteldighetsomfattning'.\ncatalog:variable_text:49814:9496:15706\ncatalog:variable_text:49814:15706:19358\ncatalog:variable_text:49814:19358:20089"
 
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-regioner: sjukl where key = 'v36036'"
+fields = { "variable" = "sjuklon-1" }
+evidence = "crates/DESIGN.md (identity): column sjukl is the sick pay of the first period in 2016-2017 as before.\ncatalog:variable_text:scb/slr/sjuklon-forsta-period:16801:17532\ncatalog:variable_text:scb/slr/sjuklon-1:9496:16801"
+
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-regioner: sjab where key = 'v36037'"
+fields = { "variable" = "sjuklon-2" }
+evidence = "crates/DESIGN.md (identity): column sjab is the sick pay of the second period in 2016-2017 as before.\ncatalog:variable_text:scb/slr/sjuklon-andra-period:16801:17532\ncatalog:variable_text:scb/slr/sjuklon-2:9496:16801"
+
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-regioner: anform @2025-01-01.. where key = 'v5717'"
+fields = { "variable" = "anstallningsform-hel-del-ovrig" }
+evidence = "crates/DESIGN.md (identity): column anform, same derivation into full-time, part-time and other in 2025 as in the years above; open-ended so a later year does not split again.\ncatalog:variable_text:scb/slr/overenskommen-sysselsattningsgrad:20089:20454\ncatalog:variable_text:scb/slr/anstallningsform-hel-del-ovrig:10592:20089"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -1666,18 +1660,6 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-2"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-andra-period"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-forsta-period"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
 
