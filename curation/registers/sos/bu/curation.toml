@@ -1170,3 +1170,15 @@ kind = "set"
 subject = "var:kommun"
 fields.identifier = false
 evidence = "catalog/source/Socialstyrelsen/Metadata_Insatser till barn och unga (BU)_webb.xlsx#Metadata - Variabelnivå!39, !67, !79, !94, !105. Provider definition: \"Den kommun där beslut om insatsen fattats. Ska registreras enligt Statistiska centralbyråns förteckning över läns- och kommunkoder.\"; \"Fyrsiffrig kommunkod\". Kopplingsvariabel means a linking column, not an id: the column holds a municipality code."
+
+[[statement]]
+kind = "set"
+subject = "var:insats-grund"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the grounds for care under LVU: the home environment, the young person's own behaviour or both. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:specifikation-insatsen"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the grounds for care under LVU: the home environment, the young person's own behaviour or both. Socialstyrelsen states no sensitivity."
