@@ -17,8 +17,8 @@ own tree (`scripts/set-version.sh`): the newest `vX.Y.Z` tag plus one minor. The
 gate keeps its own committed version, which PR CI checks against the previous release
 (`crates/xtask/tests/release_versions.rs`); the plugin takes the toolkit's
 (crates/DESIGN.md, "Distribution"). Every release publishes on its own; nothing waits for
-a reader. The workflow header has the
-job graph; `scripts/release-build.sh` has steps 8a–8e.
+a reader. The workflow header has the job graph; `scripts/release-build.sh` has steps
+8a–8e.
 
 ## Upgrade notes
 
@@ -99,11 +99,11 @@ draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
 - `image` (beside `publish`: builds, smoke-tests and pushes the server image from the
   run's catalog; `deploy` ships it later): a red one holds back only `deploy`. Re-run
   it with `gh run rerun <run> --failed`; `deploy` follows.
-- `deploy`, `plugin`, `stewards` or `homebrew`: the release is out. Until `plugin` is
-  green, users keep the previous release's plugin. Re-run the failed job
-  (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
-  green CI on the tag's commit and ships the image `image` smoke-tested. `homebrew`
-  rewrites `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
+- `deploy`, `plugin`, `stewards` or `homebrew`: the release is out. Re-run the failed
+  job (`gh run rerun <run> --failed`), or deploy by hand (Recovery). `deploy` waits for
+  green CI on the tag's commit and ships the image `image` smoke-tested. Until `plugin`
+  is green, users keep the previous release's plugin. `homebrew` rewrites
+  `Formula/regkit.rb` in the tap `adamaltmejd/homebrew-tap` (secret
   `HOMEBREW_TAP_TOKEN`) and only for the newest release. A red steward
   Bump or Main run is a steward task and never holds up the toolkit.
 
@@ -182,14 +182,15 @@ against the new base with that release's `reg-build`
   explicit tag (a draft has no git tag, so nothing points at it):
   `gh release delete vX.Y.Z --yes`. Never delete a published release.
 - `publish` failed after it published (its tag check, or a lost response): there is no
-  resume, since a re-run refuses the published tag and `deploy`, `plugin`, `stewards` and
-  `homebrew` never ran. First confirm the tag is the run's commit:
+  resume, since a re-run refuses the published tag and `deploy`, `plugin`, `stewards`
+  and `homebrew` never ran. First confirm the tag is the run's commit:
   `gh api repos/adamaltmejd/regkit/commits/tags/vX.Y.Z --jq .sha`
   must equal the SHA in the run's `resolve` summary. If it differs, stop: deploy
   nothing, bump nothing, and fix forward with the next release. If it matches, deploy
   with the break-glass dispatch above (`-f tag=vX.Y.Z`). Once it is deployed, move the
   plugin from a checkout of the tag (`bash scripts/publish-plugin.sh X.Y.Z`, only while
-  it is the newest release). Then dispatch each steward's bump by hand: `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
+  it is the newest release). Then dispatch each steward's bump by hand:
+  `gh workflow run bump.yml --repo <owner/repo> --ref main` for every
   repository in the variable `STEWARD_REPOS`. If `vX.Y.Z` is still the newest
   release (`gh release view --json tagName --jq .tagName`), update the tap by hand:
   download `SHA256SUMS`, check it against the asset digest
