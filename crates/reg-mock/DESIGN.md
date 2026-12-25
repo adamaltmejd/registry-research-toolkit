@@ -695,15 +695,20 @@ carries `reg_mona_runner/facts.R` verbatim between marker lines (checked by xtas
   not, by the project's names alone.
 - **Number columns.** `describe_present` splits a number column's rows into `missing`
   (NULL, blank text or a non-finite float), `zero`, `value` and `unread`: any other value
-  that reads as no number, such as `-`, `1 234` or `12,5` in Parquet text. Quantiles, mean
+  that reads as no number, such as `-`, `1 234` or `12,5` in Parquet text, and under a decimal
+  comma any text with a dot (`1.234` may be a thousands group). Quantiles, mean
   and SD cover the values that read. Text read as `missing` would pass for a high missing
   share with nothing to show it. A text file's decimal mark applies to its text columns
   too, since one odd value leaves a column as text.
 - **Stated layout.** `delivery.layout`'s `header`, `missing`, `quote`, `separator`,
   `decimal` and `encoding` are baked in, and a file is held to each; the rest is detected.
-  A defaulted value is no statement. `windows-1252` is read as latin-1, since DuckDB needs
-  an extension for the code page; a byte that only the code page has (0x80 to 0x9F, such as
-  `€` or a curly quote) leaves the file `undetermined`.
+  A defaulted value is no statement. A file ends `undetermined` where a stated separator
+  reads it as one field and another splits it, where it is not the stated `utf-8`, and under
+  `windows-1252` where it has a byte order mark, non-ASCII UTF-8 or a byte only the code page
+  has (0x80 to 0x9F, such as `€` or a curly quote). `windows-1252` is read as latin-1, since
+  DuckDB needs an extension for the code page. The encoding is judged on the first 256 KB,
+  whether or not the data are read; past that, DuckDB refuses what it cannot decode, and
+  UTF-8 it can decode as latin-1 reads as other letters.
 - **Quoting.** A file whose quoting the project does not state and that only reads unquoted
   (a stray quote mark) keeps the marks in its values. If any field starts with one, the file
   is taken for a quoted one and ends `undetermined`: read on, `1` and `"1"` would be two

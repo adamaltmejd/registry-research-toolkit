@@ -1392,8 +1392,9 @@ A `describe_data.R` from 0.124.0 or older can get delivered data wrong in three 
   counted as `missing` in `describe_present`, so `null_rate` in `mock_rules.json` can be
   too high and quantiles too low. It is now counted as `unread`.
 - `delivery.layout`'s `separator`, `decimal` and `encoding` did not reach the script. It
-  now holds a text file to each, so a value that does not fit the delivered file leaves it
-  `undetermined`. Check them against the files; take out what nobody has confirmed.
+  now holds a text file to each: a separator or encoding that does not fit the delivered
+  file leaves it `undetermined`, and under a decimal comma a number with a dot is `unread`.
+  Check them against the files; take out what nobody has confirmed.
 
 ## Smaller plugin install (optional)
 

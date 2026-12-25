@@ -885,11 +885,11 @@ impl Carry<'_> {
             self.note(
                 "number_values",
                 format!(
-                    "{share} of its rows hold text that reads as no number. The mock takes them \
+                    "{share} of its rows hold values that read as no number. The mock takes them \
                      for neither missing nor 0, and the quantiles leave them out. Where a text \
                      file writes a decimal comma, state delivery.layout.decimal (and separator) \
                      in project_data.json and describe again; else ask the data holder what the \
-                     text is"
+                     values are"
                 ),
             );
         }

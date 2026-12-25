@@ -214,11 +214,11 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
        figures cover its other files only.
      - `read_failed`: this file could not be read. For a text file (`undetermined`) the
        cause can also be a stray quote mark further down the file, or a written
-       `delivery.layout` value that does not fit it. Where the log says that a
-       field starts with a quote mark, ask the user about each file of the source by name:
-       does it quote its fields? State `delivery.layout.quote` = `"none"` only when they
-       confirm that none does, never on a guess; a quoted file with a stray quote mark has
-       to be delivered again.
+       `delivery.layout` `separator`, `encoding`, `header` or `quote` that does not fit it.
+       Where the log says that a field starts with a quote mark, ask the user about each file
+       of the source by name: does it quote its fields? State `delivery.layout.quote` = `"none"`
+       only when they confirm that none does, never on a guess; a quoted file with a stray
+       quote mark has to be delivered again.
      - `header_unconfirmed`: as above.
      - `headerless`: this file has no header, so its columns cannot be told apart.
      - `source_incomplete`: this file was read, but another chosen file of the source has
@@ -248,10 +248,11 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      fewer persons than the floor hold has no row at all, so a missing row does not say
      the delivery lacks it. Propose an unstated form in `stored.special_values`, with the
      values already stated.
-   - `describe_present`: `unread` counts a number column's rows whose text reads as no
-     number; `quantiles.parquet` and `statistics.parquet` leave them out. Where a text file
-     writes a decimal comma, state `delivery.layout.separator` and `decimal` and run again;
-     else ask the user what the column holds in place of numbers.
+   - `describe_present`: `unread` counts a number column's rows whose value reads as no
+     number, one with a dot under a decimal comma too; `quantiles.parquet` and
+     `statistics.parquet` leave them out. Where a text file writes a decimal comma, state
+     `delivery.layout.separator` and `decimal` and run again; else ask the user what the
+     column holds in place of numbers.
    - `describe_codes`, `describe_present`, `quantiles.parquet`, `statistics.parquet`:
      feed code weights, quantiles, missing shares, zero shares and realism checks into
      `mock_rules.json` (`mock-data` skill). A column missing from one chosen year's file does

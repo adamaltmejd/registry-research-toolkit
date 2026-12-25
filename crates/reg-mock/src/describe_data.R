@@ -975,7 +975,9 @@ fread_strict <- function(...) {
   if (warned) NULL else res
 }
 
-detect_text_encoding <- function(path) {
+# The encoding to read a text file as, or NULL: the stated one only where the head fits it,
+# whether or not the data are read after.
+detect_text_encoding <- function(path, declared = NULL) {
   sz <- file.size(path)
   if (is.na(sz) || sz == 0) {
     return(NULL)
@@ -1005,7 +1007,15 @@ detect_text_encoding <- function(path) {
     }
   }
   txt <- rawToChar(raw_bytes)
-  if (validUTF8(txt)) "utf-8" else "latin-1"
+  found <- if (validUTF8(txt)) "utf-8" else "latin-1"
+  if (is.null(declared) || identical(declared, found)) {
+    # DuckDB reads no byte of 0x80 to 0x9F as latin-1, and a mark makes its header differ.
+    unreadable <- identical(declared, "latin-1") &&
+      (bom || any(raw_bytes >= as.raw(0x80) & raw_bytes <= as.raw(0x9f)))
+    return(if (!unreadable) found)
+  }
+  # Only ASCII reads alike as both: other valid UTF-8 would turn into other letters.
+  if (declared == "latin-1" && !bom && all(raw_bytes < as.raw(0x80))) declared
 }
 
 # Read the exact physical first record up to the first LF or CR line break.
@@ -1146,12 +1156,9 @@ detect_text_layout <- function(
   declared_decimal = NULL,
   declared_encoding = NULL
 ) {
-  enc <- detect_text_encoding(path)
+  enc <- detect_text_encoding(path, declared_encoding)
   if (is.null(enc)) {
     return(NULL)
-  }
-  if (!is.null(declared_encoding)) {
-    enc <- declared_encoding
   }
   first_line <- read_first_line(path, enc)
   if (is.null(first_line)) {
@@ -1215,6 +1222,18 @@ detect_text_layout <- function(
   }
   if (is.null(dt_auto)) {
     return(NULL)
+  }
+  # A stated separator the file does not use reads each line as one field, and the file
+  # would give no figures without saying so. Where another one splits it, it does not fit.
+  if (!is.null(declared_separator) && ncol(dt_auto) == 1L) {
+    for (cand in setdiff(c("\t", ";", "|", ","), declared_separator)) {
+      for (q_char in unique(c(chosen_quote, if (is.null(declared_quote)) "\""))) {
+        other <- read(q_char, sep = cand, dec = ".")
+        if (!is.null(other) && ncol(other) > 1L) {
+          return(NULL)
+        }
+      }
+    }
   }
   dt_hdr <- read(header = TRUE)
   dt_no <- read(header = FALSE)
@@ -1485,7 +1504,8 @@ number_val_sql <- function(col_sql, duck_type, decimal = ".") {
   if (cls %in% c("text", "padded_text")) {
     tr <- paste0("NULLIF(TRIM(", col_sql, ", ' '), '')")
     if (decimal == ",") {
-      tr <- paste0("REPLACE(", tr, ", ',', '.')")
+      # No number holds a dot here: 1.234 may be a thousands group.
+      tr <- paste0("(CASE WHEN NOT CONTAINS(", tr, ", '.') THEN REPLACE(", tr, ", ',', '.') END)")
     }
     return(paste0(
       "(CASE WHEN TRY_CAST(", tr, " AS DOUBLE) IS NOT NULL AND ISFINITE(TRY_CAST(", tr,
@@ -3110,9 +3130,9 @@ run_describe <- function() {
       declared_decimal <- sf$layout$decimal
       # DuckDB has no code page 1252 without an extension; latin-1 reads its letters.
       declared_encoding <- if (!is.null(sf$layout$encoding)) {
-        if (identical(sf$layout$encoding, "utf-8")) "utf-8" else "latin-1"
+        switch(sf$layout$encoding, "utf-8" = "utf-8", "windows-1252" = "latin-1", NA_character_)
       }
-      lay <- if (identical(declared_quote, NA_character_)) {
+      lay <- if (identical(declared_quote, NA_character_) || identical(declared_encoding, NA_character_)) {
         NULL
       } else {
         detect_text_layout(
