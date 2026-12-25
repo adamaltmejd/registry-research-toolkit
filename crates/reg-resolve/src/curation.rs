@@ -83,7 +83,7 @@ pub fn replaces_provider_text(statement: &Statement) -> bool {
     matches!(
         statement,
         Statement::Set {
-            subject: Address::Variable(_) | Address::TableVariable { .. },
+            subject: Address::Variable(_),
             fields,
             ..
         } if fields.label.is_some() || fields.definition.is_some() || fields.description.is_some()

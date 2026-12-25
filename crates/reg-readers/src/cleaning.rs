@@ -72,8 +72,9 @@ impl Cleaning {
         })
     }
 
-    /// Replaces each definition, operational definition and value label of `frame`, and
-    /// each label of an occurrence that names no column, that is a listed text as a whole,
+    /// Replaces each definition, operational definition and value label of `frame`, each
+    /// label of an occurrence that names no column and each label that loses a column-year's
+    /// disagreement, that is a listed text as a whole,
     /// adding the matching entries' lines to `used`. A value set whose labels change takes
     /// the address of its new content.
     pub fn apply(&self, frame: &mut Frame, used: &mut BTreeSet<usize>) {
@@ -99,13 +100,19 @@ impl Cleaning {
                     }
                     swap(&mut o.definition);
                     swap(&mut o.operational_definition);
-                    // The losing values reach premise locks, so they are cleaned too.
+                    // The losing values reach premise locks and nothing else, so they are
+                    // cleaned too. A named column's standing label is left as it is.
                     for (field, values) in &mut o.row_values {
-                        if field == "definition" || (field == "label" && o.column.is_empty()) {
+                        if field == "definition" || field == "label" {
                             *values = std::mem::take(values)
                                 .into_iter()
                                 .map(|mut value| {
-                                    swap(&mut value);
+                                    if field == "definition"
+                                        || o.column.is_empty()
+                                        || value != o.label
+                                    {
+                                        swap(&mut value);
+                                    }
                                     value
                                 })
                                 .collect();

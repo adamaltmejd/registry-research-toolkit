@@ -312,15 +312,16 @@ The builder is `reg-build`, with the crates `reg-frame`, `reg-readers` and
 **Text cleaning.** Provider texts are cleaned before storage. A private inputs file,
 named by `text_cleaning` in `curation/inputs.toml`, lists whole texts and what to store
 instead, and every command that reads the inputs applies it to the frames before anything
-else sees them. It runs at the read, not as curation, because a curation correction stores
-the original too. An entry is a whole definition, operational definition or value label, or
-the whole label of an occurrence that names no column (such a label never becomes a
-variable's), matched exactly, with no patterns. The text form of `reg-build diff` prints
-none of these, nor a description `description-default` took from them ("Release diff"). A
-value set whose labels change takes the address of its new content, so curation locks over
-it move. An entry that matches nothing fails the build, so the list never goes stale
-silently, and no refusal quotes it. The list's digest is part of the generation id. A
-steward's supplemental manifest takes none: the holdings pins would not cover it.
+else sees them. It runs at the read, not as curation, because a curation correction
+stores the original too. An entry is a whole definition, operational definition or value
+label, or the whole label of an occurrence that names no column or that loses a
+column-year's disagreement (no such label becomes a variable's), matched exactly, with no
+patterns. The text form of `reg-build diff` prints none of these, nor a description
+`description-default` took from them ("Release diff"). A value set whose labels change
+takes the address of its new content, so curation locks over it move. An entry that
+matches nothing fails the build, so the list never goes stale silently, and no refusal
+quotes it. The list's digest is part of the generation id. A steward's supplemental
+manifest takes none: the holdings pins would not cover it.
 
 **Change findings (F1).** Resolve reports what changed in a variable's documentation as
 `notice` findings, one per (variable, sub-kind, table or none, first day of the new
@@ -825,7 +826,8 @@ variable can still be sensitive.
   dependent facts, without the input rows' locators (`locator`, `also`). Rows are in
   canonical order, and rows that are the same in every checked field are one. So a row
   inserted above, a renamed input file, a reordered input or a second input row saying the
-  same thing reopens nothing. A release's populations are sorted, and a column's
+  same thing reopens nothing, unless the rows of one column-year disagree: the first row's
+  value stands. A release's populations are sorted, and a column's
   population-specific list names its population itself rather than its position in that
   list, which would otherwise re-pair lists with populations when the source reorders
   them.
@@ -847,11 +849,13 @@ variable can still be sensitive.
   value set or classification: those dependencies arise from other setter fields, which
   retain full premises. A variable-level entry therefore has constant size. Every other
   statement, including mixed setters with occurrence-level fields, keeps the full
-  premise; a `var:` or `<table>: var:` one that states `label`, `description` or
+  premise; a `var:` one that states `label`, `description` or
   `definition` holds the same texts in its rows.
 - Where one column-year's rows disagree on a label, definition or type, the first row's
   value stands. The source frame keeps all of them (`row_values`, unpublished), and every
-  premise that checks the field holds them, so a losing value that changes reopens it.
+  premise that checks the field holds them, so a losing value that changes reopens it. A
+  losing row's length is not kept: a column-year's length is the widest among the rows of
+  the standing type family.
 - A changed premise is reported row by row, matched by what the row names (kind, register,
   table, release, spelling, source key): each is `added` or `removed`, with its period, or
   its changed fields with old/new values. A variable-level entry holds hashes, so it says

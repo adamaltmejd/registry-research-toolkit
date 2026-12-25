@@ -1,9 +1,11 @@
 //! What a premise lock holds (`cases/lock`): what reopens a statement, and what does not.
 
+use std::ffi::OsStr;
 use std::fs;
 use std::path::Path;
 
-use reg_conformance::{cases, copy_tree};
+use reg_conformance::{cases, copy_tree, repo};
+use reg_core::sha256_hex;
 use serde_json::Value;
 
 use crate::common::cli::curated;
@@ -270,4 +272,97 @@ fn premise_ignores_a_rows_place_and_sees_its_values() {
             assert!(details.contains(want.as_str().unwrap()), "{details}");
         }
     }
+}
+
+#[test]
+fn losing_scb_row_values_reach_the_premise_cleaned() {
+    // The SCB reader publishes the first row's label and type of a column-year. A reader
+    // that drops the other rows' values passes a changed one, and a cleaning pass that
+    // skips a losing label writes a listed text into a public lock.
+    let fixture = repo().join("crates/reg-build/fixture");
+    let dir = scratch("losing-row-values");
+    let curation = curation_copy(&fixture, dir.path());
+    let (inputs, assets, export) = (
+        dir.path().join("inputs"),
+        dir.path().join("assets"),
+        dir.path().join("scb-export"),
+    );
+    copy_tree(&fixture.join("inputs"), &inputs).unwrap();
+    copy_tree(&fixture.join("assets"), &assets).unwrap();
+    copy_tree(&fixture.join("scb-export"), &export).unwrap();
+    let register = curation.join("registers/demo/r900");
+    fs::create_dir_all(&register).unwrap();
+    write(
+        &register.join("curation.toml"),
+        "[[statement]]\nkind = \"set\"\nsubject = \"personer: Alder\"\n\
+         fields = { type = \"decimal\" }\nevidence = \"Stored with decimals.\"\n",
+    )
+    .unwrap();
+    write(
+        &inputs.join("text-cleaning.toml"),
+        "[[clean]]\ntext = \"Ålder (Anna Andersson)\"\nreplacement = \"Ålder (rensad)\"\n",
+    )
+    .unwrap();
+    let manifest = curation.join("inputs.toml");
+    let original = read(&manifest).unwrap().replacen(
+        "repo = ",
+        "text_cleaning = \"text-cleaning.toml\"\nrepo = ",
+        1,
+    );
+
+    // One of the column-year's four rows disagrees on the label and the type.
+    let table = export.join("MonaMetaPlusReg.csv");
+    let delivered = read(&table).unwrap();
+    let pack = |losing_type: &str| {
+        let rows = delivered
+            .lines()
+            .map(|row| {
+                if row.starts_with("24|") {
+                    row.replace("|Ålder|", "|Ålder (Anna Andersson)|")
+                        .replace("|Alder|int|", &format!("|Alder|{losing_type}|"))
+                } else {
+                    row.to_owned()
+                }
+            })
+            .collect::<Vec<_>>();
+        write(&table, &(rows.join("\n") + "\n")).unwrap();
+        let archive = xtask::scb_fixture::archive(&export).unwrap();
+        fs::write(assets.join("fixture/scb.zip"), &archive).unwrap();
+        let pinned = original
+            .lines()
+            .map(|line| {
+                if line.starts_with("sha256 = ") {
+                    format!("sha256 = \"{}\"", sha256_hex(&archive))
+                } else {
+                    line.to_owned()
+                }
+            })
+            .collect::<Vec<_>>();
+        write(&manifest, &(pinned.join("\n") + "\n")).unwrap();
+    };
+    pack("char");
+    let with_assets: [&OsStr; 2] = ["--assets".as_ref(), assets.as_os_str()];
+    curated("lock", &inputs, &curation, &with_assets).ok();
+    let lock = read(&register.join("curation.lock")).unwrap();
+    assert!(lock.contains("Ålder (rensad)"), "{lock}");
+    assert!(!lock.contains("Anna Andersson"), "{lock}");
+
+    pack("date");
+    let (catalog, report) = (
+        dir.path().join("catalog.db"),
+        dir.path().join("report.json"),
+    );
+    let mut args = with_assets.to_vec();
+    args.extend([
+        "--out".as_ref(),
+        catalog.as_os_str(),
+        "--report".as_ref(),
+        report.as_os_str(),
+    ]);
+    curated("build", &inputs, &curation, &args).ok();
+    let warnings = read_json(&report).unwrap()["warnings"].to_string();
+    assert!(
+        warnings.contains("premise-changed") && warnings.contains("row_types/0"),
+        "{warnings}"
+    );
 }
