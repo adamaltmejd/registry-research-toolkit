@@ -127,9 +127,10 @@ A successful order writes `export_data\<project>_<date>\`:
   files. [DESIGN.md](DESIGN.md), "Types per format", lists what each column type becomes;
 - `run_log.csv`: each file's row count, the count made before extracting
   (`rows_counted`, empty if that count failed), column count, the period filter applied
-  and, for
-  a filtered file, how many rows it left out because their period value is missing or
-  unreadable (`rows_without_period`), and the file's size on disk (`bytes_written`).
+  and, for a filtered file, how many rows have a missing or unreadable period value
+  (`rows_without_period`), and the file's size on disk (`bytes_written`). Those rows are
+  left out unless the filter says `OR no period`, as it does when the order asks for the
+  whole delivery.
 
 A file with a code filter that gets no rows is written empty, and the console says so
 after the count and after writing. Check how the order spells its codes (for example

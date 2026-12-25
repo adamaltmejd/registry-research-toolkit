@@ -61,6 +61,7 @@ have their old meaning: leave the entry until that catalog moves.
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
 | a step staging statistics or coefficients, or a `describe_data.R`       | After 0.125.0: export gate 0.16.0        |
+| a steward's order to run, its `delivery.period` or period-column rules  | After 0.125.0: last year on every file   |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1639,6 +1640,29 @@ the old gate is submitted again.
    generated from now on stops at the start on an older pinned schema: re-pin the gate
    first, then generate it again with `reg-mock describe`.
 5. `reg-run local pipeline`, then read what the mock run suppressed.
+
+## After 0.125.0: last year on every file
+
+An order that asked for a steward's whole delivery of a table with a period column got a
+file with no row filter, so rows of a later year in the table came with it. Its
+`row_filter` now ends at the delivery's last stated day and keeps earlier rows and rows
+without a readable period (`keep_undated`). A narrower order, a table without a period
+column and a delivery with no stated end are as before.
+
+**MONA.** Upload the new `extract.R` before running such an order: an older one refuses it
+(`row_filter has unknown field(s): keep_undated`). An order file made earlier has no filter
+and still delivers the later years: make it again and replace it in `orders/`.
+
+1. Remove `delivery.period` from a catalog source whose order file has a `row_filter`:
+   `validate`, `order`, `materialize_order` and `reg-mock` refuse it
+   (`delivery_in_manifest`). It stays on a source whose order file has none.
+2. In `mock_rules.json`, remove `attribute`, `key`, `key_attribute`, `weights`,
+   `quantiles` or `zero_rate` from the period column (and spell end column, if any) of
+   such a file: the mock draws the row's dates there, as it already did for a narrower
+   order. `null_rate` on the period column has no effect there either: the mock draws no
+   missing date, while the extract keeps rows without one, so the pipeline must handle a
+   missing date itself.
+3. Save the order file again (`reg-mock fetch`), then `compile` and `generate`.
 
 ## Smaller plugin install (optional)
 

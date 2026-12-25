@@ -774,6 +774,8 @@ pub(crate) fn never_missing_by_default(column: &SpecColumn) -> bool {
 /// The share of a column's cells drawn missing, `None` where nothing is drawn: the row's
 /// year, and a column [`never_missing_by_default`] without a rate of its own.
 fn missing_rate(column: &SpecColumn, default: f64) -> Option<f64> {
+    // simplify: the year is never missing, also in a `keep_undated` file, whose extract
+    // keeps rows without one; draw them if a pipeline is to be tested on them.
     if column.attribute == Some(Attribute::Year) {
         None
     } else if never_missing_by_default(column) {

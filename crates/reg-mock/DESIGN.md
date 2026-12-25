@@ -235,7 +235,8 @@ range (a row key's period can bring one) holds no kept spell and is left out of 
 file, and a spec holding one is refused (`spell_year`), as is a range bound that is no
 ISO day or a `from` after its `to` (`spell_range_invalid`). A missing end is NULL, an
 open spell, never a missing-value code, which the runner could read as a day before the
-request. Without a row filter (an order covering the whole delivery) the order file names
+request. Without a row filter (a table without a period column, or a whole delivery with no
+stated end) the order file names
 neither the end column nor the encoding; when `project_data.json` states
 `delivery.period`, `compile` applies its period columns and encoding (replacing #2670
 item 2's manifest v10), and otherwise the mock draws both columns independently.
@@ -244,8 +245,10 @@ requested years, or its delivery's one year (invariant 3); a column is missing i
 years its placement does not hold (its segment rows), as the runner reads every column
 over the file's years, and takes the codes of every variable it delivers. The runner
 extracts a file without a row filter over its whole delivery, and a spell table's file with spells reaching outside the
-request, so there the mock holds fewer years than the extract (a
-`simplify:` in `delivery_files`). Without one, most researchers' case (they get data
+request, so there the mock holds fewer years than the extract. A `keep_undated` file also
+holds rows without a readable period, and rows from before the stated start or from a gap
+in the delivery, none of which the mock draws (a `simplify:` in `delivery_files`). Without
+one, most researchers' case (they get data
 straight from the provider, with no delivery names yet), files follow a standard style:
 the table's public id with `_` for `/` and `-`, one file per year,
 `scb_lsum_individer_sociala_agi_ku_2019` (maintainer, 2026-11-05). Columns keep the
@@ -333,7 +336,7 @@ years, so a file without a column of the `unit_key` name marks the one holding t
 variable (`ColumnNames::unit_key`, which `describe` asks too). In a steward's delivery layout, catalog
 sources' `delivery.{path,file,files,layout}`, `binding.stored`, and `delivery.period` on
 any row-filtered source are refused as `delivery_in_manifest` (enumerated once by
-`reg-core`); `delivery.period` on an unfiltered steward source (whole-delivery order)
+`reg-core`); `delivery.period` on an unfiltered steward source (no `row_filter`)
 supplements the manifest, replacing #2670 item 2's manifest v10. `SpecFile.manual`
 preserves file origin so `check_spec` refuses `text` (`layout_on_runner_files`) and `path`
 (`path_on_runner_files`) on runner files while allowing them on manual files in the same
@@ -460,8 +463,8 @@ every date from them.
 - **Special values.** A missing draw takes one of the column's special values, each
   equally often, in place of a missing code or NULL, so `null_rate` is their share. A
   form (`YYYYMM00`, `YYYY0000`, `YYYY00`) keeps the known part of a day drawn in the
-  row's year. A period column is never missing and a spell's end is missing as NULL, so
-  neither draws one.
+  row's year. A period column is never missing, also where the extract keeps rows without one
+  (`keep_undated`), and a spell's end is missing as NULL, so neither draws one.
 
 ## Generate
 
