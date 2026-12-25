@@ -485,3 +485,75 @@ kind = "set"
 subject = "var:ar-manad"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"Härledd variabel från ATG_DATUM\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hade-hsl-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
