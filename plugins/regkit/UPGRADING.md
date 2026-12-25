@@ -14,6 +14,11 @@ the tools accept in a project's own files. No tool converts them: edit them as b
   `project_data.json` names the release an order was written against, not which files the
   project has moved.
 
+"After X" means a change newer than release X. An entry about the catalog's ids, columns,
+types or code lists applies only once the `meta.catalog_version` of the catalog the project
+uses is newer than X. A steward's catalog can run an older release, and there the ids still
+have their old meaning: leave the entry until that catalog moves.
+
 | The project has                                                         | Apply                                    |
 | ----------------------------------------------------------------------- | ---------------------------------------- |
 | local tools or the Codex plugin from 0.122.0 or older                   | After 0.122.0: repository renamed        |
@@ -37,6 +42,7 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | a coded column typed `decimal` in `mock_spec.json`                      | After 0.121.0: integer codes             |
 | a binding `filter` beside a recorded `stored.type`                      | After 0.121.0: integer codes             |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.121.0: ULF code lists            |
+| `scb/vattenbruk/inkop-vattenbruksorganismer-…` over 2020                | After 0.121.0: aquaculture 2020          |
 | bindings under `scb/frida/` in `project_data.json`                      | After 0.122.0: FRIDA bindings            |
 | bindings under `scb/ulf/` in `project_data.json`                        | After 0.122.0: ULF bindings              |
 | `scb/fou/`, `scb/oljeleveranser-kommunvis/` or `riksarkivet/a1/`        | After 0.122.0: other bindings            |
@@ -54,9 +60,19 @@ the tools accept in a project's own files. No tool converts them: edit them as b
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
-Apply the entries that match, in the order below. "After X" means a change newer than
-release X. The gate's own notes are in [export-gate.md][gate], under "What changed" and
-"Schema migrations".
+Apply the entries that match in two passes. `reg-mock` refuses a project with an old
+`schema_version` or with an id the catalog no longer has, so no command in pass 2 can run
+between two entries, also where an entry says to run one:
+
+1. **Edit**, entry by entry in the order below, except that steps 1 and 2 of
+   "After 0.120.0: project 10.1.0" (the `schema_version`) come first.
+2. **Run**, once for all of them: validate and order the project, `reg-mock fetch`,
+   `compile` (and `calibrate` where an entry asks) and `generate`, review the column rules in
+   `mock_rules.json` where the compiled columns change, `reg-mock describe` where an entry
+   asks for a new `describe_data.R`, and run the pipeline on the mock data.
+
+No entry changes the project's cell keys or epoch. The gate's own notes are in
+[export-gate.md][gate], under "What changed" and "Schema migrations".
 
 The entries start from toolkit 0.119.0 (export gate 0.15.0, `project_data.json`
 `10.0.0`). The earlier ones are in
@@ -302,10 +318,6 @@ these columns, rather than automatically adding both:
 | `bminmin` | `BMINMIN`, amount from 2015 | `minskning-med-indragning-av-aktier-bminmin` |
 | `civilstand-inkomstar` | `BCIV`, legal form in the company tables | `juridisk-form-bciv` |
 
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
-
 ## After 0.120.0: check ULF bindings against their columns
 
 ULF variable identities changed. For every source using `scb/ulf`, compare its
@@ -383,10 +395,6 @@ only to the listed columns; keep the source's intended tables and years.
 | `handelse-{n}-sjukskriven-dagar-1978` (`n` = 1–6) | `TR128{n}` | `tr128{n}` | 2000–2001 |
 | `gymnasium` | `UT0330` | `gymnasium-ut0330` | 1980–1981, 1990–1991, 1993 |
 
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
-
 ## After 0.121.0: check calibrated rows per unit
 
 The `mock-data` skill used to take `rows_per_unit.mean` from a describe package as
@@ -421,9 +429,6 @@ id for them.
 | `brandfarliga-amnen` | `AM0261` | `brandfarliga-amnen-am0261` | 1980–1983 |
 | `kundkontakter` | `AM0271` | `kundkontakter-am0271` | 1980–1981 |
 | `syror-fratande-amnen` | `AM0601` | `syror-fratande-amnen-am0601` | 1980–1983 |
-
-Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Do not change the project's cell keys or epoch.
 
 ## After 0.121.0: job log (optional)
 
@@ -544,10 +549,6 @@ The theft counts `TR0181` to `TR0187` of 1996–2001 are no longer marked as cod
 yes or no list for those years does not fit them. A project that selects rows by those
 codes must drop the filter.
 
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
-
 ## After 0.121.0: check FRIDA bindings against their columns
 
 SCB's documentation gave some FRIDA columns each other's description in some years,
@@ -594,10 +595,6 @@ holds now.
 | `sparat-utd-avyttring-fore-utdelning` | `V4720` | `gransbelopp-avyttring-fore-utdelning` | 2012–2014 |
 | `gransbelopp-avyttring-fore-utdelning` | `V4730` | `sparat-utd-avyttring-fore-utdelning` | 2012–2014 |
 | `forutbetalda-upplupna-rantor` | `VA14` | `va14` | 2022–2024 |
-
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
 
 ## After 0.121.0: integer codes are integers, not decimals
 
@@ -1086,9 +1083,14 @@ project still requests the intended data.
 | `kalibrering-disponibel-inkomst` | `X_INKOMST_2019` | `kalibrering-disponibel-inkomst-2008` | 2019 |
 | `kalibrering-disponibel-inkomst` | `X_INKOMST_2020` | `kalibrering-disponibel-inkomst-2008` | 2020 |
 
-Then validate and review the order and run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
+## After 0.121.0: aquaculture purchase columns in 2020
+
+Under `scb/vattenbruk/`, `inkop-vattenbruksorganismer-mangd` (kg) and
+`inkop-vattenbruksorganismer-kostnad` (kronor) keep their ids, so `project_data.json` needs
+no edit. For 2020 they exchanged columns: the quantity is now `Inkop_Satt_kg` and the cost
+`Inkop_Satt_kr`, as in every other year (SCB's 2020 release names them the other way
+round). Change analysis code and `mock_rules.json` that name either column for 2020, and
+before using delivered 2020 data ask the user to check which column holds kronor.
 
 ## After 0.122.0: check FRIDA bindings against their columns
 
@@ -1124,10 +1126,6 @@ These retained ids lost the columns below.
 | `underskott-av-aktiv-naringsverksamhet-nundat1` | `NUNDER` | `underskott-naringsverksamhet` | 2014 |
 | `numrering` | `V7014` | `lopnummer-deklarationsblanketter` | 2017–2024 |
 
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
-
 ## After 0.122.0: check ULF bindings against their columns
 
 More ULF variables held two different things. For every source using `scb/ulf`, compare
@@ -1158,10 +1156,6 @@ The codes of `BO0321` differ after the move. 0.122.0 listed `1` Ja, ofta, `2` Ja
 `8` and `9` for 2006–2007; the replacement id lists `1` Ja, `2` Nej, `8` and `9`. Check filters, recodes and
 mock rules on the column.
 
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
-
 ## After 0.122.0: check bindings in three other registers
 
 For every source using one of these registers, compare its bindings with the catalog's
@@ -1181,10 +1175,6 @@ the intended data.
 | `riksarkivet/a1` | `aleh` | `ALEH`, `arpost` | `ytterligare-handl-ale` | HT1977 |
 
 The catalog now spells the oil column `kommun` for all years, while the 2012–2017 deliveries use `Kommun`.
-
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
 
 ## After 0.123.0: CIS cooperation bindings
 
@@ -1215,10 +1205,6 @@ The catalog now also has cooperation columns for 2002–2014 (for 2008–2010 no
 pool a column across waves by its name: `CO7x` is public research institutes through 2008–2010 and private
 R&D institutes from 2010–2012, and other ids cover a wider group or place in early waves (the variable's
 description says which). The `CONA` ids and the 2000–2002 ids did not change.
-
-Validate and review the order, then run `reg-mock fetch`, `reg-mock compile` and
-`reg-mock generate` again. Review the column rules in `mock_rules.json` where the
-compiled columns change. Do not change the project's cell keys or epoch.
 
 ## After 0.123.0: dotted diagnosis filters
 
@@ -1576,9 +1562,7 @@ under the new suffix.
 | `scb/yrkesreg` | `ssyk4` | `Ssyk4_2012` (`forvarvsarbetande`, `grundregister-yrkesreg`) | `ssyk4-2012` | 2014–2015 |
 
 A merged variable can list other codes and years than the one removed: check filters, recodes and
-mock rules on the column. Validate and review the order, then run `reg-mock fetch`,
-`reg-mock compile` and `reg-mock generate` again. Review the column rules in `mock_rules.json`
-where the compiled columns change. Do not change the project's cell keys or epoch.
+mock rules on the column.
 
 ## Smaller plugin install (optional)
 

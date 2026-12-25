@@ -55,9 +55,8 @@ may need a credential: [data-stewards.md](references/data-stewards.md), "Steward
 a sign-in"). `validate` exits 0 with errors too, so read `data.ok`; a blocked `order` is
 a refusal on stderr, exit 2. A large project's answer is long: redirect it to a scratch
 file and read that. The `materialize_order` answer is not the order file (`project-data`
-skill, step 9). When `reg-mock` cannot make the call (not installed, an installed one
-with no `order` yet, which exits 64, no network, no credential), pass the document to the
-tool.
+skill, step 9). When `reg-mock` cannot make the call (not installed, no network, no
+credential), pass the document to the tool.
 
 **Sensitive data.** `segments` may mark a variable `sensitive`, and `order` lists the
 ordered ones that are marked. The marking is incomplete: a false or absent `sensitive`

@@ -80,6 +80,9 @@ Everything the project writes on MONA stays inside it.
    submits `run.R`. Emptying first matters: a run stops on a file in `src\` that
    `SRC_FILES` in `src/pipeline.R` does not list, a removed one included. The source id
    covers every file in `data\` when the project has one, a retired one too.
+   `targets` does not see a package update: after R or a package changes on MONA, a run
+   reuses results computed with the old version while `run_manifest.json` names the new one,
+   so have the researcher delete `.regkit\targets\` (never `.regkit\keys\`) before it.
 4. **The run** reads `PXXXX_Data`, creates or extends the cell keys, builds the
    pipeline and ends with the export gate ([export-gate.md](export-gate.md)). It is
    real because `DATA_DIR` exists and MONA holds no mock data; a `DATA_DIR` that is

@@ -84,7 +84,33 @@ spec, so it works before any mock exists. Everything leaves through the project'
 export gate (`aggregates` schema 5, one policy, same key store as research runs).
 
 1. **Generate `describe_data.R`** (after `reg-mock fetch` has saved the current project's
-   answers into `.regkit/mock/answers/`):
+   answers into `.regkit/mock/answers/`).
+
+   **A delivery with no order yet** still needs a valid project, and `"sources": []` is
+   refused (`project_empty`). Start from one placeholder manual source: the structure run
+   lists every data file in the folder, whatever the sources name. Then replace it with the
+   real sources (steps 3 and 4).
+
+   ```json
+   {
+     "schema_version": "10.1.0",
+     "regkit_version": "X.Y.Z",
+     "catalog": "global",
+     "name": "my-project",
+     "extract_format": "parquet",
+     "sources": [
+       {
+         "name": "placeholder",
+         "manual": {"provider": "unknown", "register": "unknown"},
+         "period": "_default",
+         "bindings": [{"manual": {"column": "lopnr", "type": "identifier"}}]
+       }
+     ]
+   }
+   ```
+
+   Set `schema_version`, `regkit_version` and `catalog` as [SKILL.md](../SKILL.md) step 1
+   says, then:
 
    ```bash
    reg-mock describe --project project_data.json \
@@ -151,10 +177,10 @@ export gate (`aggregates` schema 5, one policy, same key store as research runs)
      `describe` as any job (`reg-run submit`), and wait for the human's review, approval
      and release.
    - **MONA:** first set `DATA_DIR` in `run.R` if it is empty or the files have moved: ask
-     the user for the folder (`project-setup` skill, question 4). The user uploads
-     `describe_data.R` beside `run.R` (never in `src/`, which `run.R` checks), every file
-     in `src/` into an emptied `src\`, and `run.R` the first time and whenever it changed,
-     then submits `describe_data.R` to the batch runner. It checks `run.R`'s `PINS`,
+     the user for the folder (`project-setup` skill, question 4). The user uploads as for a
+     batch ([mona.md](../../research/references/mona.md), "A batch on MONA", step 3), moves
+     `describe_data.R` beside `run.R` too (never into `src\`, which `run.R` checks), and
+     submits `describe_data.R` to the batch runner. It checks `run.R`'s `PINS`,
      takes the source hash of itself and `src/`, runs the pinned export gate into
      `output/describe/export`, and writes review copies in `output/describe/review`. The
      user compares the source id with a local mock run's, where there was one, reviews the

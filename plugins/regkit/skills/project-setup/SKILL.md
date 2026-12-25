@@ -103,7 +103,7 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    them from the network, and never edit one. On MONA, check each file's SHA-256 against
    `PINS` in `run.R`; on a runner server, the schema's and the policy's against `[gate]`
    in `runner.toml`. If one differs, stop and report it: never edit a pin to match. The
-   gate's version is the plugin's, not the catalog release's. A gate reads only the schema
+   files' versions are the plugin's, not the catalog release's. A gate reads only the schema
    version these pins have: when a plugin update changes it, an older project is refused
    until it moves ([export-gate.md](../research/references/export-gate.md), "Schema
    migrations"; [UPGRADING.md](../../UPGRADING.md) for the steps). A project's
@@ -113,7 +113,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
    server's environment is built from.
    - Packages with [rv](https://github.com/A2-ai/rv): in the project folder,
      `rv init --add targets --add arrow --add jsonlite --add openssl --add data.table --add haven`,
-     then `rv sync`. `arrow` may compile from source (seen on Linux arm64), which takes
+     then `rv sync`. On a runner server, add `-r <minor>` to `rv init`, the server's R minor
+     (question 3): a library is per minor, so changing it later syncs everything again.
+     `arrow` may compile from source (seen on Linux arm64), which takes
      20 minutes or more: run it in the background, as `MAKEFLAGS=-j8 rv sync`.
      `duckdb`, which `describe_data.R` needs, is left out until then, since it can take
      as long again. When the data is already delivered (question 4), add it now:
@@ -127,9 +129,9 @@ results/   approved exports: MONA by date, committed; runner by run, ignored but
      MONA the names are also `PACKAGES` in `run.R`, and a mock run stops if the two lists
      differ. On a runner server `runner.toml`'s `[environment]` names `rv.lock` and the
      library `rv/library`.
-   - On a runner server, rv writes the R minor in use into `rproject.toml` and `rv.lock`,
-     and the server's sync needs an installed R of that minor. Set `r_version` in
-     `rproject.toml` to the server's R minor (question 3). The laptop needs that minor for
+   - On a runner server, `r_version` in `rproject.toml` and `rv.lock` must be the server's
+     R minor (the `-r` above): its sync needs an installed R of that minor. The laptop needs
+     that minor before the first sync, and for
      mock runs (rig or the platform's installer) and `rv` on its `PATH`; the server
      config's `path` must include rv's folder. Set the job's `cpus` and `memory` in
      `runner.toml` from question 3: the template's are refused `over_budget` by a

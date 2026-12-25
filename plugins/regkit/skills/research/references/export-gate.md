@@ -9,13 +9,15 @@ pinned copy of its bytes and never a variant. The R file imitates the Rust gate 
 `reg-export-gate` binary a runner server and `reg-run local` run), which is the reference
 and can be ahead of it.
 
-**Pinned version: export gate 0.15.0, cell key 0.8.0.** The files ship with this plugin,
-in the `project-setup` skill's `pinned/` folder, and a project copies them from there,
-byte for byte: never from the network. The gate's version is the plugin's, independent
-of the catalog release a project orders from (`regkit_version` in
-`project_data.json`), so a project ordered at an older catalog release keeps that
-release for its order and mock data and still runs this gate. A newer gate arrives with a plugin
-update and is a deliberate re-pin ("What changed"), never picked up silently.
+**Pinned versions: export gate 0.15.0 (`export_gate.R`, which MONA runs), cell key
+0.8.0.** The files ship with this plugin, in the `project-setup` skill's `pinned/` folder,
+and a project copies them from there, byte for byte: never from the network. Their versions
+are the plugin's, independent of the catalog release a project orders from
+(`regkit_version` in `project_data.json`), so a project ordered at an older catalog release
+keeps that release for its order and mock data and still runs these files. A newer R gate
+arrives with a plugin update and is a deliberate re-pin ("What changed"), never picked up
+silently. A runner server and `reg-run local` run the `reg-export-gate` binary at the latest
+release instead, whose version can be newer than the R file's.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
@@ -424,8 +426,9 @@ own case corpus covers it.
 ## Importing an export
 
 Before reading an export, check each file's SHA-256 against `receipt.json` (it hashes
-the files the gate wrote), and the receipt's gate version and schema and policy hashes
-against the project's pins. A mismatch is a rejected import. The receipt is unsigned: it
+the files the gate wrote), and the receipt's schema and policy hashes against the project's
+pins; on MONA its gate version too (a runner server's receipt names that server's binary,
+which the project does not pin). A mismatch is a rejected import. The receipt is unsigned: it
 shows integrity, not that the gate ran. On a runner server `reg-run wait` does the file
 check, and checks the receipt against the SHA-256 the human approved, before it
 installs the package in `results/<run>/`.

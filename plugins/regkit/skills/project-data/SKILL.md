@@ -112,8 +112,8 @@ the `catalog-search` skill. `reg-mock`, used below, is a local tool at the lates
    `reg-mock order --catalog <catalog-mcp-url> --project project_data.json --operation
    validate`, which sends the file itself (`catalog-search` skill, "A project file on
    disk"), rather than passing the document to `order`. When `reg-mock` cannot make the
-   call (not installed, an installed one with no `order` yet, which exits 64, no network,
-   no credential), pass the document to the `order` tool. Report the warnings to the user.
+   call (not installed, no network, no credential), pass the document to the `order` tool.
+   Report the warnings to the user.
    Then run it once with `--operation order` (the tool's `operation: "order"`) and report
    its `sensitive_variables` note.
    - A code list that changes version over the years (municipality codes, say) gives no

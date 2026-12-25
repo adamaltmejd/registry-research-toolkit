@@ -42,9 +42,8 @@ catalog's answers, write the rules and compile them into `mock_spec.json`, gener
   write it yourself.
 - The project must validate first (`project-data` skill): `reg-mock order --catalog
   <catalog-mcp-url> --project project_data.json --operation validate` checks the file
-  itself, and `data.ok` must be `true`. When `reg-mock` cannot make the call (an
-  installed one has no `order` yet and exits 64, no network, no credential), pass the
-  document to the `order` tool.
+  itself, and `data.ok` must be `true`. When `reg-mock` cannot make the call (no
+  network, no credential), pass the document to the `order` tool.
 
 ## 1. Save the answers
 
@@ -299,6 +298,10 @@ every file. Right after setup the pipeline has no analysis and reads none: `comp
   (unless shaped with `quantiles`): a score that is 0–320 in the data can reach
   thousands in the mock. A range assertion that holds on real data can fail on mock
   data; assert such a bound only on columns the mock is shaped to.
+- Mock rows come in a fixed order, a delivery's in none: sort or join by key, never by
+  position.
+- A missing text value is `NA` in the mock, while a delivery can also hold a blank there,
+  in columns the mock cannot know: test `is.na(x) | x == ""`.
 - To make the mock closer for a specific test, add a post-step in the project that edits
   the generated files; keep it in the project's own code, not in the spec. It must keep
   each file's `reg_mock` metadata, which `arrow::write_parquet(df, ...)`
