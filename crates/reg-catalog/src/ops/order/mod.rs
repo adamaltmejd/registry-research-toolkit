@@ -17,7 +17,8 @@
 //! field it is about (`/sources/0/table`, `/sources/0/period`,
 //! `/sources/0/bindings/1/variable`, `/sources/0/bindings/1/classification`), the
 //! binding for a window finding (`/sources/0/bindings/1`), the source for an undated
-//! succession and for `coverage_end_unstated`, which is one finding per table and days,
+//! succession, for `quality_note`, one finding per table and text, and for
+//! `coverage_end_unstated`, which is one finding per table and days,
 //! among the source's own.
 
 mod absent;
@@ -25,6 +26,7 @@ mod breaks;
 mod eras;
 mod filter;
 mod materialize;
+mod notes;
 pub(super) mod releases;
 pub(crate) mod rows;
 mod window;
@@ -58,7 +60,8 @@ pub const OPERATIONS: &[Operation] = &[
         tool: Some("order"),
         description: "Check a project_data.json: every problem with its level. Always 200; `ok` \
             is true when `order` would succeed. `coverage_end_unstated` is one finding per \
-            table and period, its variables in `related_fqids`.",
+            table and period, its variables in `related_fqids`; `quality_note` (a warning) is \
+            one per provider note and table.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: validate,
@@ -71,7 +74,8 @@ pub const OPERATIONS: &[Operation] = &[
         description: "What a project_data.json would order: per requested variable, the table, \
             period and column name, the periods that cannot be delivered, the row keys and any \
             warnings (`coverage_end_unstated` is one per table and period, its variables in \
-            `related_fqids`); or `order_blocked` listing every problem.",
+            `related_fqids`; `quality_note` is one per provider note and table); or \
+            `order_blocked` listing every problem.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: order,
@@ -84,7 +88,8 @@ pub const OPERATIONS: &[Operation] = &[
         description: "The MONA order file for a project_data.json on this data holder's tables: \
             one file per table and delivery, with its columns, row keys, row filter, \
             undeliverable periods and warnings (`coverage_end_unstated` is one per table and \
-            period, its variables in `related_fqids`); or `order_blocked` listing every problem.",
+            period, its variables in `related_fqids`; `quality_note` is one per provider note and \
+            table); or `order_blocked` listing every problem.",
         params: &[Param::required("project", Type::Project)],
         cache: Cache::Revalidate,
         run: materialize::materialize,
@@ -514,8 +519,9 @@ const ISSUE_NAMES: [(&str, &str); 3] = [
 /// `period_clipped` use.
 const RELATED: &str = "The other variables a finding is about: those a `period_clipped` names \
     as having data on its days (the same delivered column, or linked by succession), in the \
-    order its message names them, or those a `coverage_end_unstated` covers (its `variable` \
-    is `null`), in the order the source requests them. Absent when none.";
+    order its message names them, those a `coverage_end_unstated` covers (its `variable` \
+    is `null`), in the order the source requests them, or those whose columns a \
+    `quality_note` names (its `variable` is `null`), in id order. Absent when none.";
 
 /// `Issue`'s object with the name fields added. Not `allOf` over `Issue`: its
 /// `additionalProperties: false` (`deny_unknown_fields`) would refuse the names.
@@ -1188,7 +1194,7 @@ fn check_source(
         },
     )?);
     own.sort_by_key(Issue::key);
-    let own_count = own.len();
+    let mut own_count = own.len();
     checked.findings = own;
     let table_pid = table_pid.unwrap_or_default();
     // School years only when every table serving the source is a school-year one.
@@ -1236,6 +1242,23 @@ fn check_source(
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);
+    // A data holder's catalog names only held columns and days: the holdings stage adds
+    // the notes there.
+    if server.catalog.steward().is_none() {
+        let ordered = checked.entries.iter().map(|e| notes::Ordered {
+            source: index,
+            source_name: &source.name,
+            variable: &e.variable,
+            table: &e.table,
+            days: e.period.days(server.open),
+            column: &e.spelling,
+        });
+        let noted = notes::findings(server, conn, ordered)?;
+        let added = noted.len();
+        checked.findings.splice(own_count..own_count, noted);
+        own_count += added;
+        checked.findings[..own_count].sort_by_key(Issue::key);
+    }
     group_unstated(&mut checked.findings, own_count);
     checked.row_keys = row_keys;
     Ok(checked)

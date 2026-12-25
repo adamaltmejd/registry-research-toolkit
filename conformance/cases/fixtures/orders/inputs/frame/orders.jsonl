@@ -256,3 +256,35 @@
 {"kind":"link","relation":"continues","subject":{"kind":"table","provider":"demo","register":"skift","table":"ny"},"object":{"kind":"table","provider":"demo","register":"skift","table":"gammal"},"at":"2019-01-01"}
 {"kind":"release","provider":"demo","register":"las","table":"","release":"la2022","name":"Läsår 2022/2023","from":"2022-07-01","to":"2023-06-30","grain":"span","edition":"final"}
 {"kind":"occurrence","provider":"demo","register":"las","table":"","release":"la2022","column":"Betyg","source_key":"k1","label":"Betyg","dtype":"int"}
+{"kind":"register","provider":"demo","register":"kval","name":"Kvalitetsregistret"}
+{"kind":"table","provider":"demo","register":"kval","table":"t","name":"Tabell T"}
+{"kind":"table","provider":"demo","register":"kval","table":"u","name":"Tabell U"}
+{"kind":"release","provider":"demo","register":"kval","table":"t","release":"t2016","name":"T 2016","from":"2016-01-01","to":"2016-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"t","release":"t2017","name":"T 2017","from":"2017-01-01","to":"2017-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"t","release":"t2018","name":"T 2018","from":"2018-01-01","to":"2018-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"t","release":"t2019","name":"T 2019","from":"2019-01-01","to":"2019-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"t","release":"t2020","name":"T 2020","from":"2020-01-01","to":"2020-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"u","release":"u2018","name":"U 2018","from":"2018-01-01","to":"2018-12-31","grain":"year","edition":"final"}
+{"kind":"release","provider":"demo","register":"kval","table":"u","release":"u2019","name":"U 2019","from":"2019-01-01","to":"2019-12-31","grain":"year","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2016","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2016","column":"Beta","source_key":"k2","label":"Betavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2016","column":"Gamma","source_key":"k3","label":"Gammavärde","dtype":"int","quality_note":"Stort bortfall 2016."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2016","column":"Delta","source_key":"k4","label":"Deltavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2017","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2017","column":"Beta","source_key":"k2","label":"Betavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2017","column":"Gamma","source_key":"k3","label":"Gammavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2017","column":"Delta","source_key":"k4","label":"Deltavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2018","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2018","column":"Beta","source_key":"k2","label":"Betavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2018","column":"Gamma","source_key":"k3","label":"Gammavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2018","column":"Delta","source_key":"k4","label":"Deltavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2019","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2019","column":"Beta","source_key":"k2","label":"Betavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2019","column":"Gamma","source_key":"k3","label":"Gammavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2019","column":"Delta","source_key":"k4","label":"Deltavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2020","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2020","column":"Beta","source_key":"k2","label":"Betavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2020","column":"Gamma","source_key":"k3","label":"Gammavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"t","release":"t2020","column":"Delta","source_key":"k4","label":"Deltavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"u","release":"u2018","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int"}
+{"kind":"occurrence","provider":"demo","register":"kval","table":"u","release":"u2019","column":"Alfa","source_key":"k1","label":"Alfavärde","dtype":"int","quality_note":"Variabeln avrådes.\nSe bilagan."}

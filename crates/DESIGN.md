@@ -1798,7 +1798,8 @@ the study window). Warnings and infos do not: `classification_version_ambiguous`
 `preliminary_data` (a window only a preliminary release covers; final wins where both
 exist), `edition_disagreement`, `variable_replaced`, `period_clipped`, `form_change`,
 `table_succession_undated`, `coverage_end_unstated`, `binding_type_differs`,
-`series_break`, `variable_absent_from_files`, `row_key_undeclared` and
+`series_break`, `quality_note` (see "Quality notes"), `variable_absent_from_files`,
+`row_key_undeclared` and
 `sensitive_variables`. The last two describe the file rather than a fault in the
 project, so only a successful `order` gives them, after the check's findings:
 `row_key_undeclared` is an info per source and table that the order draws entries from
@@ -4487,6 +4488,19 @@ judgement.
   tells apart the rows one column holds. A steward lists only places in tables that hold
   the variable. The period is the provider's row, not the years of a fault
   the text names, which are not parsed. An occurrence with no variable shows none.
+- **The order check** adds one `quality_note` per source, table and text when an ordered
+  column's ordered days overlap a used occurrence of its variable in that table carrying
+  the note. Releases are not told apart: only Socialstyrelsen states notes, and its
+  workbooks name none. It is a warning for every note and never blocks: sorting "Inget
+  bortfall" from "Variabeln avrådes" would be our judgement. One finding covers all the columns the text stands on, so an order does
+  not get one per column: it is at the source with `table` set, its variables in
+  `related_fqids`, its message naming each column with its met days, and `period` from the
+  first to the last of them. Those are the ordered days the provider's row covers, never
+  the years of a fault the text names, which the message must not suggest: it says the
+  note is on the provider's description of the column. On a data holder's catalog the
+  holdings stage adds it from what the order file delivers, so it names held columns and
+  days only, under the file's column names; an order the logical check blocks has none
+  there.
 - **Not read:** the workbooks' other remarks (LMED's two quality sheets, the table
   sheet's comment column) and Excel cell comments, which are the provider's internal
   drafting notes and are not published.

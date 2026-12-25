@@ -216,7 +216,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem. */
+        /** @description The MONA order file for a project_data.json on this data holder's tables: one file per table and delivery, with its columns, row keys, row filter, undeliverable periods and warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`; `quality_note` is one per provider note and table); or `order_blocked` listing every problem. */
         post: operations["materialize_order"];
         delete?: never;
         options?: never;
@@ -233,7 +233,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`); or `order_blocked` listing every problem. */
+        /** @description What a project_data.json would order: per requested variable, the table, period and column name, the periods that cannot be delivered, the row keys and any warnings (`coverage_end_unstated` is one per table and period, its variables in `related_fqids`; `quality_note` is one per provider note and table); or `order_blocked` listing every problem. */
         post: operations["order"];
         delete?: never;
         options?: never;
@@ -250,7 +250,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** @description Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed. `coverage_end_unstated` is one finding per table and period, its variables in `related_fqids`. */
+        /** @description Check a project_data.json: every problem with its level. Always 200; `ok` is true when `order` would succeed. `coverage_end_unstated` is one finding per table and period, its variables in `related_fqids`; `quality_note` (a warning) is one per provider note and table. */
         post: operations["validate"];
         delete?: never;
         options?: never;
@@ -814,7 +814,7 @@ export interface components {
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */
             path: string;
             period: components["schemas"]["Period"] | null;
-            /** @description The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, or those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them. Absent when none. */
+            /** @description The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them, or those whose columns a `quality_note` names (its `variable` is `null`), in id order. Absent when none. */
             related_fqids?: string[];
             /** @description The project source's name. */
             source: string | null;
