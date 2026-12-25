@@ -114,7 +114,7 @@ fn issue(server: &Server, source: usize, table: &str, text: &str, found: Met) ->
             "quality_note",
             format!("/sources/{source}"),
             format!(
-                "{} attaches a quality note to its description of {} in {table}: {text}",
+                "{}'s quality note, listed for {} in {table}: {text}",
                 found.provider,
                 described.join("; ")
             ),

@@ -101,7 +101,7 @@
     {
       "code": "quality_note",
       "level": "warning",
-      "message": "Demoleverantören attaches a quality note to its description of Alfa (2017 to 2018); Beta (2018 to 2019) in demo/kval/t: Variabeln avrådes.\nSe bilagan.",
+      "message": "Demoleverantören's quality note, listed for Alfa (2017 to 2018); Beta (2018 to 2019) in demo/kval/t: Variabeln avrådes.\nSe bilagan.",
       "path": "/sources/0",
       "period": { "end": "2020-01-01", "start": "2017-01-01" },
       "related_fqids": ["demo/kval/alfa", "demo/kval/beta"],
@@ -116,7 +116,7 @@
     {
       "code": "quality_note",
       "level": "warning",
-      "message": "Demoleverantören attaches a quality note to its description of Alfa (2019) in demo/kval/u: Variabeln avrådes.\nSe bilagan.",
+      "message": "Demoleverantören's quality note, listed for Alfa (2019) in demo/kval/u: Variabeln avrådes.\nSe bilagan.",
       "path": "/sources/1",
       "period": { "end": "2020-01-01", "start": "2019-01-01" },
       "related_fqids": ["demo/kval/alfa"],

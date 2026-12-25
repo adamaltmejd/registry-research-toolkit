@@ -509,7 +509,7 @@ variable = "string | null; fqid"
 table = "string | null; fqid"
 period = "Period | null"
 successor_fqid = "string | null; the successor a `variable_replaced` finding names, or the successor table an undated succession names (`table_succession_undated`)"
-related_fqids = "[string], absent when empty; the other variables a finding is about: those a `period_clipped` names as having data on its days, in message order, or those a `coverage_end_unstated` covers (one finding per source, table and period, at the source's path, its `variable` null), in request order"
+related_fqids = "[string], absent when empty; the other variables a finding is about: those a `period_clipped` names as having data on its days, in message order, or those a `coverage_end_unstated` covers (one finding per source, table and period, at the source's path, its `variable` null), in request order, or those whose columns a `quality_note` names (one finding per source, table and note text, at the source's path, its `variable` null), in id order"
 
 [shape.NamedIssue]
 note = "An `Issue` with the names of the catalog entities it is about, as `validate`, `order` and `order_blocked` serve it; the MONA order file carries the bare `Issue`."

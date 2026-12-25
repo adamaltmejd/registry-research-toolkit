@@ -4496,8 +4496,8 @@ judgement.
   not get one per column: it is at the source with `table` set, its variables in
   `related_fqids`, its message naming each column with its met days, and `period` from the
   first to the last of them. Those are the ordered days the provider's row covers, never
-  the years of a fault the text names, which the message must not suggest: it says the
-  note is on the provider's description of the column. On a data holder's catalog the
+  the years of a fault the text names, which the message must not suggest: it says the note
+  is "listed for" the column then, as the variable page does. On a data holder's catalog the
   holdings stage adds it from what the order file delivers, so it names held columns and
   days only, under the file's column names; an order the logical check blocks has none
   there.
