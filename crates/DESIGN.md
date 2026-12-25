@@ -809,7 +809,7 @@ variable can still be sensitive.
   value-set identity; revisit when a dropped scoped entry needs it. Register name
   corrections that differ from source remain deferred: they need a register address in
   the grammar.
-- `curation.lock` is canonical JSON with `version = 4` and normalized statement
+- `curation.lock` is canonical JSON with `version = 5` and normalized statement
   hashes as keys, one object or statement per line, so a diff shows the records a change
   moved. A lock over 16 MiB is written in 16 parts instead, `curation.0.lock` to
   `curation.f.lock`, by the first hex digit of each key: GitHub refuses a file of 100 MiB.
@@ -817,41 +817,53 @@ variable can still be sensitive.
   reader takes `curation.lock` or all 16 parts, never both, and refuses a key in the wrong
   part. The top-level `objects` map stores each full object once, keyed by the
   SHA-256 of its canonical JSON. Each statement's `objects` is a sorted list of those
-  keys; `subjects` is unchanged. References are resolved and digest keys checked when
-  reading. Object order is not semantic. A changed premise is reported row by row,
-  matched by locator and kind: each row names its kind and address and is `added`,
-  `removed` or its changed fields with old/new values. Older versions refuse with an
-  instruction to run `reg-build lock`; locks are regenerated, never migrated.
-  Variable-level setters are `var:` setters containing only `sets`, `tags`, `facets`,
-  `label`, `description`, `definition`, `special_values` or `code_spelling`. Their locked `subjects` record the variable slug, distinct matched locator count and
-  SHA-256 of the sorted canonical locator JSON lines. Changed membership refuses with
-  the variable subject and old/new counts, even when the counts are equal. Occurrence
-  field values and container facts (register, table and release objects) are not
-  premises for these setters. No container fact is folded into the digest: these fields
-  apply metadata to the matched variable without consuming container contents; selector
-  membership is already checked by the locator digest. Non-container objects retain
-  their full premises. None of these eight fields references a value set or
+  keys; `subjects` is stored in place. References are resolved and digest keys checked
+  when reading. Object order is not semantic. Older versions refuse with an instruction to
+  run `reg-build lock`; locks are regenerated, never migrated.
+- **What a premise pins** is what its statement depends on, never where the source states
+  it. A premise row is its checked fields: coordinates, overridden values, guards and
+  dependent facts, without the input rows' locators (`locator`, `also`). Rows are in
+  canonical order, and rows that are the same in every checked field are one. So a row
+  inserted above, a renamed input file, a reordered input or a second input row saying the
+  same thing reopens nothing. A release's populations are sorted, and a column's
+  population-specific list names its population itself rather than its position in that
+  list, which would otherwise re-pair lists with populations when the source reorders
+  them.
+- Full premises contain `subjects` and `objects`, including the destination facts used by
+  table moves. Dependencies are evidence, never extra rows selected for rewriting.
+  Application and conflict detection always use full in-memory subjects.
+- Variable-level setters are `var:` setters containing only `sets`, `tags`, `facets`,
+  `label`, `description`, `definition`, `special_values` or `code_spelling`. Their locked
+  `subjects` record the variable slug, the number of distinct selected columns and the
+  SHA-256 of those columns' identities (table, release, source key, spelling, period).
+  Occurrence field values and container facts (register, table and release objects) are
+  not premises for them: these fields apply metadata to the matched variable without
+  consuming either. `label`, `description` and `definition` replace the provider's texts,
+  so those setters also hold one SHA-256 of the labels, definitions and operational
+  definitions on the selected rows, each beside its column's identity, with a column-year
+  whose rows disagree on one. A provider rewording what was replaced reopens them; sets
+  and tags stay membership only. None of these eight fields references a value set or
   classification: those dependencies arise from other setter fields, which retain full
-  premises. A variable-level lock entry therefore has constant size, independent of
-  occurrence count and container text length. Every other statement, including mixed
-  setters with occurrence-level fields, keeps the full premise. Application and conflict
-  detection always use full in-memory subjects. Full premises contain sorted `subjects`
-  and `objects`: source locators, coordinates, overridden values, guards and dependent
-  facts, including the destination facts used by table moves. Dependencies are evidence,
-  never extra rows selected for rewriting. Missing or changed premises, empty or
-  ambiguous selectors, and conflicts are located refusals. Release builds fail; dev
-  builds skip refused statements and report them. An error raised after statements were
-  skipped (a ledger anchor a skipped move made stale) lists those refusals first, as
-  the likely cause. A `set` equal to the source is a
-  redundant-set finding, except `type = "decimal"` ("Integer codes").
-- A premise pins what its statement depends on and nothing that grows with unrelated
-  inputs (#2471). A value set is content-addressed: the lock keeps one object per hash
-  (`value_set` locator `at = <hash>`, fields `kind`, `hash`, `items`), not the records
-  of every input that states those items or the names each gives them, so another
-  provider reusing an SCB code list moves no lock. A changed list still refuses, since
-  the occurrence's `value_set` hash in the subject rows moves. A classification
-  version is addressed by its FQID (`classification` locator), not its authoring line.
-  The in-memory premise keeps the records: application finds them by locator.
+  premises. A variable-level entry therefore has constant size. Every other statement,
+  including mixed setters with occurrence-level fields, keeps the full premise.
+- A changed premise is reported row by row, matched by what the row names (kind, register,
+  table, release, spelling, source key): each is `added` or `removed`, with its period, or
+  its changed fields with old/new values. A variable-level entry holds hashes, so it says
+  whether the selected columns or their texts changed. A code list that the premise no
+  longer names is reported by hash: the last released catalog has it (`valueset.hash`,
+  codes in `vs_item`). Missing or changed premises, empty or ambiguous selectors, and
+  conflicts are located refusals. Release builds fail; dev builds skip refused statements
+  and report them. An error raised after statements were skipped (a ledger anchor a
+  skipped move made stale) lists those refusals first, as the likely cause. A `set` equal
+  to the source is a redundant-set finding, except `type = "decimal"` ("Integer codes").
+- A premise holds nothing that grows with unrelated inputs (#2471). A value set is
+  content-addressed: the lock keeps one object per hash (fields `kind` and `hash`, never
+  the items), not the records of every input that states those items or the names each
+  gives them, so another provider reusing an SCB code list moves no lock. A changed list
+  still refuses, since the `value_set` hash in the subject rows moves. A classification
+  version is addressed by its family and version, not its authoring line, and keeps its
+  facts but not its items, which its `valueset` hash pins. The in-memory premise keeps the
+  records.
 - Source premise field projections and their canonical sort keys are shared per source
   within each immutable view. Statement, conflict and lock bookkeeping clone shared
   snapshots. Field applications retain before/after records only for changed facts,

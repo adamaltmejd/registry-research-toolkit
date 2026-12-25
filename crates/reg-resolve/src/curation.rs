@@ -63,6 +63,20 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
     .then_some(variable)
 }
 
+/// The provider's texts on a row, which a variable's curated `label`, `definition` or
+/// `description` replaces.
+pub const PROVIDER_TEXT_FIELDS: [&str; 4] =
+    ["label", "definition", "operational_definition", "row_texts"];
+
+/// Whether the statement replaces those texts for a whole variable: its premise then
+/// carries them, so a provider rewording one reopens it.
+#[must_use]
+pub fn replaces_provider_text(statement: &Statement) -> bool {
+    variable_level_setter(statement).is_some()
+        && matches!(statement, Statement::Set { fields, .. }
+            if fields.label.is_some() || fields.definition.is_some() || fields.description.is_some())
+}
+
 #[derive(Debug)]
 pub struct ResolvedStatement {
     pub premise: Premise,
@@ -186,6 +200,40 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
                     .copied();
                 let slug = ledger.handle_slug(handle, register.map_or("", |r| &r.register));
                 fields.insert("table_slug".into(), Value::String(slug));
+            }
+            // Positions in a release's population list order the frame only: a premise
+            // names the population itself, or sorting would re-pair code lists.
+            match record {
+                Record::Release(r) if !r.populations.is_empty() => {
+                    let mut populations = r.populations.clone();
+                    populations.sort();
+                    fields.insert("populations".into(), serde_json::json!(populations));
+                }
+                Record::Occurrence(o) if !o.population_valuesets.is_empty() => {
+                    // Readers refuse an index its release does not state.
+                    let release = context.releases[&(
+                        o.provider.as_str(),
+                        o.register.as_str(),
+                        o.table.as_str(),
+                        o.release
+                            .as_deref()
+                            .expect("populations come with a release"),
+                    )];
+                    let mut stated = o
+                        .population_valuesets
+                        .iter()
+                        .map(|p| (&release.populations[p.population], &p.valueset))
+                        .collect::<Vec<_>>();
+                    stated.sort();
+                    let stated = stated
+                        .into_iter()
+                        .map(|(population, valueset)| {
+                            serde_json::json!({"population": population, "valueset": valueset})
+                        })
+                        .collect::<Vec<_>>();
+                    fields.insert("population_valuesets".into(), stated.into());
+                }
+                _ => {}
             }
             fields.insert(
                 "period".into(),
@@ -1824,6 +1872,9 @@ pub fn resolve(
             field_dependencies(&mut affected);
             fields.extend(affected);
             dependency_fields(address, &mut fields);
+            if replaces_provider_text(statement) {
+                fields.extend(PROVIDER_TEXT_FIELDS.map(str::to_owned));
+            }
             let mut redundant = false;
             match statement {
                 Statement::Set { fields: values, .. } => {

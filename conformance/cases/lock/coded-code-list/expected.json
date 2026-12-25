@@ -8,8 +8,8 @@
     ["demo/r/z", "Z", "no"]
   ],
   "premise_changed": [
-    "registers/demo/r/curation.toml:1: premise-changed:\n  subject occurrence frame/r.jsonl:line=6/coded: false -> null",
-    "registers/demo/r/curation.toml:7: premise-changed:\n  subject occurrence frame/r.jsonl:line=4/coded: false -> null"
+    "registers/demo/r/curation.toml:1: premise-changed:\n  subject occurrence register=r table=t spelling=Y key=v2/coded: false -> null",
+    "registers/demo/r/curation.toml:7: premise-changed:\n  subject occurrence register=r table=t spelling=X key=v1/coded: false -> null"
   ],
   "refused": "registers/demo/r/curation.toml:7: curation-overlap:"
 }
