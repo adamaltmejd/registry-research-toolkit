@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { type FileOf, fileOfReleases } from "./add_columns";
+import { type FileOf, fileOfReleases, variableColumns } from "./add_columns";
 import {
   type CatalogSegment,
   type Context,
@@ -11,6 +11,7 @@ import {
 import styles from "./CatalogNodeView.module.css";
 import { catalogHref } from "./catalog";
 import {
+  catalogRootChildren,
   classFamiliesRead,
   coverageRead,
   loadRegister,
@@ -22,6 +23,7 @@ import {
 import type { CoverageSubject } from "./coverage_model";
 import { groupLanes } from "./group_lanes";
 import { Paragraphs } from "./Paragraphs";
+import { QualityNotes } from "./QualityNotes";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
 import { createCatalogRead, createResource, distinct } from "./reactive";
 import { SeriesBreaks } from "./SeriesBreaks";
@@ -123,6 +125,7 @@ function VariablePage(props: {
   context: Context | null;
   validation: OrderCheck | null;
   breaks: readonly PlacedBreak[];
+  notes: NonNullable<VariableShow["quality_notes"]>;
 }) {
   const group = () => (props.node.kind === "set" ? props.node.fqid : null);
   const register = createResource(
@@ -134,6 +137,11 @@ function VariablePage(props: {
   const coverage = createCatalogRead(() => coverageRead(props.node.register));
   const coverageFailed = () => !coverage().loading && !coverage().value;
   const families = createClassFamilies();
+  const providers = createCatalogRead(catalogRootChildren);
+  const provider = () => {
+    const fqid = props.node.register.split("/")[0];
+    return providers().value?.find((own) => own.fqid === fqid)?.name;
+  };
   const names = createMemo(
     () =>
       new Map([
@@ -238,6 +246,18 @@ function VariablePage(props: {
         fileOf={fileOf()}
       />
       <SeriesBreaks breaks={props.breaks} />
+      <QualityNotes
+        notes={props.notes}
+        provider={provider()}
+        // While its rows load, a variable may be one column: no pill to take back.
+        oneColumn={
+          !group() &&
+          (!!props.loading ||
+            distinct(variableColumns(rows()).map((c) => c.table + c.spelling))
+              .length === 1)
+        }
+        tables={register().data?.tables ?? null}
+      />
       <VariableCoverage
         subjects={props.subjects}
         label={group() ? "Group members" : "Variable columns"}
@@ -317,6 +337,7 @@ export function VariableView(props: {
       context={props.context}
       validation={props.validation}
       breaks={placeBreaks(null, props.node.series_breaks)}
+      notes={props.node.quality_notes ?? []}
     />
   );
 }
@@ -375,6 +396,7 @@ export function GroupView(props: {
       context={props.context}
       validation={props.validation}
       breaks={breaks()}
+      notes={group().lanes.flatMap(({ member }) => member.quality_notes ?? [])}
     />
   );
 }
