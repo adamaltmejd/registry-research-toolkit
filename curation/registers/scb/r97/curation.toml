@@ -15888,51 +15888,27 @@ evidence = "Id:t innehåller opaka källkodselement.\ncatalog:variable_text:2498
 
 [[statement]]
 kind = "set"
-subject = "var:marginalskatt"
-fields = { "sets" = ["marginalskatt"] }
-evidence = "Samma procentuella statliga marginalskatt är uppdelad mellan observerade perioder.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
-
-[[statement]]
-kind = "set"
-subject = "var:marginalskatt"
-fields = { "tags" = ["taxation"] }
-evidence = "Samma procentuella statliga marginalskatt är uppdelad mellan observerade perioder.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
-
-[[statement]]
-kind = "set"
 subject = "var:marginalskatt-i-procent"
 fields = { "sets" = ["marginalskatt"] }
-evidence = "Samma procentuella statliga marginalskatt är uppdelad mellan observerade perioder.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
+evidence = "Variabeln är den statliga marginalskatten i procent.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
 
 [[statement]]
 kind = "set"
 subject = "var:marginalskatt-i-procent"
 fields = { "tags" = ["taxation"] }
-evidence = "Samma procentuella statliga marginalskatt är uppdelad mellan observerade perioder.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
+evidence = "Variabeln är den statliga marginalskatten i procent.\ncatalog:occurrence:219281\ncatalog:occurrence:219553"
 
 [[statement]]
 kind = "set"
 subject = "var:marginalskatt-procent-total"
 fields = { "sets" = ["marginalskatt"] }
-evidence = "Total marginalskatt är samma begrepp uppdelat mellan observerade perioder.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
+evidence = "Variabeln är den totala marginalskatten i procent.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
 
 [[statement]]
 kind = "set"
 subject = "var:marginalskatt-procent-total"
 fields = { "tags" = ["taxation"] }
-evidence = "Total marginalskatt är samma begrepp uppdelat mellan observerade perioder.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
-
-[[statement]]
-kind = "set"
-subject = "var:marginalskatt-total"
-fields = { "sets" = ["marginalskatt"] }
-evidence = "Total marginalskatt är samma begrepp uppdelat mellan observerade perioder.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
-
-[[statement]]
-kind = "set"
-subject = "var:marginalskatt-total"
-fields = { "tags" = ["taxation"] }
-evidence = "Total marginalskatt är samma begrepp uppdelat mellan observerade perioder.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
+evidence = "Variabeln är den totala marginalskatten i procent.\ncatalog:occurrence:219282\ncatalog:occurrence:219554"
 
 [[statement]]
 kind = "set"
@@ -21698,7 +21674,7 @@ evidence = "Variabeln kodar deklarationsregel.\ncatalog:variable_text:25511:9496
 kind = "set"
 subject = "var:typ-overlatelse-arv-gava"
 fields = { "tags" = ["property"] }
-evidence = "Samma begrepp är uppdelat mellan observerade perioder för scb/hek/bostadsratt-typ-av-overlatelse och denna variabel.\ncatalog:occurrence:219323\ncatalog:occurrence:221316\ncatalog:valueset:4147"
+evidence = "Variabeln anger hur bostadsrätten har överlåtits, med arv och gåva bland sätten.\ncatalog:occurrence:219323\ncatalog:occurrence:221316\ncatalog:valueset:4147"
 
 [[statement]]
 kind = "set"
@@ -24198,7 +24174,7 @@ evidence = "Variabeln kodar yrkesställning och anställningens art. Coordinator
 
 [[statement]]
 kind = "set"
-subject = "individregister: aallmfl @1996-01-01..1996-12-31 where key = 'v43182'"
+subject = "individregister: aallmfl @1995..1996 where key = 'v43182'"
 fields = { "variable" = "aallmfl" }
 evidence = "The earlier operational definition and later label both specify general deductions plus loss deductions. Both use AALLMFL in the individual table and SEK; their supplied observations are disjoint, with the intervening gap retained."
 
@@ -24216,7 +24192,7 @@ evidence = "Both measure the number of children under 22; the earlier definition
 
 [[statement]]
 kind = "set"
-subject = "individregister: bbstyp @1996-01-01..1996-12-31 where key = 'v3212'"
+subject = "individregister: bbstyp @1995..1996 where key = 'v3212'"
 fields = { "variable" = "typ-overlatelse-arv-gava" }
 evidence = "Both describe transfer type in individual-table column BBSTYP and use the identical complete two-code list: 0 for other cases and 1 for inheritance, gift, property division and similar transfers. Observed periods [9496,9862) and [12418,16071) do not overlap; coverage across the gap is not asserted."
 
@@ -24276,48 +24252,6 @@ evidence = "SCB Registerinformation, Hushållens ekonomi (HEK) documents column 
 
 [[statement]]
 kind = "set"
-subject = "individregister: bstoran @1975-01-01..1975-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @1996-01-01..1996-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @1997-01-01..1997-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @1998-01-01..1998-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @1999-01-01..1999-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @2000-01-01..2000-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "individregister: bstoran @2003-01-01..2003-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
 subject = "kosthushall: blillan @1996-01-01..1996-12-31 where key = 'v24445'"
 fields = { "variable" = "antal-svarande-objekt" }
 evidence = "SCB Registerinformation, Hushållens ekonomi (HEK) documents column BLILLAN in Individregister and Kosthushåll under VarId 8167 \"Antal svarande objekt\" in every release 1975-2013 and, from 1996, also under VarIds 24445, 5697 and 3573 (\"Antal objekt i urval\", \"Lilla n\"). The source does not say that the sample size and the respondent count are the same; that they are is an inference from one column carrying both listings in the same releases, BLILLAN carrying no other VarId. The listings are assigned to the variable that holds the column in every release (VarId 8167), as the neighbouring-owner rule does where no pin stops it (COS 2026-11-14: an older pin that keeps a column blocked is updated)."
@@ -24357,36 +24291,6 @@ kind = "set"
 subject = "kosthushall: blillan @2013-01-01..2013-12-31 where key = 'v3573'"
 fields = { "variable" = "antal-svarande-objekt" }
 evidence = "SCB Registerinformation, Hushållens ekonomi (HEK) documents column BLILLAN in Individregister and Kosthushåll under VarId 8167 \"Antal svarande objekt\" in every release 1975-2013 and, from 1996, also under VarIds 24445, 5697 and 3573 (\"Antal objekt i urval\", \"Lilla n\"). The source does not say that the sample size and the respondent count are the same; that they are is an inference from one column carrying both listings in the same releases, BLILLAN carrying no other VarId. The listings are assigned to the variable that holds the column in every release (VarId 8167), as the neighbouring-owner rule does where no pin stops it (COS 2026-11-14: an older pin that keeps a column blocked is updated)."
-
-[[statement]]
-kind = "set"
-subject = "kosthushall: bstoran @1996-01-01..1996-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "kosthushall: bstoran @1997-01-01..1997-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "kosthushall: bstoran @1998-01-01..1998-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "kosthushall: bstoran @1999-01-01..1999-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
-
-[[statement]]
-kind = "set"
-subject = "kosthushall: bstoran @2000-01-01..2000-12-31 where key = 'v24444'"
-fields = { "variable" = "stora-n-per-stratum" }
-evidence = "Both explicitly count individuals per stratum in the sampling frame. The individual-table BSTORAN mapping changes at day 12418 without overlap; the units denote person counts, including the generic count label in household observations."
 
 [[statement]]
 kind = "link"
@@ -29510,12 +29414,6 @@ evidence = "#2102 same-label cluster 'Månad för förvärvats eller överlåtes
 
 [[statement]]
 kind = "set"
-subject = "var:marginalskatt"
-fields = { "label" = "Marginalskatt (statlig inkomstskatt)" }
-evidence = "#2102 same-label cluster 'Marginalskatt' (2 variables): judged different meaning, high confidence; Opdefs: SMSKS is the marginal rate of state income tax, SMSKTOT the total of state and municipal rates."
-
-[[statement]]
-kind = "set"
 subject = "var:marginalskatt-i-procent"
 fields = { "label" = "Marginalskatt i procent (statlig skatt)" }
 evidence = "#2102 same-label cluster 'Marginalskatt i procent' (2 variables): judged different meaning, high confidence; Opdefs: SMSKS is the marginal rate on state tax, SMSKTOT is computed from final tax plus 1 000 kr of earnings (total)."
@@ -29525,12 +29423,6 @@ kind = "set"
 subject = "var:marginalskatt-procent-total"
 fields = { "label" = "Marginalskatt i procent (total)" }
 evidence = "#2102 same-label cluster 'Marginalskatt i procent' (2 variables): judged different meaning, high confidence; Opdefs: SMSKS is the marginal rate on state tax, SMSKTOT is computed from final tax plus 1 000 kr of earnings (total)."
-
-[[statement]]
-kind = "set"
-subject = "var:marginalskatt-total"
-fields = { "label" = "Marginalskatt (total, statlig och kommunal)" }
-evidence = "#2102 same-label cluster 'Marginalskatt' (2 variables): judged different meaning, high confidence; Opdefs: SMSKS is the marginal rate of state income tax, SMSKTOT the total of state and municipal rates."
 
 [[statement]]
 kind = "set"
@@ -31017,7 +30909,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:bostadsrattens-overlatelsesatt"
-fields = { "description" = "Hur bostadsrätten har överlåtits: om beloppet för bostadsrätten avser överlåtelsepris eller insats till bostadsrättsföreningen, och om överlåtelsen skett genom arv, gåva eller på annat sätt. 1996 hämtas typen av överlåtelse ur Skatteverkets kontrolluppgift (KU55), där arv, gåva och bodelning skiljs från övriga överlåtelser och en av flera överlåtelser väljs osystematiskt." }
+fields = { "description" = "Hur bostadsrätten har överlåtits: om beloppet för bostadsrätten avser överlåtelsepris eller insats till bostadsrättsföreningen, och om överlåtelsen skett genom arv, gåva eller på annat sätt. 1995–1996 hämtas typen av överlåtelse ur Skatteverkets kontrolluppgift (KU55), där arv, gåva och bodelning skiljs från övriga överlåtelser och en av flera överlåtelser väljs osystematiskt." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nbbrbel gäller beloppet i frågan om överlåtelsepris; arv/gåva härleds ur samma fråga; typ-overlatelse-arv-gava 1996 beskriver KU55-uppgiften.\ncatalog:variable_text:30852:9496:10957\ncatalog:variable_text:31022:9496:10957\ncatalog:variable_text:32393:9496:9862\ncatalog:variable_text:32393:12418:16071"
 
 [[statement]]
@@ -31252,7 +31144,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 kind = "set"
 subject = "set:marginalskatt"
 fields = { "description" = "Personens marginalskatt i procent, för den statliga inkomstskatten respektive totalt (statlig och kommunal). Den totala marginalskatten var 1975 och 1996 summan av den statliga marginalskatten och kommunalskattesatsen (riksgenomsnittet om skattesatsen saknas); från 1997 beräknas den i FASIT som ökningen av slutlig skatt när 1 000 kronor läggs till löneinkomsten, delad med 10. Den statliga marginalskatten beräknas enligt gällande skatteregler, 1996 utifrån förvärvsinkomst i storleksklasser och ålder." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nAlla fyra är marginalskatt i procent; statlig och total skiljer sig, och den totala beräknas 1997–2013 i FASIT med 1 000 kr extra löneinkomst.\ncatalog:variable_text:31833:1826:2191\ncatalog:variable_text:31834:9496:9862\ncatalog:variable_text:31835:9496:9862\ncatalog:variable_text:31835:9862:11323\ncatalog:variable_text:31835:14245:14610\ncatalog:variable_text:31836:1826:2191"
+evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nBåda är marginalskatt i procent; statlig och total skiljer sig, och den totala beräknas 1997–2013 i FASIT med 1 000 kr extra löneinkomst.\ncatalog:variable_text:31833:1826:2191\ncatalog:variable_text:31834:9496:9862\ncatalog:variable_text:31835:9496:9862\ncatalog:variable_text:31835:9862:11323\ncatalog:variable_text:31835:14245:14610\ncatalog:variable_text:31836:1826:2191"
 
 [[statement]]
 kind = "set"
@@ -31586,9 +31478,9 @@ evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections
 
 [[statement]]
 kind = "set"
-subject = "kosthushall: IBTPSZ @1996..2008"
+subject = "kosthushall: IBTPSZ @1995..2008"
 fields = { "variable" = "sarskilt-bostadstillagg-pensionarer-hushall" }
-evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1996–2008 rows (pensioners only) get their own variable."
+evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1995–2008 rows (pensioners only) get their own variable."
 
 [[statement]]
 kind = "set"
@@ -31618,13 +31510,13 @@ evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections
 kind = "set"
 subject = "var:sarskilt-bostadstillagg-pensionarer-hushall"
 fields = { "label" = "Särskilt bostadstillägg för pensionärer, summa för hushållet" }
-evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1996–2008 rows (pensioners only) get their own variable."
+evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1995–2008 rows (pensioners only) get their own variable."
 
 [[statement]]
 kind = "set"
 subject = "var:sarskilt-bostadstillagg-pensionarer-hushall"
 fields = { "tags" = ["transfers"] }
-evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1996–2008 rows (pensioners only) get their own variable."
+evidence = "Maintainer ruling 2026-11-11 (#2322): identity fixes and corrections of previous curation are in scope. crates/DESIGN.md: a material change in meaning requires a separate variable; parallel tables get a candidate split, succession over time a continues link with an evidenced at.\n\nKosthushåll gives the amount summed for all household members (its texts say so); Individregister gives the individual's own amount. The household sum gets its own variable. IBTPSZ 2009– is already its own variable, summa-sarskilt-bostadstillagg-ibtpsz, which also covers sjuk- och aktivitetsersättning; the 1995–2008 rows (pensioners only) get their own variable."
 
 [[statement]]
 kind = "set"
@@ -31845,8 +31737,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintai
 [[statement]]
 kind = "set"
 subject = "var:sarskilt-bostadstillagg-pensionarer-hushall"
-fields = { "description" = "Särskilt bostadstillägg för pensionärer, summerat för alla hushållsmedlemmar: 1996–2000 från pensionsregistren RFVPEN, KPAPEN och SPVPEN, 2004–2008 som utbetalt belopp enligt Försäkringskassan." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDelad från sarskilt-bostadstillagg-pensionarer: kosthushållstabellen summerar beloppet för hushållet.\ncatalog:variable_text:32142:9496:11323\ncatalog:variable_text:32142:12418:14245"
+fields = { "description" = "Särskilt bostadstillägg för pensionärer, summerat för alla hushållsmedlemmar: 1995–2000 från pensionsregistren RFVPEN, KPAPEN och SPVPEN, 2004–2008 som utbetalt belopp enligt Försäkringskassan." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDelad från sarskilt-bostadstillagg-pensionarer: kosthushållstabellen summerar beloppet för hushållet. 1995 års kosthushållsrad har samma text som 1996–2000.\ncatalog:variable_text:32142:9496:11323\ncatalog:variable_text:32142:12418:14245\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/sarskilt-bostadstillagg-pensionarer:9131:9496\ncatalog:variable_text:scb/hek/sarskilt-bostadstillagg-pensionarer:14245:16071"
 
 [[statement]]
 kind = "set"
@@ -31887,7 +31779,7 @@ evidence = "Maintainer ruling 2026-11-12 (#2322): a total is another view of the
 [[statement]]
 kind = "set"
 subject = "set:sarskilt-bostadstillagg-for-pensionarer"
-fields = { "description" = "Särskilt bostadstillägg för pensionärer, per person 1998–2013 och summerat för alla hushållsmedlemmar 1996–2008. Per person 1998–2000 och per hushåll 1996–2000 summeras uppgifterna från pensionsregistren RFVPEN, KPAPEN och SPVPEN; per person 2003–2008 och per hushåll 2004–2008 avser det utbetalt belopp enligt Försäkringskassan." }
+fields = { "description" = "Särskilt bostadstillägg för pensionärer, per person 1998–2013 och summerat för alla hushållsmedlemmar 1995–2008. Per person 1998–2000 och per hushåll 1995–2000 summeras uppgifterna från pensionsregistren RFVPEN, KPAPEN och SPVPEN; per person 2003–2008 och per hushåll 2004–2008 avser det utbetalt belopp enligt Försäkringskassan." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): every level of one measure belongs in one group.\n\nNuvarande text kompletteras med personvärdet 1998–2008 (sarskilt-bostadstillagg-till-pens) och dess källor enligt OP; överensstämmer med medlemmarnas egna beskrivningar.\ncatalog:variable_text:32142:14245:16071\ncatalog:variable_text:32142:9496:11323\ncatalog:variable_text:32142:12418:14245\ncatalog:variable_text:32144:10227:11323\ncatalog:variable_text:32144:12053:14245"
 
 [[statement]]
@@ -32084,15 +31976,15 @@ evidence = "Maintainer 2026-11-14: where the claimants are variants of one conce
 
 [[statement]]
 kind = "set"
-subject = "individregister: BVIKT @1996..2003 where key = 'v35704'"
+subject = "individregister: BVIKT @1995..2003 where key = 'v35704'"
 fields = { "variable" = "hushallsvikt-okalibrerad" }
-evidence = "Maintainer 2026-11-14: where the claimants are variants of one concept for different row kinds, they are merged into one variable. SCB Registerinformation, Individregister 1996 (RegVerID 17528) to 2003 (RegVerID 12271) documents column BVIKT under VarId 35743 \"Hushållsvikt, okalibrerad\" and VarId 35704 \"Hushållsvikt, kalibrerad\". VarId 35704 is the calibrated and VarId 35743 the uncalibrated household weight for scaling up to the population; the same weight in two register kinds, as SCB documents BSMEDV of these years with one VarId and separate calibrated and uncalibrated rows. The VarId 35704 occurrences are assigned to hushallsvikt-okalibrerad."
+evidence = "Maintainer 2026-11-14: where the claimants are variants of one concept for different row kinds, they are merged into one variable. SCB Registerinformation, Individregister 1996 (RegVerID 17528) to 2003 (RegVerID 12271) documents column BVIKT under VarId 35743 \"Hushållsvikt, okalibrerad\" and VarId 35704 \"Hushållsvikt, kalibrerad\". VarId 35704 is the calibrated and VarId 35743 the uncalibrated household weight for scaling up to the population; the same weight in two register kinds, as SCB documents BSMEDV of these years with one VarId and separate calibrated and uncalibrated rows. The 1995 rows document the same two VarIds. The VarId 35704 occurrences are assigned to hushallsvikt-okalibrerad."
 
 [[statement]]
 kind = "set"
-subject = "kosthushall: BVIKT @1996..2000 where key = 'v35704'"
+subject = "kosthushall: BVIKT @1995..2000 where key = 'v35704'"
 fields = { "variable" = "hushallsvikt-okalibrerad" }
-evidence = "Maintainer 2026-11-14: where the claimants are variants of one concept for different row kinds, they are merged into one variable. SCB Registerinformation, Kosthushåll 1996 (RegVerID 16243) to 2000 (RegVerID 14912) documents column BVIKT under VarId 35743 \"Hushållsvikt, okalibrerad\" and VarId 35704 \"Hushållsvikt, kalibrerad\". VarId 35704 is the calibrated and VarId 35743 the uncalibrated household weight for scaling up to the population; the same weight in two register kinds. The VarId 35704 occurrences are assigned to hushallsvikt-okalibrerad."
+evidence = "Maintainer 2026-11-14: where the claimants are variants of one concept for different row kinds, they are merged into one variable. SCB Registerinformation, Kosthushåll 1996 (RegVerID 16243) to 2000 (RegVerID 14912) documents column BVIKT under VarId 35743 \"Hushållsvikt, okalibrerad\" and VarId 35704 \"Hushållsvikt, kalibrerad\". VarId 35704 is the calibrated and VarId 35743 the uncalibrated household weight for scaling up to the population; the same weight in two register kinds. The 1995 rows document the same two VarIds. The VarId 35704 occurrences are assigned to hushallsvikt-okalibrerad."
 
 [[statement]]
 kind = "set"
@@ -33720,3 +33612,27 @@ kind = "set"
 subject = "var:vardbidrag-barn-utgift-paverkat"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a care allowance for a sick or disabled child, or a cost or service connected with it. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "individregister: bstoran where key = 'v24444'"
+fields = { "variable" = "stora-n-per-stratum" }
+evidence = "One column under one source key; per-year selectors left 1975 on a second id.\nBSTORAN is one column for the number of objects in the sampling frame per stratum, in every year.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/antal-objekt-i-ram:9131:9496\ncatalog:variable_text:scb/hek/antal-objekt-i-ram:11323:12053\ncatalog:variable_text:scb/hek/stora-n-per-stratum:1826:2191\ncatalog:variable_text:scb/hek/stora-n-per-stratum:9496:11323\ncatalog:variable_text:scb/hek/stora-n-per-stratum:12053:12418\ncatalog:variable_text:scb/hek/stora-n-per-stratum:12418:14245\ncatalog:variable_text:scb/hek/stora-n-per-stratum:14245:16071"
+
+[[statement]]
+kind = "set"
+subject = "kosthushall: bstoran where key = 'v24444'"
+fields = { "variable" = "stora-n-per-stratum" }
+evidence = "One column under one source key; per-year selectors left 1975 on a second id.\nBSTORAN is one column for the number of objects in the sampling frame per stratum, in every year.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/antal-objekt-i-ram:9131:9496\ncatalog:variable_text:scb/hek/antal-objekt-i-ram:11323:12053\ncatalog:variable_text:scb/hek/stora-n-per-stratum:1826:2191\ncatalog:variable_text:scb/hek/stora-n-per-stratum:9496:11323\ncatalog:variable_text:scb/hek/stora-n-per-stratum:12053:12418\ncatalog:variable_text:scb/hek/stora-n-per-stratum:12418:14245\ncatalog:variable_text:scb/hek/stora-n-per-stratum:14245:16071"
+
+[[statement]]
+kind = "set"
+subject = "individregister: smsks @1975 where key = 'v42827'"
+fields = { "variable" = "marginalskatt-i-procent" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSMSKS is one column for the marginal rate of state income tax in percent.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/marginalskatt:1826:2191\ncatalog:variable_text:scb/hek/marginalskatt-i-procent:9131:9862"
+
+[[statement]]
+kind = "set"
+subject = "individregister: smsktot @1975 where key = 'v42827'"
+fields = { "variable" = "marginalskatt-procent-total" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSMSKTOT is one column for the total marginal tax rate, state and municipal, with the same definition.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/marginalskatt-total:1826:2191\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9131:9862\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9862:14245\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14245:14610\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14610:16071"

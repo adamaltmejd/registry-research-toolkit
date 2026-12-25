@@ -217,9 +217,9 @@ evidence = "#2102 same-label cluster 'Status' (2 variables): judged different me
 
 [[statement]]
 kind = "set"
-subject = "fasta-bruttoinvesteringar: namn @2024-01-01..2025-12-31 where key = 'v4042'"
+subject = "fasta-bruttoinvesteringar: namn @2024-01-01.. where key = 'v4042'"
 fields = { "variable" = "firmanamn-scbidnamn" }
-evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): SCBIDNAMN in lagerinvesteringar; namn in fasta-bruttoinvesteringar: same definition and code list, never concurrent under another spelling in one table; folded into firmanamn-scbidnamn."
+evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): SCBIDNAMN in lagerinvesteringar; namn in fasta-bruttoinvesteringar: same definition and code list, never concurrent under another spelling in one table; folded into firmanamn-scbidnamn.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/esk/namn:20454:20819"
 
 [[statement]]
 kind = "set"

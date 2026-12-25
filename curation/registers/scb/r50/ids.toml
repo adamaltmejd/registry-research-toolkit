@@ -27,7 +27,6 @@ public = "slp"
 "lonesumma-skift-ob" = ["Lönestrukturstatistik, privat sektor (SLP): SumSkift"]
 "lonesumma-totalt" = ["Lönestrukturstatistik, privat sektor (SLP): SumLonTot"]
 "lopnummer" = ["Lönestrukturstatistik, privat sektor (SLP): LopNr"]
-"manadsforman" = ["Lönestrukturstatistik, privat sektor (SLP): MFormaner @ 2014-01-01"]
 "manadslon-formaner" = ["Lönestrukturstatistik, privat sektor (SLP): MFormaner @ 2015-01-01"]
 "manadslon-totallon" = ["Lönestrukturstatistik, privat sektor (SLP): MLonTot"]
 "manadslon-jour-och-beredskapsersattning-samt-formaner" = ["Lönestrukturstatistik, privat sektor (SLP): MJourBer"]

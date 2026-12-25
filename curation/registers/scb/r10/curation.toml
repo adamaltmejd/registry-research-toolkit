@@ -5450,6 +5450,15 @@ kind = "set"
 subject = "uppdragsregistret: betesmark @2011 where key = 'v77'"
 fields = { "variable" = "none" }
 evidence = "SCB Registerinformation, Uppdragsregistret 2011 (RegVerID 17593) documents column betesmark under VarId 77 \"Areal, betesmark\" (CVID 823151) and VarId 42304 \"Total betesmark (areal i ha)\" (CVID 823139). 77 is betesmark in 2002-2010 and 42304 in 2012-2019 (both again in 2021-2023, with 77 alone in 2020 and 2024-2025), so 2011 is the changeover to the new definition (\"Total areal av betesmark i ha inkl. ospecificerad betesmark\"). The source does not settle which for 2011; 42304 is the more plausible owner because 2011 is the first release that documents it and it then holds the column alone in 2012-2019 (maintainer 2026-11-14: place under the more plausible owner). The 77 row is withheld; 77 keeps betesmark in the other years."
+[[statement]]
+kind = "link"
+subject = "var:andra-vaxtslag-andravaxtslag"
+relation = "continues"
+object = "scb/lbr/andra-vaxtslag"
+at = "1998-01-01.."
+evidence = "11b-6: andravaxt (Arealer, 1990-1997) is followed by AndraVaxtslag (Uppdragsregistret, from 1998) with the same definition and unit; the years do not overlap.\ncatalog:variable_text:scb/lbr/andra-vaxtslag:7305:10227\ncatalog:variable_text:scb/lbr/andra-vaxtslag-andravaxtslag:10227:14975"
+caveat = "Uppgiften ligger i kolumnen andravaxt i arealtabellen till och med 1997 och i AndraVaxtslag i uppdragsregistret från 1998."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

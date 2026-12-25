@@ -8579,9 +8579,9 @@ evidence = "#2102 same-label cluster 'Betyg i Karaktärsämne 2' (3 variables): 
 
 [[statement]]
 kind = "set"
-subject = "gymnasieintyg: inriktninggr @2011-07-01..2024-06-30 where key = 'v26963'"
+subject = "gymnasieintyg: inriktninggr @2011-07-01.. where key = 'v26963'"
 fields = { "variable" = "inriktning-fristaende-grundskola-inriktning" }
-evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): Inriktning in slutbetyg; InriktningGr in gymnasieintyg: same definition and code list, never concurrent under another spelling in one table; folded into inriktning-fristaende-grundskola-inriktning."
+evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): Inriktning in slutbetyg; InriktningGr in gymnasieintyg: same definition and code list, never concurrent under another spelling in one table; folded into inriktning-fristaende-grundskola-inriktning.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/gymnasieskola-betyg/inriktninggr:19905:20270"
 
 [[statement]]
 kind = "set"

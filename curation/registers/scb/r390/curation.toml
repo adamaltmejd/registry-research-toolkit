@@ -1537,6 +1537,15 @@ subject = "var:fiskat-januari-april-enkatomgang-januari-april"
 fields = { "description" = "Om personen fiskat under januari–april och i så fall antal dagar, i storleksintervall. Avser endast enkätomgången januari–april." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma text; endast citattecken skiljer.\ncatalog:variable_text:27956:17532:17897\ncatalog:variable_text:27956:17897:18628"
 
+[[statement]]
+kind = "link"
+subject = "var:f01"
+relation = "continues"
+object = "scb/fritidsfiske/antal-fiskedagar-ifjol"
+at = "2018-01-01.."
+evidence = "11b-6: F1b (2016-2017) is followed by F01 (from 2018) with the same SCB variable key, definition and value set. F1a is a separate yes/no question.\ncatalog:variable_text:scb/fritidsfiske/antal-fiskedagar-ifjol:16801:17532\ncatalog:variable_text:scb/fritidsfiske/f01:17532:20454"
+caveat = "Kolumnen heter F01 från 2018 (tidigare F1b)."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

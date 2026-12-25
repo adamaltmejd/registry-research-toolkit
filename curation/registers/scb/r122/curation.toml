@@ -1807,18 +1807,6 @@ evidence = "Samma begrepp är uppdelat mellan perioder.\ncatalog:variable_text:1
 
 [[statement]]
 kind = "set"
-subject = "var:anknytningsgrad-aku"
-fields = { "sets" = ["anknytningsgrad-arbetsmarknaden"] }
-evidence = "Samma begrepp är uppdelat på intilliggande perioder; grupp och tagg följer definitionen.\ncatalog:occurrence:11140\ncatalog:occurrence:9413\ncatalog:occurrence:9981\ncatalog:variable_text:1505:15706:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:anknytningsgrad-aku"
-fields = { "tags" = ["employment"] }
-evidence = "Samma begrepp är uppdelat på intilliggande perioder; grupp och tagg följer definitionen.\ncatalog:occurrence:11140\ncatalog:occurrence:9413\ncatalog:occurrence:9981\ncatalog:variable_text:1505:15706:16801"
-
-[[statement]]
-kind = "set"
 subject = "var:anledning-till-tidsbegransad-anstallning"
 fields = { "sets" = [] }
 evidence = "Avser anställning.\ncatalog:variable_text:1506:18993:20819"
@@ -6010,18 +5998,6 @@ kind = "set"
 subject = "var:gift-sambo-ensamstaende"
 fields = { "tags" = ["family-household"] }
 evidence = "Avser civilstånd och samboende.\ncatalog:variable_text:1873:12874:20819"
-
-[[statement]]
-kind = "set"
-subject = "var:grad"
-fields = { "sets" = ["anknytningsgrad-arbetsmarknaden"] }
-evidence = "Samma anknytningsgrad är uppdelad mellan perioder.\ncatalog:occurrence:9981\ncatalog:variable_text:1874:12874:15706"
-
-[[statement]]
-kind = "set"
-subject = "var:grad"
-fields = { "tags" = ["employment"] }
-evidence = "Samma anknytningsgrad är uppdelad mellan perioder.\ncatalog:occurrence:9981\ncatalog:variable_text:1874:12874:15706"
 
 [[statement]]
 kind = "set"
@@ -17798,7 +17774,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:anknytningsgrad-arbetsmarknaden"
-fields = { "description" = "Personens grad av anknytning till arbetsmarknaden, i klasserna 1–7 som härleds ur intervjusvaren; i versionen från 2016 är klass 1 delad i 11 och 12. Finns i en äldre AKU-version (1987–2005), i versionen enligt AKU från 2007 och som anknytning vid föregående intervju (1990–2005). Från 2021 härleds graden hierarkiskt ur nya frågor, med kontrollfrågor om situationen är densamma som föregående gång." }
+fields = { "description" = "Personens grad av anknytning till arbetsmarknaden, i klasserna 1–7 som härleds ur intervjusvaren; i versionen från april 2005 är klass 1 delad i 11 och 12. Finns i en äldre AKU-version (1987–2005), från april 2005 i den omlagda AKU och som anknytning vid föregående intervju (1990–2005). Från 2021 härleds graden hierarkiskt ur nya frågor, med kontrollfrågor om situationen är densamma som föregående gång." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nGrad 1–7 i äldre AKU (G6, G9, G25–G27), 11/12–7 från 2016 (Hu-frågor), hierarkisk härledning ur Hs-, Iarb-, Verks1- och Tarb-frågor med kontrollfrågor från 2021; föregående intervju 1990–2005. Klassförkortningarna (FF, FT …) förklaras inte i texterna och återges därför inte.\ncatalog:variable_text:9050:16801:18628\ncatalog:variable_text:9050:18628:20819\ncatalog:variable_text:9051:15706:16801\ncatalog:variable_text:9110:7305:12874\ncatalog:variable_text:9440:12874:15706\ncatalog:variable_text:9441:6209:12874"
 
 [[statement]]
@@ -18286,6 +18262,39 @@ kind = "set"
 subject = "var:hogsta-utb-ej-utbreg"
 fields = { "label" = "Högsta avslutade utbildning (enkätfråga)", "description" = "Högsta avslutade utbildningsnivå enligt enkätfrågan \"Vilken är din högsta avslutade utbildning?\". Gäller personer som inte studerar aktivt och, 2013–2020, även personer som studerar aktivt." }
 evidence = "Maintainer ruling 2026-11-14: variants of one concept for different row kinds are merged and the variable carries a label and description covering both kinds.\nVarId 30145 (\"ej i utbildningsregistret\") and VarId 30146 (\"aktivt studerande\") are both documented under UTB61524 in 2013-2020 with the same question."
+[[statement]]
+kind = "set"
+subject = "aku-april-2005-dec-2020: grad where key = 'v31220'"
+fields = { "variable" = "anknytningsgrad" }
+evidence = "crates/DESIGN.md (identity): column Grad in one table with the same value set and derivation; the 2005-2012 rows are the same degree of labour-force attachment as the rows from 2016 under another SCB variable number.\ncatalog:variable_text:scb/aku/grad:12874:15706\ncatalog:variable_text:scb/aku/anknytningsgrad:16801:20819"
+
+[[statement]]
+kind = "set"
+subject = "aku-april-2005-dec-2020: grad where key = 'v7809'"
+fields = { "variable" = "anknytningsgrad" }
+evidence = "crates/DESIGN.md (identity): column Grad in one table with the same value set and derivation; the 2013-2015 rows are the same degree of labour-force attachment as the rows from 2016 under another SCB variable number.\ncatalog:variable_text:scb/aku/anknytningsgrad-aku:15706:16801\ncatalog:variable_text:scb/aku/anknytningsgrad:16801:20819"
+
+[[statement]]
+kind = "set"
+subject = "aku-1987-mars-2005: AlYrkStall where key = 'v25696'"
+fields = { "variable" = "yrkesstallning-senaste-arbetet" }
+evidence = "Column AlYrkStall 1996-2005 asks employment status (employee, employer or helper), with the employment-status code list 1/2/3/9 it has in 1993-1994; the export files it under the 2-digit occupation variable (VarId 25696) and repeats that variable's label.\ncatalog:variable_text:scb/aku/yrkesstallning-senaste-arbetet:8401:9131\ncatalog:variable_text:scb/aku/alnyk83:6209:12874"
+
+[[statement]]
+kind = "set"
+subject = "aku-1987-mars-2005: AlYrkStall where key = 'v25696'"
+fields = { "label" = "Yrkesställning senaste arbetet" }
+evidence = "Column AlYrkStall 1996-2005 asks employment status (employee, employer or helper), with the employment-status code list 1/2/3/9 it has in 1993-1994; the export files it under the 2-digit occupation variable (VarId 25696) and repeats that variable's label.\ncatalog:variable_text:scb/aku/yrkesstallning-senaste-arbetet:8401:9131\ncatalog:variable_text:scb/aku/alnyk83:6209:12874"
+
+[[statement]]
+kind = "link"
+subject = "var:vanligen-arbetad-tid-huvudsysslan"
+relation = "continues"
+object = "scb/aku/vanligen-tid-huvud-aldre"
+at = "2005-04-01.."
+evidence = "11b-6: Column HuVanlTim of the AKU table 1987 to March 2005 continues in the table from April 2005; the later definition also covers average hours for the self-employed and for employees without an agreement.\ncatalog:variable_text:scb/aku/vanligen-tid-huvud-aldre:6209:12874\ncatalog:variable_text:scb/aku/vanligen-arbetad-tid-huvudsysslan:12874:18628"
+caveat = "Från april 2005 avser uppgiften överenskommen arbetstid för anställda och genomsnittlig arbetstid för företagare, medhjälpare och anställda utan överenskommelse."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

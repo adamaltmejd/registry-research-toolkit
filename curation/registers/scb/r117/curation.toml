@@ -1508,18 +1508,6 @@ evidence = "Den angränsande mappningen byter beloppsenhet; variabeln hör till 
 
 [[statement]]
 kind = "set"
-subject = "var:utjamning-kommuner-utfall-kr-inv"
-fields = { "sets" = ["kommunalekonomiskt-utjamningsutfall"] }
-evidence = "Samma utfall som utjamning-utfall-kr-per-inv, uppdelat efter period.\ncatalog:occurrence:299924\ncatalog:occurrence:300516"
-
-[[statement]]
-kind = "set"
-subject = "var:utjamning-kommuner-utfall-kr-inv"
-fields = { "tags" = ["public-finance"] }
-evidence = "Samma utfall som utjamning-utfall-kr-per-inv, uppdelat efter period.\ncatalog:occurrence:299924\ncatalog:occurrence:300516"
-
-[[statement]]
-kind = "set"
 subject = "var:utjamning-kommuner-utfall-kronor"
 fields = { "sets" = ["kommunalekonomiskt-utjamningsutfall"] }
 evidence = "Överlappande mappning med olika enheter.\ncatalog:occurrence:300517\ncatalog:occurrence:300518"
@@ -1546,13 +1534,13 @@ evidence = "Samlat kommunalekonomiskt utfall för regioner.\ncatalog:variable_te
 kind = "set"
 subject = "var:utjamning-utfall-kr-per-inv"
 fields = { "sets" = ["kommunalekonomiskt-utjamningsutfall"] }
-evidence = "Samma utfall som utjamning-kommuner-utfall-kr-inv, uppdelat efter period.\ncatalog:occurrence:299924\ncatalog:occurrence:300516"
+evidence = "Utfallet i kronor per invånare.\ncatalog:variable_text:scb/kommunalekonomisk-utjamning/utjamning-utfall-kr-per-inv:13514:16071"
 
 [[statement]]
 kind = "set"
 subject = "var:utjamning-utfall-kr-per-inv"
 fields = { "tags" = ["public-finance"] }
-evidence = "Samma utfall som utjamning-kommuner-utfall-kr-inv, uppdelat efter period.\ncatalog:occurrence:299924\ncatalog:occurrence:300516"
+evidence = "Utfallet i kronor per invånare.\ncatalog:variable_text:scb/kommunalekonomisk-utjamning/utjamning-utfall-kr-per-inv:13514:16071"
 
 [[statement]]
 kind = "set"
@@ -2167,3 +2155,9 @@ kind = "set"
 subject = "kommunalekonomisk-utjamning-kommuner: VO @2020..2022"
 fields = { coded = false }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). Each column is one gymnasium programme of Skolverket's riksprislista and holds a number; the list names the programmes (the column names), not values stored in the column."
+
+[[statement]]
+kind = "set"
+subject = "kommunalekonomisk-utjamning-kommuner: Utfall where key = 'v46091'"
+fields = { "variable" = "utjamning-utfall-kr-per-inv" }
+evidence = "crates/DESIGN.md (identity): column Utfall in 2023 is defined word for word as the per-inhabitant outcome of 2007-2014.\ncatalog:variable_text:scb/kommunalekonomisk-utjamning/utjamning-kommuner-utfall-kr-inv:19358:19723\ncatalog:variable_text:scb/kommunalekonomisk-utjamning/utjamning-utfall-kr-per-inv:13514:16071"

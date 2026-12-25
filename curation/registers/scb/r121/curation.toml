@@ -12877,42 +12877,6 @@ evidence = "Id:t överstiger 60 tecken.\ncatalog:variable_text:15581:17167:19723
 
 [[statement]]
 kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13"
-fields = { "sets" = ["avdrag-el-kemisk-reduktion"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för el i kemisk reduktion och metallurgiska processer\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23256:17167:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13"
-fields = { "tags" = ["energy", "taxation"] }
-evidence = "Källkolumnen byter ägare och enhet.\ncatalog:occurrence:182235\ncatalog:occurrence:182836\ncatalog:variable_text:15582:16071:17167\ncatalog:variable_text:15582:17167:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17"
-fields = { "sets" = ["avdrag-el-mineraloljeprodukter"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för el vid framställning av mineraloljeprodukter\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23257:17167:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17"
-fields = { "tags" = ["energy", "taxation"] }
-evidence = "Källkolumnen byter ägare och enhet.\ncatalog:occurrence:182239\ncatalog:occurrence:182840\ncatalog:variable_text:15583:16071:17167\ncatalog:variable_text:15583:17167:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19"
-fields = { "sets" = ["avdrag-el-overforing"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för el vid överföring på elnätet\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23258:17167:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19"
-fields = { "tags" = ["energy", "taxation"] }
-evidence = "Källkolumnen byter ägare och enhet.\ncatalog:occurrence:182241\ncatalog:occurrence:182842\ncatalog:variable_text:15584:16071:17167\ncatalog:variable_text:15584:17167:19723"
-
-[[statement]]
-kind = "set"
 subject = "var:avdr-for-skatt-pa-kraft-som-forbr-sparbundet-v701-11"
 fields = { "sets" = ["avdrag-el-sparbundet"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för el i tåg och spårbundna transportmedel\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23259:17167:19723"
@@ -12922,30 +12886,6 @@ kind = "set"
 subject = "var:avdr-for-skatt-pa-kraft-som-forbr-sparbundet-v701-11"
 fields = { "tags" = ["energy", "taxation"] }
 evidence = "Källkolumnen har en annan ägare i angränsande period.\ncatalog:occurrence:182233\ncatalog:occurrence:182834"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-v701-15"
-fields = { "sets" = ["avdrag-el-energieffektivisering"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för el inom program för energieffektivisering\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23260:17167:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-v701-15"
-fields = { "tags" = ["energy", "taxation"] }
-evidence = "Källkolumnen byter ägare och enhet.\ncatalog:occurrence:182237\ncatalog:occurrence:182838\ncatalog:variable_text:15586:16071:17167\ncatalog:variable_text:15586:17167:17532"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-ratallolja-export-v736-11"
-fields = { "sets" = ["avdrag-export"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avdrag för bränsle som exporterats eller förts till frizon\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23261:17167:19358"
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-ratallolja-export-v736-11"
-fields = { "tags" = ["energy", "taxation", "trade"] }
-evidence = "Källkolumnen byter ägare och enhet.\ncatalog:occurrence:182559\ncatalog:occurrence:183225\ncatalog:variable_text:15587:16071:17167\ncatalog:variable_text:15587:17167:19358"
 
 [[statement]]
 kind = "set"
@@ -13825,18 +13765,6 @@ evidence = "Avsättningen gäller näringsverksamhet.\ncatalog:variable_text:156
 
 [[statement]]
 kind = "set"
-subject = "var:avsattning-periodiseringsfond-2-ar"
-fields = { "sets" = ["avsattning-till-och-aterforing-fran-periodiseringsfond"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättning till och återföring från periodiseringsfond\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23397:16801:17167"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattning-periodiseringsfond-2-ar"
-fields = { "tags" = ["business", "taxation"] }
-evidence = "Samma två år gamla avsättning är korrekt uppdelad per period med avsattning-till-periodiseringsfond.\ncatalog:occurrence:175172\ncatalog:occurrence:175880"
-
-[[statement]]
-kind = "set"
 subject = "var:avsattning-periodiseringsfond-30"
 fields = { "sets" = ["avsattning-till-och-aterforing-fran-periodiseringsfond"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avsättning till och återföring från periodiseringsfond\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:23399:10957:20089"
@@ -13905,7 +13833,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 kind = "set"
 subject = "var:avsattning-till-periodiseringsfond"
 fields = { "tags" = ["business", "taxation"] }
-evidence = "Samma två år gamla avsättning är korrekt uppdelad per period med avsattning-periodiseringsfond-2-ar.\ncatalog:occurrence:175172\ncatalog:occurrence:175880"
+evidence = "Variabeln gäller avsättning till periodiseringsfond.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avsattning-till-periodiseringsfond:13149:13514\ncatalog:variable_text:scb/frida/avsattning-periodiseringsfond-2-ar:16801:17167"
 
 [[statement]]
 kind = "set"
@@ -23432,7 +23360,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:elkraftavdrag-energieffektivisering-vol"
-fields = { "tags" = ["energy"] }
+fields = { "tags" = ["energy", "taxation"] }
 evidence = "Samma kolumn har olika ägare i angränsande perioder.\ncatalog:occurrence:182237\ncatalog:occurrence:182838"
 
 [[statement]]
@@ -23456,7 +23384,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:elkraftavdrag-framstallning-volymer"
-fields = { "tags" = ["energy"] }
+fields = { "tags" = ["energy", "taxation"] }
 evidence = "Samma kolumn har olika ägare i angränsande perioder.\ncatalog:occurrence:182239\ncatalog:occurrence:182840"
 
 [[statement]]
@@ -23480,7 +23408,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:elkraftavdrag-kemisk-reduktion-volymer"
-fields = { "tags" = ["energy"] }
+fields = { "tags" = ["energy", "taxation"] }
 evidence = "Samma kolumn har olika ägare i angränsande perioder.\ncatalog:occurrence:182235\ncatalog:occurrence:182836"
 
 [[statement]]
@@ -23504,7 +23432,7 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 [[statement]]
 kind = "set"
 subject = "var:elkraftavdrag-overforing-elnatet-volymer"
-fields = { "tags" = ["energy"] }
+fields = { "tags" = ["energy", "taxation"] }
 evidence = "Samma kolumn har olika ägare i angränsande perioder.\ncatalog:occurrence:182241\ncatalog:occurrence:182842"
 
 [[statement]]
@@ -72835,7 +72763,7 @@ evidence = "Both measure dividends taxable as employment income under the simpli
 
 [[statement]]
 kind = "set"
-subject = "bilaga-k10: v4505 @2023-01-01..2023-12-31 where key = 'v36690'"
+subject = "bilaga-k10: v4505 @2023.. where key = 'v36690'"
 fields = { "variable" = "utdelning-beskattats-tjanst-forenkl" }
 evidence = "Both measure dividends taxable as employment income under the simplification rule in appendix K10, in SEK. V4505 observations meet at day 16436 without overlap; the later label adds form point 1.8. Both have nine occurrences, and the survivor begins earlier."
 
@@ -72853,13 +72781,13 @@ evidence = "All measure dividends taxed as employment income at point 2.7 in the
 
 [[statement]]
 kind = "set"
-subject = "bilaga-n3b: v7015 @2023-01-01..2023-12-31 where key = 'v49646'"
+subject = "bilaga-n3b: v7015 @2023.. where key = 'v49646'"
 fields = { "variable" = "rakenskapsarets-borjan" }
 evidence = "Both define the partnership financial year's starting date in appendix N3B, column V7015. Observations cover [17167,17532) and [19358,19723); the unobserved gap remains."
 
 [[statement]]
 kind = "set"
-subject = "bilaga-n3b: v7016 @2023-01-01..2023-12-31 where key = 'v49645'"
+subject = "bilaga-n3b: v7016 @2023.. where key = 'v49645'"
 fields = { "variable" = "rakenskapsarets-slut-v7016" }
 evidence = "Both specify the accounting-year end date in N3B appendix column V7016; the later label explicitly identifies the partnership's year-end. Observed periods are [17167,18262) and [19358,19723), with no coverage asserted across the gap."
 
@@ -73003,7 +72931,7 @@ evidence = "Both measure the tax base for rental-property land in SEK. The 0.4% 
 
 [[statement]]
 kind = "set"
-subject = "handelsbolag: afskht @2023-01-01..2023-12-31 where key = 'v16184'"
+subject = "handelsbolag: afskht @2023.. where key = 'v16184'"
 fields = { "variable" = "underlag-fastighetsskatt-tomt-hyreshus" }
 evidence = "Both measure the tax base for rental-property land in SEK. The 0.4% ledger explicitly specifies land in [15706,16436) and [17532,19723); the other defines land throughout. Their AFSKHT observations in the partnership table alternate over [16071,17167) without overlap."
 
@@ -78429,36 +78357,6 @@ evidence = "#2102 same-label cluster 'Avdr. för skatt på bränsle veg oljor mm
 
 [[statement]]
 kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13"
-fields = { "label" = "Avdr. för skatt på kraft som förbr. eller sålts för kemisk reduktion m.m. (V701_13)" }
-evidence = "#2102 same-label cluster 'Avdr. för skatt på kraft som förbr. eller sålts för kemisk reduktion m.m.' (2 variables): judged different meaning, low confidence; V701_13 and V701_14 are concurrent columns with the same opdef; no source says how they differ."
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17"
-fields = { "label" = "Avdr. för skatt på kraft som förbr. framställning av mineraloljeprod, m.m. (V701_17)" }
-evidence = "#2102 same-label cluster 'Avdr. för skatt på kraft som förbr. framställning av mineraloljeprod, m.m.' (2 variables): judged different meaning, low confidence; V701_17 and V701_18 are concurrent columns with the same opdef; no source says how they differ."
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19"
-fields = { "label" = "Avdr. för skatt på kraft som förbr. överföring av elkraft på elnätet (V701_19)" }
-evidence = "#2102 same-label cluster 'Avdr. för skatt på kraft som förbr. överföring av elkraft på elnätet' (2 variables): judged different meaning, low confidence; V701_19 and V701_20 are concurrent columns with the same opdef; no source says how they differ."
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-kraft-som-forbr-v701-15"
-fields = { "label" = "Avdr. för skatt på kraft som förbr. energieffektivisering (V701_15)" }
-evidence = "#2102 same-label cluster 'Avdr. för skatt på kraft som förbr. energieffektivisering' (2 variables): judged different meaning, low confidence; V701_15 and V701_16 are concurrent columns with the same opdef; no source says how they differ."
-
-[[statement]]
-kind = "set"
-subject = "var:avdr-for-skatt-pa-ratallolja-export-v736-11"
-fields = { "label" = "Avdr. för skatt på råtallolja, export (V736_11)" }
-evidence = "#2102 same-label cluster 'Avdr. för skatt på råtallolja, export' (2 variables): judged different meaning, low confidence; V736_11 and V736_12 are concurrent columns with the same opdef 'råtallolja'; no source says how they differ."
-
-[[statement]]
-kind = "set"
 subject = "var:avdr-for-skatt-pa-ratallolja-som-forbr-i-tillverk-v736-25"
 fields = { "label" = "Avdr. för skatt på råtallolja som förbr. i tillverk.proc. industriell verksamhet (V736_25)" }
 evidence = "#2102 same-label cluster 'Avdr. för skatt på råtallolja som förbr. i tillverk.proc. industriell verksamhet' (4 variables): judged different meaning, low confidence; Four concurrent columns; V736_25/26 have no source text and V736_30/31 share the opdef 'råtallolja', so all are qualified with their codes."
@@ -79336,8 +79234,8 @@ evidence = "#2102 same-label cluster 'Skattesats, koldioxidskatt' (156 variables
 [[statement]]
 kind = "set"
 subject = "var:bgasfgensksats"
-fields = { "label" = "Skattesats, energiskatt (industri utsläppsrätter, gasol, föregående år)" }
-evidence = "#2102 same-label cluster 'Skattesats, energiskatt' (163 variables): judged different meaning, medium confidence; 163 concurrent tax-rate columns, one per fuel, use and year basis (föregående/innevarande år, år 1-3, period, quarter); qualifiers come from the opdefs where they agree with the column name and otherwise from the raw column code, because many opdefs are misaligned with their column names; BEN/OVR/OLJ ENSATS (2008) and FOT FG/NV ENSS are treated as renames of the 2014+ ENSKSATS columns and NV to NUV (2023) likewise."
+fields = { "label" = "Skattesats, energiskatt (BGASFGENSKSATS)" }
+evidence = "#2102 rule: where the provider's texts disagree with the column name, the qualifier is the raw column code. BGAS is biogas (the sibling BGASFGENSK is documented as biogas and GASFGENSKSATS is the gasol column), while this column's operational definition says gasol and its definition says other fuel, current year.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/bgasfgensksats:17897:18628"
 
 [[statement]]
 kind = "set"
@@ -91869,13 +91767,13 @@ evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): TA
 
 [[statement]]
 kind = "set"
-subject = "handelsbolag: aavkastf @2019-01-01..2023-12-31 where key = 'v38426'"
+subject = "handelsbolag: aavkastf @2019.. where key = 'v38426'"
 fields = { "variable" = "underlag-avkastningsskatt-15-pens" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AAVKASTF2 in aktiebolag; AAVKASTF in handelsbolag: same definition and code list, never concurrent under another spelling in one table; folded into underlag-avkastningsskatt-15-pens."
 
 [[statement]]
 kind = "set"
-subject = "handelsbolag: aavkastf2 @2019-01-01..2023-12-31 where key = 'v38425'"
+subject = "handelsbolag: aavkastf2 @2019.. where key = 'v38425'"
 fields = { "variable" = "underlag-avkastningsskatt-30-forsak" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): AAVKASTF in aktiebolag; AAVKASTF2 in handelsbolag: same definition and code list, never concurrent under another spelling in one table; folded into underlag-avkastningsskatt-30-forsak."
 
@@ -91887,7 +91785,7 @@ evidence = "Maintainer delegation 2026-12-23 (night curation: suspects in our ow
 
 [[statement]]
 kind = "set"
-subject = "deklarationsuppgifter: v7500 @2007-01-01..2023-12-31 where key = 'v20724'"
+subject = "deklarationsuppgifter: v7500 @2007.. where key = 'v20724'"
 fields = { "variable" = "varor-och-legoarbeten" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): V7512 in aktiebolag; V7500 in deklarationsuppgifter: same definition and code list, never concurrent under another spelling in one table; folded into varor-och-legoarbeten."
 
@@ -91911,13 +91809,13 @@ evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): V0
 
 [[statement]]
 kind = "set"
-subject = "deklarationsuppgifter: v7706 @2007-01-01..2023-12-31 where key = 'v16774'"
+subject = "deklarationsuppgifter: v7706 @2007.. where key = 'v16774'"
 fields = { "variable" = "skogsavdrag-substansminskningsavdrag" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): V0781 in aktiebolag, deklarationsuppgifter, handelsbolag; V7706 in deklarationsuppgifter; V7761 in aktiebolag: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Same 'Specifieras på blankett N8' where present; other occurrences have no opdef); folded into skogsavdrag-substansminskningsavdrag."
 
 [[statement]]
 kind = "set"
-subject = "aktiebolag: v7761 @2007-01-01..2023-12-31 where key = 'v16774'"
+subject = "aktiebolag: v7761 @2007.. where key = 'v16774'"
 fields = { "variable" = "skogsavdrag-substansminskningsavdrag" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): V0781 in aktiebolag, deklarationsuppgifter, handelsbolag; V7706 in deklarationsuppgifter; V7761 in aktiebolag: same definition and code list, never concurrent under another spelling in one table; opdef difference is wording only (Same 'Specifieras på blankett N8' where present; other occurrences have no opdef); folded into skogsavdrag-substansminskningsavdrag."
 
@@ -95430,6 +95328,33 @@ kind = "set"
 subject = "var:forbrukad-mangd-el"
 fields = { "description" = "Förbrukad mängd el, i kilowattimmar, i ansökningar om återbetalning för industri och för vattenbruk." }
 evidence = "Maintainer 2026-11-14: variants of one concept for different row kinds are placed under one variable; the description covers every variant merged into this variable. Source: SCB Registerinformation, the operational definitions of VarId 25874 and VarId 39787 on ELFORBMNG in 2018-2023 read \"Avser återbetalningsansökan för industri, el\" and \"... för vattenbruk, el\", both in kilowatt hours."
+[[statement]]
+kind = "link"
+subject = "var:l26"
+relation = "continues"
+object = "scb/frida/l25"
+at = "2017-01-01.."
+evidence = "11b-6: Other taxes is column L25 to 2016 and column L26 from 2017, with one SCB variable key and definition. Column L26 to 2016 is the year's result, a different variable.\ncatalog:variable_text:scb/frida/l25:12784:17167\ncatalog:variable_text:scb/frida/l26:17167:19723"
+caveat = "Kolumnen heter L26 från 2017 (tidigare L25). Till och med 2016 innehåller kolumnen L26 årets resultat."
+
+[[statement]]
+kind = "link"
+subject = "var:ovriga-kortfristiga-fordringar-v7261"
+relation = "continues"
+object = "scb/frida/ovriga-kortfristiga-fordringar"
+at = "2007-01-01.."
+evidence = "11b-6: In aktiebolag V0220 (to 2006) is followed by V7261 (from 2007) with one SCB variable key and definition.\ncatalog:variable_text:scb/frida/ovriga-kortfristiga-fordringar:10957:13514\ncatalog:variable_text:scb/frida/ovriga-kortfristiga-fordringar-v7261:13514:20089"
+caveat = "Kolumnen för aktiebolag heter V7261 från 2007 (tidigare V0220)."
+
+[[statement]]
+kind = "link"
+subject = "var:ovriga-kortfristiga-skulder-v7369"
+relation = "continues"
+object = "scb/frida/ovriga-kortfristiga-skulder"
+at = "2007-01-01.."
+evidence = "11b-6: In aktiebolag V0319 (to 2006) is followed by V7369 (from 2007) with one SCB variable key and definition. V0319 in handelsbolag continues to 2010 under the earlier variable.\ncatalog:variable_text:scb/frida/ovriga-kortfristiga-skulder:10957:14975\ncatalog:variable_text:scb/frida/ovriga-kortfristiga-skulder-v7369:13514:20089"
+caveat = "Kolumnen för aktiebolag heter V7369 från 2007 (tidigare V0319)."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -100978,12 +100903,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:avdr-for-skatt-pa-ratallolja-export-v736-11"
-fields = { "facets" = { "bransle" = { "value" = "ratallolja", "label" = "Råtallolja" } } }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Avdrag för bränsle som exporterats eller förts till frizon\", from the variable's label and provider texts.\ncatalog:variable_text:23261:17167:19358"
-
-[[statement]]
-kind = "set"
 subject = "var:avdrag-ratallolja-export-volym"
 fields = { "facets" = { "bransle" = { "value" = "ratallolja", "label" = "Råtallolja" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Avdrag för bränsle som exporterats eller förts till frizon\", from the variable's label and provider texts.\ncatalog:variable_text:23337:13514:16071"
@@ -103504,18 +103423,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:aavkastf"
-fields = { "sets" = ["avkastningsskatt"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avkastningsskatt\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:22304:19723:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:aavkastf2"
-fields = { "sets" = ["avkastningsskatt"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Avkastningsskatt\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:22305:19723:20089"
-
-[[statement]]
-kind = "set"
 subject = "set:avraknad-elforbrukning"
 fields = { "label" = "Elförbrukning som räknas av i ansökan" }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nThe label names what the members measure."
@@ -103579,12 +103486,6 @@ kind = "set"
 subject = "var:avsattning-till-periodiseringsfond"
 fields = { "facets" = { "riktning" = { "value" = "avsattning", "label" = "Avsättning" }, "vem" = { "value" = "personer", "label" = "Personer" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Avsättning till och återföring från periodiseringsfond\", from the variable's label and provider texts.\ncatalog:variable_text:23406:13149:13514"
-
-[[statement]]
-kind = "set"
-subject = "var:avsattning-periodiseringsfond-2-ar"
-fields = { "facets" = { "riktning" = { "value" = "avsattning", "label" = "Avsättning" }, "vem" = { "value" = "personer", "label" = "Personer" } } }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Avsättning till och återföring från periodiseringsfond\", from the variable's label and provider texts.\ncatalog:variable_text:23397:16801:17167"
 
 [[statement]]
 kind = "set"
@@ -116404,12 +116305,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:ovriga-forandringar-2"
-fields = { "sets" = ["ovriga-forandringar-av-eget-kapital"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Övriga förändringar av eget kapital\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:26268:18993:20089"
-
-[[statement]]
-kind = "set"
 subject = "set:ovriga-intakter"
 fields = { "label" = "Övriga intäkter" }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nThe label names what the members measure."
@@ -117106,21 +117001,9 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:handelbolagets-rakenskapsar-fr-o-m"
-fields = { "sets" = ["rakenskapsar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24825:19723:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:rakenskapsarets-slut-v7016"
 fields = { "sets" = ["rakenskapsar"] }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:26619:19358:19723"
-
-[[statement]]
-kind = "set"
-subject = "var:handelbolagets-rakenskapsar-t-o-m"
-fields = { "sets" = ["rakenskapsar"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Räkenskapsår\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24826:19723:20089"
 
 [[statement]]
 kind = "set"
@@ -118828,18 +118711,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:v7706"
-fields = { "sets" = ["skogsavdrag-och-substansminskningsavdrag"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Skogsavdrag och substansminskningsavdrag\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:28229:19723:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:v7761"
-fields = { "sets" = ["skogsavdrag-och-substansminskningsavdrag"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Skogsavdrag och substansminskningsavdrag\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:28231:19723:20089"
-
-[[statement]]
-kind = "set"
 subject = "set:skogskonto"
 fields = { "label" = "Skogskonto" }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nThe label names what the members measure."
@@ -119980,12 +119851,6 @@ evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in 
 
 [[statement]]
 kind = "set"
-subject = "var:fastighetsskatt-hyreshus-04-ht"
-fields = { "sets" = ["underlag-for-fastighetsskatt-och-fastighetsavgift-pa-hyreshus"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Underlag för fastighetsskatt och fastighetsavgift på hyreshus\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:24392:19723:20089"
-
-[[statement]]
-kind = "set"
 subject = "var:underlag-fastighetsavgift-hyreshus"
 fields = { "facets" = { "ar" = { "value" = "aret", "label" = "Året" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Underlag för fastighetsskatt och fastighetsavgift på hyreshus\", from the variable's label and provider texts.\ncatalog:variable_text:27507:16801:17167"
@@ -120067,12 +119932,6 @@ kind = "set"
 subject = "var:underlag-fastighetsskatt-tomt-hyreshus"
 fields = { "facets" = { "ar" = { "value" = "aret", "label" = "Året" } } }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Underlag för fastighetsskatt och fastighetsavgift på hyreshus\", from the variable's label and provider texts.\ncatalog:variable_text:27522:19723:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:fastighetsskatt-hyreshus-04-ht"
-fields = { "facets" = { "ar" = { "value" = "aret", "label" = "Året" } } }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nCoordinate in \"Underlag för fastighetsskatt och fastighetsavgift på hyreshus\", from the variable's label and provider texts.\ncatalog:variable_text:24392:19723:20089"
 
 [[statement]]
 kind = "set"
@@ -120283,12 +120142,6 @@ kind = "set"
 subject = "set:utdelning-som-beskattas-i-tjanst"
 fields = { "description" = "Utdelning på andelar i fåmansföretag som ska beskattas i tjänst hos delägaren, från bilaga K10. Från 2006 beräknas den enligt förenklingsregeln eller huvudregeln. Till och med 2005 avser beloppen överutdelning." }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n12 members read; the cited texts carry the statement.\ncatalog:variable_text:27644:13149:20089\ncatalog:variable_text:27637:13149:16436\ncatalog:variable_text:27637:16436:19723\ncatalog:variable_text:27645:13879:14975\ncatalog:variable_text:27645:14975:16071\ncatalog:variable_text:27645:16071:20089\ncatalog:variable_text:26219:10957:13149\ncatalog:variable_text:26218:12053:13149\ncatalog:variable_text:27888:16436:20089\ncatalog:variable_text:27890:15340:20089\ncatalog:variable_text:23602:16436:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:v4505"
-fields = { "sets" = ["utdelning-som-beskattas-i-tjanst"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Utdelning som beskattas i tjänst\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:27885:19723:20089"
 
 [[statement]]
 kind = "set"
@@ -121201,12 +121054,6 @@ kind = "set"
 subject = "set:varor-ravaror-och-legoarbeten"
 fields = { "description" = "Kostnader för varor, råvaror, material och legoarbeten, för aktiebolag, handelsbolag och enskilda näringsidkare. En del belopp omfattar även lagerförändring eller underentreprenörer." }
 evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0. One description on the group, none on the members (maintainer 2026-11-17, #2513).\n\n8 members read; the cited texts carry the statement.\ncatalog:variable_text:28331:10957:13514\ncatalog:variable_text:25388:10957:14975\ncatalog:variable_text:25527:10957:14975\ncatalog:variable_text:25386:13514:20089\ncatalog:variable_text:26668:14975:20089\ncatalog:variable_text:28330:13514:20089\ncatalog:variable_text:24828:14975:20089"
-
-[[statement]]
-kind = "set"
-subject = "var:v7500"
-fields = { "sets" = ["varor-ravaror-och-legoarbeten"] }
-evidence = "Variable groups for FRIDA: maintainer go 2026-12-22, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.120.0.\n\nGroup \"Varor, råvaror och legoarbeten\": placed on the variable's label, provider texts, codes and years.\ncatalog:variable_text:28219:19723:20089"
 
 [[statement]]
 kind = "set"
@@ -123449,3 +123296,75 @@ kind = "set"
 subject = "var:zsaink"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_13 @2014.. where key = 'v25982'"
+fields = { "variable" = "elkraftavdrag-kemisk-reduktion-volymer" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nV701_13 is the volume column before and after the 2014 form re-keying; from 2014 it carries the VarId of the neighbouring amount column.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-kemisk-reduktion-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_13 @2014..2016 where key = 'v25982'"
+fields = { "unit" = "Kilowattimmar" }
+evidence = "SCB gives SEK for 2014-2016, when the volume column carries the amount column's VarId; the same column is documented in Kilowattimmar before 2014 and from 2017.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-eller-salts-for-v701-13:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-kemisk-reduktion-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_15 @2014.. where key = 'v25984'"
+fields = { "variable" = "elkraftavdrag-energieffektivisering-vol" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nV701_15 is the volume column before and after the 2014 form re-keying; from 2014 it carries the VarId of the neighbouring amount column.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-v701-15:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-v701-15:17167:17532\ncatalog:variable_text:scb/frida/elkraftavdrag-energieffektivisering-vol:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_15 @2014..2016 where key = 'v25984'"
+fields = { "unit" = "Kilowattimmar" }
+evidence = "SCB gives SEK for 2014-2016, when the volume column carries the amount column's VarId; the same column is documented in Kilowattimmar before 2014 and from 2017.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-v701-15:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-v701-15:17167:17532\ncatalog:variable_text:scb/frida/elkraftavdrag-energieffektivisering-vol:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_17 @2014.. where key = 'v25986'"
+fields = { "variable" = "elkraftavdrag-framstallning-volymer" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nV701_17 is the volume column before and after the 2014 form re-keying; from 2014 it carries the VarId of the neighbouring amount column.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-framstallning-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_17 @2014..2016 where key = 'v25986'"
+fields = { "unit" = "Kilowattimmar" }
+evidence = "SCB gives SEK for 2014-2016, when the volume column carries the amount column's VarId; the same column is documented in Kilowattimmar before 2014 and from 2017.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-framstallning-av-v701-17:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-framstallning-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_19 @2014.. where key = 'v25988'"
+fields = { "variable" = "elkraftavdrag-overforing-elnatet-volymer" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nV701_19 is the volume column before and after the 2014 form re-keying; from 2014 it carries the VarId of the neighbouring amount column.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-overforing-elnatet-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v701_19 @2014..2016 where key = 'v25988'"
+fields = { "unit" = "Kilowattimmar" }
+evidence = "SCB gives SEK for 2014-2016, when the volume column carries the amount column's VarId; the same column is documented in Kilowattimmar before 2014 and from 2017.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-kraft-som-forbr-overforing-av-v701-19:17167:19723\ncatalog:variable_text:scb/frida/elkraftavdrag-overforing-elnatet-volymer:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v736_11 @2014.. where key = 'v26616'"
+fields = { "variable" = "avdrag-ratallolja-export-volym" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nV736_11 is the volume column before and after the 2014 form re-keying; from 2014 it carries the VarId of the neighbouring amount column.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-ratallolja-export-v736-11:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-ratallolja-export-v736-11:17167:19358\ncatalog:variable_text:scb/frida/avdrag-ratallolja-export-volym:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "punktskatter-for-energi: v736_11 @2014..2016 where key = 'v26616'"
+fields = { "unit" = "m3 (kubikmeter)" }
+evidence = "SCB gives SEK for 2014-2016, when the volume column carries the amount column's VarId; the same column is documented in m3 (kubikmeter) before 2014 and from 2017.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-ratallolja-export-v736-11:16071:17167\ncatalog:variable_text:scb/frida/avdr-for-skatt-pa-ratallolja-export-v736-11:17167:19358\ncatalog:variable_text:scb/frida/avdrag-ratallolja-export-volym:13514:16071"
+
+[[statement]]
+kind = "set"
+subject = "individtabeller: nskperu @2016 where key = 'v37471'"
+fields = { "variable" = "avsattning-till-periodiseringsfond" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nNSKPERU is one column for the two-year-old allocation to the tax allocation reserve.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/avsattning-periodiseringsfond-2-ar:16801:17167\ncatalog:variable_text:scb/frida/avsattning-till-periodiseringsfond:13149:13514"
+
+[[statement]]
+kind = "set"
+subject = "finansbolag: vg51 @2017.. where key = 'v38023'"
+fields = { "variable" = "ovriga-forandringar" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nVG51 is one column for other changes in equity in the finance-company table, like the other VG columns in kSEK.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/ovriga-forandringar-2:17167:18628\ncatalog:variable_text:scb/frida/ovriga-forandringar-2:18993:20089\ncatalog:variable_text:scb/frida/ovriga-forandringar:13879:16436"

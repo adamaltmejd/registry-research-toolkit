@@ -2858,7 +2858,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:yrke"
-fields = { "description" = "Personens yrke enligt Standard för svensk yrkesklassificering (SSYK), på 3- eller 4-siffernivå, för den huvudsakliga sysselsättningen (2001–2015 under november), den största och näst största förvärvskällan under året, jobb två i november och övrigt jobb, samt från 2010 för egna företagare. För sysselsättningen, förvärvskällorna och jobben kodas yrket från 2016 enligt SSYK 2012, för jobb två i november på 3-siffernivå redan från 2014. Yrkesuppgiften hämtas från befintliga register och Yrkesregistrets egen enkät; från 2019 härleds yrket för en del egna företagare från bland annat företagsnamn, näringsgren, utbildning och yrkesbevis." }
+fields = { "description" = "Personens yrke enligt Standard för svensk yrkesklassificering (SSYK), på 3- eller 4-siffernivå, för den huvudsakliga sysselsättningen (2001–2015 under november), den största och näst största förvärvskällan under året, jobb två i november och övrigt jobb, samt från 2010 för egna företagare. För sysselsättningen, förvärvskällorna och jobben kodas yrket från 2014 enligt SSYK 2012. Yrkesuppgiften hämtas från befintliga register och Yrkesregistrets egen enkät; från 2019 härleds yrket för en del egna företagare från bland annat företagsnamn, näringsgren, utbildning och yrkesbevis." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nNovember anges bara i DEF 2001–2015; SSYK 2012 följer av medlemmarnas namn, medan 1996 års standard bara anges för två medlemmar och därför utelämnas.\ncatalog:variable_text:62382:16801:17897\ncatalog:variable_text:62382:17897:20089\ncatalog:variable_text:62383:17897:20089\ncatalog:variable_text:62392:11323:14245\ncatalog:variable_text:62392:14245:16071\ncatalog:variable_text:62393:17897:20089\ncatalog:variable_text:62398:16801:17897\ncatalog:variable_text:62398:17897:20089\ncatalog:variable_text:62411:11323:16801\ncatalog:variable_text:62412:16801:17897\ncatalog:variable_text:62412:17897:20089\ncatalog:variable_text:62413:11323:16801\ncatalog:variable_text:62414:11323:16801\ncatalog:variable_text:62415:11323:16801\ncatalog:variable_text:62416:11323:16801\ncatalog:variable_text:62417:16801:17897\ncatalog:variable_text:62420:11323:16801\ncatalog:variable_text:62421:11323:16801\ncatalog:variable_text:62449:14610:17897\ncatalog:variable_text:62449:17897:20089\ncatalog:variable_text:62450:14610:17897\ncatalog:variable_text:62450:17897:20089\ncatalog:variable_text:62451:16801:17897\ncatalog:variable_text:62451:17897:20089"
 
 [[statement]]
@@ -2956,6 +2956,225 @@ kind = "set"
 subject = "var:stud"
 fields = { "description" = "Om personen studerat under höstterminen, det vill säga varit registrerad i någon skolform under höstterminen." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; W1–W2 anger att det avser registrering i skolformer, W0 kodningen 1/0.\ncatalog:variable_text:62428:11323:14245\ncatalog:variable_text:62428:14245:14610\ncatalog:variable_text:62428:14610:17167"
+
+[[statement]]
+kind = "link"
+subject = "var:antal-sysselsatta-foretaget"
+relation = "continues"
+object = "scb/yrkesreg/antal-sysselsatta-foretag-syssreg"
+at = "2022-01-01.."
+evidence = "The same column counts the company's employees; SCB's export gives RAMS as the source register through 2021 and BAS from 2022, and the labels drop 'enligt Sysselsättningsregistret'.\ncatalog:variable_text:scb/yrkesreg/antal-sysselsatta-foretag-syssreg:13514:18993\ncatalog:variable_text:scb/yrkesreg/antal-sysselsatta-foretaget:18993:20089"
+caveat = "Från 2022 hämtas uppgiften ur Befolkningens arbetsmarknadsstatus (BAS) i stället för Registerbaserad arbetsmarknadsstatistik (RAMS)."
+
+[[statement]]
+kind = "link"
+subject = "var:antalsyss-jobb2"
+relation = "continues"
+object = "scb/yrkesreg/antalsyss-jobb2-reg"
+at = "2022-01-01.."
+evidence = "The same column counts the company's employees; SCB's export gives RAMS as the source register through 2021 and BAS from 2022, and the labels drop 'enligt Sysselsättningsregistret'.\ncatalog:variable_text:scb/yrkesreg/antalsyss-jobb2-reg:13514:18993\ncatalog:variable_text:scb/yrkesreg/antalsyss-jobb2:18993:20089"
+caveat = "Från 2022 hämtas uppgiften ur Befolkningens arbetsmarknadsstatus (BAS) i stället för Registerbaserad arbetsmarknadsstatistik (RAMS)."
+
+[[statement]]
+kind = "link"
+subject = "var:antalsyss-jobb2"
+relation = "continues"
+object = "scb/yrkesreg/antalsyss-bisyssla"
+at = "2022-01-01.."
+evidence = "The same column counts the company's employees; SCB's export gives RAMS as the source register through 2021 and BAS from 2022, and the labels drop 'enligt Sysselsättningsregistret'.\ncatalog:variable_text:scb/yrkesreg/antalsyss-bisyssla:14245:18993\ncatalog:variable_text:scb/yrkesreg/antalsyss-jobb2:18993:20089"
+caveat = "Från 2022 hämtas uppgiften ur Befolkningens arbetsmarknadsstatus (BAS) i stället för Registerbaserad arbetsmarknadsstatistik (RAMS)."
+
+[[statement]]
+kind = "link"
+subject = "var:antalsyss-nast"
+relation = "continues"
+object = "scb/yrkesreg/antalsyss-nast-reg"
+at = "2022-01-01.."
+evidence = "The same column counts the company's employees; SCB's export gives RAMS as the source register through 2021 and BAS from 2022, and the labels drop 'enligt Sysselsättningsregistret'.\ncatalog:variable_text:scb/yrkesreg/antalsyss-nast-reg:14245:18993\ncatalog:variable_text:scb/yrkesreg/antalsyss-nast:18993:20089"
+caveat = "Från 2022 hämtas uppgiften ur Befolkningens arbetsmarknadsstatus (BAS) i stället för Registerbaserad arbetsmarknadsstatistik (RAMS)."
+
+[[statement]]
+kind = "link"
+subject = "var:antalsyss-ovrigt"
+relation = "continues"
+object = "scb/yrkesreg/antalsyss-ovrigt-reg"
+at = "2022-01-01.."
+evidence = "The same column counts the company's employees; SCB's export gives RAMS as the source register through 2021 and BAS from 2022, and the labels drop 'enligt Sysselsättningsregistret'.\ncatalog:variable_text:scb/yrkesreg/antalsyss-ovrigt-reg:14245:18993\ncatalog:variable_text:scb/yrkesreg/antalsyss-ovrigt:18993:20089"
+caveat = "Från 2022 hämtas uppgiften ur Befolkningens arbetsmarknadsstatus (BAS) i stället för Registerbaserad arbetsmarknadsstatistik (RAMS)."
+
+[[statement]]
+kind = "set"
+subject = "forvarvsarbetande: Ssyk3_2012 where key = 'v510'"
+fields = { "variable" = "ssyk3-2012" }
+evidence = "crates/DESIGN.md (identity): column Ssyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk3-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: Ssyk3_2012 where key = 'v510'"
+fields = { "variable" = "ssyk3-2012" }
+evidence = "crates/DESIGN.md (identity): column Ssyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk3-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "forvarvsarbetande: Ssyk4_2012 where key = 'v16225'"
+fields = { "variable" = "ssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: Ssyk4_2012 where key = 'v16225'"
+fields = { "variable" = "ssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "forvarvsarbetande: Nov2Ssyk4_2012 where key = 'v16560'"
+fields = { "variable" = "nov2ssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column Nov2Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-nov2:11323:16801\ncatalog:variable_text:scb/yrkesreg/nov2ssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: Nov2Ssyk4_2012 where key = 'v16560'"
+fields = { "variable" = "nov2ssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column Nov2Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-nov2:11323:16801\ncatalog:variable_text:scb/yrkesreg/nov2ssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: KU1Ssyk3_2012 where key = 'v1842'"
+fields = { "variable" = "yrke-ssyk3-storsta" }
+evidence = "crates/DESIGN.md (identity): column KU1Ssyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk3-storsta:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "yrkesverksamma: KU1Ssyk3_2012 where key = 'v1842'"
+fields = { "variable" = "yrke-ssyk3-storsta" }
+evidence = "crates/DESIGN.md (identity): column KU1Ssyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk3-storsta:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: KU1Ssyk4_2012 where key = 'v16224'"
+fields = { "variable" = "yrke-ssyk4-storsta" }
+evidence = "crates/DESIGN.md (identity): column KU1Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk4-storsta:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "yrkesverksamma: KU1Ssyk4_2012 where key = 'v16224'"
+fields = { "variable" = "yrke-ssyk4-storsta" }
+evidence = "crates/DESIGN.md (identity): column KU1Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk4-storsta:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: KU2Ssyk3_2012 where key = 'v4904'"
+fields = { "variable" = "ku2ssyk3-2012" }
+evidence = "crates/DESIGN.md (identity): column KU2Ssyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3-nast:11323:16801\ncatalog:variable_text:scb/yrkesreg/ku2ssyk3-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: KU2Ssyk4_2012 where key = 'v4905'"
+fields = { "variable" = "ku2ssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column KU2Ssyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-nast:11323:16801\ncatalog:variable_text:scb/yrkesreg/ku2ssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: OvrSsyk3_2012 where key = 'v16223'"
+fields = { "variable" = "ovrssyk3-2012" }
+evidence = "crates/DESIGN.md (identity): column OvrSsyk3_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk3-ovrigt:11323:16801\ncatalog:variable_text:scb/yrkesreg/ovrssyk3-2012:16801:20089"
+
+[[statement]]
+kind = "set"
+subject = "grundregister-yrkesreg: OvrSsyk4_2012 where key = 'v16226'"
+fields = { "variable" = "ovrssyk4-2012" }
+evidence = "crates/DESIGN.md (identity): column OvrSsyk4_2012 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/yrkesreg/ssyk4-ovrigt:11323:16801\ncatalog:variable_text:scb/yrkesreg/ovrssyk4-2012:16801:20089"
+
+[[statement]]
+kind = "link"
+subject = "var:ssyk3-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk3"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk3:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk3-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:ssyk4-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk4"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk4:11323:16801\ncatalog:variable_text:scb/yrkesreg/ssyk4-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:nov2ssyk4-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk4-nov2"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk4-nov2:11323:16801\ncatalog:variable_text:scb/yrkesreg/nov2ssyk4-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:yrke-ssyk3-storsta"
+relation = "continues"
+object = "scb/yrkesreg/ssyk3-storsta"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk3-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk3-storsta:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:yrke-ssyk4-storsta"
+relation = "continues"
+object = "scb/yrkesreg/ssyk4-storsta"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk4-storsta:11323:16801\ncatalog:variable_text:scb/yrkesreg/yrke-ssyk4-storsta:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:ku2ssyk3-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk3-nast"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk3-nast:11323:16801\ncatalog:variable_text:scb/yrkesreg/ku2ssyk3-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:ku2ssyk4-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk4-nast"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk4-nast:11323:16801\ncatalog:variable_text:scb/yrkesreg/ku2ssyk4-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:ovrssyk3-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk3-ovrigt"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk3-ovrigt:11323:16801\ncatalog:variable_text:scb/yrkesreg/ovrssyk3-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:ovrssyk4-2012"
+relation = "continues"
+object = "scb/yrkesreg/ssyk4-ovrigt"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/ssyk4-ovrigt:11323:16801\ncatalog:variable_text:scb/yrkesreg/ovrssyk4-2012:16801:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "link"
+subject = "var:nov2ssyk3-2012"
+relation = "continues"
+object = "scb/yrkesreg/nov2ssyk3"
+at = "2014-01-01.."
+evidence = "The SSYK 2012 column takes over from the SSYK 96 column of the same job from the 2014 rows; SSYK 96 columns end in 2013.\ncatalog:variable_text:scb/yrkesreg/nov2ssyk3:11323:16071\ncatalog:variable_text:scb/yrkesreg/nov2ssyk3-2012:16071:20089"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
 
 # Row keys: the columns that identify a row (set row_key).
 

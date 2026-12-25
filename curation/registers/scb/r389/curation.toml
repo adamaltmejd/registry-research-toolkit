@@ -787,9 +787,9 @@ evidence = "#2102 same-label cluster 'Födelseland, världsdel/landgrupp' (3 var
 
 [[statement]]
 kind = "set"
-subject = "konst-och-kulturutbildningar-och-vissa-andra-utbildningar: fodelseland_varldsdel_flergen @2020-01-01..2024-12-31 where key = 'v6556'"
+subject = "konst-och-kulturutbildningar-och-vissa-andra-utbildningar: fodelseland_varldsdel_flergen @2020-01-01.. where key = 'v6556'"
 fields = { "variable" = "fodelseland-varldsdel" }
-evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into fodelseland-varldsdel: FodelseLand_Varldsdel (2015-19) and FodelseLand_Varldsdel_Flergen (2020-) in konst-och-kulturutbildningar: same definition, opdef and code list, adjacent at 2020."
+evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into fodelseland-varldsdel: FodelseLand_Varldsdel (2015-19) and FodelseLand_Varldsdel_Flergen (2020-) in konst-och-kulturutbildningar: same definition, opdef and code list, adjacent at 2020.\nThe later year of the same column joins here; the selector is open-ended so the next year does not split again.\ncatalog:variable_text:scb/kkv/fodelseland-varldsdel-flergen:20089:20454"
 
 [[statement]]
 kind = "set"

@@ -866,26 +866,8 @@ evidence = "Variabeln kodar momsredovisningens periodicitet.\ncatalog:valueset:2
 [[statement]]
 kind = "set"
 subject = "var:redovisningsmanad"
-fields = { "sets" = ["redovisningsmanad"] }
-evidence = "Samma redovisningsmånad är uppdelad på intilliggande perioder med redovisningsmånad momsregistret.\ncatalog:occurrence:388352\ncatalog:occurrence:388386"
-
-[[statement]]
-kind = "set"
-subject = "var:redovisningsmanad"
 fields = { "tags" = [] }
-evidence = "Samma redovisningsmånad är uppdelad på intilliggande perioder med redovisningsmånad momsregistret.\ncatalog:occurrence:388352\ncatalog:occurrence:388386"
-
-[[statement]]
-kind = "set"
-subject = "var:redovisningsmanad-momsregistret"
-fields = { "sets" = ["redovisningsmanad"] }
-evidence = "Samma redovisningsmånad är uppdelad på intilliggande perioder med redovisningsmånad.\ncatalog:occurrence:388352\ncatalog:occurrence:388386"
-
-[[statement]]
-kind = "set"
-subject = "var:redovisningsmanad-momsregistret"
-fields = { "tags" = [] }
-evidence = "Samma redovisningsmånad är uppdelad på intilliggande perioder med redovisningsmånad.\ncatalog:occurrence:388352\ncatalog:occurrence:388386"
+evidence = "Variabeln är en tidsuppgift utan tagg.\ncatalog:variable_text:scb/moms/redovisningsmanad:12418:19358"
 
 [[statement]]
 kind = "set"
@@ -1185,12 +1167,6 @@ evidence = "#2100 group name: a member label slugifies to the group slug; kept o
 
 [[statement]]
 kind = "set"
-subject = "set:redovisningsmanad"
-fields = { "label" = "Redovisningsmånad" }
-evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:trepartsforvarv"
 fields = { "label" = "Trepartsförvärv" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -1251,15 +1227,30 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 
 [[statement]]
 kind = "set"
-subject = "set:redovisningsmanad"
-fields = { "description" = "Den kalendermånad som de redovisade momsuppgifterna avser. I variabeln från 2004 betyder månad 13 en helårsredovisad momsuppgift, för deklarationer som avser helårsredovisat räkenskapsår; momsregistrets variabel avser 1999–2003." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nBåda delar DEF; OP för redovisningsmanad 2004–2022 anger kalendermånad och månad 13 för helårsredovisning.\ncatalog:variable_text:46150:12418:12784\ncatalog:variable_text:46150:14975:19358\ncatalog:variable_text:46151:10592:12418"
-
-[[statement]]
-kind = "set"
 subject = "var:sateskommun"
 fields = { "description" = "Kommun där styrelsen har sitt säte för aktiebolag med flera, där huvudkontoret ligger för handelsbolag och där innehavaren är skriven för enskilda firmor. Från 2011 hämtas uppgiften från juridiska enheten i Företagsregistret." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma definition; från 2011 anges källan.\ncatalog:variable_text:46153:10592:14975\ncatalog:variable_text:46153:14975:17897\ncatalog:variable_text:46153:17897:19358"
+
+[[statement]]
+kind = "link"
+subject = "var:omsattning-i-sverige-moms2007"
+relation = "continues"
+object = "scb/moms/omsattning-i-sverige"
+at = "2007-01-01.."
+evidence = "The same column OmsSverige and definition; from the 2007 rows the operational definition derives the amount from the moms2007 form's output-VAT boxes and drops the margin-scheme terms.\ncatalog:variable_text:scb/moms/omsattning-i-sverige:10592:13514\ncatalog:variable_text:scb/moms/omsattning-i-sverige-moms2007:13514:19358"
+caveat = "Till och med 2006 räknas även omsättning av marginalbeskattade varor och tjänster minus dess beskattningsunderlag in. Från 2007 härleds omsättningen bara ur redovisad utgående moms."
+
+[[statement]]
+kind = "set"
+subject = "momsdeklarationsregistret: RedMan where key = 'v15273'"
+fields = { "variable" = "redovisningsmanad" }
+evidence = "crates/DESIGN.md (identity): column RedMan, same definition and month codes (13 = whole-year return) in 1999-2003 as from 2004.\ncatalog:variable_text:scb/moms/redovisningsmanad-momsregistret:10592:12418\ncatalog:variable_text:scb/moms/redovisningsmanad:12418:19358"
+
+[[statement]]
+kind = "set"
+subject = "var:redovisningsmanad"
+fields = { "description" = "Den kalendermånad som de redovisade momsuppgifterna avser. Månad 13 betyder en helårsredovisad momsuppgift, för deklarationer som avser helårsredovisat räkenskapsår." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description. The former set description, now on the one variable.\ncatalog:variable_text:scb/moms/redovisningsmanad:12418:19358\ncatalog:variable_text:scb/moms/redovisningsmanad-momsregistret:10592:12418"
 
 # Row keys: the columns that identify a row (set row_key).
 

@@ -7297,18 +7297,6 @@ evidence = "Id:t anger själva skatten men variabeln avser skatteunderlag under 
 
 [[statement]]
 kind = "set"
-subject = "var:fastighetsskattereduktion-hushall"
-fields = { "sets" = ["underlag-skattereduktion-fastighetsskatt"] }
-evidence = "Samma hushållsvisa reduktionsunderlag som scb/linda/underlag-skattereduktion-fastighetsskatt är uppdelat på perioder.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
-
-[[statement]]
-kind = "set"
-subject = "var:fastighetsskattereduktion-hushall"
-fields = { "tags" = ["taxation"] }
-evidence = "Samma hushållsvisa reduktionsunderlag som scb/linda/underlag-skattereduktion-fastighetsskatt är uppdelat på perioder.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
-
-[[statement]]
-kind = "set"
 subject = "var:felstat"
 fields = { "sets" = [] }
 evidence = "Koden är en kvalitetsmarkering för deklarationsuppgifter.\ncatalog:variable_text:36557:5844:7670"
@@ -14859,13 +14847,13 @@ evidence = "Suffixet -2 är en räknare som inte kommer från källkolumnen AAVK
 kind = "set"
 subject = "var:underlag-efterlevande-pension-forar"
 fields = { "sets" = ["underlag-efterlevandepensionsavgift"] }
-evidence = "Samma föregåendeårsunderlag är uppdelat efter period mot scb/linda/underlag-efterlevandepensionsavgift.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
+evidence = "Variabeln är avgiftsunderlaget för föregående år.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
 
 [[statement]]
 kind = "set"
 subject = "var:underlag-efterlevande-pension-forar"
 fields = { "tags" = ["taxation"] }
-evidence = "Samma föregåendeårsunderlag är uppdelat efter period mot scb/linda/underlag-efterlevandepensionsavgift.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
+evidence = "Variabeln är avgiftsunderlaget för föregående år.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
 
 [[statement]]
 kind = "set"
@@ -14878,18 +14866,6 @@ kind = "set"
 subject = "var:underlag-efterlevande-pensionsavgift"
 fields = { "tags" = ["taxation"] }
 evidence = "Källan anger underlag för efterlevandepensionsavgift.\ncatalog:variable_text:37263:10592:17897"
-
-[[statement]]
-kind = "set"
-subject = "var:underlag-efterlevandepensionsavgift"
-fields = { "sets" = ["underlag-efterlevandepensionsavgift"] }
-evidence = "Samma föregåendeårsunderlag är uppdelat efter period mot scb/linda/underlag-efterlevande-pension-forar.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
-
-[[statement]]
-kind = "set"
-subject = "var:underlag-efterlevandepensionsavgift"
-fields = { "tags" = ["taxation"] }
-evidence = "Samma föregåendeårsunderlag är uppdelat efter period mot scb/linda/underlag-efterlevande-pension-forar.\ncatalog:occurrence:341625\ncatalog:occurrence:342762"
 
 [[statement]]
 kind = "set"
@@ -15489,13 +15465,13 @@ evidence = "Den perioduppdelade källkolumnen har en annan ägare som avser sjä
 kind = "set"
 subject = "var:underlag-skattereduktion-fastighetsskatt"
 fields = { "sets" = ["underlag-skattereduktion-fastighetsskatt"] }
-evidence = "Samma hushållsvisa reduktionsunderlag som scb/linda/fastighetsskattereduktion-hushall är uppdelat på perioder.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
+evidence = "Variabeln är hushållets underlag för skattereduktion för fastighetsskatt.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
 
 [[statement]]
 kind = "set"
 subject = "var:underlag-skattereduktion-fastighetsskatt"
 fields = { "tags" = ["taxation"] }
-evidence = "Samma hushållsvisa reduktionsunderlag som scb/linda/fastighetsskattereduktion-hushall är uppdelat på perioder.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
+evidence = "Variabeln är hushållets underlag för skattereduktion för fastighetsskatt.\ncatalog:occurrence:339319\ncatalog:occurrence:339843"
 
 [[statement]]
 kind = "set"
@@ -20454,6 +20430,15 @@ kind = "set"
 subject = "var:identitetsnummer-hushall"
 fields = { series_break = { at = "1998", text = "1998 och framåt gäller familjebegrepp enligt RTB. Tidigare används familjebegreppet taxeringshushåll" } }
 evidence = "current-scb-inputs.zip/Timeseries.csv row=96\n\nCVID 13906 = linda 2004 column BIDNRF, ledger \"BIDNRF @ 2000-01-01\" (1993-2004, taxeringshushåll-based). \"1998 och framåt\"."
+[[statement]]
+kind = "link"
+subject = "var:cbrutto"
+relation = "continues"
+object = "scb/linda/bruttoinkomst"
+at = "1993-01-01.."
+evidence = "11b-6: BRUTTO (to 1992) is followed by CBRUTTO with the same definition. LINDA's formula changes at 1993; IoT's BRUTTO 1990-1992 already has the 1993 formula. CBRUTT03 is the 2003 definition running beside CBRUTTO.\ncatalog:variable_text:scb/linda/bruttoinkomst:5113:8401\ncatalog:variable_text:scb/linda/cbrutto:8401:17897"
+caveat = "Kolumnen heter CBRUTTO från 1993 (tidigare BRUTTO). SCB:s uppgifter går isär om huruvida beräkningen ändrades samtidigt: för 1990–1992 beskriver LINDA och IoT den olika."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -20839,3 +20824,54 @@ kind = "set"
 subject = "var:tpekod"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. Some of its codes state early retirement or sickness benefit (förtidspension, sjukbidrag). SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "panelurval-befolkningen: sredboh where key = 'v1257'"
+fields = { "variable" = "underlag-skattereduktion-fastighetsskatt" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSREDBOH is one column for the household's tax reduction base for property tax, as SREDBO is for the person.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/fastighetsskattereduktion-hushall:11323:12784\ncatalog:variable_text:scb/linda/underlag-skattereduktion-fastighetsskatt:12784:13879"
+
+[[statement]]
+kind = "set"
+subject = "tillaggsurval-utrikesfodda: sredboh where key = 'v1257'"
+fields = { "variable" = "underlag-skattereduktion-fastighetsskatt" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSREDBOH is one column for the household's tax reduction base for property tax, as SREDBO is for the person.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/fastighetsskattereduktion-hushall:11323:12784\ncatalog:variable_text:scb/linda/underlag-skattereduktion-fastighetsskatt:12784:13879"
+
+[[statement]]
+kind = "set"
+subject = "panelurval-befolkningen: aepavgx @2009 where key = 'v24165'"
+fields = { "variable" = "underlag-efterlevande-pension-forar" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nAEPAVGX is one column for the base of the survivor's pension contribution.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/underlag-efterlevandepensionsavgift:14245:14610\ncatalog:variable_text:scb/linda/underlag-efterlevande-pension-forar:14975:15340"
+
+[[statement]]
+kind = "set"
+subject = "tillaggsurval-utrikesfodda: aepavgx @2009 where key = 'v24165'"
+fields = { "variable" = "underlag-efterlevande-pension-forar" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nAEPAVGX is one column for the base of the survivor's pension contribution.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/underlag-efterlevandepensionsavgift:14245:14610\ncatalog:variable_text:scb/linda/underlag-efterlevande-pension-forar:14975:15340"
+
+[[statement]]
+kind = "link"
+subject = "var:naringsgren-bngr-sni2002-sni92"
+relation = "continues"
+object = "scb/linda/naringsgren-bngr-sni92"
+at = "2002-01-01.."
+evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nBNGR changes industry classification from SNI92 to SNI2002 och SNI92 kombinerat.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni92:8766:9131\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni92:9862:11323\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni92:11323:11688\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2002-sni92:11688:12053"
+caveat = "Näringsgrenen kodas enligt SNI92 före 2002 och enligt SNI2002 och SNI92 kombinerat från 2002. Koderna är inte direkt jämförbara."
+
+[[statement]]
+kind = "link"
+subject = "var:naringsgren-bngr-sni2002"
+relation = "continues"
+object = "scb/linda/naringsgren-bngr-sni2002-sni92"
+at = "2003-01-01.."
+evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nBNGR changes industry classification from SNI2002 och SNI92 kombinerat to SNI2002.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2002-sni92:11688:12053\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2002:12053:13514"
+caveat = "Näringsgrenen kodas enligt SNI2002 och SNI92 kombinerat före 2003 och enligt SNI2002 från 2003. Koderna är inte direkt jämförbara."
+
+[[statement]]
+kind = "link"
+subject = "var:naringsgren-bngr-sni2007"
+relation = "continues"
+object = "scb/linda/naringsgren-bngr-sni2002"
+at = "2007-01-01.."
+evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nBNGR changes industry classification from SNI2002 to SNI2007.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2002:12053:13514\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:13514:14245\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:14245:16071\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:16436:16801\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:16801:17167\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:17167:17897"
+caveat = "Näringsgrenen kodas enligt SNI2002 före 2007 och enligt SNI2007 från 2007. Koderna är inte direkt jämförbara."

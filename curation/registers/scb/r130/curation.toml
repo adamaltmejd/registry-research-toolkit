@@ -831,49 +831,25 @@ evidence = "Uppräknade rörliga tillägg är en härledd lönekomponent.\ncatal
 kind = "set"
 subject = "var:sjuklon-1"
 fields = { "sets" = ["sjuklon"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-forsta-period, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444370\ncatalog:occurrence:444430"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slk/sjuklon-1:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-1"
 fields = { "tags" = ["transfers"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-forsta-period, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444370\ncatalog:occurrence:444430"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slk/sjuklon-1:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-2"
 fields = { "sets" = ["sjuklon"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-andra-period, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444371\ncatalog:occurrence:444431"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slk/sjuklon-2:9496:16801"
 
 [[statement]]
 kind = "set"
 subject = "var:sjuklon-2"
 fields = { "tags" = ["transfers"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-andra-period, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444371\ncatalog:occurrence:444431"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-andra-period"
-fields = { "sets" = ["sjuklon"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-2, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444371\ncatalog:occurrence:444431"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-andra-period"
-fields = { "tags" = ["transfers"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-2, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444371\ncatalog:occurrence:444431"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-forsta-period"
-fields = { "sets" = ["sjuklon"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-1, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444370\ncatalog:occurrence:444430"
-
-[[statement]]
-kind = "set"
-subject = "var:sjuklon-forsta-period"
-fields = { "tags" = ["transfers"] }
-evidence = "Samma sjuklöneperiod som scb/slk/sjuklon-1, uppdelad mellan angränsande perioder.\ncatalog:occurrence:444370\ncatalog:occurrence:444430"
+evidence = "Sjuklön för en sjuklöneperiod.\ncatalog:variable_text:scb/slk/sjuklon-2:9496:16801"
 
 [[statement]]
 kind = "set"
@@ -1208,7 +1184,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRät
 
 [[statement]]
 kind = "set"
-subject = "var:sjuklon-forsta-period"
+subject = "var:sjuklon-1"
 fields = { "description" = "Sjuklön för första perioden." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRättar stavningen av perioden.\ncatalog:variable_text:42865:16801:17532"
 
@@ -1223,13 +1199,13 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRät
 kind = "set"
 subject = "lonestrukturstatistik-kommuner: sjuk1 @2016-01-01..2016-12-31 where key = 'v36036'"
 fields = { "label" = "Sjuklön för första perioden" }
-evidence = "Part of #2040. scb/slk/sjuklon-forsta-period: Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
+evidence = "Part of #2040. scb/slk/sjuklon-1 (2016-2017): Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
 
 [[statement]]
 kind = "set"
 subject = "lonestrukturstatistik-kommuner: sjuk1 @2017-01-01..2017-12-31 where key = 'v36036'"
 fields = { "label" = "Sjuklön för första perioden" }
-evidence = "Part of #2040. scb/slk/sjuklon-forsta-period: Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
+evidence = "Part of #2040. scb/slk/sjuklon-1 (2016-2017): Correct transposed letters in peroiden; preserve absence of final full stop. Two annual occurrences. Reviewed occurrence label: Sjuklön för första peroiden"
 
 [[statement]]
 kind = "set"
@@ -1386,6 +1362,18 @@ kind = "set"
 subject = "var:manadslon"
 fields = { series_break = { at = "2011", text = "Från och med 2011 ingår även förmåner i månadslönebegreppet." } }
 evidence = "current-scb-inputs.zip/Timeseries.csv row=120\n\nCVID 291969 = slk 2011 column mlon; variable split at 2011 (manadslon-exkl-natura 1996-2010, manadslon from 2011). \"Från och med 2011\"."
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-kommuner: sjuk1 where key = 'v36036'"
+fields = { "variable" = "sjuklon-1" }
+evidence = "crates/DESIGN.md (identity): column sjuk1 is the sick pay of the first period in 2016-2017 as before.\ncatalog:variable_text:scb/slk/sjuklon-forsta-period:16801:17532\ncatalog:variable_text:scb/slk/sjuklon-1:9496:16801"
+
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-kommuner: sjuk2 where key = 'v36037'"
+fields = { "variable" = "sjuklon-2" }
+evidence = "crates/DESIGN.md (identity): column sjuk2 is the sick pay of the second period in 2016-2017 as before.\ncatalog:variable_text:scb/slk/sjuklon-andra-period:16801:17532\ncatalog:variable_text:scb/slk/sjuklon-2:9496:16801"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

@@ -763,6 +763,36 @@ subject = "set:utbildningsniva"
 fields = { "description" = "Personens utbildningsnivå enligt Svensk utbildningsnomenklatur (SUN), i olika kodningar: hela nivåkoden enligt SUN 2000 med tre positioner (2005–2018), den första positionen som ensiffrig kod (2005–2024; från 2021 skapad från den fyrsiffriga koden i Utbildningsregistret), nivån enligt gamla SUN som ensiffrig kod (2016–2018), en aggregering till sju nivåer anpassade till det svenska utbildningssystemet och jämförbara med äldre nivåer före år 2000 (2005–2015) och, från 2020, nivån enligt SUN 2020 (2022 fyrsiffrig, 2023–2024 tresiffrig kod)." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording; a group reads as one bigger variable (#2322).\n\nMedlemmarna anger samma utbildningsnivå i olika SUN-versioner och aggregeringar.\ncatalog:variable_text:49602:12784:13149\ncatalog:variable_text:49604:16801:17897\ncatalog:variable_text:49605:16801:17897\ncatalog:variable_text:49606:12784:16801\ncatalog:variable_text:49607:18262:18993\ncatalog:variable_text:49607:18993:19358\ncatalog:variable_text:49607:19358:20089\ncatalog:variable_text:49614:16801:18628\ncatalog:variable_text:49614:18628:20089\ncatalog:variable_text:49615:12784:16801\ncatalog:variable_text:49616:12784:16801"
 
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-hela-ekonomin: ssyk12_3 where key = 'v510'"
+fields = { "variable" = "ssyk12-3" }
+evidence = "crates/DESIGN.md (identity): column ssyk12_3 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/slh/ssyk3:12784:16801\ncatalog:variable_text:scb/slh/ssyk12-3:16801:20454"
+
+[[statement]]
+kind = "link"
+subject = "var:ssyk12-3"
+relation = "continues"
+object = "scb/slh/ssyk3"
+at = "2014-01-01.."
+evidence = "The column ssyk12_3 takes over from the SSYK 96 column from the 2014 rows; the SSYK 96 column ends in 2013.\ncatalog:variable_text:scb/slh/ssyk3:12784:16801\ncatalog:variable_text:scb/slh/ssyk12-3:16801:20454"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
+[[statement]]
+kind = "set"
+subject = "lonestrukturstatistik-hela-ekonomin: ssyk12_4 where key = 'v511'"
+fields = { "variable" = "ssyk12-4" }
+evidence = "crates/DESIGN.md (identity): column ssyk12_4 holds SSYK 2012 codes in 2014-2015; a change of classification version is a separate variable, not part of the SSYK 96 one.\ncatalog:variable_text:scb/slh/ssyk4-huvud:12784:16801\ncatalog:variable_text:scb/slh/ssyk12-4:16801:20454"
+
+[[statement]]
+kind = "link"
+subject = "var:ssyk12-4"
+relation = "continues"
+object = "scb/slh/ssyk4-huvud"
+at = "2014-01-01.."
+evidence = "The column ssyk12_4 takes over from the SSYK 96 column from the 2014 rows; the SSYK 96 column ends in 2013.\ncatalog:variable_text:scb/slh/ssyk4-huvud:12784:16801\ncatalog:variable_text:scb/slh/ssyk12-4:16801:20454"
+caveat = "Yrket kodas enligt SSYK 2012 i stället för SSYK 96."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

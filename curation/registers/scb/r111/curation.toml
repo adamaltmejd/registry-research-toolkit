@@ -8179,51 +8179,27 @@ evidence = "SyssSt_K har olika ägare mellan perioderna.\ncatalog:occurrence:250
 
 [[statement]]
 kind = "set"
-subject = "var:sysselsattningsstatus-november-2"
-fields = { "sets" = ["sysselsattningsstatus"] }
-evidence = "SyssStat_Far avser samma begrepp som sysselsattningsstatus-november-far i en annan period.\ncatalog:occurrence:250129\ncatalog:occurrence:250219"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-2"
-fields = { "tags" = ["employment"] }
-evidence = "SyssStat_Far avser samma begrepp som sysselsattningsstatus-november-far i en annan period.\ncatalog:occurrence:250129\ncatalog:occurrence:250219"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-3"
-fields = { "sets" = ["sysselsattningsstatus"] }
-evidence = "SyssStat_Mor avser samma begrepp som sysselsattningsstatus-november-mor i en annan period.\ncatalog:occurrence:250130\ncatalog:occurrence:250220"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-3"
-fields = { "tags" = ["employment"] }
-evidence = "SyssStat_Mor avser samma begrepp som sysselsattningsstatus-november-mor i en annan period.\ncatalog:occurrence:250130\ncatalog:occurrence:250220"
-
-[[statement]]
-kind = "set"
 subject = "var:sysselsattningsstatus-november-far"
 fields = { "sets" = ["sysselsattningsstatus"] }
-evidence = "SyssStat_Far avser samma begrepp som sysselsattningsstatus-november-2 i en annan period.\ncatalog:occurrence:250129\ncatalog:occurrence:250219"
+evidence = "SyssStat_Far är faderns sysselsättningsstatus.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-far:13939:13970"
 
 [[statement]]
 kind = "set"
 subject = "var:sysselsattningsstatus-november-far"
 fields = { "tags" = ["employment"] }
-evidence = "SyssStat_Far avser samma begrepp som sysselsattningsstatus-november-2 i en annan period.\ncatalog:occurrence:250129\ncatalog:occurrence:250219"
+evidence = "SyssStat_Far är faderns sysselsättningsstatus.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-far:13939:13970"
 
 [[statement]]
 kind = "set"
 subject = "var:sysselsattningsstatus-november-mor"
 fields = { "sets" = ["sysselsattningsstatus"] }
-evidence = "SyssStat_Mor avser samma begrepp som sysselsattningsstatus-november-3 i en annan period.\ncatalog:occurrence:250130\ncatalog:occurrence:250220"
+evidence = "SyssStat_Mor är moderns sysselsättningsstatus.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-mor:13939:13970"
 
 [[statement]]
 kind = "set"
 subject = "var:sysselsattningsstatus-november-mor"
 fields = { "tags" = ["employment"] }
-evidence = "SyssStat_Mor avser samma begrepp som sysselsattningsstatus-november-3 i en annan period.\ncatalog:occurrence:250130\ncatalog:occurrence:250220"
+evidence = "SyssStat_Mor är moderns sysselsättningsstatus.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-mor:13939:13970"
 
 [[statement]]
 kind = "set"
@@ -11191,18 +11167,6 @@ evidence = "#2102 same-label cluster 'Sysselsättningsstatus, november' (3 varia
 
 [[statement]]
 kind = "set"
-subject = "var:sysselsattningsstatus-november-2"
-fields = { "label" = "Sysselsättningsstatus, november (faderns)" }
-evidence = "#2102 same-label cluster 'Sysselsättningsstatus, november' (3 variables): judged different meaning, medium confidence; SyssStat_Far and SyssStat_Mor are the father's and mother's status (decoded from the names); SyssSt_K has no text, so it is qualified by its column code."
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-3"
-fields = { "label" = "Sysselsättningsstatus, november (moderns)" }
-evidence = "#2102 same-label cluster 'Sysselsättningsstatus, november' (3 variables): judged different meaning, medium confidence; SyssStat_Far and SyssStat_Mor are the father's and mother's status (decoded from the names); SyssSt_K has no text, so it is qualified by its column code."
-
-[[statement]]
-kind = "set"
 subject = "var:tillracklig-utbildningsniva"
 fields = { "label" = "Tillräcklig utbildningsnivå (högskolestuderande, första arbetet)" }
 evidence = "#2102 same-label cluster 'Tillräcklig utbildningsnivå' (7 variables): judged different meaning, medium confidence; Value sets show four answer scales (2004 scale, KY scale, scale to avancerad nivå, scale with forskarnivå) and the high-school-student items ask about the first job (F10) versus the measurement week (F21), concurrent in 2013."
@@ -12064,6 +12028,18 @@ kind = "set"
 subject = "set:yrke"
 fields = { "description" = "Personens yrke i arbetet under mätveckan: yrke och arbetsuppgifter enligt eget svar (veckan 6–12 mars 2000 och 11–17 mars 2002), yrkesgrupp (2004), yrke under mätveckan (2014) och yrket i klartext när det inte finns i yrkeslistan (2014)." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording; a group reads as one bigger variable (#2322).\n\nMedlemmarna anger yrket under mätveckan som svar, kod, grupp eller klartext.\ncatalog:variable_text:37097:16161:16191\ncatalog:variable_text:37098:16161:16191\ncatalog:variable_text:37099:11017:11048\ncatalog:variable_text:37099:11747:11778\ncatalog:variable_text:37100:12478:12509"
+
+[[statement]]
+kind = "set"
+subject = "intradet-hogskoleexaminerade: SyssStat_Far where key = 'v63'"
+fields = { "variable" = "sysselsattningsstatus-november-far" }
+evidence = "crates/DESIGN.md (identity): column SyssStat_Far of one table with the same definition and code list; the 2006 rows are the father's status as in the later rows.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-2:13208:13239\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-far:13939:13970"
+
+[[statement]]
+kind = "set"
+subject = "intradet-hogskoleexaminerade: SyssStat_Mor where key = 'v63'"
+fields = { "variable" = "sysselsattningsstatus-november-mor" }
+evidence = "crates/DESIGN.md (identity): column SyssStat_Mor of one table with the same definition and code list; the 2006 rows are the mother's status as in the later rows.\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-3:13208:13239\ncatalog:variable_text:scb/intradet-pa-arbetsmarknaden/sysselsattningsstatus-november-mor:13939:13970"
 
 # Row keys: the columns that identify a row (set row_key).
 
@@ -13559,7 +13535,7 @@ evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one c
 kind = "set"
 subject = "set:sysselsattningsstatus"
 fields = { "axes" = [{ "id" = "person", "label" = "Person" }] }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nSex medlemmar som avser personen själv, fadern eller modern, två var, enligt etiketterna.\ncatalog:variable_text:37353:13208:13239\ncatalog:variable_text:37354:13939:13970\ncatalog:variable_text:37355:13208:13239\ncatalog:variable_text:37356:13208:13239\ncatalog:variable_text:37357:13939:13970\ncatalog:variable_text:37358:13939:13970"
+evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nFyra medlemmar: två avser personen själv, en fadern och en modern, enligt etiketterna.\ncatalog:variable_text:37353:13208:13239\ncatalog:variable_text:37354:13939:13970\ncatalog:variable_text:37357:13939:13970\ncatalog:variable_text:37358:13939:13970"
 
 [[statement]]
 kind = "set"
@@ -13572,18 +13548,6 @@ kind = "set"
 subject = "var:sysselsattningsstatus-november"
 fields = { "facets" = { "person" = { "value" = "egen", "label" = "Personen själv" } } }
 evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Sysselsättningsstatus, november (SyssSt_K)\ncatalog:variable_text:37354:13939:13970"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-2"
-fields = { "facets" = { "person" = { "value" = "far", "label" = "Fadern" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Sysselsättningsstatus, november (faderns)\ncatalog:variable_text:37355:13208:13239"
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattningsstatus-november-3"
-fields = { "facets" = { "person" = { "value" = "mor", "label" = "Modern" } } }
-evidence = "Set fault from the #2513 set-description sweep (set-faults list, fixes requested by the Operator 2026-11-17). Axis rule: crates/DESIGN.md \"Sets and tags\" (maintainer 2026-11-13): axes only for a set of more than two members in which some axis value is shared by several members.\n\nEtiketten anger medlemmens värde: Sysselsättningsstatus, november (moderns)\ncatalog:variable_text:37356:13208:13239"
 
 [[statement]]
 kind = "set"

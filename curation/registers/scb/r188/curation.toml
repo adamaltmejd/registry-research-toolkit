@@ -181,18 +181,6 @@ evidence = "Produktgruppskodning enligt SPIN.\ncatalog:variable_text:54891:9862:
 
 [[statement]]
 kind = "set"
-subject = "var:produktgrupp-spin-2007"
-fields = { "sets" = ["produktgrupp-spin"] }
-evidence = "SPIN 2007 är samma klassificeringsbegrepp som spin, uppdelat mellan perioder.\ncatalog:occurrence:512368\ncatalog:occurrence:512381\ncatalog:occurrence:512977\ncatalog:occurrence:512984\ncatalog:occurrence:513045\ncatalog:occurrence:513054"
-
-[[statement]]
-kind = "set"
-subject = "var:produktgrupp-spin-2007"
-fields = { "tags" = ["trade"] }
-evidence = "SPIN 2007 är samma klassificeringsbegrepp som spin, uppdelat mellan perioder.\ncatalog:occurrence:512368\ncatalog:occurrence:512381\ncatalog:occurrence:512977\ncatalog:occurrence:512984\ncatalog:occurrence:513045\ncatalog:occurrence:513054"
-
-[[statement]]
-kind = "set"
 subject = "var:sitc"
 fields = { "sets" = ["varugrupp-sitc"] }
 evidence = "SITC-klassificeringen fortsätter som varugrupp-sitc-rev3-rev4 i en senare period.\ncatalog:occurrence:512367\ncatalog:occurrence:512380"
@@ -231,13 +219,13 @@ evidence = "SNI97-5 är en källkod som inte är en läsbar stam av etiketten SP
 kind = "set"
 subject = "var:spin"
 fields = { "sets" = ["produktgrupp-spin"] }
-evidence = "SPIN 2007 är samma klassificeringsbegrepp som produktgrupp-spin-2007, uppdelat mellan perioder.\ncatalog:occurrence:512368\ncatalog:occurrence:512381\ncatalog:occurrence:512977\ncatalog:occurrence:512984\ncatalog:occurrence:513045\ncatalog:occurrence:513054"
+evidence = "SPIN 2007 är en version av produktindelningen SPIN.\ncatalog:variable_text:scb/utrikeshandel/spin:12784:17167"
 
 [[statement]]
 kind = "set"
 subject = "var:spin"
 fields = { "tags" = ["trade"] }
-evidence = "SPIN 2007 är samma klassificeringsbegrepp som produktgrupp-spin-2007, uppdelat mellan perioder.\ncatalog:occurrence:512368\ncatalog:occurrence:512381\ncatalog:occurrence:512977\ncatalog:occurrence:512984\ncatalog:occurrence:513045\ncatalog:occurrence:513054"
+evidence = "SPIN 2007 är en version av produktindelningen SPIN.\ncatalog:variable_text:scb/utrikeshandel/spin:12784:17167"
 
 [[statement]]
 kind = "set"
@@ -514,6 +502,30 @@ kind = "set"
 subject = "volymutveckling: VolymIndex @2017 where key = 'v19458'"
 fields = { "variable" = "none" }
 evidence = "SCB Registerinformation, Volymutveckling i fasta priser 2017 (RegVerID 10078) documents column VolymIndex under VarId 19458 \"Volymindex, År 2000 = 100\" (CVID 449447) and VarId 36000 \"Volymindex, År 2015 = 100\" (CVID 453888), both original rows. 19458 is VolymIndex until 2016 and 36000 from 2018, so 2017 is the changeover. The source does not settle which; 36000 is the more plausible owner because VarId 36000 was created with the 2017 documentation (its 2017 row is not part of the later 2010-2016 batch) and holds the column alone from 2018 (maintainer 2026-11-14: place under the more plausible owner). The 19458 row is withheld."
+[[statement]]
+kind = "set"
+subject = "volymutveckling: SPIN2007 where key = 'v36001'"
+fields = { "variable" = "spin" }
+evidence = "crates/DESIGN.md (identity): column SPIN2007 with one code list and definition; in every table the two SCB variable numbers cover different years.\ncatalog:variable_text:scb/utrikeshandel/produktgrupp-spin-2007:11323:17897\ncatalog:variable_text:scb/utrikeshandel/spin:12784:17167"
+
+[[statement]]
+kind = "set"
+subject = "landfordelad-extrastat: SPIN2007 where key = 'v36001'"
+fields = { "variable" = "spin" }
+evidence = "crates/DESIGN.md (identity): column SPIN2007 with one code list and definition; in every table the two SCB variable numbers cover different years.\ncatalog:variable_text:scb/utrikeshandel/produktgrupp-spin-2007:11323:17897\ncatalog:variable_text:scb/utrikeshandel/spin:12784:17167"
+
+[[statement]]
+kind = "set"
+subject = "varu-landfordelat-intrastat: SPIN2007 where key = 'v36001'"
+fields = { "variable" = "spin" }
+evidence = "crates/DESIGN.md (identity): column SPIN2007 with one code list and definition; in every table the two SCB variable numbers cover different years.\ncatalog:variable_text:scb/utrikeshandel/produktgrupp-spin-2007:11323:17897\ncatalog:variable_text:scb/utrikeshandel/spin:12784:17167"
+
+[[statement]]
+kind = "set"
+subject = "volymutveckling: <none> @2004 where key = 'v36001'"
+fields = { "variable" = "none" }
+evidence = "Gap marker of VarId 36001 (produktgrupp-spin-2007): its only columns move to spin, so the variable has no column left; its documented-without-column listing in 2004 is withheld with it (maintainer 2026-11-14).\ncatalog:variable_text:scb/utrikeshandel/produktgrupp-spin-2007:11323:17897"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

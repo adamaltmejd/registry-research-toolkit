@@ -7677,25 +7677,13 @@ evidence = "Suffixet är en räknare som inte ingår i källkolumnen.\ncatalog:v
 kind = "set"
 subject = "var:annatarb05"
 fields = { "sets" = ["risk-for-ofrivillig-forflyttning"] }
-evidence = "Samma riskbegrepp som annatarb05-3851, korrekt uppdelat mellan observerade perioder.\ncatalog:occurrence:24880\ncatalog:occurrence:25092"
+evidence = "Riskbegreppet för ofrivillig förflyttning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05:13514:14610"
 
 [[statement]]
 kind = "set"
 subject = "var:annatarb05"
 fields = { "tags" = ["employment"] }
-evidence = "Samma riskbegrepp som annatarb05-3851, korrekt uppdelat mellan observerade perioder.\ncatalog:occurrence:24880\ncatalog:occurrence:25092"
-
-[[statement]]
-kind = "set"
-subject = "var:annatarb05-3851"
-fields = { "sets" = ["risk-for-ofrivillig-forflyttning"] }
-evidence = "Samma riskbegrepp som annatarb05, korrekt uppdelat mellan observerade perioder.\ncatalog:occurrence:24880\ncatalog:occurrence:25092"
-
-[[statement]]
-kind = "set"
-subject = "var:annatarb05-3851"
-fields = { "tags" = ["employment"] }
-evidence = "Samma riskbegrepp som annatarb05, korrekt uppdelat mellan observerade perioder.\ncatalog:occurrence:24880\ncatalog:occurrence:25092"
+evidence = "Riskbegreppet för ofrivillig förflyttning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05:13514:14610"
 
 [[statement]]
 kind = "set"
@@ -7995,13 +7983,13 @@ evidence = "Mäter omfattning av arbete i hemmet.\ncatalog:variable_text:3423:18
 kind = "set"
 subject = "var:arbetsbesvar-tidigare-yrke"
 fields = { "sets" = ["besvar-fran-tidigare-yrke"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24225\ncatalog:occurrence:24370"
+evidence = "Samma fråga 1997 och 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/arbetsbesvar-tidigare-yrke:10592:10957"
 
 [[statement]]
 kind = "set"
 subject = "var:arbetsbesvar-tidigare-yrke"
 fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24225\ncatalog:occurrence:24370"
+evidence = "Samma fråga 1997 och 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/arbetsbesvar-tidigare-yrke:10592:10957"
 
 [[statement]]
 kind = "set"
@@ -8509,39 +8497,9 @@ evidence = "Mäter inflytande över arbetets uppläggning.\ncatalog:variable_tex
 
 [[statement]]
 kind = "set"
-subject = "var:besvar-byte-av-yrke"
-fields = { "sets" = ["yrkesbyte-pa-grund-av-besvar"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24224\ncatalog:occurrence:24369"
-
-[[statement]]
-kind = "set"
-subject = "var:besvar-byte-av-yrke"
-fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24224\ncatalog:occurrence:24369"
-
-[[statement]]
-kind = "set"
-subject = "var:besvar-i-tidigare-yrke"
-fields = { "sets" = ["besvar-fran-tidigare-yrke"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24225\ncatalog:occurrence:24370"
-
-[[statement]]
-kind = "set"
-subject = "var:besvar-i-tidigare-yrke"
-fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24225\ncatalog:occurrence:24370"
-
-[[statement]]
-kind = "set"
-subject = "var:besvar-orsak-yrkesbyte"
-fields = { "sets" = ["yrkesbyte-pa-grund-av-besvar"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24224\ncatalog:occurrence:24369"
-
-[[statement]]
-kind = "set"
 subject = "var:besvar-orsak-yrkesbyte"
 fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24224\ncatalog:occurrence:24369"
+evidence = "Samma fråga 1997 och 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/besvar-orsak-yrkesbyte:10592:10957"
 
 [[statement]]
 kind = "set"
@@ -9415,27 +9373,15 @@ evidence = "Mäter tillgång till företagshälsovård genom arbetet.\ncatalog:v
 
 [[statement]]
 kind = "set"
-subject = "var:fortfarande-besvar-tidigare-yrke"
-fields = { "sets" = ["besvar-fran-tidigare-yrke"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24244\ncatalog:occurrence:24392"
-
-[[statement]]
-kind = "set"
-subject = "var:fortfarande-besvar-tidigare-yrke"
-fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24244\ncatalog:occurrence:24392"
-
-[[statement]]
-kind = "set"
 subject = "var:fortfarande-dessa-besvar"
 fields = { "sets" = ["besvar-fran-tidigare-yrke"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24244\ncatalog:occurrence:24392"
+evidence = "Samma fråga 1997 och 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/fortfarande-dessa-besvar:10592:10957"
 
 [[statement]]
 kind = "set"
 subject = "var:fortfarande-dessa-besvar"
 fields = { "tags" = ["employment", "health"] }
-evidence = "Samma fråga är uppdelad mellan observerade perioder.\ncatalog:occurrence:24244\ncatalog:occurrence:24392"
+evidence = "Samma fråga 1997 och 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/fortfarande-dessa-besvar:10592:10957"
 
 [[statement]]
 kind = "set"
@@ -10471,18 +10417,6 @@ evidence = "Etiketten och frågan skiljer sig i precision.\ncatalog:valueset:862
 
 [[statement]]
 kind = "set"
-subject = "var:kvallsarbete-halvdag-hs"
-fields = { "sets" = ["arbetstidens-forlaggning"] }
-evidence = "Samma härledda kvällsarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26505\ncatalog:occurrence:26742"
-
-[[statement]]
-kind = "set"
-subject = "var:kvallsarbete-halvdag-hs"
-fields = { "tags" = ["employment"] }
-evidence = "Samma härledda kvällsarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26505\ncatalog:occurrence:26742"
-
-[[statement]]
-kind = "set"
 subject = "var:kvallsarbete-harledd"
 fields = { "sets" = ["arbetstidens-forlaggning"] }
 evidence = "Härlett kvällsarbete.\ncatalog:variable_text:3649:18628:18993"
@@ -10497,13 +10431,13 @@ evidence = "Härlett kvällsarbete.\ncatalog:variable_text:3649:18628:18993"
 kind = "set"
 subject = "var:kvallsarbete-minst-halvdag"
 fields = { "sets" = ["arbetstidens-forlaggning"] }
-evidence = "Samma kvällsarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26505\ncatalog:occurrence:26742"
+evidence = "Kvällsarbete är ett mått på arbetstidens förläggning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-minst-halvdag:12784:18262"
 
 [[statement]]
 kind = "set"
 subject = "var:kvallsarbete-minst-halvdag"
 fields = { "tags" = ["employment"] }
-evidence = "Samma kvällsarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26505\ncatalog:occurrence:26742"
+evidence = "Kvällsarbete är ett mått på arbetstidens förläggning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-minst-halvdag:12784:18262"
 
 [[statement]]
 kind = "set"
@@ -10520,26 +10454,8 @@ evidence = "Mäter könsfördelningen på arbetsplatsen.\ncatalog:variable_text:
 [[statement]]
 kind = "set"
 subject = "var:lan"
-fields = { "sets" = ["lanstillhorighet"] }
-evidence = "Länskoden är samma geografiska begrepp i perioduppdelningen.\ncatalog:occurrence:26743\ncatalog:occurrence:26944"
-
-[[statement]]
-kind = "set"
-subject = "var:lan"
 fields = { "tags" = ["geography"] }
-evidence = "Länskoden är samma geografiska begrepp i perioduppdelningen.\ncatalog:occurrence:26743\ncatalog:occurrence:26944"
-
-[[statement]]
-kind = "set"
-subject = "var:lan-enligt-folkbokforingen"
-fields = { "sets" = ["lanstillhorighet"] }
-evidence = "Länskoden är samma geografiska begrepp i perioduppdelningen.\ncatalog:occurrence:26743\ncatalog:occurrence:26944"
-
-[[statement]]
-kind = "set"
-subject = "var:lan-enligt-folkbokforingen"
-fields = { "tags" = ["geography"] }
-evidence = "Länskoden är samma geografiska begrepp i perioduppdelningen.\ncatalog:occurrence:26743\ncatalog:occurrence:26944"
+evidence = "Länskoden är en geografisk indelning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/lan:14975:18993"
 
 [[statement]]
 kind = "set"
@@ -11059,18 +10975,6 @@ evidence = "Etiketten och frågan skiljer sig i precision.\ncatalog:valueset:862
 
 [[statement]]
 kind = "set"
-subject = "var:nattarbete-halvdag-hs"
-fields = { "sets" = ["arbetstidens-forlaggning"] }
-evidence = "Samma härledda nattarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26517\ncatalog:occurrence:26754"
-
-[[statement]]
-kind = "set"
-subject = "var:nattarbete-halvdag-hs"
-fields = { "tags" = ["employment"] }
-evidence = "Samma härledda nattarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26517\ncatalog:occurrence:26754"
-
-[[statement]]
-kind = "set"
 subject = "var:nattarbete-harledd"
 fields = { "sets" = ["arbetstidens-forlaggning"] }
 evidence = "Härlett nattarbete.\ncatalog:variable_text:3699:18628:18993"
@@ -11085,13 +10989,13 @@ evidence = "Härlett nattarbete.\ncatalog:variable_text:3699:18628:18993"
 kind = "set"
 subject = "var:nattarbete-minst-halften"
 fields = { "sets" = ["arbetstidens-forlaggning"] }
-evidence = "Samma nattarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26517\ncatalog:occurrence:26754"
+evidence = "Nattarbete är ett mått på arbetstidens förläggning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-minst-halften:12784:18262"
 
 [[statement]]
 kind = "set"
 subject = "var:nattarbete-minst-halften"
 fields = { "tags" = ["employment"] }
-evidence = "Samma nattarbetsmått är uppdelat mellan perioder.\ncatalog:occurrence:26517\ncatalog:occurrence:26754"
+evidence = "Nattarbete är ett mått på arbetstidens förläggning.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-minst-halften:12784:18262"
 
 [[statement]]
 kind = "set"
@@ -13741,18 +13645,6 @@ evidence = "Identitetsfakta och värdeskalor visar en möjlig sammanblandning av
 
 [[statement]]
 kind = "set"
-subject = "var:vridenmy"
-fields = { "sets" = ["vriden-arbetsstallning"] }
-evidence = "Samma mått på vriden ställning är uppdelat mellan perioder med vriden-arbetsstallning.\ncatalog:occurrence:24685\ncatalog:occurrence:25085"
-
-[[statement]]
-kind = "set"
-subject = "var:vridenmy"
-fields = { "tags" = ["employment"] }
-evidence = "Samma mått på vriden ställning är uppdelat mellan perioder med vriden-arbetsstallning.\ncatalog:occurrence:24685\ncatalog:occurrence:25085"
-
-[[statement]]
-kind = "set"
 subject = "var:vriderof"
 fields = { "sets" = ["vriden-arbetsstallning"] }
 evidence = "Källkolumnen har olika ägare med olika frågeformuleringar.\ncatalog:occurrence:24874\ncatalog:occurrence:25086"
@@ -14133,14 +14025,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nRät
 
 [[statement]]
 kind = "set"
-subject = "var:nattarbete-halvdag-hs"
-fields = { "description" = "Nattarbete i huvudsysslan, inklusive om det förekommer minst hälften av arbetsdagarna. Variabeln härleds från AKU:s frågor om nattarbete i huvudsysslan och om det förekommer minst hälften av arbetsdagarna." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDefinitionen anger kväll trots att kodningen gäller nattarbete.\ncatalog:occurrence:26754\ncatalog:valueset:9952\n\nDescription measurement review 2026-11-02: rel070-base/reg_meta.db:occurrence:26754:opdef_text. One variable, one description."
-
-[[statement]]
-kind = "set"
 subject = "var:nattarbete-minst-halften"
-fields = { "description" = "Arbetar natt minst hälften av arbetsdagarna" }
+fields = { "description" = "Arbetar natt minst hälften av arbetsdagarna. 2019 och 2021 härleds variabeln ur AKU:s frågor om nattarbete i huvudsysslan." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDefinitionen anger kväll men etiketter och värden anger nattarbete.\ncatalog:valueset:9952\ncatalog:variable_text:3700:17897:18262"
 
 [[statement]]
@@ -14487,12 +14373,6 @@ evidence = "#2100 group name: slug words restored from the member and register l
 
 [[statement]]
 kind = "set"
-subject = "set:lanstillhorighet"
-fields = { "label" = "Länstillhörighet" }
-evidence = "#2100 group name: slug words restored from catalog wording; kept on review."
-
-[[statement]]
-kind = "set"
 subject = "set:meningsfullt-arbete"
 fields = { "label" = "Meningsfullt arbete" }
 evidence = "#2100 group name: a member label slugifies to the group slug; kept on review."
@@ -14808,18 +14688,6 @@ kind = "set"
 subject = "set:yrke-i-huvudsysslan"
 fields = { "label" = "Yrke i huvudsysslan" }
 evidence = "#2100 group name: slug words restored from the member and register labels; kept on review."
-
-[[statement]]
-kind = "set"
-subject = "set:yrkesbyte-pa-grund-av-besvar"
-fields = { "label" = "Yrkesbyte på grund av besvär" }
-evidence = "#2100 group name: slug words restored from catalog wording, then adjusted on review (casing)."
-
-[[statement]]
-kind = "set"
-subject = "var:annatarb05-3851"
-fields = { "label" = "Risk att mot sin vilja förflyttas till annat arbete (version 2005)" }
-evidence = "#2102 same-label cluster 'Risk att mot sin vilja förflyttas till annat arbete' (2 variables): judged different meaning, medium confidence; ANNATARB is derived Ja/Nej from E5A while AnnatArb05 is the 2005 item with a Ja-only code list that runs concurrently."
 
 [[statement]]
 kind = "set"
@@ -15558,8 +15426,8 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:risk-for-ofrivillig-forflyttning"
-fields = { "description" = "Om det förekommer risk att personen mot sin vilja förflyttas till annat arbete. 2007 och 2009 finns också en version där företagare redovisas separat, och 2005 en särskild version av variabeln; från 2011 är huvudvariabeln härledd till enbart ja- och nej-svar." }
-evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nAlla delar frågan; annatarb05 (2007, 2009) särredovisar företagarna, annatarb05-3851 är 2005-versionen, och OP från 2011 anger härledning till ja/nej.\ncatalog:variable_text:10958:9862:10227\ncatalog:variable_text:10958:12784:13149\ncatalog:variable_text:10958:13514:13879\ncatalog:variable_text:10958:14975:15340\ncatalog:variable_text:10959:13514:13879"
+fields = { "description" = "Om det förekommer risk att personen mot sin vilja förflyttas till annat arbete. 2005, 2007 och 2009 finns också en särskild version av variabeln (kolumnen AnnatArb05) med egna företagare som en egen kod; från 2011 är huvudvariabeln härledd till enbart ja- och nej-svar." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nAlla delar frågan; annatarb05 (2005, 2007, 2009) är kolumnen AnnatArb05, vars kodlista 2005, 2007 och 2009 har 3=Egen företagare, och OP från 2011 anger härledning till ja/nej.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05:13514:14610\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05-3851:12784:13149\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb-3851:9862:18993"
 
 [[statement]]
 kind = "set"
@@ -15801,6 +15669,78 @@ subject = "var:undkvinn"
 fields = { "description" = "Om de flesta av urvalspersonens underställda är kvinnor eller män. Frågan ställs till den som har personer direkt eller indirekt underställda sig." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma fråga; senare år lägger till frågenummer och selektionen på att ha underställda.\ncatalog:variable_text:11441:10592:10957\ncatalog:variable_text:11441:12784:13149\ncatalog:variable_text:11441:13514:13879\ncatalog:variable_text:11441:14975:15340"
 
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: AnnatArb05 where key = 'v3851'"
+fields = { "variable" = "annatarb05" }
+evidence = "crates/DESIGN.md (identity): column AnnatArb05, question E5A with one code list, 2005 as in 2007 and 2009.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05-3851:12784:13149\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05:13514:14610"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: BESVABYT where key = 'v42187'"
+fields = { "variable" = "besvar-orsak-yrkesbyte" }
+evidence = "crates/DESIGN.md (identity): column BESVABYT, same question and code list in 1997 and 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/besvar-byte-av-yrke:9862:10227\ncatalog:variable_text:scb/arbetsmiljoundersokningen/besvar-orsak-yrkesbyte:10592:10957"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: BESVARAV where key = 'v42186'"
+fields = { "variable" = "arbetsbesvar-tidigare-yrke" }
+evidence = "crates/DESIGN.md (identity): column BESVARAV, same question and code list in 1997 and 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/besvar-i-tidigare-yrke:9862:10227\ncatalog:variable_text:scb/arbetsmiljoundersokningen/arbetsbesvar-tidigare-yrke:10592:10957"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: FORTFARA where key = 'v42188'"
+fields = { "variable" = "fortfarande-dessa-besvar" }
+evidence = "crates/DESIGN.md (identity): column FORTFARA, same follow-up question under the same filter, with codes of the same meaning, in 1997 and 1999.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/fortfarande-besvar-tidigare-yrke:9862:10227\ncatalog:variable_text:scb/arbetsmiljoundersokningen/fortfarande-dessa-besvar:10592:10957"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: kvallant where key = 'v45870'"
+fields = { "variable" = "kvallsarbete-minst-halvdag" }
+evidence = "crates/DESIGN.md (identity): column kvallant with the same derivation and code list; the 2021 delivery only appends the year to the label.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-halvdag-hs:18628:18993\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-minst-halvdag:12784:18262"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: kvallant where key = 'v45870'"
+fields = { "label" = "Kvällsarbete minst hälften av arbetsdagarna" }
+evidence = "crates/DESIGN.md (identity): column kvallant with the same derivation and code list; the 2021 delivery only appends the year to the label.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-halvdag-hs:18628:18993\ncatalog:variable_text:scb/arbetsmiljoundersokningen/kvallsarbete-minst-halvdag:12784:18262"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: nattant where key = 'v45872'"
+fields = { "variable" = "nattarbete-minst-halften" }
+evidence = "crates/DESIGN.md (identity): column nattant with the same derivation and code list; the 2021 delivery only appends the year to the label.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-halvdag-hs:18628:18993\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-minst-halften:12784:18262"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: nattant where key = 'v45872'"
+fields = { "label" = "Nattarbete minst hälften av arbetsdagarna" }
+evidence = "crates/DESIGN.md (identity): column nattant with the same derivation and code list; the 2021 delivery only appends the year to the label.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-halvdag-hs:18628:18993\ncatalog:variable_text:scb/arbetsmiljoundersokningen/nattarbete-minst-halften:12784:18262"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: Lan where key = 'v49017'"
+fields = { "variable" = "lan" }
+evidence = "crates/DESIGN.md (identity): column Lan, same definition and county code list; 2024 is the next survey year of the same county code.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/lan-enligt-folkbokforingen:19723:20089\ncatalog:variable_text:scb/arbetsmiljoundersokningen/lan:14975:18993"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen-2015: Lan where key = 'v49017'"
+fields = { "label" = "Län" }
+evidence = "crates/DESIGN.md (identity): column Lan, same definition and county code list; 2024 is the next survey year of the same county code.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/lan-enligt-folkbokforingen:19723:20089\ncatalog:variable_text:scb/arbetsmiljoundersokningen/lan:14975:18993"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: VRIDEROF where key = 'v3991' and release = 'r15497'"
+fields = { "variable" = "vriderof" }
+evidence = "Same as r15050: the 1997 column VRIDEROF has a frequency code list (varje dag to inte alls), not the proportion-of-time scale of VridenMy; the definition text under v3991 is the one of VRIDENMY (v3990).\ncatalog:variable_text:scb/arbetsmiljoundersokningen/vriden-arbetsstallning:9862:18993\ncatalog:variable_text:scb/arbetsmiljoundersokningen/vriderof:10592:18993"
+
+[[statement]]
+kind = "set"
+subject = "arbetsmiljoundersokningen: VRIDENMY where key = 'v3990'"
+fields = { "variable" = "vriden-arbetsstallning" }
+evidence = "crates/DESIGN.md (identity): VRIDENMY 1997-2001 and VridenMy from 2005 ask the same question on the same proportion-of-time scale.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/vridenmy:9862:11688\ncatalog:variable_text:scb/arbetsmiljoundersokningen/vriden-arbetsstallning:9862:18993"
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -15916,12 +15856,6 @@ kind = "set"
 subject = "set:vardering-av-arbetets-egenskaper"
 fields = { "description" = "Hur viktiga olika saker i arbetet är enligt personen (mycket, ganska eller inte så viktiga). Frågan ställs endast till ungdomar 16–29 år, och varje variabel avser en egenskap, till exempel lönen, arbetskamraterna eller utvecklingsmöjligheterna." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nMedlemmarna är alternativ i samma fråga till ungdomar 16–29 år.\ncatalog:variable_text:12118:12784:13149"
-
-[[statement]]
-kind = "set"
-subject = "set:yrkesbyte-pa-grund-av-besvar"
-fields = { "description" = "Om besvär var en viktig orsak till att personen bytte yrke." }
-evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda variablerna har samma fråga.\ncatalog:variable_text:11684:9862:10227\ncatalog:variable_text:11686:10592:10957"
 
 [[statement]]
 kind = "set"

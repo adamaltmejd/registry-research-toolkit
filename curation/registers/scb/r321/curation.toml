@@ -4489,18 +4489,6 @@ evidence = "Katalogen anger skilda ägare till samma källkolumn.\ncatalog:occur
 
 [[statement]]
 kind = "set"
-subject = "var:politisk-majoritet-annat-parti-fritext"
-fields = { "sets" = ["politisk-majoritet"] }
-evidence = "Katalogen anger skilda ägare till samma källkolumn.\ncatalog:occurrence:382628\ncatalog:occurrence:382816\ncatalog:occurrence:383149\ncatalog:occurrence:383310"
-
-[[statement]]
-kind = "set"
-subject = "var:politisk-majoritet-annat-parti-fritext"
-fields = { "tags" = ["democracy"] }
-evidence = "Katalogen anger skilda ägare till samma källkolumn.\ncatalog:occurrence:382628\ncatalog:occurrence:382816\ncatalog:occurrence:383149\ncatalog:occurrence:383310"
-
-[[statement]]
-kind = "set"
 subject = "var:politisk-majoritet-centerpartiet"
 fields = { "sets" = ["politisk-majoritet"] }
 evidence = "Variabeln anger Centerpartiets deltagande i den politiska majoriteten.\ncatalog:variable_text:38795:19723:20089"
@@ -11134,3 +11122,15 @@ kind = "set"
 subject = "set:ytterligare-vardavtalssystem"
 fields = { "description" = "Om landstinget eller kommunen har ytterligare vårdavtal inom hälso- och sjukvården, uppdelat på bolagiserade och ideella leverantörer." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda medlemmarna har samma grundtext; leverantörstyp skiljer dem åt.\ncatalog:variable_text:45907:15340:15706"
+
+[[statement]]
+kind = "set"
+subject = "kommuner: Fr1a_9_text where key = 'v48999'"
+fields = { "variable" = "politisk-majoritet-annat-parti" }
+evidence = "crates/DESIGN.md (identity): column Fr1a_9_text is the same free-text party answer in the 2024 survey.\ncatalog:variable_text:scb/lokal-demokrati/politisk-majoritet-annat-parti-fritext:19723:20089\ncatalog:variable_text:scb/lokal-demokrati/politisk-majoritet-annat-parti:16801:17167"
+
+[[statement]]
+kind = "set"
+subject = "regioner: Fr1a_9_text where key = 'v48999'"
+fields = { "variable" = "politisk-majoritet-annat-parti" }
+evidence = "crates/DESIGN.md (identity): column Fr1a_9_text is the same free-text party answer in the 2024 survey.\ncatalog:variable_text:scb/lokal-demokrati/politisk-majoritet-annat-parti-fritext:19723:20089\ncatalog:variable_text:scb/lokal-demokrati/politisk-majoritet-annat-parti:16801:17167"

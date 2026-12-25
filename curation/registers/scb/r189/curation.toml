@@ -2515,6 +2515,15 @@ subject = "var:termin"
 fields = { "description" = "Ordningsnumret för aktuell termin i elevens utbildning. 2002–2003 kodas variabeln i stället med VT och årtalets två sista siffror, för den termin då slutbetyget gavs." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nSamma kolumn; 2002–2003 anger en annan historisk kodning, från 2015 att variabeln är en hjälpvariabel.\ncatalog:variable_text:28686:10043:11869\ncatalog:variable_text:28686:11869:12234\ncatalog:variable_text:28686:16617:20270"
 
+[[statement]]
+kind = "link"
+subject = "var:antal-amnen-ej-natt"
+relation = "continues"
+object = "scb/grundskola-ak9/antal-ettor"
+at = "2012-07-01.."
+evidence = "11b-6: Antal_Ettor (to 2011/2012) is followed by Antal_F (from 2012/2013) as the count of subjects without a pass.\ncatalog:variable_text:scb/grundskola-ak9/antal-ettor:10043:15522\ncatalog:variable_text:scb/grundskola-ak9/antal-amnen-ej-natt:15522:20635"
+caveat = "Kolumnen heter Antal_F från läsåret 2012/13 (tidigare Antal_Ettor) och räknar ämnen med betyget F."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]

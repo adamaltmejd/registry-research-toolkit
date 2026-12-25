@@ -2335,7 +2335,7 @@ evidence = "The 1998 transition replaces five labour-income categories with thir
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: famtyp @1998..2024"
+subject = "individer-och-dodsbon: famtyp @1998.."
 fields = { "variable" = "familjetyp-famtyp" }
 evidence = "The 1998 transition replaces five labour-income categories with thirteen family-composition categories."
 
@@ -12987,25 +12987,13 @@ evidence = "Naturaförmåner är förmåner i tjänst.\ncatalog:variable_text:31
 kind = "set"
 subject = "var:nedsattning-avkastningsskatt-avtal"
 fields = { "sets" = ["nedsattning-avkastningsskatt"] }
-evidence = "Samma avtalsbaserade nedsättningsmarkering är uppdelad per period med nedsattning-avkastningsskatt-pga-avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
+evidence = "Variabeln markerar att avkastningsskatten är nedsatt på grund av avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
 
 [[statement]]
 kind = "set"
 subject = "var:nedsattning-avkastningsskatt-avtal"
 fields = { "tags" = ["taxation"] }
-evidence = "Samma avtalsbaserade nedsättningsmarkering är uppdelad per period med nedsattning-avkastningsskatt-pga-avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
-
-[[statement]]
-kind = "set"
-subject = "var:nedsattning-avkastningsskatt-pga-avtal"
-fields = { "sets" = ["nedsattning-avkastningsskatt"] }
-evidence = "Samma avtalsbaserade nedsättningsmarkering är uppdelad per period med nedsattning-avkastningsskatt-avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
-
-[[statement]]
-kind = "set"
-subject = "var:nedsattning-avkastningsskatt-pga-avtal"
-fields = { "tags" = ["taxation"] }
-evidence = "Samma avtalsbaserade nedsättningsmarkering är uppdelad per period med nedsattning-avkastningsskatt-avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
+evidence = "Variabeln markerar att avkastningsskatten är nedsatt på grund av avtal.\ncatalog:occurrence:265796\ncatalog:occurrence:267618\ncatalog:valueset:7175"
 
 [[statement]]
 kind = "set"
@@ -19329,13 +19317,13 @@ evidence = "Källan beskriver avgiftsunderlaget.\ncatalog:variable_text:31971:16
 kind = "set"
 subject = "var:underlag-efterlevande-pension-forar"
 fields = { "sets" = ["underlag-efterlevandepensionsavgift"] }
-evidence = "Samma avgiftsunderlag för föregående år är perioduppdelat mot scb/iot/underlag-efterlevandepensionsavgift.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
+evidence = "Variabeln är avgiftsunderlaget för föregående år.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
 
 [[statement]]
 kind = "set"
 subject = "var:underlag-efterlevande-pension-forar"
 fields = { "tags" = ["taxation"] }
-evidence = "Samma avgiftsunderlag för föregående år är perioduppdelat mot scb/iot/underlag-efterlevandepensionsavgift.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
+evidence = "Variabeln är avgiftsunderlaget för föregående år.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
 
 [[statement]]
 kind = "set"
@@ -19384,18 +19372,6 @@ kind = "set"
 subject = "var:underlag-efterlevande-pensionsavgift-delperiod-3"
 fields = { "tags" = ["taxation"] }
 evidence = "Källan beskriver avgiftsunderlaget.\ncatalog:variable_text:31976:16436:16801"
-
-[[statement]]
-kind = "set"
-subject = "var:underlag-efterlevandepensionsavgift"
-fields = { "sets" = ["underlag-efterlevandepensionsavgift"] }
-evidence = "Samma avgiftsunderlag för föregående år är perioduppdelat mot scb/iot/underlag-efterlevande-pension-forar.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
-
-[[statement]]
-kind = "set"
-subject = "var:underlag-efterlevandepensionsavgift"
-fields = { "tags" = ["taxation"] }
-evidence = "Samma avgiftsunderlag för föregående år är perioduppdelat mot scb/iot/underlag-efterlevande-pension-forar.\ncatalog:occurrence:266921\ncatalog:occurrence:268720"
 
 [[statement]]
 kind = "set"
@@ -20623,7 +20599,7 @@ evidence = "Both select amounts under compensation code 440, in SEK. The earlier
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: pagsft @2024-01-01..2024-12-31 where key = 'v42404'"
+subject = "individer-och-dodsbon: pagsft @2024.. where key = 'v42404'"
 fields = { "variable" = "pagsft" }
 evidence = "Both select amounts under compensation code 440, in SEK. The earlier AGS disability-pension description and later special-payroll-tax-base description use PAGSFT in the same table, with a non-overlapping handover at day 17897."
 
@@ -27441,7 +27417,7 @@ evidence = "#2102 fold: the label names every folded column. KBIN (1968-77) and 
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: pssp @2019-01-01..2024-12-31 where key = 'v595'"
+subject = "individer-och-dodsbon: pssp @2019.. where key = 'v595'"
 fields = { "variable" = "summa-allman-pension-tjanstepension-tjanst-kuapens-2" }
 evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into summa-allman-pension-tjanstepension-tjanst-kuapens-2: KUAPENS/PKUSSP (1991-2018) and PSSP (2019-) in individer-och-dodsbon: same definition, no value set, adjacent at 2019."
 
@@ -27465,7 +27441,7 @@ evidence = "#2102 fold: the label names every folded column. PKUPENSHB (2011-18)
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: clonf @2019-01-01..2024-12-31 where key = 'v1289'"
+subject = "individer-och-dodsbon: clonf @2019.. where key = 'v1289'"
 fields = { "variable" = "summa-lon-och-formaner-enligt-kontrolluppgifter-ckulonf-2" }
 evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into summa-lon-och-formaner-enligt-kontrolluppgifter-ckulonf-2: CKULONF/KULONS/WKULONF (1991-2018) and CLONF (2019-) in individer-och-dodsbon: same definition, opdefs differ only by naming the components, adjacent at 2019."
 
@@ -27477,7 +27453,7 @@ evidence = "#2102 fold: the label names every folded column. CKULONF/KULONS/WKUL
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: papens @2019-01-01..2024-12-31 where key = 'v1520'"
+subject = "individer-och-dodsbon: papens @2019.. where key = 'v1520'"
 fields = { "variable" = "summa-pension-enligt-kontrolluppgift-kupenst-2" }
 evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into summa-pension-enligt-kontrolluppgift-kupenst-2: KUPENST/PKUPENS (1991-2018) and PAPENS (2019-) in individer-och-dodsbon: same definition, opdefs differ only by naming the components, adjacent at 2019."
 
@@ -27489,7 +27465,7 @@ evidence = "#2102 fold: the label names every folded column. KUPENST/PKUPENS (19
 
 [[statement]]
 kind = "set"
-subject = "individer-och-dodsbon: tlonf @2019-01-01..2024-12-31 where key = 'v21832'"
+subject = "individer-och-dodsbon: tlonf @2019.. where key = 'v21832'"
 fields = { "variable" = "summa-vissa-skattepliktiga-formaner-kulonf-2" }
 evidence = "#2102 evidence rule (maintainer 2026-11-03), succession fold into summa-vissa-skattepliktiga-formaner-kulonf-2: KULONF/TKULONF (1991-2018) and TLONF (2019-) in individer-och-dodsbon: same definition, opdefs differ only by naming the components, adjacent at 2019."
 
@@ -28688,6 +28664,69 @@ subject = "release:bostadshushall/r20243"
 fields = { "table" = "bostadshushall-vx" }
 evidence = "The VX release for 2024 (RegVerID 20243) is a separate SCB file beside \"2024, slutlig version\" (RegVerID 20242). Moved whole to the VX table so that neither release shadows the other."
 
+[[statement]]
+kind = "link"
+subject = "var:bruttoinkomst-individ"
+relation = "continues"
+object = "scb/iot/bruttoinkomst"
+at = "1993-01-01.."
+evidence = "11b-6: BRUTTO (to 1992) is followed by CBRUTTO with the same definition; the operational formula of BRUTTO 1990-1992 is the one CBRUTTO starts with.\ncatalog:variable_text:scb/iot/bruttoinkomst:5113:8401\ncatalog:variable_text:scb/iot/bruttoinkomst-individ:8401:20454"
+caveat = "Kolumnen heter CBRUTTO från 1993 (tidigare BRUTTO)."
+
+[[statement]]
+kind = "link"
+subject = "var:forvarvs-kapitalinkomst-familj"
+relation = "continues"
+object = "scb/iot/finkt"
+at = "1993-01-01.."
+evidence = "11b-6: FINKT (1992) is followed by CFVIKIH with the same definition and operational definition. CFVIKIHT runs concurrently 1998-1999 and is not the successor.\ncatalog:variable_text:scb/iot/finkt:8035:8401\ncatalog:variable_text:scb/iot/forvarvs-kapitalinkomst-familj:8401:20454"
+caveat = "Kolumnen heter CFVIKIH från 1993 (tidigare FINKT)."
+
+[[statement]]
+kind = "link"
+subject = "var:primarinkomst"
+relation = "continues"
+object = "scb/iot/primarinkomst-2"
+at = "1993-01-01.."
+evidence = "11b-6: PRIMINK (1991-1992) is followed by CPRIM with the same definition and operational definition.\ncatalog:variable_text:scb/iot/primarinkomst-2:7670:8401\ncatalog:variable_text:scb/iot/primarinkomst:8401:20454"
+caveat = "Kolumnen heter CPRIM från 1993 (tidigare PRIMINK)."
+
+[[statement]]
+kind = "link"
+subject = "var:sammanraknad-forvarvsinkomst-familj"
+relation = "continues"
+object = "scb/iot/sinkft"
+at = "1993-01-01.."
+evidence = "11b-6: SINKFT (1991-1992) is followed by CSFVIH with the same definition and operational definition. CSFVIHT runs concurrently 1998-1999 and is not the successor.\ncatalog:variable_text:scb/iot/sinkft:7670:8401\ncatalog:variable_text:scb/iot/sammanraknad-forvarvsinkomst-familj:8401:20454"
+caveat = "Kolumnen heter CSFVIH från 1993 (tidigare SINKFT)."
+
+[[statement]]
+kind = "link"
+subject = "var:forvarvsarbetande-arbetsinkomst-storre-an-basbelopp"
+relation = "continues"
+object = "scb/iot/forv"
+at = "1993-01-01.."
+evidence = "11b-6: FORV (to 1992) is followed by BFORV with the same definition, operational definition and value set.\ncatalog:variable_text:scb/iot/forv:2922:8401\ncatalog:variable_text:scb/iot/forvarvsarbetande-arbetsinkomst-storre-an-basbelopp:8401:20454"
+caveat = "Kolumnen heter BFORV från 1993 (tidigare FORV)."
+
+[[statement]]
+kind = "link"
+subject = "var:inkomst-fran-famansforetag"
+relation = "continues"
+object = "scb/iot/tjfoab"
+at = "1993-01-01.."
+evidence = "11b-6: TJFOAB (1991-1992) is followed by TFOAB with the same definition and operational definition. TFOABF is a different measure.\ncatalog:variable_text:scb/iot/tjfoab:7670:8401\ncatalog:variable_text:scb/iot/inkomst-fran-famansforetag:8401:20454"
+caveat = "Kolumnen heter TFOAB från 1993 (tidigare TJFOAB)."
+
+[[statement]]
+kind = "link"
+subject = "var:tkas"
+relation = "continues"
+object = "scb/iot/kas"
+at = "1993-01-01.."
+evidence = "11b-6: KAS (to 1992) is followed by TKAS, whose operational definition names KAS. TKASKU runs beside TKAS without an operational definition and is not linked.\ncatalog:variable_text:scb/iot/kas:2922:8401\ncatalog:variable_text:scb/iot/tkas:8401:10592"
+caveat = "Kolumnen heter TKAS från 1993 (tidigare KAS)."
+
 # Row keys: the columns that identify a row (set row_key).
 
 [[statement]]
@@ -29732,3 +29771,33 @@ kind = "set"
 subject = "var:tpekod"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. Some of its codes state early retirement or sickness benefit (förtidspension, sjukbidrag). SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "individer-och-dodsbon: baavk @2010.. where key = 'v28095'"
+fields = { "variable" = "nedsattning-avkastningsskatt-avtal" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nBAAVK is one column for the reduction of yield tax under a tax treaty, on the same value set.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/iot/nedsattning-avkastningsskatt-pga-avtal:14610:16801\ncatalog:variable_text:scb/iot/nedsattning-avkastningsskatt-avtal:9862:13879"
+
+[[statement]]
+kind = "set"
+subject = "individer-och-dodsbon: aepavgx @2009 where key = 'v24165'"
+fields = { "variable" = "underlag-efterlevande-pension-forar" }
+evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nAEPAVGX is one column for the base of the survivor's pension contribution.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/iot/underlag-efterlevandepensionsavgift:14245:14610\ncatalog:variable_text:scb/iot/underlag-efterlevande-pension-forar:14975:15340\ncatalog:variable_text:scb/iot/underlag-efterlevande-pension-forar:17167:17532"
+
+[[statement]]
+kind = "link"
+subject = "var:sjukpenning-skattefri-isjuk-2"
+relation = "continues"
+object = "scb/iot/sjukpenning-skattefri-sjukpf-2"
+at = "1990-01-01.."
+evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nSCB gives hundreds of kronor for 1981-1989 and kronor from 1990, and only the 1983-1989 rows say the amount is paid through the voluntary sickness insurance.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/iot/sjukpenning-skattefri-sjukpf-2:4018:4748\ncatalog:variable_text:scb/iot/sjukpenning-skattefri-sjukpf-2:4748:7305\ncatalog:variable_text:scb/iot/sjukpenning-skattefri-isjuk-2:7305:14610"
+caveat = "SCB anger enheten 100-tal kronor för 1981–1989 och kronor från 1990. För 1983–1989 beskriver SCB beloppet som utbetalat genom den frivilliga sjukpenningförsäkringen; det står inte från 1990."
+
+[[statement]]
+kind = "link"
+subject = "var:slutlig-skatt-familj-sktotf-3"
+relation = "continues"
+object = "scb/iot/slutlig-skatt-familj-sktotf-2"
+at = "1990-01-01.."
+evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nSCB gives kronor for 1983-1989 and hundreds of kronor for 1990-1997.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/iot/slutlig-skatt-familj-sktotf-2:4748:5844\ncatalog:variable_text:scb/iot/slutlig-skatt-familj-sktotf-2:5844:6940\ncatalog:variable_text:scb/iot/slutlig-skatt-familj-sktotf-2:6940:7305\ncatalog:variable_text:scb/iot/slutlig-skatt-familj-sktotf-3:7305:10227"
+caveat = "SCB anger enheten kronor för 1983–1989 och 100-tal kronor för 1990–1997. Kontrollera enheten innan serierna läggs samman."
