@@ -87,12 +87,27 @@ impl Step {
 }
 
 /// A launched step's `spec.json`: the step as launched, its marker included, and
-/// the boot it was launched in.
+/// the boot and moment it was launched in.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Spec {
     step: Step,
     boot: Option<String>,
+    /// Before anything of the step started, as `/proc` gives a process's start
+    /// time. `None` off Linux, and in a step launched by 0.124.0 or before.
+    since: Option<u64>,
+}
+
+/// Now, as `/proc` gives a process's start time: that of a thread made to read it.
+#[cfg(target_os = "linux")]
+fn now_started() -> Option<u64> {
+    let read = || Stat::of("thread-self").ok().map(|s| s.start);
+    std::thread::spawn(read).join().ok().flatten()
+}
+
+#[cfg(not(target_os = "linux"))]
+fn now_started() -> Option<u64> {
+    None
 }
 
 /// This boot's id (Linux), which a clock step does not move as it moves `btime`.
@@ -298,9 +313,10 @@ pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
         &Spec {
             step,
             boot: boot_id(),
+            since: now_started(),
         },
     )?;
-    let child = Command::new(exe)
+    let mut child = Command::new(exe)
         .arg("supervise")
         .arg(dir)
         .process_group(0)
@@ -314,7 +330,13 @@ pub fn start(exe: &Path, dir: &Path, mut step: Step) -> io::Result<Child> {
         pid: child.id(),
         start: String::new(),
     });
-    json_file(&dir.join(SUPERVISOR), &proc)?;
+    // Unnamed, it would be taken for lost: it goes before it can start a command
+    // the runner has already looked for.
+    if let Err(e) = json_file(&dir.join(SUPERVISOR), &proc) {
+        let _ = child.kill();
+        let _ = child.wait();
+        return Err(e);
+    }
     Ok(child)
 }
 
@@ -455,24 +477,27 @@ pub fn kill_left(dir: &Path, unread_holds: bool) -> bool {
         say(dir, "its spec.json names no marker");
         return false;
     };
-    let first = read_json::<Proc>(&dir.join(SUPERVISOR));
-    kill_marked(dir, mark, first.as_ref(), unread_holds)
+    // A step from before `since` was recorded is bounded by its supervisor's start.
+    let since = spec
+        .since
+        .or_else(|| read_json::<Proc>(&dir.join(SUPERVISOR))?.start.parse().ok());
+    kill_marked(dir, mark, since, unread_holds)
 }
 
 /// Kills every process of the runner's own account whose environment holds the
 /// [`MARKER`] entry `mark`, whatever its process group (a job's background worker
 /// outlives its shell), and says whether none is left. A process that started before
-/// `first` cannot hold it. A process that cannot be told apart is named in the runner's
+/// `since` cannot hold it. A process that cannot be told apart is named in the runner's
 /// log, and counts as left if `unread_holds`. A job that clears its environment for a
 /// child escapes this; the container backend is the stronger plan (DESIGN.md).
 #[cfg(target_os = "linux")]
 #[must_use]
-pub fn kill_marked(dir: &Path, mark: &str, first: Option<&Proc>, unread_holds: bool) -> bool {
+pub fn kill_marked(dir: &Path, mark: &str, since: Option<u64>, unread_holds: bool) -> bool {
     let scan = Scan {
         dir,
         entry: format!("{MARKER}={mark}").into_bytes(),
         me: nix::unistd::getuid().as_raw(),
-        start: first.and_then(|p| p.start.parse().ok()),
+        start: since,
         unread_holds,
     };
     for _ in 0..PASSES {
@@ -668,7 +693,7 @@ struct Stat {
 
 #[cfg(target_os = "linux")]
 impl Stat {
-    fn of(pid: u32) -> io::Result<Stat> {
+    fn of(pid: impl std::fmt::Display) -> io::Result<Stat> {
         let stat = std::fs::read(format!("/proc/{pid}/stat"))?;
         let malformed = || io::Error::other("a stat line it cannot parse");
         let fields = stat_fields(&stat).ok_or_else(malformed)?;
@@ -717,6 +742,6 @@ pub fn kill_left(dir: &Path, _unread_holds: bool) -> bool {
 /// Nothing is scanned elsewhere: the step's group is all that is stopped.
 #[cfg(not(target_os = "linux"))]
 #[must_use]
-pub fn kill_marked(_dir: &Path, _mark: &str, _first: Option<&Proc>, _unread_holds: bool) -> bool {
+pub fn kill_marked(_dir: &Path, _mark: &str, _since: Option<u64>, _unread_holds: bool) -> bool {
     true
 }

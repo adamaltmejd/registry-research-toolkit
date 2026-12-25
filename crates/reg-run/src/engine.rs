@@ -38,8 +38,10 @@ const HOLD: Duration = Duration::from_mins(30);
 const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
 /// How long the hold outlasts a sync, for the laptop to close its tunnel and release it.
 const AFTER_SYNC: Duration = Duration::from_mins(2);
-/// Gate runs a run may take; a lost one past this is the runner's error.
+/// Gate runs a run may take; a lost one past this ends the run `interrupted`.
 const GATE_ATTEMPTS: u32 = 3;
+/// How long the scheduler leaves a run whose record it could not write.
+const RETRY: Duration = Duration::from_secs(5);
 /// How much of a failed sync's log `reg-run packages` is shown: lines, and bytes.
 const SYNC_LOG_LINES: usize = 40;
 const SYNC_LOG_BYTES: u64 = 4096;
@@ -150,6 +152,17 @@ impl From<&'static str> for SyncFailed {
 /// can come while the run is already `running`.
 pub type Watched = (Status, Option<WaitReason>, Option<String>, Option<Earlier>);
 
+/// A step the record to be names, started once that is written ([`Engine::spawn`]).
+struct Launch {
+    dir: PathBuf,
+    step: Step,
+    /// A job's hold on the project's queue lock until it has started: `keys
+    /// new-epoch` cannot arm in between.
+    _queue: Option<fs::File>,
+    /// The job was handed the armed new epoch, disarmed once it has started.
+    takes_epoch: bool,
+}
+
 pub struct Engine {
     pub store: Store,
     exe: PathBuf,
@@ -167,6 +180,8 @@ pub struct Engine {
     /// ([`Engine::tick`]), updated under the runs lock. Absent for runs that are
     /// not queued or have not yet been observed blocked by a tick.
     wait_reasons: Mutex<BTreeMap<u64, WaitReason>>,
+    /// When the scheduler last failed to write each run's record ([`RETRY`]).
+    unrecorded: Mutex<BTreeMap<u64, Instant>>,
     /// When environments were last cleaned ([`CLEAN_EVERY`]).
     cleaned: Mutex<Option<Instant>>,
     /// Held while the gate renders a review: one render at a time, so several tabs
@@ -286,6 +301,7 @@ impl Engine {
             children: Mutex::new(Vec::new()),
             hold: Mutex::new(None),
             wait_reasons: Mutex::new(BTreeMap::new()),
+            unrecorded: Mutex::new(BTreeMap::new()),
             cleaned: Mutex::new(None),
             rendering: Mutex::new(()),
             _owner: owner,
@@ -398,10 +414,39 @@ impl Engine {
             .flatten()
     }
 
-    fn save(&self, run: &Run) {
-        if let Err(e) = self.store.save(run) {
-            eprintln!("reg-run: run {}: the record: {e}", run.id);
+    /// Writes `next`, and only then takes it in `run`'s place: the run list never
+    /// says more than the record.
+    fn record(&self, run: &mut Run, next: Run) -> io::Result<()> {
+        self.store
+            .save(&next)
+            .inspect_err(|e| eprintln!("reg-run: run {}: the record: {e}", next.id))?;
+        *run = next;
+        Ok(())
+    }
+
+    /// The scheduler's change of a run: [`Engine::record`], and only then the step
+    /// it names. When the record cannot be written the run stays as it was, nothing
+    /// is started, and it is left alone for [`RETRY`].
+    fn apply(&self, run: &mut Run, next: Run, launch: Option<Launch>) {
+        let made_store = run.cache_folder.is_none() && next.cache_folder.is_some_and(|f| f.made);
+        if self.record(run, next).is_ok() {
+            if let Some(launch) = launch {
+                self.spawn(run, launch);
+            }
+            return;
         }
+        locked(&self.unrecorded).insert(run.id, Instant::now());
+        // Left, the retry would find a store the runner did not make (DESIGN.md,
+        // "Caches"). Only an empty folder goes.
+        if made_store && let Some(name) = &run.cache {
+            let _ = fs::remove_dir(self.store.cache(&run.project, name));
+        }
+    }
+
+    fn paused(&self, id: u64) -> bool {
+        locked(&self.unrecorded)
+            .get(&id)
+            .is_some_and(|at| at.elapsed() < RETRY)
     }
 
     /// Records a run of `job` at `branch`'s commit, checked in order (DESIGN.md,
@@ -520,8 +565,8 @@ impl Engine {
             .map(|e| e.status(&format!("a submit to {project}")))
     }
 
-    /// Applies `change` to run `id` and records it; the run list takes the change
-    /// only once the record is written, so an answer never outruns the state.
+    /// Applies `change` to run `id` and records it ([`Engine::record`]), so an
+    /// answer never outruns the state.
     fn change(
         &self,
         id: u64,
@@ -531,12 +576,7 @@ impl Engine {
         let run = runs.get_mut(&id).ok_or("unknown_run")?;
         let mut next = run.clone();
         change(&mut next)?;
-        self.store.save(&next).map_err(|e| {
-            eprintln!("reg-run: run {id}: the record: {e}");
-            "runner_error"
-        })?;
-        *run = next;
-        Ok(())
+        self.record(run, next).map_err(|_| "runner_error")
     }
 
     /// Cancels a run that has not reached the gate's end: a queued or
@@ -590,12 +630,7 @@ impl Engine {
         } else {
             Status::StartRejected
         });
-        self.store.save(&next).map_err(|e| {
-            eprintln!("reg-run: run {id}: the record: {e}");
-            "runner_error"
-        })?;
-        *run = next;
-        Ok(())
+        self.record(run, next).map_err(|_| "runner_error")
     }
 
     /// What a human approves a start on (DESIGN.md, "A run"): the run, where its
@@ -841,9 +876,7 @@ impl Engine {
             seq,
         });
         next.set(Status::Approved);
-        self.store.save(&next).map_err(|_| "runner_error")?;
-        *run = next;
-        Ok(())
+        self.record(run, next).map_err(|_| "runner_error")
     }
 
     /// A reviewer rejects the export of run `id`, with an optional note for the
@@ -923,7 +956,7 @@ impl Engine {
     /// record stays for every run. Queued and approval-waiting runs are left alone.
     fn sweep(&self, runs: &mut BTreeMap<u64, Run>, config: &Config) {
         let cutoff = now().saturating_sub(u64::from(config.retention_days) * 86_400);
-        for run in runs.values_mut().filter(|r| !r.swept) {
+        for run in runs.values_mut().filter(|r| !r.swept && !self.paused(r.id)) {
             let last = run.history.last().map_or(0, |c| c.at);
             if last > cutoff
                 || matches!(
@@ -934,7 +967,13 @@ impl Engine {
                 continue;
             }
             if run.status == Status::AwaitingReview {
-                run.set(Status::Expired);
+                let mut next = run.clone();
+                next.set(Status::Expired);
+                // Expired on disk before anything of it goes.
+                self.apply(run, next, None);
+                if run.status != Status::Expired {
+                    continue;
+                }
             }
             let dir = self.store.run_dir(run.id);
             let Ok(entries) = fs::read_dir(&dir) else {
@@ -963,8 +1002,9 @@ impl Engine {
                     clean = false;
                 }
             }
-            run.swept = clean;
-            self.save(run);
+            let mut next = run.clone();
+            next.swept = clean;
+            self.apply(run, next, None);
         }
     }
 
@@ -1538,7 +1578,8 @@ impl Engine {
     /// Kills what the stopped sync under the hold `id` names left outside its group
     /// ([`backend::kill_marked`]), keeping the slot while that takes.
     fn stop_left(&self, id: u64, tmp: &Path, mark: &str, first: Option<&backend::Proc>) {
-        while !backend::kill_marked(tmp, mark, first, true) {
+        let since = first.and_then(|p| p.start.parse().ok());
+        while !backend::kill_marked(tmp, mark, since, true) {
             if let Some(h) = locked(&self.hold).as_mut().filter(|h| h.id == id) {
                 h.until = h.until.max(Instant::now() + HOLD);
             }
@@ -1697,13 +1738,15 @@ impl Engine {
         let folders = locked(&self.folders).clone();
         for id in ids(&runs, Status::Running) {
             let earlier = last_use(&runs, id);
-            let Some(run) = runs.get_mut(&id) else {
+            let Some(run) = runs.get_mut(&id).filter(|_| !self.paused(id)) else {
                 continue;
             };
-            let before = (run.status, run.step, run.gate_attempts);
-            self.advance(run, &config, earlier);
-            if before != (run.status, run.step, run.gate_attempts) {
-                self.save(run);
+            let mut next = run.clone();
+            let launch = self.advance(&mut next, &config, earlier);
+            if (run.status, run.step, run.gate_attempts)
+                != (next.status, next.step, next.gate_attempts)
+            {
+                self.apply(run, next, launch);
             }
         }
         self.clear_tmp(&runs);
@@ -1742,8 +1785,11 @@ impl Engine {
             // after the reload that removed it (the reload ends the queued ones): the
             // run ends, as its start would, holding nothing back.
             let Some(server) = config.projects.get(&run.project) else {
-                Self::finish(run, Status::GateConfigMismatch);
-                self.save(run);
+                if !self.paused(id) {
+                    let mut next = run.clone();
+                    Self::finish(&mut next, Status::GateConfigMismatch);
+                    self.apply(run, next, None);
+                }
                 continue;
             };
             let key = (server.data.clone(), server.output.clone());
@@ -1767,13 +1813,21 @@ impl Engine {
                 reasons.insert(run.id, reason);
                 continue;
             }
-            self.start(run, &config, earlier);
-            if run.status == Status::Running {
-                cpus += run.cpus;
-                memory += run.memory;
-                ahead.push(AheadEntry::of(run, run_folders(run)));
+            if !self.paused(id) {
+                let mut next = run.clone();
+                let launch = self.start(&mut next, &config, earlier);
+                self.apply(run, next, launch);
             }
-            self.save(run);
+            match run.status {
+                Status::Running => {
+                    cpus += run.cpus;
+                    memory += run.memory;
+                    ahead.push(AheadEntry::of(run, run_folders(run)));
+                }
+                // Its record could not be written: later runs do not pass it.
+                Status::Queued => ahead.push(AheadEntry::of(run, Some(key))),
+                _ => {}
+            }
         }
         *locked(&self.wait_reasons) = reasons;
     }
@@ -1787,20 +1841,25 @@ impl Engine {
         })
     }
 
-    fn finish(run: &mut Run, status: Status) {
+    /// Ends the run; `None`, since an ended run starts no step.
+    fn finish(run: &mut Run, status: Status) -> Option<Launch> {
         run.step = None;
         run.set(status);
+        None
     }
 
-    fn fail(run: &mut Run, what: &str, e: &dyn std::fmt::Display) {
+    fn fail(run: &mut Run, what: &str, e: &dyn std::fmt::Display) -> Option<Launch> {
         eprintln!("reg-run: run {}: {what}: {e}", run.id);
-        Self::finish(run, Status::RunnerError);
+        Self::finish(run, Status::RunnerError)
     }
 
-    /// Starts a prepared step under its supervisor. The record names the step
-    /// before the supervisor starts, so a restart in between finds the step lost,
-    /// never a supervisor that no record watches.
-    fn launch(&self, run: &mut Run, name: StepName, dir: &Path, step: io::Result<Step>) {
+    /// Names a prepared step in the run; it starts once that is recorded.
+    fn launch(
+        run: &mut Run,
+        name: StepName,
+        dir: PathBuf,
+        step: io::Result<Step>,
+    ) -> Option<Launch> {
         let step = match step {
             Ok(step) => step,
             Err(e) => return Self::fail(run, "preparing a step", &e),
@@ -1809,16 +1868,32 @@ impl Engine {
         if run.status != Status::Running {
             run.set(Status::Running);
         }
-        if let Err(e) = self.store.save(run) {
-            return Self::fail(run, "the record", &e);
-        }
-        match backend::start(&self.exe, dir, step) {
-            Ok(child) => locked(&self.children).push(child),
-            Err(e) => Self::fail(run, "starting a step", &e),
+        Some(Launch {
+            dir,
+            step,
+            _queue: None,
+            takes_epoch: false,
+        })
+    }
+
+    /// Starts a recorded step under its supervisor. The record names it first, so
+    /// a restart in between finds the step lost, never a supervisor that no record
+    /// watches; one that does not start now is found lost by the next pass.
+    fn spawn(&self, run: &Run, launch: Launch) {
+        match backend::start(&self.exe, &launch.dir, launch.step) {
+            Ok(child) => {
+                locked(&self.children).push(child);
+                if launch.takes_epoch {
+                    self.store.clear_epoch_request(&run.project);
+                }
+            }
+            Err(e) => eprintln!("reg-run: run {}: starting a step: {e}", run.id),
         }
     }
 
-    fn advance(&self, run: &mut Run, config: &Config, earlier: Earlier) {
+    /// Moves a running run on, in `run` alone: the step to start once that is
+    /// recorded.
+    fn advance(&self, run: &mut Run, config: &Config, earlier: Earlier) -> Option<Launch> {
         let Some(dir) = self.step_dir(run) else {
             return Self::fail(run, "running with no step", &"state");
         };
@@ -1836,19 +1911,19 @@ impl Engine {
                 if run.cancel_requested {
                     backend::cancel_again(&dir);
                 }
-                return;
+                return None;
             }
             State::Ended(end) => {
                 // A cancel can come just after the step's own end.
                 let stopped = run.cancel_requested || matches!(end, End::Cancelled | End::Timeout);
                 if (stopped || run.step == Some(StepName::Job)) && !kill_left(&dir, stopped) {
-                    return;
+                    return None;
                 }
                 end
             }
             // Then a lost gate step is run again into a fresh folder (the gate is
             // deterministic), and anything else lost is interrupted.
-            State::Lost if !kill_left(&dir, true) => return,
+            State::Lost if !kill_left(&dir, true) => return None,
             State::Lost
                 if run.step == Some(StepName::Gate) && run.gate_attempts < GATE_ATTEMPTS =>
             {
@@ -1880,14 +1955,14 @@ impl Engine {
                 if run.export {
                     run.key_epoch = self.store.key_epoch(&run.project);
                 }
-                self.after_job(run, config, end);
+                self.after_job(run, config, end)
             }
             Some(StepName::Gate) => self.after_gate(run, config, end),
-            None => {}
+            None => None,
         }
     }
 
-    fn after_job(&self, run: &mut Run, config: &Config, end: End) {
+    fn after_job(&self, run: &mut Run, config: &Config, end: End) -> Option<Launch> {
         // The admin's list as it is now: a reload while the job ran applies to it.
         let messages = config.projects.get(&run.project).map(|p| &p.messages);
         let messages = messages.unwrap_or(const { &BTreeMap::new() });
@@ -1904,13 +1979,13 @@ impl Engine {
         }
     }
 
-    fn after_gate(&self, run: &mut Run, config: &Config, end: End) {
+    fn after_gate(&self, run: &mut Run, config: &Config, end: End) -> Option<Launch> {
         match gate::status_for(end) {
             _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
             Status::AwaitingReview => match self.seal(run, config) {
                 Ok(sealed) => {
                     run.sealed = Some(sealed);
-                    Self::finish(run, Status::AwaitingReview);
+                    Self::finish(run, Status::AwaitingReview)
                 }
                 Err(e) => Self::fail(run, "sealing", &e),
             },
@@ -1918,7 +1993,7 @@ impl Engine {
                 if let Status::GateRefused(category) = status {
                     run.findings = self.findings(run, category);
                 }
-                Self::finish(run, status);
+                Self::finish(run, status)
             }
         }
     }
@@ -1936,7 +2011,7 @@ impl Engine {
     /// Queued to running: the gate pins again (the config may have been
     /// reloaded), the snapshot, the run's folders, the gate's config check on the
     /// run's pins, then `validate`, or the job straight away when it has none.
-    fn start(&self, run: &mut Run, config: &Config, earlier: Earlier) {
+    fn start(&self, run: &mut Run, config: &Config, earlier: Earlier) -> Option<Launch> {
         let repo = self.store.repo(&run.project);
         let commit = run.commit.clone().unwrap_or_default();
         let (Some(server), Some(runner)) = (
@@ -2024,7 +2099,7 @@ impl Engine {
                 stderr: Some(dir.join("validate/log")),
             })
         })();
-        self.launch(run, StepName::Validate, &dir.join("validate"), step);
+        Self::launch(run, StepName::Validate, dir.join("validate"), step)
     }
 
     /// A starting run's folders: fresh scratch folders, the read-only snapshot with
@@ -2117,7 +2192,7 @@ impl Engine {
     }
 
     /// `earlier`: who had the run's store before it ([`last_use`]).
-    fn start_job(&self, run: &mut Run, config: &Config, earlier: Earlier) {
+    fn start_job(&self, run: &mut Run, config: &Config, earlier: Earlier) -> Option<Launch> {
         let dir = self.store.run_dir(run.id);
         // Held while the request is read and the job starts: `keys new-epoch` cannot
         // arm in between.
@@ -2125,7 +2200,7 @@ impl Engine {
             Ok(queue) => queue,
             Err(e) => return Self::fail(run, "the project's queue lock", &e),
         };
-        // In the record the launch saves, so a restart knows the job had the store.
+        // Recorded with the step, so a restart knows the job had the store.
         run.earlier = Some(earlier);
         let cache = self.make_cache(run).map(|(path, folder)| {
             // A folder made now is empty, whoever had the name before.
@@ -2145,6 +2220,8 @@ impl Engine {
                 .jobs
                 .get(&run.job)
                 .ok_or_else(|| io::Error::other("the job is gone"))?;
+            // A start whose record was not written left one: no job has run in it.
+            fsx::remove(&dir.join("job"))?;
             fs::create_dir(dir.join("job"))?;
             // Why the job gets no store is said where the human looks, its log.
             let cache = cache.inspect_err(|e| {
@@ -2183,19 +2260,20 @@ impl Engine {
                 stderr: log,
             })
         })();
-        self.launch(run, StepName::Job, &dir.join("job"), step);
-        // A job that did not start had nothing of the store.
-        if run.status != Status::Running {
+        let launch = Self::launch(run, StepName::Job, dir.join("job"), step);
+        // A job that does not start has nothing of the store.
+        if launch.is_none() {
             run.earlier = None;
         }
-        if new_epoch && run.step == Some(StepName::Job) {
-            self.store.clear_epoch_request(&run.project);
-        }
-        drop(queue);
+        launch.map(|launch| Launch {
+            _queue: Some(queue),
+            takes_epoch: new_epoch,
+            ..launch
+        })
     }
 
     /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked.
-    fn start_gate(&self, run: &mut Run, config: &Config) {
+    fn start_gate(&self, run: &mut Run, config: &Config) -> Option<Launch> {
         let binary = match fs::read(&config.gate.binary) {
             Ok(bytes) => sha256_hex(&bytes),
             Err(e) => return Self::fail(run, "the gate binary", &e),
@@ -2236,7 +2314,7 @@ impl Engine {
                 stderr: log,
             })
         })();
-        self.launch(run, StepName::Gate, &gate_dir.join("step"), step);
+        Self::launch(run, StepName::Gate, gate_dir.join("step"), step)
     }
 
     /// Seals a pass (DESIGN.md, "Sealing"): the receipt's SHA-256, the receipt
