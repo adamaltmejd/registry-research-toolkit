@@ -122,6 +122,14 @@
           "support": "n_persons",
           "cells": true,
           "nonzero": "nonzero_true"
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "role": "statistic",
+          "support": "n_persons",
+          "cells": true,
+          "nonzero": "nonzero_true"
         }
       ]
     },

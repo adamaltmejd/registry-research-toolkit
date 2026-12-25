@@ -1380,15 +1380,22 @@ export_gate <- local({
     }
   }
 
-  # Per row: whether a cell statistic's nonzero is read: every row but one whose
-  # rank parameters make it a model of two or more. A file without them, or a row
-  # with a null count, is read.
-  contributor_rows <- function(cand) {
+  # Per row: whether rank's parameters make it a model of two or more; not in a
+  # file without them, or where the count is null.
+  regression_rows <- function(cand) {
     df <- df_of(cand)
     if (is.null(df)) {
-      return(rep(TRUE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
+      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
     }
-    !(compare("greater", cand$columns[[df$parameters]], int64(1)) %in% TRUE)
+    compare("greater", cand$columns[[df$parameters]], int64(1)) %in% TRUE
+  }
+
+  # Per row: whether a statistic's nonzero is read: everywhere but on a
+  # regression's term, the cell statistic estimate on a regression row. Any
+  # other figure beside it, a project's own mean included, is read.
+  contributor_rows <- function(cand, col) {
+    term <- isTRUE(col$cells) && col$name == "estimate"
+    !(regression_rows(cand) & term)
   }
 
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
@@ -1425,10 +1432,9 @@ export_gate <- local({
           if (!is.null(col$parameters) && col$name != "rank") {
             unsupported <- unsupported | is_null(columns[[col$parameters]])
           }
-          # The non-zero contributors the statistic names; on a cell statistic,
-          # read where contributor_rows() says.
+          # The non-zero contributors the statistic names, where they are read.
           if (!is.null(col$nonzero)) {
-            needs <- if (isTRUE(col$cells)) contributor_rows(cand) else TRUE
+            needs <- contributor_rows(cand, col)
             unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
@@ -1632,18 +1638,21 @@ export_gate <- local({
     }
     # A statistic with 1 to min_contributors less one non-zero contributors goes:
     # it times the published N is their total, which one of two can take their
-    # own value from. On a cell statistic, read where contributor_rows() says,
-    # and with it every statistic on the row's cells.
+    # own value from. A regression's term is not read (contributor_rows()). A
+    # cell statistic on any row but a regression's takes every statistic on the
+    # row's cells with it; on a regression row it goes alone, the model's terms
+    # staying.
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero)) next
-      few <- small(columns[[col$nonzero]], policy$min_contributors) %in% TRUE
-      gone <- col$name
+      few <- small(columns[[col$nonzero]], policy$min_contributors) %in% TRUE &
+        contributor_rows(cand, col)
+      suppress(col$name, few, "contributors_too_small")
       if (isTRUE(col$cells)) {
-        few <- few & contributor_rows(cand)
-        on_cells <- Filter(function(c) isTRUE(c$cells), cand$spec$columns)
-        gone <- union(gone, vapply(on_cells, function(c) c$name, ""))
+        whole <- few & !regression_rows(cand)
+        for (c in Filter(function(c) isTRUE(c$cells), cand$spec$columns)) {
+          suppress(c$name, whole, "contributors_too_small")
+        }
       }
-      for (name in gone) suppress(name, few, "contributors_too_small")
     }
     # The count the gate wrote on a truth (before suppression): the published N
     # the cluster rule reads. NULL if no count rests on it.
@@ -1873,8 +1882,8 @@ export_gate <- local({
     # mean can do it honestly).
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero) || col$type != "double") next
-      none <- compare("equal", columns[[col$nonzero]]$cast(arrow::int64()), int64(0)) %in% TRUE
-      if (isTRUE(col$cells)) none <- none & contributor_rows(cand)
+      none <- compare("equal", columns[[col$nonzero]]$cast(arrow::int64()), int64(0)) %in% TRUE &
+        contributor_rows(cand, col)
       zero <- as.vector(columns[[col$name]]) == 0
       flag(none & zero %in% FALSE & !is_null(columns[[col$name]]) & is.na(rules[[col$name]]), ZERO_CONTRIBUTORS)
     }

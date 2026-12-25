@@ -1605,8 +1605,8 @@ const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
      only if someone who knows the group could not tell who the largest person is, and have \
      small or local groups and sensitive outcomes merged. A variable that can be negative \
      gets no such flag from the gate, so read its means on small groups yourself.</li>\n\
-     <li>A regression's intercept, or a difference beside its control mean, can give a group's \
-     mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.</li>\n\
+     <li>A regression's intercept, a difference beside its control mean, or a term of a model \
+     without an intercept, can give a group's mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.</li>\n\
      <li>A row flagged <code>zero_contributors</code> has a figure that is not 0 where no \
      value is: check that a missing value was not filled with 0.</li>\n\
      <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \

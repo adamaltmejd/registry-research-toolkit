@@ -152,8 +152,9 @@ control"):
   a truth of 1 or more goes (`cell_key_zero`), statistics go on their
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   A statistic on 1 to `min_contributors` less one of the contributors its `nonzero` counts goes
-  next (`contributors_too_small`; on a cell statistic, on every row but a model of two or
-  more parameters, and then with every statistic on the row's cells).
+  next (`contributors_too_small`; the cell statistic `estimate` on a row of two or more
+  parameters, a regression's term, is not read; a cell statistic on any other row takes
+  every statistic on the row's cells with it).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics and, of the counts, only `clusters`; the cluster rule reads the cluster

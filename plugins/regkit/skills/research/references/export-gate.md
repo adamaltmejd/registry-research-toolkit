@@ -21,7 +21,7 @@ release instead, whose version can be newer than the R file's.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.16.0)       | `d501797f93df92bf6d316b70a3e66f5e7b9f545aa3119947f3ed1e6ddd94f7f0` |
+| `export_gate.R` (0.16.0)       | `17d9bed857b3f744c9466c49b77acff92fa15a901c6f54b2c6b6424a62ab5768` |
 | `aggregates.schema.json` (6)   | `d5db5b13dc0b76f91a22c10e477c21acb348c5766d7482651a6c76c67855ac3a` |
 | `aggregates-min10.policy.json` (8) | `3ae1d9686b9b5ae8f3aa2b1164c86b195193fbaa845ce9d1f7518c702f2fa542` |
 | `cell_key.R` (0.8.0)           | `fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54` |
@@ -232,11 +232,11 @@ count, as the shipped `coefficients.parquet` does. A `wald_chi2` also names
 `fit_params_true` as its own `parameters`, a check-only integer nothing else names, as
 the shipped `models.parquet` does. A mean, standard deviation or estimate names a
 check-only integer column as its `nonzero`, as the shipped ones name `nonzero_true`, and
-its policy sets `min_contributors`; one that names `dominance` must. On a statistic with
-`cells` the count is read on every row but one whose parameter count is 2 or more (in the
-shipped `coefficients.parquet`, on an intercept-only row). Setup refuses either parameter
-binding missing or pointed at another column (`schema_invalid`). Each of these parameter
-counts, and the truths of `n_obs` and `clusters`, is a column of its own that no other field names (one column,
+its policy sets `min_contributors`; one that names `dominance` must. The count is read on every
+row, but not for an `estimate` with `cells` on a row whose parameter count is 2 or more (so
+in the shipped `coefficients.parquet` only on an intercept-only row). Setup refuses either
+parameter binding missing or pointed at another column (`schema_invalid`). Each of these
+parameter counts, and the truths of `n_obs` and `clusters`, is a column of its own that no other field names (one column,
 one role; setup refuses a shared one).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
@@ -405,8 +405,9 @@ reviewer's checks:
 
   A variable that can be negative gets no flag from the gate, so read its means on small
   groups yourself.
-- **A regression's intercept, or a difference beside its control mean,** can give a group's
-  mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.
+- **A regression's intercept, a difference beside its control mean, or a term of a model
+  without an intercept,** can give a group's mean the gate would suppress (1 or 2 persons
+  with a non-zero value): check the group.
 - **A row flagged `zero_contributors`:** a figure that is not 0 where no value is; check
   that a missing value was not filled with 0.
 - **A weighted quantile.** The quantile floors count persons, not weight: where a few

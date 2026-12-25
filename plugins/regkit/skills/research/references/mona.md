@@ -119,11 +119,14 @@ Everything the project writes on MONA stays inside it.
      about firms or other organisations they do not approve it (merge the group or leave
      the figure null, and run again), and about persons it is a prompt to look, not a stop
      (they approve only if someone who knows the group could not tell who the largest person
-     is, and merge small or local groups and sensitive outcomes); a row flagged
+     is, and merge small or local groups and sensitive outcomes), while a variable that can be
+     negative gets no such flag from the gate (they read its means on small groups
+     themselves); a row flagged
      `zero_contributors`, a figure that is not 0 where no value is; a weighted quantile where
      a few persons carry much of the weight; a Total row whose shown groups leave one out,
-     which the difference gives back; and a regression's intercept, or a difference beside
-     its control mean, which can give a group's mean the gate would suppress (1 or 2 persons
+     which the difference gives back; and a regression's intercept, a difference beside its
+     control mean, or a term of a model without an intercept, which can give a
+     group's mean the gate would suppress (1 or 2 persons
      with a non-zero value): check the group
      ([export-gate.md](export-gate.md), "The review on MONA").
    - They zip `output\export\` and send it out through MONA's own export. Nothing else

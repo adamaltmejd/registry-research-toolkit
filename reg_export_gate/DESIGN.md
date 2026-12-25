@@ -446,9 +446,9 @@ partial run is never checked, so it cannot become a releasable output. In order:
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
    truth null, no support cell where it rests on cells, the contributors its `nonzero`
-   names null (on a cell statistic, on any row but a model of two or more parameters), or,
-   for a model statistic of the degrees-of-freedom rule or a cluster count with a non-null
-   truth, its estimation rows or parameters null. Null-ness is Arrow's
+   names null (where they are read: not the cell statistic `estimate` on a row of two or more
+   parameters), or, for a model statistic of the degrees-of-freedom rule or a cluster count
+   with a non-null truth, its estimation rows or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
    (a NaN whose low 32-bit word is 1954, R's `NA_real_` pattern with room for 21 free
    payload bits; `int32` `INT_MIN`; the `int64` NA sentinel), so both gates read
@@ -644,13 +644,14 @@ every figure that names `nonzero` in the shipped schema names the shares too. [O
 of thumb, at least 10 observations and a dominance check (p. 32), is met by the floor on
 the cell's persons and that flag.
 
-On a cell statistic the count is read on every row but a model of two or more parameters,
-and every statistic on the row's cells goes with the figure. In the shipped
-`coefficients.parquet` that is the intercept-only row (`params_true` 1): every other
-estimate, a regression term or a difference, is not read and may be staged without it,
-"generally, regression results can be released" ([O] p. 68). A file without `rank`'s
-parameters, or a row whose count is null, is read, since nothing there says the figure is a
-regression term. A 0/1
+One figure is not read: a regression term, the cell statistic `estimate` on a row of two or
+more parameters. It may be staged without the count, "generally, regression results can be
+released" ([O] p. 68). Every other figure that names `nonzero` is read on every row, a
+project's own mean beside a regression included. A file without `rank`'s parameters, or a
+row whose count is null, holds no regression term. In the shipped `coefficients.parquet`,
+where only `estimate` names `nonzero`, that reads the intercept-only row (`params_true` 1).
+A cell statistic on a row that holds no regression term takes every statistic on the row's
+cells with it; on a regression row it goes alone, and the model's terms stay. A 0/1
 outcome's ones and zeros are floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
 count is `unsupported_statistic`, and more contributors than the row's persons or units
 is `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`

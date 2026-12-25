@@ -1,6 +1,6 @@
 {
   "gate_min": "0.16.0",
-  "description": "A project's own mean on cells names its non-zero contributors, and they are read wherever the row is not known to be a model of two or more parameters: in a file with no parameter count (means.parquet), and on a row whose params_true is null (model_means.parquet, row 1). A mean on 200 persons of whom 2 are not zero is suppressed; 3 and 0 publish. On a row of 2 parameters the count is not read.",
+  "description": "A project's own mean on cells names its non-zero contributors, and they are read on every row: a mean on 200 persons of whom 2 are not zero is suppressed, 3 and 0 publish (means.parquet, a file with no parameter count), and it goes too on a row whose params_true is null (model_means.parquet, row 1) or 2 (row 2). One figure is not read, the regression term: estimate on row 2 publishes beside the suppressed mean.",
   "schema": "schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -126,6 +126,14 @@
             12.5,
             12.5
           ]
+        },
+        {
+          "name": "estimate",
+          "type": "double",
+          "values": [
+            null,
+            3.5
+          ]
         }
       ]
     },
@@ -191,7 +199,11 @@
       "model_means.parquet": {
         "mean": [
           null,
-          12.5
+          null
+        ],
+        "estimate": [
+          null,
+          3.5
         ]
       }
     },
@@ -212,7 +224,8 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1
+            1,
+            2
           ]
         }
       ]

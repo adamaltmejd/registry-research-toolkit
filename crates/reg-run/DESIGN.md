@@ -1009,7 +1009,8 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   other organisations (the pipeline merges the group or nulls it), and to approve one about
   persons only if someone who knows the group could not tell who the largest person is
   (small or local groups and sensitive outcomes are merged); that a regression's intercept,
-  or a difference beside its control mean, can give a group's mean the gate would suppress;
+  a difference beside its control mean, or a term of a model without an intercept, can give
+  a group's mean the gate would suppress;
   and check for what the gate does not stop: a minimum,
   a maximum or a percentile outside `quantiles.parquet`, a small share or an exact count
   given as a statistic (`small_share` misses a percentage), a weighted quantile whose weight sits on a few persons, and a

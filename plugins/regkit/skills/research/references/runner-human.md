@@ -58,10 +58,12 @@ contributor can estimate the largest one's value. About firms or other organisat
 not approve it: have the group merged or the figure left null, and run again. About
 persons it is a prompt to look, not a stop: approve only if someone who knows the group
 could not tell who the largest person is, and have small or local groups and sensitive
-outcomes merged.
+outcomes merged. A variable that can be negative gets no such flag from the gate, so read
+its means on small groups yourself.
 
-A regression's intercept, or a difference beside its control mean, can give a group's mean the
-gate would suppress (1 or 2 persons with a non-zero value): check the group.
+A regression's intercept, a difference beside its control mean, or a term of a model without
+an intercept, can give a group's mean the gate would suppress (1 or 2 persons with a
+non-zero value): check the group.
 
 ## The git remote
 
