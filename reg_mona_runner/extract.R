@@ -1164,7 +1164,11 @@ check_iso_day <- function(x, where) {
 }
 
 check_filter <- function(f, where) {
-  check_object(f, where, c("column", "encoding", "ranges"), "end_column")
+  check_object(f, where, c("column", "encoding", "ranges"), c("end_column", "keep_undated"))
+  # Present only when true, as crates/reg-core/src/manifest.rs reads it.
+  if ("keep_undated" %in% names(f) && !isTRUE(f$keep_undated)) {
+    refuse("manifest", where, ".keep_undated is not true")
+  }
   check_name(f$column, paste0(where, ".column"))
   # A spell table's end column (crates/DESIGN.md, "Spell overlap").
   if (!is.null(f$end_column)) {
@@ -1549,7 +1553,8 @@ describe_ranges <- function(f) {
     ""
   )
   column <- if (is.null(f$end_column)) f$column else paste0(f$column, "-", f$end_column)
-  paste0(column, " (", f$encoding, "): ", paste(ranges, collapse = " OR "))
+  kept <- c(ranges, if (isTRUE(f$keep_undated)) "no period")
+  paste0(column, " (", f$encoding, "): ", paste(kept, collapse = " OR "))
 }
 
 # ---- SQL --------------------------------------------------------------------------
@@ -2045,7 +2050,8 @@ filter_where <- function(file, types) {
     # A spell table (crates/DESIGN.md, "Spell overlap"): a range keeps a spell that
     # starts on or before its `to` and ends on or after its `from`. A NULL or
     # unreadable end reads as NULL, an open spell, and is kept; a NULL start is
-    # dropped as for any filtered file. Each bound is still bound once.
+    # dropped as for any filtered file without keep_undated. Each bound is still
+    # bound once.
     end <- if (!is.null(f$end_column)) filter_key(file, types, end = TRUE)
     ranges <- list()
     for (r in f$ranges) {
@@ -2065,6 +2071,10 @@ filter_where <- function(file, types) {
         parts <- c(list(c(key$sql, "N' IS NOT NULL'")), parts)
       }
       ranges[[length(ranges) + 1L]] <- joined(parts, "AND")
+    }
+    # A request for the whole delivery keeps the rows with no readable period too.
+    if (isTRUE(f$keep_undated)) {
+      ranges[[length(ranges) + 1L]] <- c(key$sql, "N' IS NULL'")
     }
     clauses[[length(clauses) + 1L]] <- joined(ranges, "OR")
   }
@@ -2229,8 +2239,9 @@ count_batch <- function(file, types) {
   )
 }
 
-# The count of a filtered file's rows that pass no range for a NULL or
-# unreadable period value: an aggregate the run log reports.
+# The count of a filtered file's rows whose period value is NULL or unreadable,
+# which its ranges leave out unless the filter keeps them (keep_undated): an
+# aggregate the run log reports.
 null_period_batch <- function(file, types) {
   # Rows the code filter drops are gone whatever their period, so only rows it
   # keeps are counted.
@@ -3269,10 +3280,10 @@ extract_order <- function(path, out, db, run) {
     )
     rows <- extracted$rows
     written <- file.size(file.path(out, f$name))
-    # Rows the filter leaves out for a NULL or unreadable period value, counted
-    # so the order's requester learns of them (an aggregate; NA, an empty field,
-    # for an unfiltered file).
-    dropped <- if (is.null(f$filter)) {
+    # Rows with a NULL or unreadable period value, left out or kept (keep_undated),
+    # counted so the order's requester learns of them (an aggregate; NA, an empty
+    # field, for an unfiltered file).
+    undated <- if (is.null(f$filter)) {
       NA_real_
     } else {
       batch <- null_period_batch(f, resolved[[i]])
@@ -3296,10 +3307,17 @@ extract_order <- function(path, out, db, run) {
     if (rows == 0 && !is.null(f$codes)) {
       note(empty_filter_text(short_name(f$name, format)))
     }
-    if (!is.na(dropped) && dropped > 0) {
+    if (!is.na(undated) && undated > 0) {
       say(layout$note(
         "",
-        paste(format(dropped, scientific = FALSE), "rows left out for a missing period value")
+        paste(
+          format(undated, scientific = FALSE),
+          if (isTRUE(f$filter$keep_undated)) {
+            "rows kept with a missing period value"
+          } else {
+            "rows left out for a missing period value"
+          }
+        )
       ))
     }
     unit <- if (format == "dta") "ms" else "us"
@@ -3322,7 +3340,7 @@ extract_order <- function(path, out, db, run) {
       counts[i],
       length(f$columns),
       describe_filter(f$filter, f$codes),
-      dropped,
+      undated,
       written
     )
     # Written after every file: it is the record a resumed run keeps files by.

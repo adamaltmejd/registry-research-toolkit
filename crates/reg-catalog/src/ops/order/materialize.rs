@@ -376,7 +376,7 @@ fn build(
             &project.sources,
             &mut findings,
         );
-        let scanned = extracted(&holding, &draft);
+        let scanned = extracted(&holding, &draft, open.1);
         let mut owners: BTreeMap<String, Owners> = BTreeMap::new();
         let mut columns: Vec<(ColumnKey, Column)> = Vec::new();
         for (column_id, (key, role, mut refs)) in std::mem::take(&mut draft.columns) {
@@ -576,9 +576,9 @@ fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], is
 
 /// A steward's order file already names every catalog source's files, format and stored
 /// columns; refuse any `delivery` or `stored` fact the manifest also gives. `delivery.period`
-/// is permitted when no materialized file of the source carries a `row_filter` (an order
-/// covering the whole delivery, replacing #2670 item 2's manifest v10). Manual sources have
-/// no manifest files and keep their delivery facts.
+/// is permitted when no materialized file of the source carries a `row_filter` (a table
+/// without a period column, replacing #2670 item 2's manifest v10). Manual sources have no
+/// manifest files and keep their delivery facts.
 fn check_steward_delivery(
     project: &ProjectData,
     files: &[((usize, usize, usize), File)],
@@ -1357,7 +1357,7 @@ fn keys(
     // the row filter widens to the encoding's grain, and an unfiltered file extracts
     // its whole delivery. Only days its tables deliver hold rows: a calendar-year file
     // of a table delivered each autumn needs no key for the spring.
-    let extracted = on_delivered(&extracted(holding, draft), &draft.delivered);
+    let extracted = on_delivered(&extracted(holding, draft, server.open.1), &draft.delivered);
     let per_source: Vec<usize> = draft.days.keys().copied().collect();
     for (r, requirement) in requirements.iter().enumerate() {
         let scope = match requirement["period"].as_str() {
@@ -1788,7 +1788,7 @@ type KeyMapping = (i64, String, Span, bool, String, Option<String>);
 /// The held days a file extracts: its requested days widened to the period column's
 /// grain, or the whole delivery when it has no period column (the row filter's rule)
 /// or is a spell table, whose kept spells reach outside the requested days.
-fn extracted(holding: &Holding, draft: &Draft) -> Vec<Span> {
+fn extracted(holding: &Holding, draft: &Draft, open_end: i64) -> Vec<Span> {
     let union = merge(draft.days.values().flatten().copied().collect());
     match &holding.period_column {
         _ if holding.held.is_empty() => union,
@@ -1799,7 +1799,7 @@ fn extracted(holding: &Holding, draft: &Draft) -> Vec<Span> {
             overlap(
                 &union
                     .iter()
-                    .map(|&d| widen(encoding, d))
+                    .map(|&d| widen(encoding, d, open_end))
                     .collect::<Vec<_>>(),
                 &holding.held,
             )
@@ -1839,8 +1839,9 @@ fn on_delivered(days: &[Span], delivered: &[Span]) -> Vec<Span> {
     }
 }
 
-/// The first and last held day numbers rounded to an encoding's grain.
-fn widen(encoding: Encoding, (lo, hi): Span) -> Span {
+/// The first and last held day numbers rounded to an encoding's grain. The open end has
+/// no next unit to round to and stays.
+fn widen(encoding: Encoding, (lo, hi): Span, open_end: i64) -> Span {
     let start = |iso: &str| -> String {
         match encoding {
             Encoding::Year => format!("{}-01-01", &iso[..4]),
@@ -1861,18 +1862,22 @@ fn widen(encoding: Encoding, (lo, hi): Span) -> Span {
             Encoding::Date | Encoding::Yyyymmdd => reg_core::next_iso_day(iso),
         }
     };
-    let first = iso_day(lo);
-    let last = iso_day(hi - 1);
-    (super::day(&start(&first)), super::day(&next(&last)))
+    let end = if hi >= open_end {
+        hi
+    } else {
+        super::day(&next(&iso_day(hi - 1)))
+    };
+    (super::day(&start(&iso_day(lo))), end)
 }
 
 /// The file's row filter: the union of its sources' requested days, widened to the
-/// encoding's grain, within the held days; none when that covers every held day. Every
-/// finite bound is written, also at the edge of the stated delivery, since the table may
-/// hold rows past it. A table without a period column is extracted whole, which is
-/// reported when the request is narrower; sources sharing a filtered file are told
-/// that each of its columns is extracted over the union. The findings name the extra
-/// days the file's tables deliver, never the physical file or its delivery code (#2409).
+/// encoding's grain, within the held days, every finite bound written, also at the edge
+/// of the stated delivery. A request that covers every held day writes the upper bound
+/// only and keeps rows without a readable period, or no filter when the delivery has no
+/// stated end. A table without a period column is extracted whole, which is reported
+/// when the request is narrower; sources sharing a filtered file are told that each of
+/// its columns is extracted over the union. The findings name the extra days the file's
+/// tables deliver, never the physical file or its delivery code (#2409).
 #[allow(clippy::too_many_lines)]
 fn row_filter(
     server: &Server,
@@ -1931,11 +1936,20 @@ fn row_filter(
         return None;
     };
     let encoding = Encoding::parse(encoding).expect("an admitted encoding");
-    let widened = merge(union.iter().map(|&d| widen(encoding, d)).collect());
+    let widened = merge(
+        union
+            .iter()
+            .map(|&d| widen(encoding, d, server.open.1))
+            .collect(),
+    );
     // A source is told when the grain adds held days around its own request that no
     // source asked for; days another source asked for are `row_filter_union`'s.
     for (s, days) in &draft.days {
-        let around = merge(days.iter().map(|&d| widen(encoding, d)).collect());
+        let around = merge(
+            days.iter()
+                .map(|&d| widen(encoding, d, server.open.1))
+                .collect(),
+        );
         let (extra, twice) = extra(*s, overlap(&minus(&around, &union), &holding.held));
         if !extra.is_empty() {
             let unit = match encoding {
@@ -1955,8 +1969,6 @@ fn row_filter(
         }
     }
     let ranges = overlap(&widened, &holding.held);
-    // The union finding comes before the whole-delivery early return: sources that
-    // jointly cover the delivery still each get every column over the union.
     if draft.days.len() > 1 {
         for (s, days) in &draft.days {
             if *days != union {
@@ -1972,8 +1984,22 @@ fn row_filter(
             }
         }
     }
+    // A request for the whole delivery cuts only what is later than stated, so a later
+    // year in the table is not delivered, while a row from before the stated start, or
+    // without a readable period, is not lost to a wrong statement or a missing date. An
+    // open end leaves nothing to cut.
     if minus(&holding.held, &ranges).is_empty() {
-        return None;
+        let &(_, end) = holding.held.last()?;
+        return (end < server.open.1).then(|| RowFilter {
+            column: column.clone(),
+            end_column: holding.period_end_column.clone(),
+            encoding,
+            ranges: vec![Range {
+                from: None,
+                to: Some(iso_day(end - 1)),
+            }],
+            keep_undated: true,
+        });
     }
     // A kept spell can begin before the request or end after it: its rows reach every
     // held day the source did not ask for, as an unfiltered file's do.
@@ -2001,6 +2027,7 @@ fn row_filter(
                 to: (hi < server.open.1).then(|| iso_day(hi - 1)),
             })
             .collect(),
+        keep_undated: false,
     })
 }
 

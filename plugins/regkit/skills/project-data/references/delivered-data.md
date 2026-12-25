@@ -67,9 +67,10 @@ catalog source's files, format and stored columns. `validate`, `order` and
 `materialize_order` refuse `delivery.path`, `delivery.file`, `delivery.files`,
 `delivery.layout`, `binding.stored`, and `delivery.period` on any row-filtered catalog
 source (`delivery_in_manifest`). `delivery.period` is allowed on a steward catalog source
-whose order covers the whole delivery (no `row_filter`), and `unit`, `unit_key` and
-`statistics` are allowed on any source. Manual sources in a steward project have no
-manifest files and keep their `delivery` and `stored`.
+whose order file has no `row_filter` (its table has no period column, or the order takes a
+whole delivery with no stated end), and `unit`,
+`unit_key` and `statistics` are allowed on any source. Manual sources in a steward
+project have no manifest files and keep their `delivery` and `stored`.
 
 ## Delivered data
 

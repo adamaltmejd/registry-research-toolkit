@@ -1369,7 +1369,8 @@ export interface components {
         };
         /**
          * @description Keep a row whose period value lies in any range; for a spell table, a row whose
-         *     spell overlaps any range (crates/DESIGN.md, "Spell overlap").
+         *     spell overlaps any range (crates/DESIGN.md, "Spell overlap"). With `keep_undated`,
+         *     also a row without a readable period value.
          */
         RowFilter: {
             /** @description The period column; for a spell table, the spell start. */
@@ -1381,6 +1382,11 @@ export interface components {
              *     Absent: the start alone is compared.
              */
             end_column?: string | null;
+            /**
+             * @description Also keep a row whose period value (a spell's start) is missing or unreadable: written when the request covers the whole stated delivery. Only true, never false or null.
+             * @enum {boolean}
+             */
+            keep_undated?: true;
             /** @description Sorted and disjoint. */
             ranges: components["schemas"]["RowFilterRange"][];
         };

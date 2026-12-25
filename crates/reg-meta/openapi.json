@@ -4461,7 +4461,7 @@
       },
       "RowFilter": {
         "type": "object",
-        "description": "Keep a row whose period value lies in any range; for a spell table, a row whose\nspell overlaps any range (crates/DESIGN.md, \"Spell overlap\").",
+        "description": "Keep a row whose period value lies in any range; for a spell table, a row whose\nspell overlaps any range (crates/DESIGN.md, \"Spell overlap\"). With `keep_undated`,\nalso a row without a readable period value.",
         "required": [
           "column",
           "encoding",
@@ -4481,6 +4481,13 @@
               "null"
             ],
             "description": "A spell table's end column, read in the same encoding: a row is kept for a range\nwhen its start is on or before `to` and its end is NULL or on or after `from`.\nAbsent: the start alone is compared."
+          },
+          "keep_undated": {
+            "type": "boolean",
+            "description": "Also keep a row whose period value (a spell's start) is missing or unreadable: written when the request covers the whole stated delivery. Only true, never false or null.",
+            "enum": [
+              true
+            ]
           },
           "ranges": {
             "type": "array",

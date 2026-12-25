@@ -6248,7 +6248,7 @@
         },
         "RowFilter": {
           "additionalProperties": false,
-          "description": "Keep a row whose period value lies in any range; for a spell table, a row whose\nspell overlaps any range (crates/DESIGN.md, \"Spell overlap\").",
+          "description": "Keep a row whose period value lies in any range; for a spell table, a row whose\nspell overlaps any range (crates/DESIGN.md, \"Spell overlap\"). With `keep_undated`,\nalso a row without a readable period value.",
           "properties": {
             "column": {
               "description": "The period column; for a spell table, the spell start.",
@@ -6263,6 +6263,13 @@
                 "string",
                 "null"
               ]
+            },
+            "keep_undated": {
+              "description": "Also keep a row whose period value (a spell's start) is missing or unreadable: written when the request covers the whole stated delivery. Only true, never false or null.",
+              "enum": [
+                true
+              ],
+              "type": "boolean"
             },
             "ranges": {
               "description": "Sorted and disjoint.",

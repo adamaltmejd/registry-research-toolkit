@@ -1,5 +1,5 @@
 {
-  "note": "Fails if a steward project accepts delivery/stored facts that the manifest already gives (path, file, files, layout, stored, or period on a row-filtered file), or refuses delivery.period on an unfiltered file or unit/unit_key on a steward source.",
+  "note": "Fails if a steward project accepts delivery/stored facts that the manifest already gives (path, file, files, layout, stored, or period on a row-filtered file, a whole-delivery request included), or refuses delivery.period on a file with no period column or unit/unit_key on a steward source.",
   "project": {
     "schema_version": "11.0.0",
     "extract_format": "parquet",
@@ -40,7 +40,7 @@
         ]
       },
       {
-        "name": "unfiltered",
+        "name": "whole_delivery",
         "table": "demo/held",
         "period": {
           "from": 2017,
@@ -57,6 +57,25 @@
         "bindings": [
           {
             "variable": "demo/held/value"
+          }
+        ]
+      },
+      {
+        "name": "unfiltered",
+        "table": "demo/owners",
+        "period": {
+          "from": 2017,
+          "to": 2019
+        },
+        "delivery": {
+          "period": {
+            "column": "Year",
+            "encoding": "year"
+          }
+        },
+        "bindings": [
+          {
+            "variable": "demo/owners/id"
           }
         ]
       }

@@ -112,7 +112,8 @@ pub struct File {
 }
 
 /// Keep a row whose period value lies in any range; for a spell table, a row whose
-/// spell overlaps any range (crates/DESIGN.md, "Spell overlap").
+/// spell overlaps any range (crates/DESIGN.md, "Spell overlap"). With `keep_undated`,
+/// also a row without a readable period value.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
 #[serde(deny_unknown_fields)]
@@ -127,6 +128,16 @@ pub struct RowFilter {
     pub encoding: Encoding,
     /// Sorted and disjoint.
     pub ranges: Vec<Range>,
+    /// Also keep a row whose period value (a spell's start) is missing or unreadable:
+    /// written when the request covers the whole stated delivery. Only `true` is written
+    /// or read; `false` and `null` are refused, as the runner refuses them.
+    #[serde(
+        default,
+        skip_serializing_if = "std::ops::Not::not",
+        deserialize_with = "only_true"
+    )]
+    #[cfg_attr(feature = "openapi", schema(schema_with = keep_undated_schema))]
+    pub keep_undated: bool,
 }
 
 /// A code filter's limits, checked again by `extract.R` (its `CODE_FILTER_MAX`,
@@ -511,14 +522,29 @@ pub fn packed_separator(s: &str) -> bool {
 
 #[cfg(feature = "openapi")]
 fn lopnr_schema() -> utoipa::openapi::Object {
+    flag_schema(
+        "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner \
+         writes it as int64 whatever its storage, and refuses a value that is no whole \
+         number. Absent: written in its storage type. Only true, never false or null.",
+    )
+}
+
+#[cfg(feature = "openapi")]
+fn keep_undated_schema() -> utoipa::openapi::Object {
+    flag_schema(
+        "Also keep a row whose period value (a spell's start) is missing or unreadable: \
+         written when the request covers the whole stated delivery. Only true, never false \
+         or null.",
+    )
+}
+
+/// The schema of a flag read by [`only_true`].
+#[cfg(feature = "openapi")]
+fn flag_schema(description: &str) -> utoipa::openapi::Object {
     utoipa::openapi::ObjectBuilder::new()
         .schema_type(utoipa::openapi::Type::Boolean)
         .enum_values(Some([true]))
-        .description(Some(
-            "An SCB löpnummer (a key SCB pseudonymised), by the steward's holdings: the runner \
-             writes it as int64 whatever its storage, and refuses a value that is no whole \
-             number. Absent: written in its storage type. Only true, never false or null.",
-        ))
+        .description(Some(description))
         .build()
 }
 
