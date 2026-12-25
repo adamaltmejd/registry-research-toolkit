@@ -151,7 +151,9 @@ verified against GitHub's per-asset SHA-256 digest:
   with it) and macOS arm64 (local holdings checks);
 - the export gate's `reg-export-gate` for macOS arm64 and Linux x86_64 and arm64, every
   platform the runner ships for, named by the gate crate's own version
-  (`reg-export-gate-<version>-<target>`), for the data servers and `reg-run local`;
+  (`reg-export-gate-<version>-<target>`), for the data servers and `reg-run local`, built
+  in its own `cargo build` call, so another binary's dependencies cannot change the
+  features it is compiled with;
 - `reg-mock` for macOS arm64, Linux x86_64 and Linux arm64, local mock data on the
   researcher's machine (on Windows, under WSL);
 - `reg-run` for macOS arm64 (the laptop: `connect`, `packages`) and Linux x86_64 and arm64
@@ -205,9 +207,9 @@ the latter changed, 8a carries the existing catalog, so the candidate takes minu
 holds that catalog with this commit's binaries. It runs `scripts/release-build.sh` at
 main's own `0.0.0-dev` (`catalog-build.yml`, which release.yml's catalog job also
 runs), with the id compare, diff and release conformance against the newest release. A
-rerun of an older run never cancels a newer one, and a push never cancels a running
-build: its build queues behind it, one pending at most, the newest push replacing an
-older pending one.
+rerun of an older run never cancels a newer one, and a push never cancels a running one:
+the whole run queues behind it, so it decides on a finished steward status; one is pending
+at most, the newest push replacing an older pending one.
 Its artifact `catalog-candidate` (kept 30 days) holds
 the catalog, the Linux `reg-build` and `reg-meta`, the conformance test binary and an
 `identity` file (commit, catalog sha256, generation) under `SHA256SUMS`. A candidate's
@@ -228,19 +230,21 @@ history (`scripts/find-candidate.sh`, `scripts/fetch-candidate.sh`; `release-bas
 --candidate`, then `reg-build restamp` to the release version) when no builder input
 changed since it and its status is green for that very artifact, and refuses a catalog
 that is neither carried from the previous release nor from such a candidate, unless
-dispatched with `steward_override`. That refusal guards the catalog, not the server: a
-release that carries the previous release's catalog reads no status, and one that
-carries a candidate takes the nearest that has an artifact, so either can publish server
-code no passed check ran. A same-repository PR labelled `check-stewards` runs the same
-pipeline on its head, as advice (status `steward-checks/pr`): only main's candidates
-count for a release. A steward change the next toolkit needs goes on the steward's
-`next-toolkit` branch, which the check tests. The bump to the release that carries the
-checked candidate artifact (named in its notes; a release that carried that catalog
-forward counts too, back to the steward's pin; an overridden check does not) lands it
-with the new pin, in one PR, and any other release's bump leaves it. A candidate for a
-server change alone, with the builder's inputs unchanged since the previous release, is
-not carried, so a steward change its check needs must work with both toolkits and be on
-the steward's `main` before the release. Every release bumps every steward.
+dispatched with `steward_override`. It refuses server code too, with the same override,
+since a catalog carried from the previous release reads no status and the nearest
+candidate with an artifact may be older than the code: unless `--since` finds no change
+since the previous release, the candidate nearest on the commit's history must have a
+green status and `--since` must find none since it. A same-repository PR labelled
+`check-stewards` runs the same pipeline on its head, as advice (status
+`steward-checks/pr`): only main's candidates count for a release. A steward change the
+next toolkit needs goes on the steward's `next-toolkit` branch, which the check tests.
+The bump to the release that carries the checked candidate artifact (named in its notes;
+a release that carried that catalog forward counts too, back to the steward's pin; a
+candidate carried under `steward_override` does not) lands it with the new pin, in one
+PR, and any other release's bump leaves it. A candidate for a server change alone, with
+the builder's inputs unchanged since the previous release, is not carried, so a steward
+change its check needs must work with both toolkits and be on the steward's `main` before
+the release. Every release bumps every steward.
 
 **Holdings rebase.** A steward release whose holdings would compile to the same content
 reuses its previous release's holdings instead of rebuilding them (maintainer

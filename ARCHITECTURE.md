@@ -304,12 +304,11 @@ gate's own receipt for the run.
    `reg-build verify` and `diff` reach: search paging to its depth bound, sampled
    logical orders and validation against an artifact census (repeated orders
    byte-identical, MCP and HTTP orders the same document) and, on the pair, that every
-   id the browse root, search and segments show is held. CI runs them against the
-   published catalog asset in `integration.yml`, and each steward repository's
-   `steward-build.yml` against its pair; there is no separate docs asset. Published
-   schema drift is a release-drift failure. Pinned historical baseline acceptance,
-   exhaustive representative resolution, performance and rendered checks remain separate
-   maintainer work.
+   id the browse root, search and segments show is held. Release step 8d runs them on
+   every candidate and release catalog, and each steward repository's `steward-build.yml`
+   against its pair; there is no separate docs asset. Pinned historical baseline
+   acceptance, exhaustive representative resolution, performance and rendered checks
+   remain separate maintainer work.
 
 Budgets are what a lean suite for the package needs, derived from its boundaries, not
 from the suite's current size. Local is wall time with `cargo test` (or `bun run test`,

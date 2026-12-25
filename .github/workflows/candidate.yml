@@ -3,23 +3,26 @@ name: Candidate
 # A catalog candidate (crates/DESIGN.md, "Catalog candidates"): the catalog built after the
 # merge that changes it, checked by every steward before a release can carry it.
 #
-# On a push to main, `decide` asks whether the builder's inputs changed since the newest
-# release (`cargo xtask release-base-reuse --since`; unchanged, a release carries that
-# release's catalog) and since the nearest candidate on main's history whose steward
-# checks passed for its artifact (unchanged, that candidate stands). Otherwise it marks
-# the commit pending and `catalog` runs steps 8a-8e at main's own 0.0.0-dev
-# (catalog-build.yml, `mode: candidate`), with this commit's binaries, and leaves the
+# On a push to main, `decide` asks whether the builder's inputs, or the code the steward
+# check runs (the closures of `reg-meta` and `reg-conformance`), changed since the newest
+# release (`cargo xtask release-base-reuse --since`; unchanged, the push is skipped, even
+# if that release's server code never passed) and since the nearest candidate on main's
+# history whose steward checks passed for its artifact (unchanged, that candidate stands
+# and the push is skipped). Otherwise it marks the commit pending and `catalog` runs steps
+# 8a-8e at main's own 0.0.0-dev (catalog-build.yml, `mode: candidate`), with this commit's
+# binaries (a change outside the builder carries the existing catalog), and leaves the
 # artifact `catalog-candidate`. `check` then dispatches each steward's `check.yml` (the
-# variable STEWARD_REPOS; steward-check.yml) with this run's id and the artifact's id,
-# and waits for it; `status` records the result on the commit as the status
-# `steward-checks`. A pass names the artifact, its catalog and its generation, which a
-# release verifies before it carries the candidate (scripts/fetch-candidate.sh);
-# anything else is a failure with fixed text. Nothing from a steward's private run
-# reaches this repository but its conclusion. A push never cancels a running build: its
-# build queues behind it with at most one pending, and a newer push replaces the pending
-# one (newest wins). A replaced or cancelled run's status stays pending, and a failed
-# one never stands, so the next push builds again (carrying the catalog, with new
-# binaries).
+# variable STEWARD_REPOS; steward-check.yml) with this run's id and the artifact's id, and
+# waits for it; `status` records the result on the commit as the status `steward-checks`.
+# A pass names the artifact, its catalog and its generation, which a release verifies
+# before it carries the candidate (scripts/fetch-candidate.sh); anything else is a failure
+# with fixed text. Nothing from a steward's private run reaches this repository but its
+# conclusion. A push never cancels a running run: it queues behind it, `decide` included,
+# so `decide` reads a finished steward status. At most one run is pending, and a newer push
+# replaces it (newest wins). A replaced run leaves no status, a cancelled one's stays
+# pending, and a failed one never stands, so the next push builds again (carrying the
+# catalog, with new binaries), unless a release since has made that code the one compared
+# with.
 #
 # A same-repository PR labelled `check-stewards` runs the same on its head, as advice for a
 # change known to move content between the global catalog and a steward: its status is
@@ -28,7 +31,7 @@ name: Candidate
 #
 # A red steward check: fix the toolkit on main (a new candidate), or the steward on its
 # `next-toolkit` branch and then `gh run rerun <run> --failed` (release skill). A re-run
-# runs outside the PR group and the build queue, so it never cancels a newer candidate.
+# runs outside the PR group and the queue, so it never cancels a newer candidate.
 on:
   push:
     branches: [main]
@@ -41,18 +44,17 @@ defaults:
   run:
     shell: bash
 
-# Newest wins per labelled PR, first attempts only. A re-run, any other PR event
-# (unlabelled, another label added) and every push to main run alone here; main's queue
-# is the `catalog` job's (catalog-build.yml), so a push that `decide` skips never waits
-# on or cancels a running build.
+# First attempts only: pushes to main queue (above), and the newest run wins per labelled
+# PR. A re-run and any other PR event (unlabelled, another label added) run alone.
 concurrency:
   group: >-
-    ${{ github.run_attempt == '1' && github.event_name == 'pull_request'
+    ${{ github.run_attempt == '1' && github.event_name == 'push' && 'candidate-main'
+    || github.run_attempt == '1' && github.event_name == 'pull_request'
     && contains(github.event.pull_request.labels.*.name, 'check-stewards')
     && (github.event.action != 'labeled' || github.event.label.name == 'check-stewards')
     && format('candidate-pr-{0}', github.event.pull_request.number)
     || format('candidate-alone-{0}', github.run_id) }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   decide:
@@ -102,7 +104,8 @@ jobs:
           context=steward-checks
           if [ "$EVENT" = pull_request ]; then context=steward-checks/pr; fi
           printf 'sha=%s\nprev_tag=%s\ncontext=%s\n' "$SHA" "$prev" "$context" >> "$GITHUB_OUTPUT"
-          # Whether the builder's inputs are unchanged since $1, fetched by the refspec $2.
+          # Whether the builder's and the steward check's inputs are unchanged since $1,
+          # fetched by the refspec $2.
           since() {
             git fetch -q --depth 1 --no-tags origin "$2"
             status=0
@@ -110,12 +113,12 @@ jobs:
             return "$status"
           }
           if since "$prev" "refs/tags/$prev:refs/tags/$prev"; then
-            echo "::notice::the builder's inputs are unchanged since $prev: a release carries its catalog"
+            echo "::notice::the builder's and the steward check's inputs are unchanged since $prev: a release carries its catalog"
             exit 0
           fi
           # Only a candidate whose stewards passed its own artifact stands: a pending
-          # (cancelled), failed or replaced one is built again, so a toolkit fix that
-          # changes no builder input still gets a candidate with its binaries.
+          # (cancelled), failed or replaced one is built again, so a toolkit fix outside
+          # the compared inputs still gets a candidate with its binaries.
           if [ "$EVENT" = push ]; then
             found=$(bash scripts/find-candidate.sh "$SHA")
             if [ -n "$found" ]; then
@@ -127,7 +130,7 @@ jobs:
               if [ "$state" = success ] &&
                 [ "$url" = "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run" ] &&
                 [[ $description == "passed: artifact $artifact "* ]] && since "$commit" "$commit"; then
-                echo "::notice::the builder's inputs are unchanged since the candidate $commit (run $run, artifact $artifact), which the stewards passed"
+                echo "::notice::the builder's and the steward check's inputs are unchanged since the candidate $commit (run $run, artifact $artifact), which the stewards passed"
                 exit 0
               fi
             fi
@@ -216,8 +219,7 @@ jobs:
           echo "- $REPO: ${state#completed }" >> "$GITHUB_STEP_SUMMARY"
           [ "$state" = "completed success" ] || { echo "::error::$REPO's check is not green: $state"; exit 1; }
 
-  # Not on a cancelled run, nor when a newer push replaced this build in the queue: its
-  # status stays pending, so the next push builds again.
+  # Not on a cancelled run: its status stays pending, so the next push builds again.
   status:
     needs: [decide, catalog, targets, check]
     if: >-

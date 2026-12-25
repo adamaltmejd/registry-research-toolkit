@@ -15,7 +15,8 @@ name: Steward build
 # When `previous` is a release compiled from everything this build would compile from,
 # `reg-build holdings --rebase` re-pairs it with the new base instead of building; any
 # refusal builds (crates/DESIGN.md, "Holdings rebase").
-# The diff goes to the job summary, which the caller's release notes link.
+# The diff goes to the job summary, which the caller's release notes link, and in full to
+# the artifact as `holdings-diff.txt`.
 # `conformance` runs the release's pair checks (the release's prebuilt conformance test
 # binary, `reg-conformance-release-<target>`) with the released `reg-meta`. The pair
 # leaves as the workflow artifact `holdings`: `reg_meta_<steward>.db.zst` and its
@@ -205,6 +206,10 @@ jobs:
             "$RUNNER_TEMP/out/reg_meta_$STEWARD.db" > "$RUNNER_TEMP/holdings-diff.txt" || status=$?
           # Exit 1 only means the two differ; 2 is an error.
           [ "$status" -le 1 ] || { cat "$RUNNER_TEMP/holdings-diff.txt"; exit 1; }
+          # Every entry, in the artifact: the summary keeps 20 per section.
+          "$RUNNER_TEMP/toolkit/reg-build" diff --holdings "$old/holdings.db" \
+            "$RUNNER_TEMP/out/reg_meta_$STEWARD.db" -n 1000000 \
+            > "$RUNNER_TEMP/out/holdings-diff.txt" || [ "$?" -eq 1 ]
           verdict=$([ "$status" -eq 0 ] && echo 'no change' || echo 'changed')
           {
             echo
@@ -258,6 +263,9 @@ jobs:
           (cd "$RUNNER_TEMP/holdings" && shasum -a 256 -c "reg_meta_$STEWARD.db.zst.sha256")
           zstd -q -d "$RUNNER_TEMP/holdings/reg_meta_$STEWARD.db.zst" -o "$pair/reg_meta_$STEWARD.db"
           mv "$RUNNER_TEMP/toolkit/reg_meta.db" "$pair/reg_meta.db"
+          bytes=$(du -cb "$pair"/*.db | tail -n 1 | cut -f1)
+          [ "$bytes" -le 800000000 ] ||
+            echo "::warning::the served pair is $bytes bytes: deploy/fly.toml says to raise the memory past about 800 MB"
           REG_META_BIN="$RUNNER_TEMP/toolkit/reg-meta" REG_ARTIFACT_DIR="$pair" REG_CATALOG="$STEWARD" \
             REG_CONFORMANCE_TMPDIR="$RUNNER_TEMP/conformance" \
             "$RUNNER_TEMP/toolkit/reg-conformance-release" --nocapture

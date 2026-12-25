@@ -629,7 +629,9 @@ lists its inputs and an example call.
   the caller's release workflow. It merges only if the base has not moved since it
   branched; a base push in the seconds before the merge is not caught, and then the release
   run's `resolve` pin check fails closed before anything publishes. It waits for a
-  release's `SHA256SUMS`. The toolkit's `release.yml` dispatches each steward's bump
+  release's `SHA256SUMS`. A bump branch for a release the pin has not reached is a bump
+  that did not finish: the run fails and links the open PR, or says there is none. The
+  toolkit's `release.yml` dispatches each steward's bump
   after a release (`stewards` job, the repositories in the variable `STEWARD_REPOS`); the
   steward's daily schedule is the backstop.
 - `steward-check.yml`: called at `@main` by the steward's `check.yml`, which the
