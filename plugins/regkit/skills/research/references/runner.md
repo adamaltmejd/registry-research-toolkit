@@ -267,7 +267,8 @@ process the runner cannot read (an `ssh-agent`, say).
   prints it at once and exits 10, `reg-run wait` prints it too: a `gate_config_mismatch:` line naming
   the file and both SHA-256s. The server's file is authoritative: a human runs
   `reg-run update <server>` if the server is behind, or the project re-pins `[gate]` to
-  the server's file; never copy the project's file to the server),
+  the server's file; never copy the project's file to the server. It can also come after
+  the job, when the server's gate moved while it ran: re-pin and submit again),
   `pipeline_invalid` (`validate` failed: the pipeline does not load; reproduce with
   `reg-run local`),
   `start_rejected`, `cancelled`.

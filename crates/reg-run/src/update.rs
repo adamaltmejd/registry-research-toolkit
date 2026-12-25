@@ -45,8 +45,10 @@ const GATE_CHANGES: &str =
 /// Said when the gate moves: its stock files may be other versions, which `update`
 /// cannot list before the pin (the server's gate does not run on the laptop).
 const STOCK_CHANGES: &str = "A project whose runner.toml pins another version of a stock \
-                             schema or policy than this gate ships must re-pin before its \
-                             runs start (`gate_config_mismatch`, `project_behind`).";
+                             schema or policy than this gate ships must re-pin \
+                             (`gate_config_mismatch`, `project_behind`): its queued runs do \
+                             not start, and a job of it running now ends without an export, \
+                             so wait for it or accept that.";
 
 /// Over a non-interactive ssh command the user bus may not be named: systemd's own
 /// default for it.

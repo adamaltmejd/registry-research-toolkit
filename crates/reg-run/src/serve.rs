@@ -685,9 +685,14 @@ async fn run_status(
     let Some((run, wait_reason)) = app.engine.run_with_wait(id) else {
         return refuse(StatusCode::NOT_FOUND, "unknown_run");
     };
-    // Only what the agent cannot know: a name it set, or who had the store.
+    // Only what the agent cannot know: a name it set, or who had the store. A status
+    // from before the job names nobody, `gate_config_mismatch` after it too.
     let cache = run
         .cache_use()
+        .map(|mut c| {
+            c.earlier = c.earlier.filter(|_| !run.status.before_the_job());
+            c
+        })
         .filter(|c| c.set_at_submit || c.earlier.is_some());
     axum::Json(RunStatus {
         status_version: STATUS_VERSION,
