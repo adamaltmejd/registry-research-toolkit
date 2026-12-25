@@ -1,4 +1,4 @@
-//! Artifact verification: the one authority for a written catalog file's invariants
+//! Artifact verification: the one authority for a written catalog file's invariants.
 //! `emit` runs it before replacing the output; `reg-build verify`
 //! runs it on any file. The id rules against a previous release ([`compare`]) are
 //! apart: `reg-build compare` runs only them, on a catalog its builder just verified.

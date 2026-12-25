@@ -3101,8 +3101,8 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
 `reg_core::issue` so the manifest owns its findings type. The cases are
 `conformance/cases/materialize/`.
 
-- `version` is the integer `9`; the runner refuses every other. `extract_format` is the
-  project's. `stata_name` is emitted only on a `dta` order.
+- `version` is the integer `9`; the runner and `reg-mock` refuse every other.
+  `extract_format` is the project's. `stata_name` is emitted only on a `dta` order.
 - Provenance: `catalog.generation` is the served pair (`meta.generation`),
   `base_generation` the reference catalog's `generation_id`, `holdings.generation` the
   holdings file's.
