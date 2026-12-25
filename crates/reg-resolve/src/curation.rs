@@ -65,6 +65,9 @@ pub fn variable_level_setter(statement: &Statement) -> Option<&str> {
     .then_some(variable)
 }
 
+/// What names a selected column, whatever input row states it.
+pub const IDENTITY_FIELDS: [&str; 5] = ["table", "release", "key", "spelling", "period"];
+
 /// The provider's texts on a row, which a variable's curated `label`, `definition` or
 /// `description` replaces.
 pub const PROVIDER_TEXT_FIELDS: [&str; 4] =
@@ -1813,12 +1816,24 @@ pub fn resolve(
         rows
     };
     // A column's identity and the provider's texts on it.
-    let member_fields: BTreeSet<String> = ["table", "release", "key", "spelling", "period"]
+    let member_fields: BTreeSet<String> = IDENTITY_FIELDS
         .into_iter()
         .chain(["conflicts"])
         .chain(PROVIDER_TEXT_FIELDS)
         .map(str::to_owned)
         .collect();
+    // The subjects of the `set sets` statements that name each set.
+    let mut set_subjects = BTreeMap::<&str, Vec<&Address>>::new();
+    for statement in statements {
+        if let Statement::Set {
+            subject, fields, ..
+        } = statement
+        {
+            for set in fields.sets.iter().flatten() {
+                set_subjects.entry(set).or_default().push(subject);
+            }
+        }
+    }
     for (statement_index, statement) in statements.iter().enumerate() {
         let address = subject(statement);
         let mut matches = index.select(address, &view, variables);
@@ -2107,12 +2122,11 @@ pub fn resolve(
                     fields: values,
                     ..
                 } if values.description.is_some() => {
-                    let named = statements
-                        .iter()
-                        .filter(|s| {
-                            matches!(s, Statement::Set { fields, .. } if fields.sets.as_ref().is_some_and(|sets| sets.contains(slug)))
-                        })
-                        .flat_map(|s| index.select(subject(s), &view, variables))
+                    let named = set_subjects
+                        .get(slug.as_str())
+                        .into_iter()
+                        .flatten()
+                        .flat_map(|subject| index.select(subject, &view, variables))
                         .collect::<Vec<_>>();
                     snapshots.premise(&whole_variables(&named), &view, &member_fields)
                 }

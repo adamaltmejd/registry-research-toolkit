@@ -8,7 +8,8 @@ use crate::error::Result;
 use reg_frame::Record;
 use reg_readers::curation::LocatedStatement;
 use reg_resolve::curation::{
-    PROVIDER_TEXT_FIELDS, Premise, SourcePremise, replaces_provider_text, variable_level_setter,
+    IDENTITY_FIELDS, PROVIDER_TEXT_FIELDS, Premise, SourcePremise, replaces_provider_text,
+    variable_level_setter,
 };
 use serde::{Deserialize, Serialize};
 
@@ -214,9 +215,6 @@ enum LockedSubjects {
 /// A premise row as the lock keeps it: its checked fields, without its place in the
 /// inputs.
 type LockedRow = Arc<BTreeMap<String, serde_json::Value>>;
-
-/// What names a selected column, whatever input row states it.
-const IDENTITY_FIELDS: [&str; 5] = ["table", "release", "key", "spelling", "period"];
 
 impl LockedPremise {
     fn new(statement: &LocatedStatement, premise: &Premise) -> Self {
