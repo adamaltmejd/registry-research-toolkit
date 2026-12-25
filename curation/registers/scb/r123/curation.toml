@@ -15426,7 +15426,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:risk-for-ofrivillig-forflyttning"
-fields = { "description" = "Om det förekommer risk att personen mot sin vilja förflyttas till annat arbete. 2005, 2007 och 2009 finns också en särskild version av variabeln (kolumnen AnnatArb05) med egna företagare som en egen kod; från 2011 är huvudvariabeln härledd till enbart ja- och nej-svar." }
+fields = { "description" = "Om det förekommer risk att personen mot sin vilja förflyttas till annat arbete. Egna företagare har en egen kod i huvudvariabeln 2005 och i en särskild version av variabeln (kolumnen AnnatArb05) 2005, 2007 och 2009; från 2007 är huvudvariabeln härledd till enbart ja- och nej-svar." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nAlla delar frågan; annatarb05 (2005, 2007, 2009) är kolumnen AnnatArb05, vars kodlista 2005, 2007 och 2009 har 3=Egen företagare, och OP från 2011 anger härledning till ja/nej.\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05:13514:14610\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb05-3851:12784:13149\ncatalog:variable_text:scb/arbetsmiljoundersokningen/annatarb-3851:9862:18993"
 
 [[statement]]

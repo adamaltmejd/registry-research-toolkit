@@ -5522,7 +5522,7 @@ evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group
 [[statement]]
 kind = "set"
 subject = "set:gymnasieskolans-belagenhet"
-fields = { "description" = "Det område där personens gymnasieskola ligger, antingen skolan eleven är inskriven på aktuellt år eller skolan där eleven avslutade sina gymnasiestudier under våren. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen." }
+fields = { "description" = "Det område där personens gymnasieskola ligger, antingen skolan eleven är inskriven på aktuellt år eller skolan där eleven avslutade sina gymnasiestudier under våren. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; från 2024 används indelningen DeSO 2025." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording.\n\nDEF och OP skiljer inskriven och avgången elev; OP anger SAMS till 2016 och DeSO från 2017.\ncatalog:variable_text:51061:17167:18628\ncatalog:variable_text:51061:18628:18993\ncatalog:variable_text:51063:18993:19723\ncatalog:variable_text:51064:18993:19723\ncatalog:variable_text:51065:16436:17167\ncatalog:variable_text:51243:9862:14610\ncatalog:variable_text:51243:14610:16436\ncatalog:variable_text:51244:9862:14610\ncatalog:variable_text:51244:14610:16436\ncatalog:variable_text:51244:16436:17167"
 
 [[statement]]
@@ -5995,7 +5995,7 @@ evidence = "crates/DESIGN.md (identity): column GFB_KlassGrupp with the same def
 [[statement]]
 kind = "set"
 subject = "var:belagenhet-grundskola"
-fields = { "description" = "Det område där den grundskola ligger som personen slutförde sin grundskoleutbildning vid. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; 2022–2024 härleds DeSO även med folkbokföringen enligt RTB." }
+fields = { "description" = "Det område där den grundskola ligger som personen slutförde sin grundskoleutbildning vid. Till och med 2016 anges SAMS-område och från 2017 DeSO (demografiska statistikområden), härlett från geografidatabasen; 2022–2024 härleds DeSO även med folkbokföringen enligt RTB, och från 2024 används indelningen DeSO 2025." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description. The former set description, now on the one variable.\ncatalog:variable_text:scb/stativ/belagenhet-grundskola:10227:18993\ncatalog:variable_text:scb/stativ/desogrund:18993:20089"
 
 # Row keys: the columns that identify a row (set row_key).

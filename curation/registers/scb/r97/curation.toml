@@ -31779,7 +31779,7 @@ evidence = "Maintainer ruling 2026-11-12 (#2322): a total is another view of the
 [[statement]]
 kind = "set"
 subject = "set:sarskilt-bostadstillagg-for-pensionarer"
-fields = { "description" = "Särskilt bostadstillägg för pensionärer, per person 1998–2013 och summerat för alla hushållsmedlemmar 1995–2008. Per person 1998–2000 och per hushåll 1995–2000 summeras uppgifterna från pensionsregistren RFVPEN, KPAPEN och SPVPEN; per person 2003–2008 och per hushåll 2004–2008 avser det utbetalt belopp enligt Försäkringskassan." }
+fields = { "description" = "Särskilt bostadstillägg för pensionärer, per person 1995 och 1998–2013 och summerat för alla hushållsmedlemmar 1995–2008. Per person 1998–2000 och per hushåll 1995–2000 summeras uppgifterna från pensionsregistren RFVPEN, KPAPEN och SPVPEN; per person 2003–2008 och per hushåll 2004–2008 avser det utbetalt belopp enligt Försäkringskassan." }
 evidence = "Maintainer ruling 2026-11-02: one variable, one description; a group reads as one bigger variable. Maintainer ruling 2026-11-11: the description may be reformulated to fix errors, typos and wording. Maintainer ruling 2026-11-12 (#2322): every level of one measure belongs in one group.\n\nNuvarande text kompletteras med personvärdet 1998–2008 (sarskilt-bostadstillagg-till-pens) och dess källor enligt OP; överensstämmer med medlemmarnas egna beskrivningar.\ncatalog:variable_text:32142:14245:16071\ncatalog:variable_text:32142:9496:11323\ncatalog:variable_text:32142:12418:14245\ncatalog:variable_text:32144:10227:11323\ncatalog:variable_text:32144:12053:14245"
 
 [[statement]]
