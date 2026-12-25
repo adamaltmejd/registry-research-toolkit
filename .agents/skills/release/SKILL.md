@@ -46,13 +46,31 @@ That commit must be strictly ahead of the previous release and its `ci.yml` gree
 previous release (no builder input changed since it), or the catalog candidate
 (crates/DESIGN.md, "Catalog candidates") nearest on its history, whose commit status
 `steward-checks` is green for that very artifact (the status links the candidate's run
-and names its artifact id). After a catalog-changing merge, wait for its
-`candidate.yml` run and its steward checks
+and names its artifact id). `candidate.yml` runs after a merge that changes the
+catalog, or only the code the stewards' check runs (`reg-meta`, `reg-catalog`,
+`reg-conformance`): wait for that run and its steward checks
 (`gh api repos/adamaltmejd/regkit/commits/<sha>/status`) before
 dispatching. A candidate artifact lives 30 days. `-f steward_override=true` releases
 anyway (it carries a candidate with a red check, or builds) and needs the maintainer's
 go. Watch the run in the background (`gh run watch <id> --exit-status`) and report its
 URL. Main keeps moving during the run; a later merge goes into the next release.
+
+**Server code.** A release that carries the previous release's catalog reads no steward
+status, so until `release.yml` refuses it itself: when server code changed since the
+previous release, do not dispatch unless the head's Candidate, or the passed candidate it
+stands on for that code, has a green `steward-checks`. Check it in a clean checkout of
+main's head, with the previous release's tag fetched:
+
+```sh
+# Exit 0: nothing the builder or the stewards' check runs changed since <ref>.
+cargo xtask release-base-reuse --since <ref>
+gh api repos/adamaltmejd/regkit/commits/<c>/status \
+  --jq '.statuses[] | select(.context == "steward-checks") | "\(.state) \(.target_url)"'
+```
+
+The rule is met when `--since <previous tag>` exits 0. Otherwise one commit `<c>`, the
+head or the passed candidate that the head's `decide` job names in its notice, must show
+`success` and `--since <c>` must exit 0.
 
 `-f stop_at_draft=true` stops after the draft holds every asset: a rehearsal. Read the
 draft, then delete it (`gh release delete vX.Y.Z --yes`; a draft has no tag).
@@ -150,11 +168,16 @@ refusal, a renamed asset or workflow input) goes on the steward's `next-toolkit`
 by a PR into that branch. Then re-run the candidate's failed steward job
 (`gh run rerun <run> --failed`): the check tests the same artifact against
 `next-toolkit`, merged with `main`. After the release that carries that candidate (or a
-later one that carries its catalog forward), the steward's bump applies the pin and re-lock onto `next-toolkit` merged with `main` and
-opens its PR into `main`: the pair lands as one PR, and `next-toolkit` is deleted. A
-release that carries another catalog, or this one under `steward_override`, bumps the
-steward without it. Every release bumps
+later one that carries its catalog forward), the steward's bump applies the pin and
+re-lock onto `next-toolkit` merged with `main` and opens its PR into `main`: the pair
+lands as one PR, and `next-toolkit` is deleted. A release that carries another catalog,
+or this one under `steward_override`, bumps the steward without it. Every release bumps
 every steward.
+
+A candidate for a server change alone, with the builder's inputs unchanged since the
+previous release, is not what a release carries (it carries that release's catalog), so
+the bump does not land `next-toolkit`. Make the steward change work with both the pinned
+toolkit and the next one, and merge it to the steward's `main` before the release.
 
 ### A stuck steward bump
 

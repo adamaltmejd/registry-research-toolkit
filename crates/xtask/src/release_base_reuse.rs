@@ -1,5 +1,5 @@
 //! `cargo xtask release-base-reuse`: may release 8a carry an earlier catalog forward
-//! instead of building it?
+//! instead of building it, and must `candidate.yml` run again?
 //!
 //! ```text
 //! cargo xtask release-base-reuse --previous <vX.Y.Z> <its reg_meta.db>
@@ -20,8 +20,9 @@
 //! catalog candidate (`--candidate`, the main commit `candidate.yml` built it at, with
 //! that commit's `reg-meta` version, `0.0.0-dev` on a versionless main; crates/DESIGN.md,
 //! "Catalog candidates"). `--since` reads no catalog: it answers whether the builder's
-//! inputs changed since a commit, which is how `candidate.yml` decides whether a main
-//! push needs a new candidate.
+//! or the steward check's inputs changed since a commit, which is how `candidate.yml`
+//! decides whether a main push needs a new candidate. A change to the server alone needs
+//! one, whose 8a still carries the catalog.
 //!
 //! What the diff covers:
 //!
@@ -40,6 +41,8 @@
 //!   non-closure member's `Cargo.toml` whose only change is its own `package.version`
 //!   (such as `reg-meta`'s move to `0.0.0-dev`) is not a change either. A file that does
 //!   not parse is.
+//! - `--since` only: the closures of the steward check's crates (`STEWARD_CHECK`), in
+//!   the diff and in `Cargo.lock` alike.
 //!
 //! The earlier catalog must record its commit's version as `meta.catalog_version` (the
 //! tag's for `--previous`, the commit's `reg-meta` manifest's for `--candidate`), and
@@ -49,8 +52,8 @@
 //! again on the carried catalog (8b-8e).
 //!
 //! A missing or inconsistent record fails closed. Exit 0: carry the catalog (`--since`:
-//! the builder's inputs are unchanged). Exit 1: build it (changed). Exit 2: the records
-//! do not support a carry, or the arguments are wrong; build it.
+//! neither's inputs changed). Exit 1: build it (changed; `--since`: run a candidate).
+//! Exit 2: the records do not support a carry, or the arguments are wrong; build it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -83,6 +86,11 @@ const ALWAYS_BUILDER: [&str; 6] = [
 /// The packages of 8a's one cargo invocation (`scripts/release-build.sh`), whose
 /// features cargo unifies with the builder's.
 const BUILT_TOGETHER: [&str; 2] = ["reg-build", "xtask"];
+
+/// What the steward check runs from a candidate besides `reg-build` (`steward-check.yml`):
+/// `reg-meta` and the release tests of `reg-conformance`, whose dev-dependency `xtask`
+/// serves its other test target only.
+const STEWARD_CHECK: [&str; 2] = ["reg-meta", "reg-conformance"];
 
 /// The manifest whose version a commit's catalog records: `reg-meta`'s.
 const VERSION_MANIFEST: &str = "crates/reg-meta/Cargo.toml";
@@ -147,24 +155,24 @@ fn output(program: &str, args: &[&str]) -> Result<String, String> {
     String::from_utf8(out.stdout).map_err(|e| format!("{program}: {e}"))
 }
 
-/// The builder paths that differ between `built` and `release`, less the files whose
-/// change cannot reach the builder.
+/// The input paths that differ between `built` and `release`, less the files whose
+/// change cannot reach the closure.
 fn changed(built: &str, release: &str, paths: &PathSets) -> Result<Vec<String>, String> {
     let mut args = vec!["diff", "--name-only", built, release, "--"];
-    args.extend(paths.builder.iter().map(String::as_str));
+    args.extend(paths.inputs.iter().map(String::as_str));
     Ok(output("git", &args)?
         .split_whitespace()
-        .filter(|path| !outside_builder(built, release, path, paths))
+        .filter(|path| !outside_closure(built, release, path, paths))
         .map(str::to_owned)
         .collect())
 }
 
-/// `path` differs between the two commits only outside what the builder links: in
-/// `Cargo.lock`, outside the lockfile closure of `BUILT_TOGETHER`; in a non-closure
+/// `path` differs between the two commits only outside what the closure links: in
+/// `Cargo.lock`, outside the lockfile closure of `PathSets::lock_roots`; in a non-closure
 /// member's `Cargo.toml`, in `package.version`. False for any other file, or one that
 /// is missing or does not parse on either side.
-fn outside_builder(built: &str, release: &str, path: &str, paths: &PathSets) -> bool {
-    let member_manifest = paths.reader_manifests.iter().any(|m| m == path);
+fn outside_closure(built: &str, release: &str, path: &str, paths: &PathSets) -> bool {
+    let member_manifest = paths.outside_manifests.iter().any(|m| m == path);
     if path != "Cargo.lock" && !member_manifest {
         return false;
     }
@@ -180,7 +188,7 @@ fn outside_builder(built: &str, release: &str, path: &str, paths: &PathSets) -> 
                 .remove("version")?;
         } else {
             let packages = table.get("package")?.as_array()?;
-            let closure = lock_closure(packages, &BUILT_TOGETHER)?
+            let closure = lock_closure(packages, &paths.lock_roots)?
                 .into_iter()
                 .map(|i| packages[i].clone())
                 .collect();
@@ -354,7 +362,14 @@ fn run(base: &Base) -> Result<u8, String> {
         }
     };
 
-    let paths = PathSets::read(&repo)?;
+    let since = matches!(base, Base::Since { .. });
+    let check: &[&str] = if since { &STEWARD_CHECK } else { &[] };
+    let paths = PathSets::read(&repo, check)?;
+    let (closure, inputs) = if since {
+        ("checked", "builder or steward check")
+    } else {
+        ("builder", "builder")
+    };
     let (label, carry) = match base {
         Base::Previous { tag, .. } => (tag.as_str(), "the previous release's catalog"),
         Base::Candidate { .. } => ("candidate", "the candidate's catalog"),
@@ -362,17 +377,18 @@ fn run(base: &Base) -> Result<u8, String> {
     };
     println!("built   {built} ({label})");
     println!("release {release}");
-    println!("builder closure: {}", paths.builder_dirs.join(" "));
+    // release-build.sh drops the `builder closure:` line from its log.
+    println!("{closure} closure: {}", paths.closure_dirs.join(" "));
     let base_changed = changed(&built, &release, &paths)?;
     if !base_changed.is_empty() {
         println!(
-            "base: rebuild (builder input changed):\n  {}",
+            "base: rebuild ({inputs} input changed):\n  {}",
             base_changed.join("\n  ")
         );
         return Ok(EXIT_REBUILD);
     }
     if carry.is_empty() {
-        println!("base: unchanged (no builder input changed)");
+        println!("base: unchanged (no {inputs} input changed)");
     } else {
         println!("base: carry (reg-build restamp {carry})");
         println!("always: 8b, 8c, 8d and 8e on the carried catalog");
@@ -380,19 +396,22 @@ fn run(base: &Base) -> Result<u8, String> {
     Ok(0)
 }
 
-/// The pathspecs each verdict diffs, from `cargo metadata` at the release commit.
+/// The pathspecs a verdict diffs, from `cargo metadata` at the release commit. The
+/// closure is the builder's, and for `--since` the steward check's too.
 struct PathSets {
-    /// The builder closure's crate directories, for the report.
-    builder_dirs: Vec<String>,
-    /// What the base build reads.
-    builder: Vec<String>,
-    /// The manifests of the members outside the closure, whose own versions the
-    /// builder does not read.
-    reader_manifests: Vec<String>,
+    /// The closure's crate directories, for the report.
+    closure_dirs: Vec<String>,
+    /// What the diff covers.
+    inputs: Vec<String>,
+    /// The manifests of the members outside the closure, whose own versions it does not
+    /// read.
+    outside_manifests: Vec<String>,
+    /// The packages whose `Cargo.lock` closure counts.
+    lock_roots: Vec<&'static str>,
 }
 
 impl PathSets {
-    fn read(repo: &Path) -> Result<Self, String> {
+    fn read(repo: &Path, check: &[&'static str]) -> Result<Self, String> {
         let meta: Value = serde_json::from_str(&output(
             "cargo",
             &["metadata", "--format-version", "1", "--locked"],
@@ -416,7 +435,10 @@ impl PathSets {
                 .ok_or_else(|| format!("{} is outside {}", manifest.display(), repo.display()))?;
             dirs.insert(id.to_owned(), dir.display().to_string());
         }
-        let builder = workspace_closure(&meta, &members, "reg-build")?;
+        let mut closure = workspace_closure(&meta, &members, "reg-build")?;
+        for root in check {
+            closure.extend(workspace_closure(&meta, &members, root)?);
+        }
         let sorted = |ids: Vec<&String>, suffix: &str| {
             let mut v: Vec<String> = ids
                 .iter()
@@ -425,20 +447,21 @@ impl PathSets {
             v.sort();
             v
         };
-        let builder_dirs = sorted(builder.iter().collect(), "");
+        let closure_dirs = sorted(closure.iter().collect(), "");
         // Cargo unifies features across the packages of one build, so a member's
         // manifest can change what the builder links (e.g. a reader crate enabling a
         // feature of a shared dependency) without touching Cargo.lock.
-        let reader_manifests = sorted(members.difference(&builder).collect(), "/Cargo.toml");
+        let outside_manifests = sorted(members.difference(&closure).collect(), "/Cargo.toml");
         Ok(Self {
-            builder: [
-                builder_dirs.clone(),
-                reader_manifests.clone(),
+            inputs: [
+                closure_dirs.clone(),
+                outside_manifests.clone(),
                 ALWAYS_BUILDER.map(str::to_owned).to_vec(),
             ]
             .concat(),
-            builder_dirs,
-            reader_manifests,
+            closure_dirs,
+            outside_manifests,
+            lock_roots: [&BUILT_TOGETHER[..], check].concat(),
         })
     }
 }

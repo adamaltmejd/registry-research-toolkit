@@ -11,6 +11,11 @@
 //! commit's `reg-meta` version (`0.0.0-dev` on main), never a release's. Regression
 //! caught: a catalog built at some other version, or one the commit did not build, being
 //! restamped as a release.
+//!
+//! `--since`, `candidate.yml`'s question, also counts what the steward check runs: a
+//! change in `reg-meta` alone needs a candidate (exit 1) while a release still carries
+//! the catalog, and prose needs neither. Regression caught: the two questions merged, so
+//! server code ships that no steward check ran, or a server change rebuilds the catalog.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -75,10 +80,10 @@ fn reuse(repo: &Path, args: &[&str]) -> (i32, String) {
     )
 }
 
-/// A workspace (`reg-build` → `reg-core`; `reader`, `reg-meta` and `xtask` outside the
-/// closure) committed
-/// and tagged `v0.1.0`, and that release's catalog as far as the check reads
-/// it: its meta records. Returns the scratch root, the repository and the catalog.
+/// A workspace (`reg-build` → `reg-core`; `reader`, `reg-meta`, `reg-conformance` and
+/// `xtask` outside the closure) committed and tagged `v0.1.0`, and that release's
+/// catalog as far as the check reads it: its meta records. Returns the scratch root, the
+/// repository and the catalog.
 fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
     let root = std::env::temp_dir().join(format!(
         "xtask-reuse-{}-{}",
@@ -95,7 +100,7 @@ fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
     write(
         &repo,
         "Cargo.toml",
-        "[workspace]\nresolver = \"3\"\nmembers = [\"crates/reg-build\", \"crates/reg-core\", \"crates/reader\", \"crates/reg-meta\", \"crates/xtask\"]\n",
+        "[workspace]\nresolver = \"3\"\nmembers = [\"crates/reg-build\", \"crates/reg-core\", \"crates/reader\", \"crates/reg-meta\", \"crates/reg-conformance\", \"crates/xtask\"]\n",
     );
     let on_core = "reg-core = { path = \"../reg-core\" }\n";
     write(
@@ -122,6 +127,12 @@ fn previous_release() -> (PathBuf, PathBuf, PathBuf) {
         &manifest("reg-meta", "0.0.0-dev", ""),
     );
     write(&repo, "crates/reg-meta/src/lib.rs", "");
+    write(
+        &repo,
+        "crates/reg-conformance/Cargo.toml",
+        &manifest("reg-conformance", "0.0.0", ""),
+    );
+    write(&repo, "crates/reg-conformance/src/lib.rs", "");
     write(
         &repo,
         "crates/xtask/Cargo.toml",
@@ -228,6 +239,29 @@ fn a_candidate_carries_only_at_its_commits_version() {
         code, 2,
         "a catalog at another version is refused:\n{stdout}"
     );
+
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn since_also_counts_what_the_steward_check_runs() {
+    let (root, repo, db) = previous_release();
+    let db = db.to_str().unwrap();
+    let commit = |path: &str| {
+        write(&repo, path, "// changed\n");
+        git(&repo, &["add", "-A"]);
+        git(&repo, &["commit", "-qm", "case"]);
+    };
+
+    commit("README.md");
+    let (code, stdout) = reuse(&repo, &["--since", "v0.1.0"]);
+    assert_eq!(code, 0, "prose needs no candidate:\n{stdout}");
+
+    commit("crates/reg-meta/src/lib.rs");
+    let (code, stdout) = reuse(&repo, &["--since", "v0.1.0"]);
+    assert_eq!(code, 1, "a server change needs a candidate:\n{stdout}");
+    let (code, stdout) = reuse(&repo, &["--previous", "v0.1.0", db]);
+    assert_eq!(code, 0, "and a release still carries:\n{stdout}");
 
     fs::remove_dir_all(&root).unwrap();
 }
