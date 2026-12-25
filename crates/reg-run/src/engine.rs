@@ -21,7 +21,7 @@ use crate::gate::{self, Check};
 use crate::locked;
 use crate::package::{self, RECEIPT, Receipt};
 use crate::packages::REMOTE_PORT;
-use crate::project::{Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
+use crate::project::{GateSpec, Job, Mismatch, Pin, RUNNER_TOML, RunnerToml, pinned};
 use crate::repo;
 use crate::status::{CacheUse, Earlier, Status, WaitReason, is_message};
 use crate::store::{Approval, FileUsed, GateRecord, Run, Sealed, StepName, Store, Submitter, now};
@@ -38,7 +38,8 @@ const HOLD: Duration = Duration::from_mins(30);
 const SYNC_TIMEOUT: Duration = Duration::from_hours(1);
 /// How long the hold outlasts a sync, for the laptop to close its tunnel and release it.
 const AFTER_SYNC: Duration = Duration::from_mins(2);
-/// Gate runs a run may take; a lost one past this ends the run `interrupted`.
+/// Gate runs a run may take; a lost one, or a pass under a replaced pin, past this
+/// ends the run `interrupted`.
 const GATE_ATTEMPTS: u32 = 3;
 /// How long the scheduler leaves a run whose record it could not write.
 const RETRY: Duration = Duration::from_secs(5);
@@ -1991,6 +1992,15 @@ impl Engine {
     fn after_gate(&self, run: &mut Run, config: &Config, end: End) -> Option<Launch> {
         match gate::status_for(end) {
             _ if run.cancel_requested => Self::finish(run, Status::Cancelled),
+            // The pin moved while the gate ran. A pass under a replaced gate releases
+            // nothing, and nobody has seen it, so the gate runs again.
+            Status::AwaitingReview if !gated_by(run, &config.gate) => {
+                if run.gate_attempts < GATE_ATTEMPTS {
+                    return self.start_gate(run, config);
+                }
+                run.job_started = Some(true);
+                Self::finish(run, Status::Interrupted)
+            }
             Status::AwaitingReview => match self.seal(run, config) {
                 Ok(sealed) => {
                     run.sealed = Some(sealed);
@@ -2063,35 +2073,18 @@ impl Engine {
             Err(e) => return Self::fail(run, "the output folder", &e),
         };
         let dir = self.store.run_dir(run.id);
-        if let (Some([(schema, schema_source), (policy, policy_source)]), Some(gate)) =
-            (&pins, &runner.gate)
-        {
-            run.gate = Some(GateRecord {
-                version: config.gate.version.clone(),
-                binary_sha256: config.gate.sha256.clone(),
-                schema_sha256: sha256_hex(schema),
-                policy_sha256: sha256_hex(policy),
-                schema: Some(FileUsed::of(*schema_source, &gate.schema)),
-                policy: Some(FileUsed::of(*policy_source, &gate.policy)),
-            });
+        if let (Some(files), Some(gate)) = (&pins, &runner.gate) {
+            run.gate = Some(gate_record(config, gate, files));
         }
         let source = dir.join("source");
         let prepared = self.prepare(run, &dir, &commit, library.as_ref(), pins.as_ref());
         if let Err(e) = prepared {
             return Self::fail(run, "preparing the run", &e);
         }
-        if pins.is_some() {
-            let pins = dir.join("pins");
-            let checked = config_check(
-                config,
-                &pins.join("schema.json"),
-                &pins.join("policy.json"),
-                &dir,
-            );
-            if let Err(e) = checked {
-                let status = e.status(&format!("run {}", run.id));
-                return Self::finish(run, status);
-            }
+        if pins.is_some()
+            && let Err(status) = check_pins(config, &dir, run.id)
+        {
+            return Self::finish(run, status);
         }
         let Some(validate) = &job.validate else {
             return self.start_job(run, config, earlier);
@@ -2281,16 +2274,25 @@ impl Engine {
         })
     }
 
-    /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked.
+    /// The gate into a fresh `gate-<n>` folder, after the binary's pin is checked: the
+    /// live pin, which a run that started under another is moved to first
+    /// ([`Engine::repin`]).
     fn start_gate(&self, run: &mut Run, config: &Config) -> Option<Launch> {
         let binary = match fs::read(&config.gate.binary) {
             Ok(bytes) => sha256_hex(&bytes),
             Err(e) => return Self::fail(run, "the gate binary", &e),
         };
-        if run.gate.as_ref().map(|g| &g.binary_sha256) != Some(&binary)
-            || binary != config.gate.sha256
-        {
+        if binary != config.gate.sha256 {
             return Self::fail(run, "the gate binary", &"not the pinned one");
+        }
+        if !gated_by(run, &config.gate)
+            && let Err(status) = self.repin(run, config)
+        {
+            // `gate_config_mismatch` carries no job message, after the job too.
+            if status == Status::GateConfigMismatch {
+                run.message = None;
+            }
+            return Self::finish(run, status);
         }
         // A run that started resolved its commit; the gate records it.
         let Some(commit) = run.commit.clone() else {
@@ -2324,6 +2326,27 @@ impl Engine {
             })
         })();
         Self::launch(run, StepName::Gate, gate_dir.join("step"), step)
+    }
+
+    /// Records the live gate pin on a run another pin started (DESIGN.md, "The gate
+    /// changed"), once `[gate]` still pins the server's files and the new gate loads
+    /// the run's copies, as at a start. Else the status that ends the run.
+    fn repin(&self, run: &mut Run, config: &Config) -> Result<(), Status> {
+        let commit = run.commit.as_deref().unwrap_or_default();
+        let (Some(server), Some(runner)) = (
+            config.projects.get(&run.project),
+            runner_toml(&self.store.repo(&run.project), commit),
+        ) else {
+            return Err(Status::GateConfigMismatch);
+        };
+        let files = gate_files(&runner, server, config).map_err(|mismatch| {
+            run.mismatch = mismatch.map(|m| *m);
+            Status::GateConfigMismatch
+        })?;
+        check_pins(config, &self.store.run_dir(run.id), run.id)?;
+        let gate = runner.gate.as_ref().ok_or(Status::GateConfigMismatch)?;
+        run.gate = Some(gate_record(config, gate, &files));
+        Ok(())
     }
 
     /// Seals a pass (DESIGN.md, "Sealing"): the receipt's SHA-256, the receipt
@@ -2425,6 +2448,32 @@ fn gate_files(
 
 /// The schema and policy bytes a run is gated under, each with its source.
 type GateFiles = [(Vec<u8>, Source); 2];
+
+/// The record of a run gated under the live pin and `files`, which passed `[gate]`.
+fn gate_record(config: &Config, gate: &GateSpec, files: &GateFiles) -> GateRecord {
+    let [(schema, schema_source), (policy, policy_source)] = files;
+    GateRecord {
+        version: config.gate.version.clone(),
+        binary_sha256: config.gate.sha256.clone(),
+        schema_sha256: sha256_hex(schema),
+        policy_sha256: sha256_hex(policy),
+        schema: Some(FileUsed::of(*schema_source, &gate.schema)),
+        policy: Some(FileUsed::of(*policy_source, &gate.policy)),
+    }
+}
+
+/// [`config_check`] on the run's own copies, which its gate reads: the status a
+/// failure ends the run with.
+fn check_pins(config: &Config, dir: &Path, id: u64) -> Result<(), Status> {
+    let pins = dir.join("pins");
+    config_check(
+        config,
+        &pins.join("schema.json"),
+        &pins.join("policy.json"),
+        dir,
+    )
+    .map_err(|e| e.status(&format!("run {id}")))
+}
 
 /// Why the gate's config check did not pass.
 enum ConfigCheck {

@@ -2,6 +2,7 @@
 //! one decisive behavior at the agent socket, and retention.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::process::Command;
 use std::time::{Duration, Instant};
@@ -172,6 +173,92 @@ fn approval_needs_the_gate_that_gated_the_run() {
         (flag("strong") || flag("span")) && !page.contains("gate_changed"),
         "{page}"
     );
+}
+
+/// A job running while the gate pin moves, as an update moves it: the run is gated
+/// under the live pin and approvable, or ends `gate_config_mismatch`, answering as
+/// before a job, when the server's file is no longer the one `[gate]` pins. Fails if
+/// the move costs a run its export though the files still match, or an export is made
+/// under files `[gate]` does not pin.
+#[test]
+fn a_run_is_gated_under_the_pin_at_its_gate() {
+    let mut server = Server::start();
+    let go = server.root.join("go");
+    let job = Job::default();
+    let run = format!(
+        "until [ -e {} ]; do sleep 0.05; done\n{}",
+        go.display(),
+        job.run
+    );
+    pushed(&server, &Job { run: &run, ..job });
+    let running = |server: &Server| {
+        let id = server.submit("p", "main").1["id"].as_u64().unwrap();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while server.status(id) != "running" {
+            assert!(Instant::now() < deadline, "run {id} did not start");
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        id
+    };
+    let pin = |server: &Server, bin: &Path| {
+        let out = Command::new(env!("CARGO_BIN_EXE_reg-run"))
+            .args(["gate", "--config"])
+            .arg(server.root.join("server.toml"))
+            .arg("pin")
+            .arg(bin)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+    };
+    // The same gate as another binary.
+    let next = server.root.join("next-gate");
+    let script = format!("#!/bin/sh\nexec '{}' \"$@\"\n", gate().bin.display());
+    fs::write(&next, &script).unwrap();
+    fs::set_permissions(&next, fs::Permissions::from_mode(0o755)).unwrap();
+
+    let id = running(&server);
+    server.kill();
+    pin(&server, &next);
+    server.run();
+    fs::write(&go, "").unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "awaiting_review");
+    assert_eq!(
+        server.record(id)["gate"]["binary_sha256"],
+        reg_core::sha256_hex(&script)
+    );
+    let receipt = reg_core::sha256_hex(
+        fs::read(server.run_dir(id).join("gate-1/export/receipt.json")).unwrap(),
+    );
+    let approve = format!("/runs/{id}/approve");
+    assert_eq!(
+        server.decide(&approve, &format!("receipt={receipt}")).0,
+        303
+    );
+
+    // The pin moves back, and project p's policy is by then a newer version.
+    fs::remove_file(&go).unwrap();
+    let id = running(&server);
+    server.kill();
+    let mut policy: serde_json::Value = serde_json::from_slice(&gate().policy.bytes).unwrap();
+    policy["version"] = (gate().policy.version + 1).into();
+    let newer = server.root.join("files/newer-policy.json");
+    fs::write(&newer, serde_json::to_vec(&policy).unwrap()).unwrap();
+    let config = server.root.join("server.toml");
+    let stock = format!("policy = \"{}\"", gate().policy.name);
+    let text = fs::read_to_string(&config).unwrap();
+    assert!(text.contains(&stock));
+    let path = format!("policy = \"{}\"", newer.display());
+    fs::write(&config, text.replacen(&stock, &path, 1)).unwrap();
+    pin(&server, &gate().bin);
+    server.run();
+    fs::write(&go, "").unwrap();
+    assert_eq!(server.settle(id).last().unwrap(), "gate_config_mismatch");
+    let (_, answer) = server.api("GET", &format!("/runs/{id}"), "");
+    let fields: Vec<_> = answer.as_object().unwrap().keys().collect();
+    // No store user, though the job had the store after run 1.
+    assert_eq!(fields, ["mismatch", "status", "status_version"], "{answer}");
+    assert_eq!(answer["mismatch"]["reason"], "project_behind");
+    assert!(!server.run_dir(id).join("sealed").exists());
 }
 
 /// Fails if an export left awaiting review past the retention window does not

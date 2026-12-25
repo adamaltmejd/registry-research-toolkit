@@ -623,7 +623,7 @@ run it left running: an exit-status file means the job ended, and the run goes o
 gate; a live supervisor (pid and start time both match) is watched again; anything else
 is `interrupted`, and the run says whether its job had started and that it must be
 submitted again. A gate step cut short is run again into a fresh gate folder: the gate
-is deterministic.
+is deterministic. It runs under the pin of the moment ("The gate changed").
 
 Every step (`validate`, the job and the gate) runs under a supervisor, and a restart
 watches each one the same way; a lost gate step runs again into a fresh `gate-<n>` folder,
@@ -716,6 +716,10 @@ carry the job's `message`, 7 since it may carry the job's `cache` and, on
   `approved`, `rejected`, `expired`.
 - **Operational:** `interrupted`, `runner_error`.
 
+`gate_config_mismatch` can also come after the job, when the gate pin moved while it ran
+("The gate changed"). It answers the agent as it does before the job: names, versions and
+hashes, no `message` and no earlier user of the `cache`.
+
 `awaiting_start_approval` and `awaiting_review` need a human. `queued` and `running` are
 in progress. Every other code is final. `cancelled` is listed before data as the brief
 lists it, though a running job may be cancelled too (by a human, or by the agent that
@@ -791,7 +795,8 @@ cell key, and a small cell never refuses a run.
   under the files (a policy field newer than the gate, say), so the runner runs
   `reg-export-gate check-config --schema <file> --policy <file>` at submission, after
   the pin check and outside the run list's lock, and again at the start, on the run's
-  `pins/` copies, before `validate`. As before every gate call, the binary's SHA-256 is
+  `pins/` copies, before `validate`, and again before a gate step under a moved pin ("The
+  gate changed"). As before every gate call, the binary's SHA-256 is
   checked against the pin first; it runs with the scrubbed environment (`PATH` only)
   and stops after 10 s. Only exit 10 (`setup`) is `gate_config_mismatch`; a binary not
   the pinned one, a timeout or any other end is `runner_error`, the runner's own
@@ -1063,17 +1068,32 @@ gated it (installer plan, round 8; Neon's design review, finding 1):
   snapshot, so a reload between its checks cannot slip a run
   past.
 - The run page and the review page name both gates and say to resubmit; the approve
-  form's refusal has its own text. There is no re-gate, by button or on reload: the
-  researcher resubmits.
+  form's refusal has its own text. There is no re-gate of an export that awaits review,
+  by button or on reload: the researcher resubmits.
 - The review page offers Reject whatever the render gives: rejecting needs no render,
   so a run under a changed gate need not wait for retention to expire it (trial
   round 4).
 - Pinning the old gate again (`reg-run gate pin <old binary>`, then a reload) makes the
   run reviewable again.
-- A reload during a gate step: on a pass, sealing checks the receipt's gate version
-  against the live pin, so a new version ends the run `runner_error`, while a new
-  binary under the same version seals and the run awaits review with `gate_changed`.
-  A refusal is reported as the gate gave it. Either way the researcher resubmits.
+
+An update must not cost a running job its export, so **a run is gated under the pin in
+force at its gate step**, not the one in force at its start. A run still queued gets that
+pin anyway, and one gated under the older pin could be neither sealed nor approved without
+letting a replaced gate, perhaps one replaced to close a disclosure leak, release results.
+
+- At every gate start (after the job, or for a lost gate step) whose pin is not the run's
+  recorded one, the runner checks `[gate]` against the server's current files and has the
+  new gate load the run's `pins/` copies (`check-config`), as a start does. Then it
+  records the new pin on the run and gates those copies with it.
+- A server file `[gate]` no longer pins (a new stock version, say) ends the run
+  `gate_config_mismatch`, with the mismatch that says to re-pin: old rules release
+  nothing. So does a gate that refuses the files. A new gate that needs evidence the
+  old pipeline did not write refuses the run (`gate_refused:*`).
+- The pin moving during a gate step: on a pass the gate runs again instead of sealing,
+  since nobody has seen that export. A run gets three gate attempts, lost ones included;
+  past them it is `interrupted`, which says to submit it again. A refusal is reported as
+  the gate gave it.
+- The binary on disk must still be the live pin's before every gate call.
 
 ## Release
 
@@ -1987,8 +2007,11 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    arrow), the package warning below when the runner restarts, and when the gate moves
    one line that a run awaiting review under the old gate is then `gate_changed` and one
    that a project pinned to another stock version than the new gate ships must re-pin
-   (`project_behind` at its next start; `update` cannot list the new stock files first,
-   since the server's gate does not run on the laptop). Then one y/N; nothing changes before the yes, and Ctrl-C is a no. Nothing else is printed before the question.
+   (`project_behind`): its queued runs do not start, and a job of it running now ends
+   without an export, so wait for it or accept that. The line is general: `update` has
+   no view of runs, and cannot list the new stock files first, since the server's gate
+   does not run on the laptop. Then one y/N; nothing changes before the yes, and Ctrl-C
+   is a no. Nothing else is printed before the question.
 4. **Copy.** The binaries that change to `~/.local/lib/regkit/<version>/`, sent as
    base64 here-documents of 1 MiB each (delimiter `_REG_RUN_`, outside base64's
    alphabet) appended to a temporary file of the copy's own (`mktemp` in that folder,

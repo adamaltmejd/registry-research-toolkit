@@ -172,7 +172,9 @@ impl Status {
         !(self.before_the_job() || matches!(self, Status::Timeout | Status::OutOfMemory))
     }
 
-    /// Whether a run with this status never got as far as its job.
+    /// Whether the agent's answer for a run with this status says nothing of a job:
+    /// the run never got as far as one. `gate_config_mismatch` can come after it, when
+    /// the gate pin moved, and answers the same.
     #[must_use]
     pub fn before_the_job(self) -> bool {
         matches!(
