@@ -1281,7 +1281,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
             ],
         );
     }
-    // A value set's classification comes from curation only (D29): the version whose
+    // A value set's classification comes from curation only: the version whose
     // content it is, or the one version its classified segments are curated to when its
     // codes, sentinels aside, are that version's. Containment checks a link, never makes
     // one; anything ambiguous stays unlinked and the segments keep their own versions.

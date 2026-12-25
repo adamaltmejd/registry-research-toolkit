@@ -98,7 +98,8 @@ ask.
   none.
 - A set left with one member is refused by `reg-build lock` and the build
   (`set-too-small`), at the statement that names the set.
-- New ledger ids follow the conventions in the register's `ids.toml`.
+- A new ledger id follows the label-slug rule (`crates/DESIGN.md`, "The ledger") and the
+  conventions in the register's `ids.toml`.
 - Before splitting, grep the stewards' `curation/` and `ids.toml` for the variable's
   pid. A steward that holds it re-locks at its bump; list it in the PR. Never write
   private steward specifics into the repository or its PRs.

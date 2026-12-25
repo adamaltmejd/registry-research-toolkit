@@ -32,7 +32,7 @@
 #   errors   codes from errors.toml it can return beyond the ones every operation can:
 #            invalid_parameter, catalog_unavailable, internal_error.
 #
-# Public ids (design v4 §7): providers `scb`; registers `<provider>/<register>`; tables
+# Public ids: providers `scb`; registers `<provider>/<register>`; tables
 # and variables `<provider>/<register>/<name>`, one namespace per register;
 # classifications `class/<family>[/<version>]`.
 # Sets use `set/<provider>/<register>/<slug>`; a leading literal `set/` decides the
@@ -53,16 +53,16 @@ errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref", "invalid_p
 note = """One ranked list per call over primary `search` and fallback `search_description` \
 (FTS5), deduplicated by `search_item.id`. Primary matches precede fallback matches; \
 within each index order is \
-bm25, then kind, then `sort_key` (schema §2.1): there is no exact-identity \
+bm25, then kind, then `sort_key`: there is no exact-identity \
 first rule and no type prior. Without `type` \
 every kind ranks together; with `type` that kind only. `register` filters by \
 `search_item.register_id`; `period` keeps rows whose hull overlaps it. \
 `tag` accepts a tag slug or tag/<slug> and keeps only its member variables; unknown tags refuse with not_found, like unknown registers. A `code` hit \
-is one distinct (code, label) pair, not a value set (schema §2.1, "Code search"): \
+is one distinct (code, label) pair, not a value set: \
 `register` and `period` do not apply to it and exclude `code` rows from a \
 filtered search. Its value sets come from `values?code=&label=`. The tokenizer is \
 `unicode61 remove_diacritics 2`, so `lan` finds `län` (#2163) and ranks with it by bm25 \
-alone. `set` hits wait for D. `q` is at \
+alone. There are no `set` hits. `q` is at \
 most 200 characters with no NUL; a query with no letter or digit returns no items, not \
 an error. Exact column names are `resolve`. Paging stops at depth 1000. Default limit \
 50, maximum 200. A paired steward returns a separately labelled `steward` group \
@@ -149,7 +149,7 @@ each row names its `variable`. A table ref without `variable` stays `invalid_ref
 variable ref and `table` with a table ref are `invalid_parameter` (each would \
 contradict the ref), and a `variable` value that is not a variable is `invalid_ref`. \
 A cursor binds a digest of the request, so it stays short however many variables are \
-named. A segment (schema §1.2) is cut \
+named. A segment is cut \
 where the provider's wording changes (`variable_text`), so each row carries one \
 `wording`. On a paired catalog the rows are the accepted placements: the held column \
 name, the `file` it is held in and the years held, with the form of the catalog \
@@ -157,8 +157,7 @@ segments they overlap in their table (preferring the same column name); `period`
 filters after that projection. `table` narrows to one table \
 of the variable's register. `value_set_name` keeps segments whose value set a source \
 names so (`valueset_name`), replacing `value_set_version`. `evidence` adds each \
-row's occurrences, their provenance and the losing source values (schema §2.1, \
-"Per-period detail"; design §2.4). Facet routes are `/api/<operation>/{ref}` rather \
+row's occurrences, their provenance and the losing source values. Facet routes are `/api/<operation>/{ref}` rather \
 than `/api/catalog/{ref}/<facet>`, which a variable named `segments` could shadow."""
 
 [[operation]]
@@ -227,7 +226,7 @@ tool = "coverage"
 params = { ref = "ref" }
 result = "Coverage"
 errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref"]
-note = """For a register, a table or a variable (schema §2.1, "Coverage"). A table: \
+note = """For a register, a table or a variable. A table: \
 its `tbl_span` periods, gaps and releases. A register: that per table. A variable: its \
 segments merged per table and its gaps. A paired catalog: per table, the held years \
 (accepted placements merged), with no gaps or releases."""
@@ -239,8 +238,7 @@ tool = "schema"
 params = { ref = "ref", period = "period?", table = "ref?", limit = "limit?", cursor = "cursor?" }
 result = "Page<SchemaLine> plus `value_set_names`"
 errors = ["invalid_ref", "not_found", "retired_ref", "table_is_register", "ambiguous_ref", "invalid_period", "invalid_cursor", "stale_cursor"]
-note = """One line per (table, release, variable, folded spelling) over `period` (schema §2.1, \
-"Schema of a table"): for a table (`segment_table`), a register's tables, or one \
+note = """One line per (table, release, variable, folded spelling) over `period`: for a table (`segment_table`), a register's tables, or one \
 variable's tables (`segment_variable`). `table` narrows a register ref. Keyset-paged \
 on (table pid, variable pid, start, release). `release` is set only in a table two of \
 whose releases share days, where lines of one variable in two releases may overlap. Row keys are the lines with `row_key` true."""
@@ -252,8 +250,8 @@ tool = "schema"
 params = { ref = "ref", from = "period", to = "period", table = "ref?" }
 result = "Diff {fqid, from, to, tables, value_set_names?}"
 errors = ["invalid_ref", "not_found", "retired_ref", "table_is_register", "ambiguous_ref", "invalid_period"]
-note = """A table's or a register's schema at two periods, joined on variable \
-(schema §2.1, "Schema diff"): one side only is added or removed; a different spelling, \
+note = """A table's or a register's schema at two periods, joined on variable: \
+one side only is added or removed; a different spelling, \
 type, length or value set is changed. A rename shows as a changed spelling."""
 
 [[operation]]
@@ -264,7 +262,7 @@ params = { columns = "string[]", register = "ref?" }
 result = "{columns: [ResolvedColumn]}"
 errors = ["invalid_ref", "not_found", "retired_ref", "ambiguous_ref"]
 note = """Delivered column names to variables (at most 200 names), through \
-`name_fold` → `alias` → `variable` (schema §2.1, "Header lookup"). Not ref resolution, \
+`name_fold` → `alias` → `variable`. Not ref resolution, \
 which every operation does. Each match lists, per table, the periods its segments carry \
 that name (by fold), merged and in the period grammar: the spelling's years, not the \
 variable's whole span. In steward mode only the days a held file delivers the variable \
@@ -291,7 +289,7 @@ tool = "order"
 params = { project = "project" }
 result = "LogicalOrder"
 errors = ["project_invalid", "order_blocked"]
-note = """The order check (design §9): the logical order (schema §2.3), or \
+note = """The order check: the logical order, or \
 `order_blocked` with every finding at once, the blocking ones at level `error`. A structurally invalid project is \
 `project_invalid`. Physical files, names and row filters are the holdings layer's: \
 `materialize_order`."""
@@ -367,7 +365,7 @@ fields = "object; the code's fields in errors.toml"
 start = "string | null; ISO day, inclusive; null = meta open_start (a timeless period)"
 end = "string | null; ISO day, exclusive; null = meta open_end (end not stated)"
 yearly = "true?; only on a table's `spans` and variable `periods` in `show` (a DayPeriod): not every day of the period but one day a year, `start`'s month and day, the last being the day before `end`; consecutive single days a year apart are served so"
-note = """Every result period is half-open, `[start, end)` (schema §0). A request \
+note = """Every result period is half-open, `[start, end)`. A request \
 `period` stays the project grammar (`2018`, `2015..2019`); a period is never a \
 `{from, to}` year pair in a result."""
 

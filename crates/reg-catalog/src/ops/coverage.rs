@@ -1,4 +1,4 @@
-//! `coverage` (schema.md §2.1, "Coverage"): for a register, a table or a variable, the
+//! `coverage`: for a register, a table or a variable, the
 //! periods it is delivered over, the gaps inside them and, per table, the releases.
 
 use std::collections::BTreeMap;

@@ -90,9 +90,17 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
   (`categorical`, `numeric`, `id`, `opaque`) is refused. The 5.x `id_subtype`,
   `numeric_subtype`, `date_format` and `datetime_format` are gone (`unexpected_field`):
   an extract's storage comes from the steward's SQL types, never from the project. The
-  override informs the order check only (`binding_type_differs`,
-  [../DESIGN.md](../DESIGN.md), "The logical order"); it changes no entry and no order
-  file.
+  override informs the order check (`binding_type_differs`,
+  [../DESIGN.md](../DESIGN.md), "The logical order") and shapes the mock
+  ([../reg-mock/DESIGN.md](../reg-mock/DESIGN.md), "Types"); it changes no entry and no
+  order file.
+- **`Binding.filter`** is an optional closed object `{codes?, prefixes?}` on a catalog
+  binding: the codes of that variable the project wants rows for. Each entry is a
+  non-blank printable-ASCII string of at most `CODE_ENTRY_MAX` (64) characters
+  (`invalid_field_type`), none repeated in its list; the lists hold at least one entry
+  between them, and at most one binding of a source has a filter. What the order check,
+  the runner and the mock do with it is [../DESIGN.md](../DESIGN.md), "Row filters by
+  code".
 - **Manual items** (schema 6.2.0 on) are data the catalog does not document, entered
   by hand. A binding has `variable` (catalog) or `manual` (a closed
   `{column, type, codes?}`), and a source has `table` (catalog) or `manual` (a closed
@@ -107,7 +115,7 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
   - a catalog source keeps at least one catalog binding (`catalog_source_unbound`):
     without one its period goes unchecked, it gets no file on a steward and its manual
     columns have no mock file to join;
-  - `follow_successor`, `classification` and `type` on a manual binding are
+  - `follow_successor`, `classification`, `type` and `filter` on a manual binding are
     `unexpected_field`: each names a catalog fact. The manual column's type lives in
     `manual.type`, because the binding `type` means "override the catalog";
   - `codes` on an `identifier` column is `identifier_codes`: the project is posted to
@@ -206,9 +214,10 @@ Out of scope on purpose:
 - **`project_data.codes.json`.** Deferred to the MONA rebuild. It is about recoding
   catalog columns; a manual column's `manual.codes` states the codes it holds, the same
   kind of fact as its type, and is distinct from it.
-- **Per-source row filtering (`where`).** Cohort filtering belongs to the MONA-side
-  runner, not the order spec. An audit-filter use case needs its own contract; v1
-  reserves no escape hatch.
+- **Cohort predicates (`where`).** Filtering to a population belongs to the MONA-side
+  runner, not the order spec; the one row filter the document carries is a binding's
+  `filter`, by code. An audit-filter use case needs its own contract; v1 reserves no
+  escape hatch.
 
 ## The supported version
 
@@ -278,6 +287,9 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `invalid_enum_value`                   | A binding `type`, `extract_format` or `stored.date_encoding` is outside its allowed set.                                                                                                                                                                                                                            |
   | `unexpected_field`                     | An unknown key on a closed object, whatever its value (`steward`, `register_variant`, `value_set`, `representation`, the 5.x subtype and format fields and a panel's keys are unknown keys in 6.0.0).                                                                                                               |
   | `invalid_fqid`                         | A binding `variable` is not `<provider>/<register>/<slug>`, a `classification` is not `class/<family>/<version>`, or a `table` is not `<provider>/<register>[/<table>]`. Segments are exactly `[A-Za-z0-9_-]+`, so the retired `@version` pin is a stray `@`.                                                       |
+  | `filter_empty`                         | A binding's `filter` has no entry in either list.                                                                                                                                                                                                                                                                   |
+  | `filter_duplicate`                     | A `filter` entry repeats an earlier one in its list.                                                                                                                                                                                                                                                                |
+  | `filter_multiple`                      | A second binding of one source has a `filter`.                                                                                                                                                                                                                                                                      |
   | `fqid_table_mismatch`                  | A binding's provider and register differ from its source's `table`. The table lives once, on the source.                                                                                                                                                                                                            |
   | `invalid_period`                       | A `Source.period` is not an int year in 1900–2099, a period token, bare `"_default"`, a range with valid finite endpoints, or a valid list (empty, a non-segment member, an inverted member, unsorted or overlapping members; member paths `/period/<i>`). A calendar-impossible day (`2019-02-29`) is invalid too. |
   | `invalid_window`                       | The study window's `to` is before its `from`.                                                                                                                                                                                                                                                                       |

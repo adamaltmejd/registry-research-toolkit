@@ -71,18 +71,20 @@ builder).
 ```text
 regkit/
   crates/
-    reg-base/       # hashes, identifier shape and ISO days, shared with the export gate
-    reg-core/       # project_data.json contract + structural validator, grammars
-    reg-catalog/    # catalog reader and its operations
-    reg-meta/       # binary: `serve` (HTTP API + /mcp)
-    reg-mock/       # local mock data: rules and spec contracts (binary: reg-mock)
-    reg-run/        # the runner for private research servers (binary: reg-run)
-    reg-core-wasm/  # reg-core for the SPA (WebAssembly)
-    reg-frame/      # the catalog builder: source frame records
-    reg-readers/    #   one reader per input format
-    reg-resolve/    #   per-register resolution
-    reg-build/      #   link, emit and the CLI (binary: reg-build)
-    xtask/          # repo and release tooling (`cargo xtask`), the repo-policy lints
+    reg-base/         # hashes, identifier shape and ISO days, shared with the export gate
+    reg-core/         # project_data.json contract + structural validator, grammars
+    reg-catalog/      # catalog reader and its operations
+    reg-meta/         # binary: `serve` (HTTP API + /mcp)
+    reg-mock/         # local mock data: rules and spec contracts (binary: reg-mock)
+    reg-run/          # the runner for private research servers (binary: reg-run)
+    reg-export-gate/  # the Rust export gate (binary: reg-export-gate)
+    reg-conformance/  # runs conformance/ against the built binaries; not released
+    reg-core-wasm/    # reg-core for the SPA (WebAssembly)
+    reg-frame/        # the catalog builder: source frame records
+    reg-readers/      #   one reader per input format
+    reg-resolve/      #   per-register resolution
+    reg-build/        #   link, emit and the CLI (binary: reg-build)
+    xtask/            # repo and release tooling (`cargo xtask`), the repo-policy lints
   curation/         # the builder's inputs pin, reader config, curation and id ledgers
   reg_mona_runner/  # MONA extract runner: order file -> extracts inside MONA (R)
   reg_export_gate/  # export gate: MONA check of outputs before export (R), schemas
@@ -99,6 +101,7 @@ reg-meta       → reg-catalog → reg-core
 reg-mock       → reg-core
 reg-run        → reg-core (reg-export-gate as a child process, never linked)
 reg-export-gate → reg-base
+reg-conformance → reg-core (reg-meta and reg-build as child processes)
 reg-core       → reg-base
 reg-core-wasm  → reg-core
 reg-build      → reg-resolve, reg-readers → reg-frame, reg-core
@@ -213,14 +216,9 @@ mechanisms are documented in the owning DESIGN.md and only summarized here.
   test, not a Makefile step.) The plugin project schema is cut from the committed file
   by `cargo test -p xtask --test project_schema_snapshot`, blessed by `regen` the same
   way.
-- **Performance budget (v1 targets, not yet CI-enforced).** Starting points: the catalog
-  reads the Rust server answers (`/api/catalog/*` and the facets
-  `/api/{segments,values,graph}/*`) p95 ≤ 200 ms (cache miss); `/api/project/validate`
-  and `/api/project/order` p95 ≤ 1 s; representative broad `/api/search` cache-miss p95
-  ≤ 500 ms. Search correctness and latency are origin properties: edge hits do not
-  substitute for cold-origin evidence. Classification/value-set initial responses must
-  be bounded by bucket/page limits rather than total code cardinality, and cold/repeat
-  rendered routes target CLS < 0.1. There is no load-test harness and no CI perf gate.
+- **Performance budget.** The v1 targets are in
+  [`reg_webapp/DESIGN.md`](reg_webapp/DESIGN.md), "Production performance budgets". There
+  is no load-test harness and no CI perf gate.
 - **Project schema version.** Schema breakage is signalled by `project_data.json`'s
   `schema_version`, versioned apart from the API (`meta.api_version`); every response's
   `meta.project_schema_version` names the one the server admits. `reg-core` accepts
@@ -292,8 +290,7 @@ gate's own receipt for the run.
    (`reg_webapp/dev/journeys.sh`, agent-browser) against source-built synthetic
    fixtures, at desktop width except one narrow journey at 375 px; the four-width review
    is the design-review skill's. Each frontend job has a 6-minute timeout. The `r` job
-   (path-filtered to R code, the template, the pinned gate files, `reg_export_gate/tests`,
-   `reg-mock`'s `describe` and `crates/reg-export-gate`) installs pinned R and `rv`,
+   (path-filtered in `ci.yml`) installs pinned R and `rv`,
    restores the `rv` library/cache keyed on OS, R version and `scripts/r/rv.lock`, and
    runs `gate.sh r` (`reg_export_gate` and `reg_mona_runner` testthat suites, `reg-mock`'s
    `describe` end-to-end test, and R/Rust gate parity over `reg_export_gate/tests/cases`),

@@ -1,5 +1,5 @@
 //! Artifact verification: the one authority for a written catalog file's invariants
-//! (§4.2, §4.3). `emit` runs it before replacing the output; `reg-build verify`
+//! `emit` runs it before replacing the output; `reg-build verify`
 //! runs it on any file. The id rules against a previous release ([`compare`]) are
 //! apart: `reg-build compare` runs only them, on a catalog its builder just verified.
 
@@ -22,7 +22,7 @@ impl Verified {
     }
 }
 
-/// Every invariant of a written catalog file (§4.2, §4.3). Read-only.
+/// Every invariant of a written catalog file. Read-only.
 ///
 /// # Errors
 /// The first failure, naming the check: `integrity_check: …`, `post-write check failed:\n<sql>`,

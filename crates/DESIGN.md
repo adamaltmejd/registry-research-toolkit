@@ -25,8 +25,8 @@ runtime:
   same SQLite engine. The fix is to move every pure function of the artifact into the
   build ("The catalog builder"), which also keeps the reader small.
 - **Start-up does not matter**, because the runtime runs as long-lived processes
-  (`serve`, `mcp`). The case for Rust is one implementation of each shared contract
-  across build and server, typed contracts, and memory use.
+  (`reg-meta serve`, which serves `/mcp` too). The case for Rust is one implementation
+  of each shared contract across build and server, typed contracts, and memory use.
 
 The HTTP server is Rust rather than a Python server calling Rust through bindings. With
 bindings every result type would exist twice, as a Rust struct and as a Pydantic model
@@ -37,9 +37,11 @@ set, where agents get it too. The deploy image is one static binary plus the bak
 
 ## One implementation per contract
 
-Each contract that crosses a language or package boundary has one implementation, except
-the isolated MONA manifest boundary validator named below. New code that needs one of
-these calls its home; it does not add a second copy held in step by a parity test.
+Each contract that crosses a language or package boundary has one implementation. MONA,
+where only R runs, forces two exceptions: the manifest boundary validator named below,
+and the export gate, which is Rust (the reference) and R, held together by a shared case
+corpus (`reg_export_gate/tests/cases`). Otherwise new code that needs one of these calls
+its home; it does not add a second copy held in step by a parity test.
 
   | Contract                                | Single home                                                                                                                 | Reached from                                                                                                    |
   | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -59,8 +61,8 @@ exported schema; the self-contained R runner independently validates the closed 
 and its SQL/writer safety constraints. The uploaded self-contained runner ships no Rust
 library or binary. Keep this small explicit exception rather than adding an R
 JSON-Schema dependency or pretending that JSON shape validation replaces SQL/type
-checks. Neither R nor the webapp resolves logical orders independently. E's runner PR
-changes the R validator and manifest corpus together.
+checks. Neither R nor the webapp resolves logical orders independently. A change to the R
+validator changes the manifest corpus in the same PR.
 
 The builder crates link `reg-core` directly. A `reg-core` change, an interval or grammar
 fix included, is therefore a builder change: `reg-build diff` against the previous
@@ -133,9 +135,9 @@ reg-meta serve: HTTP API + /mcp (hosted)
   with the released `reg-build` alone.
 
 Each crate's `Cargo.toml` is its dependency list. Adding a runtime crate is a design
-decision, not an implementation detail. `toml` is a runtime dependency only of
-`reg-readers`, which reads curation for the builder; the runtime keeps it a dev
-dependency.
+decision, not an implementation detail. The server crates (`reg-meta`, `reg-catalog`,
+`reg-core`) take no `toml` at run time: nothing they serve is configured by TOML. The
+builder, `reg-mock`, `reg-run` and `xtask` read it.
 
 **Distribution.** The server image is one static binary plus the baked `reg_meta.db`,
 verified in the Dockerfile against its SHA-256 and unpacked with `zstd`; release.yml
@@ -278,8 +280,7 @@ The builder is `reg-build`, with the crates `reg-frame`, `reg-readers` and
    drops parents absent from the same set; classification readers report the count.
 2. **Resolve.** One register's frame plus that register's curation becomes a resolved
    register: variables, segments, coverage, findings and provenance. Resolve is a pure
-   function per register, run in parallel and cached by content hash. It never sees
-   another register's frame.
+   function per register, run in parallel. It never sees another register's frame.
 3. **Link and emit.** Cross-register links are checked once over all resolved registers.
    The emitter writes one SQLite file, documents included, and decides nothing.
 
@@ -328,7 +329,7 @@ compared: an `ambiguous` segment is skipped and a gap is not a change.
   codes, not labels or hierarchy. An unstated observed set cannot establish the subset
   premise. Same-version transitions, local recodes, and code changes the edition does
   not explain still fire. The message counts codes added, removed and relabelled. This
-  subset-and-edition rule amends D-9's former exact-set predicate.
+  subset-and-edition rule is not an exact-set one.
 - `F1:label-drift`, `F1:definition-change`, `F1:unit-change`: consecutive text runs
   differ. The definition message names the field, never the text. A run compares what it
   states, the one text or its row texts, so a move from one text to several is
@@ -336,10 +337,11 @@ compared: an `ambiguous` segment is skipped and a gap is not a change.
 - `F1:population-change`: the primary releases carrying the variable, in period order,
   state different population names. Undated releases and releases without populations
   are skipped.
+- `F1:label-differs`: the tables a variable is in label it differently (`review`).
 
-V2 (value-set carry across a segment that states none) is a v4 rule not built: on the
-first full build 7 coded segments of 166k sat between two neighbours with one value set,
-spelling and type. A D `set` states those.
+A value set is not carried across a segment that states none: on the first full build 7
+coded segments of 166k sat between two neighbours with one value set, spelling and type.
+A curated `set` states those.
 
 **Review proposals (F3, V1, K1).** Proposals are review findings whose messages carry ranked
 candidate statements as TOML in the existing curation grammar. They go to the build's
@@ -759,7 +761,7 @@ variable can still be sensitive.
   readers leave it unset, and the source JSONL reader refuses it. Referenced inventory
   facts are locked premises; missing references are located refusals. The selected
   version follows occurrences into segments and orders. A value set links to one version
-  only from curation (clean-room D29; #2082): `equal` when it is that version's content,
+  only from curation (#2082): `equal` when it is that version's content,
   or `subset` when every segment curated to a version names the same one and the set's
   codes, sentinels aside, are that version's. Several versions, a binding its codes do
   not support, or content shared by several unbound versions leave the link unset;
@@ -873,7 +875,7 @@ Regular expressions are refused. Edition and qualifier remain release attributes
 a message pointing at `where release` (maintainer ruling, 2026-10-27).
 
 All three kinds deny unknown fields. `evidence` is nonblank text (including
-`doc:<hash>#page=12`). Evidence carried over in D from the retired Python builder cites
+`doc:<hash>#page=12`). Evidence carried over from the retired Python builder cites
 its files at the git tag `python-builder-pre-cutover`:
 `python-builder-pre-cutover:curation/…` is a file under that builder's package
 directory, usually with a `:<line>` suffix, and
@@ -972,8 +974,8 @@ release assets are left unchanged.
 **Storage and determinism.**
 
 - The published catalog is SQLite.
-- Build state is Rust structures plus a content-addressed file cache.
-- Intermediates are canonical zstd JSONL.
+- Build state is Rust structures in memory: no file cache and no intermediate artifacts.
+  `reg-build read` writes plain `.jsonl` for a person to read.
 - No DuckDB, no dataframe engine, no Python bridge.
 - Iteration is sorted, row ids follow natural-key order, and nothing reads the clock or
   the host.
@@ -1048,7 +1050,7 @@ anything derived from all of them lives no longer than its phase.**
   on label, type family, value set or classification still place: the fields they
   disagree on are left blank, and the segment gets one `F2:forms-differ` review, except a
   family-only disagreement under one source key and one folded spelling, which gets one
-  `F6:source-conflict` review per segment for a D `set`, including when case also
+  `F6:source-conflict` review per segment for a curated `set`, including when case also
   differs (maintainer 2026-11-14: place, do not block). A family disagreement keeps a stated length only when all
   stating occurrences agree, and joins adjacent segments only when their lengths agree.
   Type agreement ignores unknown occurrences: only multiple known families blank the
@@ -1075,7 +1077,10 @@ anything derived from all of them lives no longer than its phase.**
   Before minting, reconcile stale anchors against old pins and current placed variables.
   An existing id wins over a duplicate new mint. Pre-v1 pins with no current variable
   for their historical scope, and obsolete merged aliases, are removed without
-  redirects. New variable ids use the label-slug rule: NFKD ASCII folding, lowercase
+  redirects. The builder proposes only `slugify` of the fold, with a counter on a
+  collision, and reports it `unminted`; a release refuses the variable
+  (`unminted-variable`) until `ids.toml` mints an id. A person writing that id follows
+  the label-slug rule: NFKD ASCII folding, lowercase
   hyphenation and pure unit parentheticals removed, without general stop-word removal.
   Prefer the latest label when its slug is unique among the register's variables, then
   the latest unique label from another canonical period. Otherwise append the anchor's
@@ -1084,7 +1089,7 @@ anything derived from all of them lives no longer than its phase.**
   suffixes from `-2`, in anchor order, with the same length limit and the column intact.
   With no usable canonical label, use the column alone. Reserve existing, retired and
   table ids before allocating new ones. Existing ids, including manually shortened label
-  slugs, are never renamed by minting.
+  slugs, are never renamed.
 - **Retirements.** For ids published before v1, a rename switches the id; no retirement,
   redirect or rename warning is required. For ids published from v1,
   `curation/retired.toml` permanently records each retired public id, its kind,
@@ -1099,8 +1104,7 @@ anything derived from all of them lives no longer than its phase.**
 - **The transcription format** (`reg-readers/src/transcription.rs`) is how a provider
   without a machine-readable export enters: per provider, `registers.csv`, optional
   `tables.csv`, one CSV per register with one row per column, and `codes/` lists.
-- **The fold** is `reg-core`'s `fold_identity` of the trimmed name; the v4 schema says
-  NFC. The A inputs hold no string that NFC changes, so the question stays open for B.
+- **The fold** is `reg-core`'s `fold_identity` of the trimmed name; it applies no NFC.
 
 **Resolution.**
 
@@ -1139,16 +1143,15 @@ anything derived from all of them lives no longer than its phase.**
   its source coordinate (`r<RegisterId>`): ledgers, links, locators and reader config
   key on it. Its public name, the segment in every published id, is the ledger's
   top-level `public` (a slug, unique among the provider's public names and handles),
-  defaulting to the handle; it is ledger data, not a statement or reader config (v4
-  §2.3: the public id is stable through the ledger; §7 allows ledger entries; audit
-  B-1). Rows that differ only by population are one occurrence with every row as a
-  locator; the release lists its populations, with a reference day when one date is
-  stated. Compatible known type forms widen as above; a known type replaces an unknown
-  provisional type, and unknown rows do not widen known lengths. A label, definition or
-  known type family the rows disagree on keeps the first row's as provisional. Every
-  field the rows disagree on, the operational definition and unit included, is named in
-  the occurrence's `conflicts`, which resolve reports as F6 (source conflict), once per
-  variable.
+  defaulting to the handle; it is ledger data, not a statement or reader config: the
+  public id is stable through the ledger. Rows that differ only by population are one
+  occurrence with every row as a locator; the release lists its populations, with a
+  reference day when one date is stated. Compatible known type forms widen as above; a
+  known type replaces an unknown provisional type, and unknown rows do not widen known
+  lengths. A label, definition or known type family the rows disagree on keeps the first
+  row's as provisional. Every field the rows disagree on, the operational definition and
+  unit included, is named in the occurrence's `conflicts`, which resolve reports as F6
+  (source conflict), once per variable.
 - **Row texts (maintainer 2026-12-22, #2431).** The SCB export documents one column
   several times a year (one row per form or scheme), and the rows' operational
   definitions and units are all kept. Each field is taken on its own: blanks are left
@@ -1177,35 +1180,35 @@ anything derived from all of them lives no longer than its phase.**
   are interned by `ItemId` and text: the export reuses one `ItemId` for different codes,
   even within one `CVID` (a third of its ids carry more than one text). Rows without an
   `ItemId` are told apart by their text and are undated. `vMonaMetaPlusValueDates`
-  applies only the end of a code's validity (D30: at read time only; B2 ruling,
-  2026-10-27). An item drops from a placed release's set only when it has dated
-  intervals (all of its `ItemId`'s), none open, and the latest `ValidTo` is before the
-  release's first day (ISO days, `ValidTo` inclusive). `ValidFrom` is ignored: in the B2
-  sample it reads as the day the metadata was entered (a 1996 survey's codes "valid
-  from" 2008), and every wrong drop was a code dated only after the release, while every
-  right drop was a code whose validity ended before it. Undated items stay. The cost is
-  that a code introduced after a release but listed in an older set is kept for that
-  release, a superset of what the source stated. A set left empty by its dates stands
-  whole and is counted in one warning. The value set is the content of the items kept,
-  so CVIDs with equal content are one value set, named by every `Värdemängdsversion` its
-  items carry. SCB's export holds a few items as code and label in one cell with no
-  label (`4 Ingen alls`: an integer, a space, text with a letter; #3107). Where the list
-  has no code `4`, the cell reads as code `4`, label `Ingen alls`; where the label of
-  code `4` holds the cell's words in order, the cell is dropped; otherwise it stays, so a
-  different meaning stays visible. One warning names every cell repaired. Only an item with
-  no label is read so: thousands of labelled items hold an integer and a space in their code
+  applies only the end of a code's validity (at read time only; ruling of 2026-10-27).
+  An item drops from a placed release's set only when it has dated intervals (all of its
+  `ItemId`'s), none open, and the latest `ValidTo` is before the release's first day
+  (ISO days, `ValidTo` inclusive). `ValidFrom` is ignored: in the B2 sample it reads as
+  the day the metadata was entered (a 1996 survey's codes "valid from" 2008), and every
+  wrong drop was a code dated only after the release, while every right drop was a code
+  whose validity ended before it. Undated items stay. The cost is that a code introduced
+  after a release but listed in an older set is kept for that release, a superset of
+  what the source stated. A set left empty by its dates stands whole and is counted in
+  one warning. The value set is the content of the items kept, so CVIDs with equal
+  content are one value set, named by every `Värdemängdsversion` its items carry. SCB's
+  export holds a few items as code and label in one cell with no label (`4 Ingen alls`:
+  an integer, a space, text with a letter; #3107). Where the list has no code `4`, the
+  cell reads as code `4`, label `Ingen alls`; where the label of code `4` holds the
+  cell's words in order, the cell is dropped; otherwise it stays, so a different meaning
+  stays visible. One warning names every cell repaired. Only an item with no label is
+  read so: thousands of labelled items hold an integer and a space in their code
   (`20 exkl. 20.13`). The rule has no stale refusal: a cell the export corrects stops
   matching and shows in the catalog diff. A code repeated across levels keeps its first
-  item, counted in one warning. A CVID whose every item has version, level and code all equal to one of the
-  config's `uncoded` names (`Tal`, `Beskrivande text`) marks the column as not coded
-  when every row's CVID does; otherwise such a population simply has no value set. Rows
-  naming different value sets give the occurrence its sets per population, and a
-  population whose rows disagree gets each as an alternative; resolve reports either as
-  F6. A row's "no codes" beside another row's set is not an alternative (the set
-  stands), and a set named by a row without a population is left out with a warning.
-  A curated code list (`set value_set`, or an asserted list) replaces that placeholder:
-  the occurrence is coded again, unless the same statement sets `coded` (a second
-  statement setting it is a `curation-overlap`).
+  item, counted in one warning. A CVID whose every item has version, level and code all
+  equal to one of the config's `uncoded` names (`Tal`, `Beskrivande text`) marks the
+  column as not coded when every row's CVID does; otherwise such a population simply has
+  no value set. Rows naming different value sets give the occurrence its sets per
+  population, and a population whose rows disagree gets each as an alternative; resolve
+  reports either as F6. A row's "no codes" beside another row's set is not an
+  alternative (the set stands), and a set named by a row without a population is left
+  out with a warning. A curated code list (`set value_set`, or an asserted list)
+  replaces that placeholder: the occurrence is coded again, unless the same statement
+  sets `coded` (a second statement setting it is a `curation-overlap`).
 - **Socialstyrelsen code lists.** A workbook states one list per period of a variable's
   life, so a column row bound to a code-list sheet is read as one occurrence per period
   in which the codes are constant (the reader's module doc has the forms). One list over
@@ -1224,34 +1227,33 @@ anything derived from all of them lives no longer than its phase.**
   Occurrences that state a flag differently raise one F6 per key. `identifier` is
   information (shown, used for disclosure); it never makes a column a row key ("Row
   keys").
-- **SCB `vMPTimeseries` is read in C.** Its rows are series breaks, ends and replacements
-  of registers, variants, releases and variables: links and document references, which
-  no B table holds. `Entitet` fixes what `ID1` and `ID2` are (`Register` a `RegisterId`,
-  `RegisterVariant` a `RegVarID`, `RegisterVersion` a `RegVerID`, `Variabel` a `VarId`,
-  `AktuellVariabel` a `CVID`; each row's `Namn` is `ID1`'s name). A `CVID` is joined by
-  id to `MonaMetaPlusReg`'s `CVID` column: the rows carrying it are one occurrence
-  (several rows differ only in population), one column of one `VarId` in one release
-  (`RegVerID`) of one variant (`RegVarID`). The event is on the variable that occurrence
-  resolves to, not on every piece of the `VarId` (one `VarId` can be many columns,
-  such as STATIV's `BAS`, `BASAlt` and `BAS_BoFar`): the frame endpoint carries the
-  occurrence's table, release and column, and the link stage looks it up. A `CVID` no
-  row carries, or whose rows are several occurrences, is left out and counted; nothing
-  is matched by name. `Tidsseriebrott` is a series break on `ID1`'s
-  entity, its text `Beskrivning` unless that only repeats `Namn` (see "Series breaks").
-  `Avslutad` is a notice on `ID1`'s entity, `<Handelse>: <Beskrivning>`, never
-  published. `Ersätter` (`ID1` takes over from `ID2`)
-  and `Ersatt av` (`ID2` from `ID1`) are a `continues` link from the newer entity, and
-  come in mirrored pairs the link stage folds into one relation; between releases the
-  succession is a notice on the newer one, `continues <older name>`. A `VarId` stands
-  for each register that documents it. The config's `[timeseries]` holds this map
-  (`cvid = true` marks an entity read by `CVID`); `Population`, `PopContext` and
+- **SCB `vMPTimeseries` is read.** Its rows are series breaks, ends and replacements
+  of registers, variants, releases and variables: links and document references.
+  `Entitet` fixes what `ID1` and `ID2` are (`Register` a `RegisterId`, `RegisterVariant`
+  a `RegVarID`, `RegisterVersion` a `RegVerID`, `Variabel` a `VarId`, `AktuellVariabel`
+  a `CVID`; each row's `Namn` is `ID1`'s name). A `CVID` is joined by id to
+  `MonaMetaPlusReg`'s `CVID` column: the rows carrying it are one occurrence (several
+  rows differ only in population), one column of one `VarId` in one release (`RegVerID`)
+  of one variant (`RegVarID`). The event is on the variable that occurrence resolves to,
+  not on every piece of the `VarId` (one `VarId` can be many columns, such as STATIV's
+  `BAS`, `BASAlt` and `BAS_BoFar`): the frame endpoint carries the occurrence's table,
+  release and column, and the link stage looks it up. A `CVID` no row carries, or whose
+  rows are several occurrences, is left out and counted; nothing is matched by name.
+  `Tidsseriebrott` is a series break on `ID1`'s entity, its text `Beskrivning` unless
+  that only repeats `Namn` (see "Series breaks"). `Avslutad` is a notice on `ID1`'s
+  entity, `<Handelse>: <Beskrivning>`, never published. `Ersätter` (`ID1` takes over
+  from `ID2`) and `Ersatt av` (`ID2` from `ID1`) are a `continues` link from the newer
+  entity, and come in mirrored pairs the link stage folds into one relation; between
+  releases the succession is a notice on the newer one, `continues <older name>`. A
+  `VarId` stands for each register that documents it. The config's `[timeseries]` holds
+  this map (`cvid = true` marks an entity read by `CVID`); `Population`, `PopContext` and
   `VS_Class` are left out and counted (the one `VS_Class` row, SNI 2002 replacing SNI 92
   from 2003, is the classification book's `succeeds`; a table or variable that changes
   SNI version carries its own break), and `FilID` (a document reference, on every
   row) is left to the documents. A row's `VariabelRegister_Källa` is a `derived_from`
   link to the register of that name.
 - **LISA workbook attachments.** SCB `r34` carries the LISA workbook's descriptions,
-  sensitivity, lineage and adopted sets as ordinary curation (D-8), converted once from
+  sensitivity, lineage and adopted sets as ordinary curation, converted once from
   a since-deleted `lisa` reader. VarId changes remain distinct identities, and SCB
   labels and definitions stand.
 - **Dated ledger anchors.** SCB reuses a column name in one table for different VarIds,
@@ -1313,7 +1315,7 @@ anything derived from all of them lives no longer than its phase.**
   neutral interchange format that conformance fixtures are written in by hand. The
   reader assigns every locator (file and line) and computes every value-set hash, so a
   line states neither, and an occurrence names its value sets. A value set's `names` are
-  the source's version names (v4 D24), which the emitter publishes as `valueset_name`;
+  the source's version names, which the emitter publishes as `valueset_name`;
   so a fixture's names are published too and must not be read later as source data. It
   also refuses a date that is not a calendar day and a population index the occurrence's
   release does not state, each at its line, since a hand-written frame skips the checks
@@ -1364,26 +1366,26 @@ anything derived from all of them lives no longer than its phase.**
   and a release end is never a relation (a reader states a succession between releases
   as a notice). A series-break notice becomes a `Break` on each subject entity instead
   (a release end included). Any other notice becomes one finding per subject entity, `S0:source-notice` with
-  severity `notice`: an addition to v4 §4.5, which has no source-notice code. A source
+  severity `notice`. A source
   can state successions the catalog cannot hold, so after folding the stage drops them
   as misses rather than let the post-write checks refuse the build: every table
   `continues` of one table on one day (the source names no single successor), then, in
   locator order, each `continues` that closes a cycle. Every miss is one `link:`
   warning, counted as `link_unresolved` in the build report. Name matching is per
   provider (the index key is `(provider, fold(name))`), so a source text naming another
-  provider's register never matches and is reported unresolved for D curation: that
+  provider's register never matches and is reported unresolved for curation: that
   count is not a reader defect. A malformed link or notice (an unknown kind, an endpoint
   without exactly one register reference) is refused at its locator. In frame JSONL a
   link's kind is written `relation`, since the record tag owns `kind`.
-- **Documents: `doc.content` (plan decision C-7).** A `pdf` document stores its bytes in
-  `doc.content`, which deviates from schema.md. The PDFs' only URL is the mikrometadata
+- **Documents: `doc.content`.** A `pdf` document stores its bytes in `doc.content`. The
+  PDFs' only URL is the mikrometadata
   UI, not the file, so the file download needs the bytes; a `parsed` document has none.
   A CHECK ties `content` to `kind = 'pdf'`, and `verify` re-hashes it against the
   document's content hash. Measured on the six PDFs: 7,884,120 B (5,324,468 B at
   `zstd -19`). The build was 630,218,752 B (112,422,605 B at `-19`, 166,077,411 B at
-  `-3`), so with the PDFs the `-19` artifact is about 117.7 MB, past schema §5.2's
+  `-3`), so with the PDFs the `-19` artifact is about 117.7 MB, past the planned
   90-115 MB. The Operator ruled on 2026-10-27 to keep `doc.content` in the catalog at
-  that size and informed the maintainer. If the maintainer objects, §5.2's sidecar lever
+  that size and informed the maintainer. If the maintainer objects, a sidecar
   is the fallback: PDFs outside the database. On 2026-12-08 the maintainer chose to pin
   all 44 of SCB's ULF questionnaires and production documents (58,198,744 B, #2710),
   knowing the cost. These have direct scb.se URLs, but the reader embeds every listed PDF
@@ -1392,7 +1394,7 @@ anything derived from all of them lives no longer than its phase.**
   Nothing caps the size (a release asset may reach 2 GiB). The cost is each install's
   download and each container bake. The 1 GB server VM is unaffected, since a PDF
   blob is read only when it is downloaded.
-- **Documents: metadata and subjects (plan decision C-8).** Document metadata
+- **Documents: metadata and subjects.** Document metadata
   (`related_documents.toml`: title, licence, fetched, URL) lives beside the PDFs in the
   inputs repository, pinned like any input. The reader states each subject in source
   coordinates (a register handle or name); the link stage resolves it against the
@@ -1404,7 +1406,7 @@ anything derived from all of them lives no longer than its phase.**
 - **Schema addition M2.** `alias_variable` indexes `alias(variable_id)` for the
   variable-to-names direction.
 - `search_item` code rows are (code, label) pairs, not (value set, item): `code_text`,
-  `label_text`, no `valueset_id` (C-10 ruling: one row per item measured 1.48 GB).
+  `label_text`, no `valueset_id` (one row per item measured 1.48 GB).
 - The builder writes a pair's value sets, those some segment references, to
   `search_code_valueset (item_id, valueset_id)`: the `values?code=` drill-down and the
   hit's `value_set_count` read it by primary key. It replaced an index
@@ -1412,7 +1414,7 @@ anything derived from all of them lives no longer than its phase.**
   0.80.0). Referenced sets hold 90% of `vs_item` rows, so the table keeps 5.4M rows and
   about 59 MB of that (#2335). Packing each code row's value-set ids into one value on
   `search_item` is the next lever if size matters, and packing items into one BLOB per
-  value set (schema §5.2, about −65 MB on `vs_item`) another. Reading the pairs from
+  value set (about −65 MB on `vs_item`) another. Reading the pairs from
   `vs_item` without either costs a full scan (about 125 MB) per drill-down.
 - **Edition and qualifier are not part of a request.** The primary segments serve every
   order (final over preliminary); the builder stores no selection segments. Naming an
@@ -1425,10 +1427,9 @@ anything derived from all of them lives no longer than its phase.**
   implicit table has the register's pid. A 2-part table value naming a register with
   named tables is `table_is_register`, listing the tables.
 - **Search ignores diacritics.** The new catalog's `search` indexes fold diacritics
-  under `unicode61 remove_diacritics 2` (schema §3.2), so `lan` finds `län` and `lon`
-  finds `Lön` (non-Swedish keyboards). The maintainer ruling in #2163 reversed plan
-  decision C-9, which kept them. The reader passes `q` to FTS unfolded, so the index
-  tokenizer folds query and text alike; pre-folding with
+  under `unicode61 remove_diacritics 2`, so `lan` finds `län` and `lon`
+  finds `Lön` (non-Swedish keyboards; maintainer ruling in #2163). The reader passes `q`
+  to FTS unfolded, so the index tokenizer folds query and text alike; pre-folding with
   `reg_core::normalized_search_query` (full case folding, `ß` to `ss`) would miss an
   indexed `ß`.
 
@@ -1635,7 +1636,7 @@ readers see one shape and need no provider conditionals. The provider is a query
 attribute, not a code path.
 
 An earlier scheme baked SCB's CSV vocabulary and yearly cadence into the model, which
-broke when Socialstyrelsen and Försäkringskassan arrived. The v4 model removes those
+broke when Socialstyrelsen and Försäkringskassan arrived. The model removes those
 assumptions: registers own tables, variables are register-scoped, a variable's history
 is its segments (one form of the variable in one table over a period), and ids have no
 variant or period slot. The relations between entities (`relation`) are rows of their
@@ -1696,13 +1697,11 @@ with `--catalog <steward>` ("Holdings").
 
 ## The logical order
 
-`order` runs the order check of design v4 §9 on a 10.1.0 project and returns the logical
-order of schema §2.3 as `data`, or the error `order_blocked`. `validate` runs the same
-check and returns the same findings as issues. Both transports call the one
-implementation in `reg-catalog`, which is what makes their results identical, except
-for one note only a successful `order` adds: `sensitive_variables` (below). The check
-is written over the v4 catalog (the `r-order-check` PR), not ported from the 4.0.0
-physical-order logic, which v5 deletes.
+`order` runs the order check on a 10.1.0 project and returns the logical order as
+`data`, or the error `order_blocked`. `validate` runs the same check and returns the
+same findings as issues. Both transports call the one implementation in `reg-catalog`,
+which is what makes their results identical, except for one note only a successful
+`order` adds: `sensitive_variables` (below).
 
 The logical order says what is ordered, never in which files. It stops at the catalog:
 physical files, partitions, row filters, file names, the manifest download and the
@@ -1722,7 +1721,7 @@ for the open sentinels; a timeless table has `{start: null, end: null}`.
 - An **entry** is one merged segment of one binding in one table. With a table
   succession (`continues` between tables) each day goes to the table whose `at_start`
   window holds it, so one binding can give entries in two tables. Adjacent segments
-  merge when their spelling, type and value set agree (design §4.6), so a flag-only
+  merge when their spelling, type and value set agree, so a flag-only
   boundary does not split an entry.
 - **`row_keys`** are the table's row-key segments (curated `row_key`, "Row keys") over
   the period; a steward's are its declared `[[table.key]]` components instead. A row key
@@ -1759,7 +1758,7 @@ the order check's to state in its own tests; the rules that shape them:
   follows `ident_retired`.
 - `variable_replaced` reports an incoming `continues` edge. By default it is a warning
   and the edge is not followed. Opt-in refusal can raise it to an error (below).
-- Design §9 blocks only the `ambiguous` window kind. A preliminary segment orders with a
+- Of the window kinds, only `ambiguous` blocks. A preliminary segment orders with a
   warning (selecting an edition is deferred until curation), and two class versions on
   one day that the binding does not pin are a warning.
 - `classification_version_ambiguous` warns when two served pieces of an unpinned binding
@@ -1854,7 +1853,7 @@ the order check's to state in its own tests; the rules that shape them:
   the exact days.
 - A table succession with no `at` is not followed: the check returns
   `table_succession_undated` naming the successor and clips the rest. No day is inferred
-  from coverage (v4 §2.1); D's `link … at` supplies the day.
+  from coverage; curation's `link … at` supplies the day.
 - `binding_type_differs` is a warning, one per entry whose catalog type is known and is
   not the binding's `type` override, at the binding over the entry's period; the message
   names both types (#2071, maintainer G10). It signals a catalog to fix: the entry keeps
@@ -1875,7 +1874,7 @@ not change provider identity, segment validity or classification applicability. 
 boundary and the absence of a catalog series entity are settled maintainer decisions;
 see also "Value sets, populations and series" above. The decisions below include the
 maintainer 2026-10-29 rulings and the Operator decision on pre-2018 current coding
-derived from them. No open design questions remain.
+derived from them.
 
 ### Three questions, three scopes
 
@@ -1884,19 +1883,17 @@ answers what this steward physically holds, including accounted but unmapped col
 The **project** scope answers what a project actually received, described by its own
 file/column inventory. Research intent in `project_data.json` and a materialized order
 are not evidence that delivery occurred. These are distinct inputs, not three filters on
-the logical selection (clean-room design §1 and §13 D7).
+the logical selection.
 
 A project may order through a steward or directly from providers. `owner.kind` reserves
 `steward|project` with an explicit id in the holdings schema; this is not a programme
-entity. E implements steward holdings only. Project loading, `scope=project` and
+entity. Only steward holdings are built. Project loading, `scope=project` and
 project-inventory mocks are **deferred** until a real metadata-only received-file
-inventory supplies an input contract. They are not needed for E's exit. A request or
-materialized plan is never substituted for that inventory. Clean-room §1's project scope
-remains a domain requirement, not a claim that this path ships in E.
+inventory supplies an input contract. A request or materialized plan is never substituted
+for that inventory.
 
-The published catalog and a holdings database remain separate (schema-v3, prefatory
-maintainer rulings; clean-room design §0 and §13 D7). The reader opens their pinned pair
-read-only. Reference browsing uses the catalog alone.
+The published catalog and a holdings database remain separate (maintainer rulings). The
+reader opens their pinned pair read-only. Reference browsing uses the catalog alone.
 
 **A steward deployment serves its holdings only (maintainer, 2026-11-04):** "everything
 shown is held, everything held is shown." There is no scope parameter. A register,
@@ -1917,8 +1914,8 @@ held in and the years held, with the form of the catalog segments they overlap i
 origin (preferring the same column name among those); held years no segment covers state
 only the role. The reference periods, gaps and releases are not the steward's and are
 not served. Cursors bind both generations. Neither an alias, a successor nor equivalence
-grants possession. Base-only `order`/`validate` use the published reference catalog
-(§9). In steward mode, those same functions read a composed semantic view including the
+grants possession. Base-only `order`/`validate` use the published reference catalog. In
+steward mode, those same functions read a composed semantic view including the
 steward provider definitions and slot variables (maintainer 2026-10-29): the answer may
 include steward-specific slot variables and pre-2018 delivery codings absent from the
 base. That is an explicit mode divergence, not a claim of identical base-only answers.
@@ -1927,26 +1924,24 @@ restrictions. Its provenance names both generations and the selected semantic mo
 
 An open provider end stays open and keeps its `coverage_end_unstated` notice. A finite
 received-file inventory bounds possession independently; it does not close the
-provider's segment or infer an unobserved later delivery (clean-room §2.1 and §15, "Open
-ends"). A holdings refresh can therefore change physical clips without changing the
-logical order's reference availability.
+provider's segment or infer an unobserved later delivery. A holdings refresh can
+therefore change physical clips without changing the logical order's reference
+availability.
 
 For example, the checked-in SWECOV definition for `SWECOV_SOS_SV` names the provider
 table `sos/par/par-sv`, a physical span 2005–2023 and the row-period column `AR`.
 Reference coverage of a variable before 2005 does not make those years held. A project
 selecting 2019–2020 yields the held columns and one pooled physical file, filtered on
 `AR`; it does not yield two artificial annual files. Existing target variable ids are
-resolved against the pinned D catalog, not copied from legacy `representation` fields.
+resolved against the pinned catalog, not copied from legacy `representation` fields.
 
 ### Inputs and ownership
 
 **Steward repository (maintainer 2026-10-29).** Everything SWECOV-specific lives in a
 new dedicated SWECOV repository, including the steward definition, scope, branding,
 series/mappings, slot definitions, its own provider definitions and private inputs. The
-maintainer creates the GitHub repository; **e-repo** prepares its layout and exact
-commit pin before e-holdings. Its access controls must protect the private inputs;
-public metadata definitions do not authorize publishing private source files.
-
+maintainer creates the GitHub repository. Its access controls must protect the private
+inputs; public metadata definitions do not authorize publishing private source files.
 The toolkit contains only generic compilation and serving code; it pins no steward. The
 steward repository pins a toolkit release instead and builds its holdings from its
 own checkout (maintainer 2026-11-04): `reg-build holdings` records the checkout's
@@ -1976,17 +1971,16 @@ catalog** (maintainer 2026-10-29). Their normal semantic tables live in the hold
 file's supplemental part, built from this repo. This differs from reviewed SWECOV-generated knowledge about
 providers already in the global catalog: that remains eligible for global curation under
 the existing ruling. Delivery-only wide slots are separate steward variables, with
-reviewed per-column routes; existing interval-valid D variables still win. Supplemental
-search exposes a separately labelled steward result group with its own FTS ranking,
-counts and cursor, alongside the reference group; independent bm25 ranks are never
-merged.
+reviewed per-column routes; existing interval-valid catalog variables still win.
+Supplemental search exposes a separately labelled steward result group with its own FTS
+ranking, counts and cursor, alongside the reference group; independent bm25 ranks are
+never merged.
 
 A second steward such as IFAU needs its own pinned repo/config, owner id, scope,
 branding, logical definitions/ledgers, mappings and a metadata-only storage export,
 then a holdings asset paired with the base catalog. The same compiler and
-`reg-meta serve --catalog <steward>` select it without SWECOV branches. Serving that
-second steward's webapp and steward-specific MCP is later, not E; E establishes the
-data/config contract, not a second deployment.
+`reg-meta serve --catalog <steward>` select it without SWECOV branches, and each steward
+deploys its own site and MCP.
 
 `reg-build holdings --report FILE` forwards the ordinary supplemental build report,
 including located release refusals; it does not admit a refused artifact. Reports and
@@ -2009,9 +2003,9 @@ steward-owned shapes get explicit normal ids in the dedicated repo and supplemen
 semantic tables, including delivery-only slots (maintainer 2026-10-29). Pre-2018 current
 coding uses ordinary steward coding-table definitions as decided below. No route
 silently changes a variable's register; physical locations and possession remain
-holdings facts; evidenced logical provider occurrences may enter global curation under
-S3. There is no physical-table record in the catalog's `reg-frame::Record`: its `Table`
-means a logical row shape and its `Release` a stated provider delivery.
+holdings facts; evidenced logical provider occurrences may enter global curation. There
+is no physical-table record in the catalog's `reg-frame::Record`: its `Table` means a
+logical row shape and its `Release` a stated provider delivery.
 
 No new crate is needed for the physical layer. Pure serialized holdings/order types live
 in `reg-core`; format readers in `reg-readers`; compilation and SQLite emission in
@@ -2047,7 +2041,7 @@ The generic compiler does the following against the exact catalog/semantic-view 
    unresolved auto-map candidate. Stale decisions naming absent physical columns refuse.
 2. Per routed logical table, match the physical column to documented spellings using
    reader-side trimming followed by `reg-core::fold_identity` (Unicode `to_lowercase()`
-   only, no trim or normalization in that function; D12). Only reader-configured renames
+   only, no trim or normalization in that function). Only reader-configured renames
    and rewrites may precede the fold (see "Holdings reader renames and rewrites"): carry
    the old `^P1105_LopNr_` key-prefix rewrite explicitly into the holdings reader config,
    with its source evidence. Do not add fuzzy matching, label matching or
@@ -2070,15 +2064,15 @@ The generic compiler does the following against the exact catalog/semantic-view 
    windows override the inferred reach and must validate as authored; they are not
    silently rewritten by this automatic clipping rule. Carried keys serve no ordered
    cell but must be evidenced row keys inside the file's reach. Current coding before
-   2018 remains the open coding question, never a generic warning-shaped coverage
-   extension. Preserve final preference and `preliminary_data`; ambiguous windows remain
-   blocked.
+   2018 is stated by the steward's coding-table definitions ("From a logical order to
+   physical files"), never a generic warning-shaped coverage extension. Preserve final
+   preference and `preliminary_data`; ambiguous windows remain blocked.
 4. Keep distinct rival owners ambiguous. The same `variable_pid` reached through two
    explicitly routed tables is one owner, grouped by variable identity within each table
    coordinate; it yields two valid placements, not two rival variables. Different
    variable ids claiming the same folded column in one routed table/window remain
    `ambiguous_delivered_owners`: a publish-time notice/worklist row with no orderable
-   placement over the contested interval (Operator F2). The notice records its rival
+   placement over the contested interval (Operator). The notice records its rival
    `(table_pid, variable_pid)` pairs (`holding_notice_candidate`), so the contested cell
    stays linked to its variables even where no placement of them survives. Do not select
    by longest coverage, first id or label. Uncontested intervals remain independently
@@ -2103,7 +2097,7 @@ The generic compiler does the following against the exact catalog/semantic-view 
    `order_blocked`.
 
 The standing target is every held column orderable (maintainer, 2026-10-16), but
-unmatched count is tracked coverage work, not a publication gate (Operator S1). Report
+unmatched count is tracked coverage work, not a publication gate (Operator). Report
 mapped/unmatched counts before and after each build, never remove unmatched columns from
 the denominator. Under the intersection rule, partial coverage yields clips and notices
 and never a publication refusal; an empty intersection yields a `mapping_missing` notice.
@@ -2221,19 +2215,19 @@ without modifying or copying it, and emits only the holdings layer (maintainer
 2026-10-29). The base's entities, row ids, documents and search indexes stay in the
 catalog file. Holdings inputs and stored cross-file mappings use public ids; integer ids
 are local to each database and never joined across files without their database origin.
-Do not import schema-v3's obsolete programme id ranges or `UNION ALL` of unqualified row
-ids. `reg-build verify <holdings-db> --catalog <catalog-db> --steward-repo <dir>`
-validates the pair, including cross-file references that SQLite cannot enforce as
-foreign keys. It admits the clean steward checkout against the repository, commit,
-config and input pins recorded in the holdings file, then independently re-reads the
-storage export. Every exported table and exact physical column must be present at its
-`ordinal_position`, with no extra coordinates; every table must match its source schema
-and table type, every column its storage type, length, precision and scale. Compiler-recorded counts are summaries, not
-the oracle. Physical mappings must equal the complete admitted explicit mappings or
-automatic spelling matches: interval unions grouped by table, variable, role, carried
-flag, caveat and authored window. Verification derives these expectations from the
-admitted sources independently of compiler candidates and placements, including shared
-projection keys. Missing coverage or changed attributes refuse with located
+Do not use programme id ranges or `UNION ALL` of unqualified row ids.
+`reg-build verify <holdings-db> --catalog <catalog-db> --steward-repo <dir>` validates
+the pair, including cross-file references that SQLite cannot enforce as foreign keys. It
+admits the clean steward checkout against the repository, commit, config and input pins
+recorded in the holdings file, then independently re-reads the storage export. Every
+exported table and exact physical column must be present at its `ordinal_position`, with
+no extra coordinates; every table must match its source schema and table type, every
+column its storage type, length, precision and scale. Compiler-recorded counts are
+summaries, not the oracle. Physical mappings must equal the complete admitted explicit
+mappings or automatic spelling matches: interval unions grouped by table, variable,
+role, carried flag, caveat and authored window. Verification derives these expectations
+from the admitted sources independently of compiler candidates and placements, including
+shared projection keys. Missing coverage or changed attributes refuse with located
 `holdings_mapping_source_mismatch`. Refusals locate source rows/column ordinals or
 artifact table/column ids without printing private physical identifiers.
 
@@ -2487,7 +2481,7 @@ tumour's number in `sos/can/lopnr`) keeps its stored type.
 The steward declares them, not the catalog. Neither the catalog's `identifier` flag nor
 a `lopnr` slug or spelling tells the two apart: both cover holder serials, survey serials
 and case ids, and SCB's own metadata names the identity column (`PersonNr`), not the
-pseudonym SCB put in its place ("Identifier slug canon" is a naming rule, not this fact).
+pseudonym SCB put in its place.
 What marks an SCB löpnummer on MONA is SCB's physical naming of the pseudonymised
 columns, which the steward knows. The holdings reader config lists them, each entry in
 one of three forms: a name prefix, an exact name, or one column of one table:
@@ -2784,7 +2778,7 @@ catalog's half-open day convention:
 
   | Table             | Columns and meaning                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
   | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `holding_table`   | `id`, exact `physical_name`, `schema_name`, `table_type`, compiled `file_name`, `disposition` (`dated`, `timeless`, `unknown`, `lookup`, `excluded`), `delivery`, optional `release` (the catalog name of the primary release the file is), `partition`, optional `projection_of` and `projection_token`, optional `period_column_id` and `period_encoding`, optional `period_end_column_id` (a spell table's end, only beside a period column), pinned `key_requirements` and reason. One row per physical table. `delivery` is the canonical authored dated period-set spelling, NULL for non-dated dispositions; `_default`/`unknown` are not stored values. It is not a provider release id or final/preliminary selector. |
+  | `holding_table`   | `id`, exact `physical_name`, `schema_name`, `table_type`, `space` (its linkage space), compiled `file_name`, `disposition` (`dated`, `timeless`, `unknown`, `lookup`, `excluded`, `superseded`), `superseded_by` (only on a superseded table: the newer extract), `delivery`, optional `release` (the catalog name of the primary release the file is), `partition`, optional `projection_of` and `projection_token`, optional `period_column_id` and `period_encoding`, optional `period_end_column_id` (a spell table's end, only beside a period column), pinned `key_requirements` and reason. One row per physical table. `delivery` is the canonical authored dated period-set spelling, NULL for non-dated dispositions; `_default`/`unknown` are not stored values. It is not a provider release id or final/preliminary selector. |
   | `holding_route`   | `holding_id`, public `table_pid`: the table's default logical routes.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
   | `holding_period`  | `holding_id`, `start`, `end`: disjoint normalized delivered intervals; no intervals for unknown/excluded disposition. Timeless is explicit, never inferred from missing dates.                                                                                                                                                                                                                                                                                                                                                                                   |
   | `holding_column`  | `id`, `holding_id`, exact `name`, source ordinal, storage type, length, precision, scale, optional slot family/kind/index as topology evidence, `disposition` (`candidate`, `hold`, `unmap`) with its reason and follow-up issue, and `lopnr` (an SCB löpnummer, written as int64), and `packed` (a packed column's separator, else null). Includes every exported column, even when it maps to nothing.                                                                                                                                                                                                                                                                    |
@@ -2821,8 +2815,8 @@ placements. New exported columns remain ordinary `mapping_missing` notices. Sema
 retained from the reference or supplemental occurrence; it does not by itself make an
 identifier required. Carried copies must be declared entity/time components, including
 received keys the reference catalog does not curate as row keys. They grant no additional ordered
-cell. Stable key ordering derives from column ordinals. Holdings listings are metadata
-(§13 D9); this does not authorize publishing private source documents, secrets or
+cell. Stable key ordering derives from column ordinals. Holdings listings are metadata;
+this does not authorize publishing private source documents, secrets or
 microdata.
 
 Partition and projection are mutually exclusive. A projection parent must exist and must
@@ -2945,40 +2939,39 @@ Select all explicit partition members needed for the requested interval. Project
 duplicates use the parent's serving placement for an ordered shared key and retain the
 projection's carried copy for its own file. Deduplicate repeated bindings by exact
 physical column while retaining their logical provenance. The physical header wins for
-that file even when the catalog displays a newer spelling (clean-room design §4.2, §13
-D12); case alone never creates a second logical variable. Add only required held row
-keys of each selected shape. A missing or ambiguous held key blocks the complete order;
-do not substitute a vaguely similar identifier. Row-key-only requests and required
-key-only files are valid. The row-key restriction is settled by the runner contract, not
-a general permission to extract identifiers.
+that file even when the catalog displays a newer spelling; case alone never creates a
+second logical variable. Add only required held row keys of each selected shape. A
+missing or ambiguous held key blocks the complete order; do not substitute a vaguely
+similar identifier. Row-key-only requests and required key-only files are valid. The
+row-key restriction is settled by the runner contract, not a general permission to
+extract identifiers.
 
 One output file corresponds to one physical table and its authored physical `delivery`.
 Ordered columns come first in logical request order (wide members in numeric member
 order), then held row keys in stable key order, with exact duplicates emitted once.
 Several logical sources sharing a file share its row filter. Union their requested row
 ranges and report that every column in that file is extracted over that union; never
-silently claim per-column row restriction. This union-filter behavior is already the v3
-rule (historical design, step 6), confirmed by maintainer 2026-10-29. For annual
+silently claim per-column row restriction (confirmed by maintainer 2026-10-29). For annual
 physical SQL tables, emit one file per year without a row filter; apply union OR only
 inside a physical table spanning multiple requested periods. No joins, stacks, pivots,
 recodes or researcher display-name renames run in MONA.
 
-**Positional pivots need real targets.** D's `sos/par/ids.toml` anchors the provider DIA
-variable at `PAR_OV: DIA`; it does not define `DIA1`…`DIA30`. The 197 legacy
+**Positional pivots need real targets.** The catalog's `sos/par/ids.toml` anchors the
+provider DIA variable at `PAR_OV: DIA`; it does not define `DIA1`…`DIA30`. The 197 legacy
 position-member uses cannot be described as existing catalog slot variables. The adopted
-model for slots with no existing interval-valid D variable is steward-only slot
+model for slots with no existing interval-valid catalog variable is steward-only slot
 variables (maintainer 2026-10-29): transcribe each documented received slot, mint normal
 ids, group them by curated set and record lineage to the provider concept. Existing
-interval-valid D variables win over every legacy member/slot target by folded-name
+interval-valid catalog variables win over every legacy member/slot target by folded-name
 resolution; only unmatched slots need new ids. In particular the five legacy year-member
-uses are resolution/retargeting work, not an automatic minting queue. D32 still governs
-catalog identity: no catalog series entity and no merge of co-delivered slot variables.
+uses are resolution/retargeting work, not an automatic minting queue. Catalog identity
+holds: no catalog series entity and no merge of co-delivered slot variables.
 
 Under this decision, `holding_mapping` has one `variable_pid` per physical
 column/window; it has no member discriminator. Optional `slot_kind/index` on
 `holding_column` describes topology/order and never invents variable identity. A
 documented position family may place the same existing variable in several columns of
-one physical table (maintainer e-slots ruling, 2026-11-02). Each member explicitly
+one physical table (maintainer ruling 2026-11-02). Each member explicitly
 declares the same nonblank `slot_family`, `slot_kind = "position"`, a distinct positive
 integer `slot_index`, and a locator evidencing the slot association. The exception is
 local to the same physical table and logical table/variable; it grants no cross-file
@@ -2999,18 +2992,18 @@ a new catalog series entity.
 
 For example, in the adopted SV slot model, select the thirty adopted slot variables as a
 set; each maps to exactly one literal `DIA<N>` column, and the person row key is added
-once. CIS has two distinct `emp04` cases: `CIS2006.emp04` fold-matches D's
+once. CIS has two distinct `emp04` cases: `CIS2006.emp04` fold-matches the catalog's
 `scb/innovation-foretag/emp04-enligt-leverans`, asserted over 2006. `CIS2004.emp04` does
-not fold-match that target at 2004: D documents `antal-anstallda` as `EMP`. It needs an
-explicit reviewed mapping to `antal-anstallda` at 2004, or stays `mapping_missing`.
-Neither case mints a duplicate year slot or uses reference-year meaning to extend
-documented delivery coverage. The slot model is settled; the SV ids above remain
-illustrative until normal ledger review mints them.
+not fold-match that target at 2004: the catalog documents `antal-anstallda` as `EMP`. It
+needs an explicit reviewed mapping to `antal-anstallda` at 2004, or stays
+`mapping_missing`. Neither case mints a duplicate year slot or uses reference-year
+meaning to extend documented delivery coverage. The slot model is settled; the SV ids
+above remain illustrative until normal ledger review mints them.
 
 Column windows narrow a mapping independently of slot metadata. For example,
 `P1105_LopNr_PersonNr` serves the current BU shape over
 2007–2021 and the older `bu-insats-pnrq0` shape over 2015–2016. `PLACDAT1` is an
-ordinary 2015–2016 window onto the already-declared D table `bu-insats-pnrq0`
+ordinary 2015–2016 window onto the already-declared catalog table `bu-insats-pnrq0`
 (`sos/bu/ids.toml`, handle `bu_insats_pnrq0`); it needs no new semantic composition
 mechanism. A whole-table date cannot stand in for that window. Caveats about current
 coding before 2018 stay attached to their actual window; they must not clone or widen
@@ -3103,13 +3096,13 @@ stay on MONA. Only aggregates passing the separate fixed disclosure policy and h
 review can leave ([export-gate design](../reg_export_gate/DESIGN.md), "Trust boundaries"
 and "MONA mode"). An order is neither disclosure approval nor an export receipt.
 
-**Materialization rules (e-order, 2026-11-03).** `reg_core::manifest` holds the types,
+**Materialization rules.** `reg_core::manifest` holds the types,
 `safe_file_name` and `stata_name`; `Issue` and the result `Period` moved to
 `reg_core::issue` so the manifest owns its findings type. The cases are
 `conformance/cases/materialize/`.
 
 - `version` is the integer `9`; the runner refuses every other. `extract_format` is the
-  project's. `stata_name` is the v3 rule byte for byte, emitted only on a `dta` order.
+  project's. `stata_name` is emitted only on a `dta` order.
 - Provenance: `catalog.generation` is the served pair (`meta.generation`),
   `base_generation` the reference catalog's `generation_id`, `holdings.generation` the
   holdings file's.
@@ -3386,8 +3379,8 @@ source, as `row_filter_union`:
   its references, a successor hop's included. Days a blocked placement left to rival owners
   (a holdings notice with candidates, such as `ambiguous_delivered_owners`) refuse the
   same way where the file reads them: their rows' variable is unsettled. All three are rare; narrowing the period or
-  removing the filter is the remedy and the message says so. A source with only row keys in a file neither filters nor widens it
-  (a `simplify:` in `code_filter`).
+  removing the filter is the remedy and the message says so. A source that binds only
+  the key of a file it shares counts as unfiltered.
 - The held storage decides how the runner compares: `char`, `varchar`, `nchar` and
   `nvarchar` take codes and prefixes; `tinyint`, `smallint`, `int` and `bigint` exact
   integer codes only, and so does `float`, in which SCB stores whole-number codes, below
@@ -3822,15 +3815,16 @@ error. A structural failure skips the catalog layer, so a rejected document cost
 catalog read. `validate`'s `ok` is true exactly when `order` returns a logical order. On
 a steward server `validate` and `order` also run the holdings stage of
 `materialize_order`, so `ok` is true, and `order` succeeds, exactly when
-`materialize_order` would not block: a variable the steward does not hold is
-`mapping_missing` at check time, not when the coordinator makes the order (#2194). A
-steward `order` that succeeds carries the holdings stage's warnings with its own, and
-the order file's clips in place of the logical ones, each entry cut to its binding's
-delivered days and each row key to its table's: a `coverage_gap` is not listed as
-delivered (#2220). Each entry also carries the column name the held files use over its
-days, split where that name changes, as row keys already do: a held file can name a
-column otherwise than the catalog (`AvgAr` for `avgar`). Days several differently named
-columns deliver at once (a slot family's members) keep the catalog spelling (#2409).
+`materialize_order` would not block, save for the two refusals only `materialize_order`
+makes, `project_unnamed` and `order_manual_only` ("Manual columns"). A variable the
+steward does not hold is `mapping_missing` at check time, not when the coordinator makes
+the order (#2194). A steward `order` that succeeds carries the holdings stage's warnings
+with its own, and the order file's clips in place of the logical ones, each entry cut to
+its binding's delivered days and each row key to its table's: a `coverage_gap` is not
+listed as delivered (#2220). Each entry also carries the column name the held files use
+over its days, split where that name changes, as row keys already do: a held file can
+name a column otherwise than the catalog (`AvgAr` for `avgar`). Days several differently
+named columns deliver at once (a slot family's members) keep the catalog spelling (#2409).
 
 **The project's catalog.** Once the document passes structural validation, and
 before any other refusal (`materialize_order`'s `holdings_unavailable` included),
@@ -3912,7 +3906,7 @@ sets it belongs to, so a group is found by its description (#2322). Both indexes
 no fold of its own: `lan` finds `län` (#2163). An exact-spelling index that ranked
 diacritic-exact matches first (`search_exact`, about 74 MB at 0.80.0) was dropped on the
 maintainer's ruling of 2026-11-06 (#2335): it moved 3 top-1 hits of 59 measured queries
-(`län`, `lön`, `företag`). Pins, synonyms and type priors are curation (D). A call
+(`län`, `lön`, `företag`). Pins, synonyms and type priors are curation. A call
 returns one ranked list.
 
 1. **Tokens.** Each maximal run of Unicode letters and digits in `q` is a quoted prefix
@@ -3920,8 +3914,8 @@ returns one ranked list.
    inert and `ink` finds `inkomst`. A one-character token is a prefix term too:
    `prefix = '2 3'` only makes two- and three-character prefixes cheap. `q` over 200
    characters or holding a NUL is `invalid_parameter`; a `q` with no token returns no
-   items without a query. `ops/fts.rs` (`terms`, joined by `query`) is the one
-   implementation; `docs_search` shares it (and keeps AND only).
+   items without a query. `ops/fts.rs` (`terms`) is the one implementation;
+   `docs_search` shares it (and keeps AND only).
 2. **Rank.** Primary matches first, then description matches absent from the primary
    match set. Within each, `bm25(index, 10.0, 5.0, 1.0)` (name, label, body), ascending;
    `här` and `har` match the same rows and rank them alike. The primary corpus and its
@@ -3972,8 +3966,7 @@ keeps the primary BM25 corpus, scores and ranks unchanged; only new matches foll
 ranked with the same weights and ties. Search hits keep
 their definition field, and `show` supplies the one description. `period` filters the
 variable's coverage hull, including gaps, rather than the wording's applicability; a
-dated minor change is stated in the description. The index and variable description
-field are part of this PR's catalog schema 5.
+dated minor change is stated in the description.
 
 `resolve` is different: exact `fold_identity` lookup of delivered column names, no
 full-text fallback and no scoring. It maps known headers; it is not discovery.
@@ -4083,6 +4076,7 @@ It is computed per request, not built into the catalog: on the 101 lists (291,00
 items) the server answers in about 0.1 s. A reader that asks for more than 200 lists is
 refused (`Type::Strings`); the most on one page today is 101.
 
+<!-- 31,611 served evidence lines cite crates/DESIGN.md, "Sets and tags": keep the path and this heading. -->
 ## Sets and tags
 
 Variable membership is curated with `set sets` and `set tags` and emitted through the
@@ -4107,8 +4101,7 @@ An axis whose every value belongs to one member is allowed only as an ordering, 
 where number-aware name order would be wrong: "Diagnoskod 1" to "Diagnoskod 12" need no
 axis. Otherwise the members' labels and descriptions are enough. A set's description says
 what ties its members together, naming axes only when the set has them. An
-undeclared axis or a variable outside the set refuses at its statement location. These
-tables are part of catalog schema 6.
+undeclared axis or a variable outside the set refuses at its statement location.
 
 Facets do not name a set, so a faceted variable must belong to exactly one set;
 ambiguous membership refuses rather than choosing one alphabetically. Presentation
@@ -4139,8 +4132,7 @@ carries a tag iff one of its variables does. The 12 legacy curated register tags
 their ranks are not ported; derivation reproduces each where the register's variables
 carry that tag.
 
-The D-9 converter ported memberships; W6 restores unambiguously mapped legacy set
-labels, axes and member coordinates. Delivery-column hints, multi-coordinate identity
+Delivery-column hints, multi-coordinate identity
 splits, tag rank, star and note, and classification groups stay outside this
 presentation model: a tag is a broad search theme with thousands of members, so a ranked
 or starred representative per register would surface co-tagged variables, which the tag
@@ -4433,9 +4425,7 @@ relation and not as a document.
 
 The catalog answers "what variables exist and what shape they have". Register
 documentation (quality narratives, time-series breaks, legal text) is in the same
-database, as catalog tables, and a document's binary is served by its own download. The
-provenance database, maintainer-only and never shipped, holds build artifacts: approval
-dates, delivery metadata, checksums, raw provider ids.
+database, as catalog tables, and a document's binary is served by its own download.
 
 Localization is deferred: one canonical text per field, in the provider's language.
 
@@ -4447,12 +4437,11 @@ and not FQID kinds.
 - **Schema gate.** The reader requires the artifact's schema version to equal
   `reg_core::CATALOG_SCHEMA_VERSION` exactly; anything else is `schema_incompatible`.
   There is no major/minor compatibility rule. The artifact is regenerated, never
-  migrated. The deploy guard is fail-closed: it compares the constant at HEAD with the
-  newest release's, and a missing constant or a mismatch blocks deployment. A PR that
-  bumps `CATALOG_SCHEMA_VERSION` is red at `schema-guard` until it merges and its
-  release publishes. That is expected; the check is not required on main. Merge, then
-  release when the maintainer runs it; a gap is allowed, with deployments blocked until
-  the matching release publishes.
+  migrated. The deploy guard (`schema-guard`) is fail-closed: it compares the constant at
+  HEAD with the newest release's, and a missing constant or a mismatch blocks deployment.
+  On a PR it only warns and skips the image build. So merge, then release when the
+  maintainer runs it; a gap is allowed, with deployments blocked until the matching
+  release publishes.
 - **API version.** `API_VERSION` versions the operation set and its JSON shapes, apart
   from the `project_data.json` schema (`reg_core::project::SCHEMA_VERSION`); `meta`
   reports both on every response, as `api_version` and `project_schema_version`, so a
@@ -4467,9 +4456,8 @@ and not FQID kinds.
 - **Security.** Metadata only, no microdata. No credentials are read or stored. The
   server makes no outbound requests.
 
-Documentary relationships (typed source crosswalks and derivation clauses) are
-`owner_bound_literal` metadata: they make no formula executable, establish no
-equivalence and extend no availability.
+The documentary relations (`derived_from`, `label_of`) are metadata: they make no formula
+executable, establish no equivalence and extend no availability.
 
 ## Glossary
 
