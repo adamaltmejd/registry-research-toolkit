@@ -1,6 +1,6 @@
 {
   "gate_min": "0.16.0",
-  "description": "A mean or an intercept-only estimate staged without its non-zero contributors (nonzero_true null) refuses (unsupported_statistic), as a statistic without its support does: the rule could not run.",
+  "description": "A mean or an estimate, a regression term included, staged without its non-zero contributors (nonzero_true null) refuses (unsupported_statistic), as a statistic without its support does: the rule could not run.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -322,7 +322,7 @@
           "name": "model",
           "type": "string",
           "values": [
-            "control_mean"
+            "ols_age"
           ]
         },
         {
@@ -413,7 +413,7 @@
           "name": "params_true",
           "type": "int64",
           "values": [
-            1
+            2
           ]
         },
         {
@@ -462,7 +462,7 @@
           "name": "rank",
           "type": "int64",
           "values": [
-            1
+            2
           ]
         },
         {
@@ -695,7 +695,7 @@
           "name": "model",
           "type": "string",
           "values": [
-            "control_mean"
+            "ols_age"
           ]
         },
         {

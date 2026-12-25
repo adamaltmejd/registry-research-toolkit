@@ -441,7 +441,7 @@ partial run is never checked, so it cannot become a releasable output. In order:
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
    truth null, no support cell where it rests on cells, the contributors its `nonzero`
-   names null (on a cell statistic, on an intercept-only row), or, for a model statistic of the
+   names null, or, for a model statistic of the
    degrees-of-freedom rule or a cluster count with a non-null truth, its estimation rows
    or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
@@ -621,15 +621,17 @@ measured the cost of 10: about 1.7% of its counts and of its statistics, all in 
 and subgroup tables it did not need.
 
 **A mean rests on its contributors** (maintainer and COS, 2026-12-24). A mean, a
-standard deviation or an intercept-only estimate floored on every person in the cell
+standard deviation or an estimate floored on every person in the cell
 publishes a mean over 200 persons of whom 3 have a non-zero value, and that mean times N
 is their total. So each names `nonzero`: a check-only count of the protected units whose
 weighted sum of the raw variable is not zero (a weight of 0 does not count; where the row
 counts a second unit, the fewer of persons and units). On 1 to the floor less one the
 gate nulls the figure (`contributors_too_small`); 0 publishes, a mean of 0 singling out
-no one. A negative variable is the same rule, so no sign is declared. On a cell
-statistic the count is read on an intercept-only row (`params_true` 1), and every
-statistic on the row's cells goes with the estimate. A figure staged without it is
+no one. A negative variable is the same rule, so no sign is declared. It holds for every
+estimate, a difference and a regression term included, as a 0/1 outcome's ones and
+zeros already do (#2673): the pipeline supplies the smallest non-zero count among the
+row's cells (0 if all are 0), and every statistic on the row's cells goes with the
+estimate. A figure staged without it is
 `unsupported_statistic`, and more contributors than the row's persons or units is
 `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
 too (`schema_invalid`). Not covered, and left to the reviewer: a weighted quantile whose

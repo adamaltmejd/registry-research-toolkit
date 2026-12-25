@@ -1372,15 +1372,6 @@ export_gate <- local({
     }
   }
 
-  # Per row: whether the row is an intercept-only fit by rank's parameters.
-  intercept_rows <- function(cand) {
-    df <- df_of(cand)
-    if (is.null(df)) {
-      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
-    }
-    compare("less_equal", cand$columns[[df$parameters]], int64(1)) %in% TRUE
-  }
-
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
   # 51 payload bits through Parquet and the rewrite, so a cell that looks
   # suppressed could hold a value), and a non-null statistic without its
@@ -1414,11 +1405,9 @@ export_gate <- local({
           if (!is.null(col$parameters) && col$name != "rank") {
             unsupported <- unsupported | is_null(columns[[col$parameters]])
           }
-          # The non-zero contributors the statistic names; on a cell statistic,
-          # read on intercept-only rows.
+          # The non-zero contributors the statistic names.
           if (!is.null(col$nonzero)) {
-            needs <- if (isTRUE(col$cells)) intercept_rows(cand) else TRUE
-            unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
+            unsupported <- unsupported | is_null(columns[[col$nonzero]])
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
@@ -1619,14 +1608,13 @@ export_gate <- local({
       }
     }
     # A statistic with 1 to the floor less one non-zero contributors goes, since
-    # it times the published N is their total; on a cell statistic, read on
-    # intercept-only rows, and with it every statistic on the row's cells.
+    # it times the published N is their total; with a cell statistic goes every
+    # statistic on the row's cells.
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero)) next
       few <- small(columns[[col$nonzero]], floor) %in% TRUE
       gone <- col$name
       if (isTRUE(col$cells)) {
-        few <- few & intercept_rows(cand)
         on_cells <- Filter(function(c) isTRUE(c$cells), cand$spec$columns)
         gone <- union(gone, vapply(on_cells, function(c) c$name, ""))
       }

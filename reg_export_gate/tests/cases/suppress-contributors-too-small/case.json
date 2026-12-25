@@ -1,6 +1,6 @@
 {
   "gate_min": "0.16.0",
-  "description": "A mean, a standard deviation or an intercept-only estimate on 1 to 9 units whose value is not zero is suppressed (contributors_too_small): times the published N it is their total. Zero contributors publish (a mean of 0 singles out no one), 10 publish, and a negative variable is the same rule. A row counting a second unit counts the fewer of its persons and units. An intercept-only estimate loses every figure on its cells with it (standard error, interval); its rank stays.",
+  "description": "A mean, a standard deviation or an estimate on 1 to 9 units whose value is not zero is suppressed (contributors_too_small): times the published N it is their total. Zero contributors publish (a mean of 0 singles out no one), 10 publish, and a negative variable is the same rule. A row counting a second unit counts the fewer of its persons and units. A difference between groups is no exception, as a 0/1 outcome's ones and zeros are floored in any model: its estimate loses every figure on its cells with it (standard error, interval); its rank stays.",
   "schema": "../../../schemas/aggregates.schema.json",
   "policy": "../../../schemas/aggregates-min10.policy.json",
   "candidate": {
@@ -412,6 +412,7 @@
           "values": [
             "table_4",
             "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -421,13 +422,15 @@
           "values": [
             "control_mean",
             "zero_mean",
-            "ols_age"
+            "ols_age",
+            "did_group"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "disposable_income",
             "disposable_income",
             "disposable_income",
             "disposable_income"
@@ -439,6 +442,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -446,6 +450,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -457,6 +462,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -464,6 +470,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -475,6 +482,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -482,6 +490,7 @@
           "name": "term",
           "type": "string",
           "values": [
+            "(Intercept)",
             "(Intercept)",
             "(Intercept)",
             "(Intercept)"
@@ -493,6 +502,7 @@
           "values": [
             "normal",
             "normal",
+            "normal",
             "normal"
           ]
         },
@@ -500,6 +510,7 @@
           "name": "n_true",
           "type": "int64",
           "values": [
+            50,
             50,
             50,
             50
@@ -511,6 +522,7 @@
           "values": [
             33554432,
             33554432,
+            33554432,
             33554432
           ]
         },
@@ -518,6 +530,7 @@
           "name": "obs_true",
           "type": "int64",
           "values": [
+            50,
             50,
             50,
             50
@@ -529,6 +542,7 @@
           "values": [
             33554432,
             33554432,
+            33554432,
             33554432
           ]
         },
@@ -538,6 +552,7 @@
           "values": [
             1,
             1,
+            2,
             2
           ]
         },
@@ -545,6 +560,7 @@
           "name": "clusters_true",
           "type": "int64",
           "values": [
+            null,
             null,
             null,
             null
@@ -556,6 +572,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -565,13 +582,15 @@
           "values": [
             5,
             0,
-            50
+            50,
+            5
           ]
         },
         {
           "name": "top_1_share",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null
@@ -583,6 +602,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -590,6 +610,7 @@
           "name": "review_flag",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -601,6 +622,7 @@
           "values": [
             1,
             1,
+            2,
             2
           ]
         },
@@ -610,13 +632,15 @@
           "values": [
             812.3,
             0,
-            812.3
+            812.3,
+            41.5
           ]
         },
         {
           "name": "std_error",
           "type": "double",
           "values": [
+            95.5,
             95.5,
             95.5,
             95.5
@@ -628,6 +652,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -635,6 +660,7 @@
           "name": "ci_lower",
           "type": "double",
           "values": [
+            625.1,
             625.1,
             625.1,
             625.1
@@ -646,6 +672,7 @@
           "values": [
             999.5,
             999.5,
+            999.5,
             999.5
           ]
         },
@@ -653,6 +680,7 @@
           "name": "first_stage_f",
           "type": "double",
           "values": [
+            null,
             null,
             null,
             null
@@ -841,6 +869,7 @@
           "values": [
             "table_4",
             "table_4",
+            "table_4",
             "table_4"
           ]
         },
@@ -850,13 +879,15 @@
           "values": [
             "control_mean",
             "zero_mean",
-            "ols_age"
+            "ols_age",
+            "did_group"
           ]
         },
         {
           "name": "outcome",
           "type": "string",
           "values": [
+            "disposable_income",
             "disposable_income",
             "disposable_income",
             "disposable_income"
@@ -868,6 +899,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -875,6 +907,7 @@
           "name": "group_2",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -886,6 +919,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -893,6 +927,7 @@
           "name": "group_4",
           "type": "string",
           "values": [
+            null,
             null,
             null,
             null
@@ -904,6 +939,7 @@
           "values": [
             null,
             null,
+            null,
             null
           ]
         },
@@ -911,6 +947,7 @@
           "name": "term",
           "type": "string",
           "values": [
+            "(Intercept)",
             "(Intercept)",
             "(Intercept)",
             "(Intercept)"
@@ -922,6 +959,7 @@
           "values": [
             "control",
             "control",
+            "control",
             "control"
           ]
         },
@@ -931,6 +969,7 @@
           "values": [
             50,
             50,
+            50,
             50
           ]
         },
@@ -938,6 +977,7 @@
           "name": "cell_key",
           "type": "int64",
           "values": [
+            33554432,
             33554432,
             33554432,
             33554432
@@ -971,22 +1011,26 @@
         "n_persons": [
           50,
           50,
+          50,
           50
         ],
         "rank": [
           1,
           1,
+          2,
           2
         ],
         "estimate": [
           null,
           0,
-          812.3
+          812.3,
+          null
         ],
         "std_error": [
           null,
           null,
-          95.5
+          95.5,
+          null
         ]
       }
     },
@@ -1010,7 +1054,8 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1
+            1,
+            4
           ]
         },
         {
@@ -1018,7 +1063,8 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1
+            1,
+            4
           ]
         },
         {
@@ -1034,7 +1080,8 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1
+            1,
+            4
           ]
         },
         {
@@ -1050,7 +1097,8 @@
           "rule": "contributors_too_small",
           "cell": null,
           "rows": [
-            1
+            1,
+            4
           ]
         },
         {

@@ -150,8 +150,8 @@ control"):
   estimate. Counts naming `persons` are floored on them too, statistics on their
   `unit_support`, and statistics with `cells` on their row's cells (`cell_too_small`).
   A statistic on 1 to the floor less one of the contributors its `nonzero` counts goes
-  next (`contributors_too_small`; on a cell statistic, only on an intercept-only row,
-  and then with every statistic on the row's cells).
+  next (`contributors_too_small`; with a cell statistic goes every statistic on the row's
+  cells).
   The residual-df rule reads the `n_obs` the gate has just written (before
   suppression) less `params_true`, at the floor plus D, over a named list of model
   statistics and, of the counts, only `clusters`; the cluster rule reads the cluster
