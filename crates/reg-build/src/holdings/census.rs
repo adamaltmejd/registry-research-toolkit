@@ -465,14 +465,27 @@ fn period_items(
         .filter_map(|(m, _)| m.strip_prefix(&prefix)?.parse().ok())
         .collect();
     if years.is_empty() {
-        // No years under the declared encoding from a column with values: the census
-        // settings' periods list predates the declaration.
-        if count("values").is_none_or(|n| n > 0) {
+        let values = count("values");
+        if values != Some(0) {
+            // The census counts these failures on its period columns only. All values
+            // failing and no year under any encoding: the column holds none. Otherwise
+            // the census settings' periods list predates the declaration.
+            let failed = if encoding == "year" {
+                count("not_year4")
+            } else {
+                count(&format!("not_read:{encoding}"))
+            };
+            let kind = if failed.is_some()
+                && failed == values
+                && !measures.keys().any(|m| m.starts_with("year:"))
+            {
+                "period_holds_no_years"
+            } else {
+                "period_years_unread"
+            };
             push(
                 "coverage",
-                with(
-                    json!({"kind": "period_years_unread", "column": column, "encoding": encoding}),
-                ),
+                with(json!({"kind": kind, "column": column, "encoding": encoding})),
             );
         }
         return Ok(());
