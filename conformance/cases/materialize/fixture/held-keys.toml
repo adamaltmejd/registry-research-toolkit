@@ -1,0 +1,28 @@
+# Synthetic: a derived table that carries the Held identifier as its key, under its own
+# name, beside the relative identifier it alone holds over these years.
+[[table]]
+physical_name = "Held keys"
+disposition = "dated"
+delivery = "2017..2019"
+locator = "fixture:held-keys"
+
+[[table.column]]
+name = "KeyCopy"
+locator = "fixture:held-keys"
+[[table.column.mapping]]
+table_pid = "demo/held"
+variable_pid = "demo/held/id"
+carried = true
+locator = "fixture:held-keys"
+
+[[table.column]]
+name = "Relative"
+locator = "fixture:held-keys"
+[[table.column.mapping]]
+table_pid = "demo/held"
+variable_pid = "demo/held/relative-id"
+locator = "fixture:held-keys"
+
+[[table.key]]
+entity = ["demo/held/id"]
+locator = "fixture:held-keys"

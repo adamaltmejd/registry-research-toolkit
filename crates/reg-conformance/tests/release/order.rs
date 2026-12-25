@@ -44,6 +44,8 @@ struct Held {
     name: String,
     holding: i64,
     parent: Option<i64>,
+    /// A copy that only carries a row key.
+    carried: bool,
 }
 
 /// A segment as the census reads it.
@@ -179,11 +181,11 @@ fn check(port: u16, table: &Sampled, open_start: i64) -> Result<(), String> {
 }
 
 /// The file column names placing `entry`'s variable of its table on day `at`, read from
-/// the holdings alone. A projection's placement is left out where its parent places the
-/// same day: the server orders the parent's column there
-/// (crates/reg-catalog/src/ops/order/materialize.rs, `placements`).
+/// the holdings alone. A carried key copy is left out where another placement holds the
+/// same day, and then a projection's placement where its parent still places it: the
+/// server orders the other column there (crates/DESIGN.md, "MONA order file").
 fn held_names<'a>(held: &'a [Held], entry: &Value, at: i64) -> Vec<&'a str> {
-    let covering: Vec<&Held> = held
+    let mut covering: Vec<&Held> = held
         .iter()
         .filter(|p| {
             entry["table"] == p.table.as_str()
@@ -192,6 +194,9 @@ fn held_names<'a>(held: &'a [Held], entry: &Value, at: i64) -> Vec<&'a str> {
                 && at < p.end
         })
         .collect();
+    if covering.iter().any(|p| !p.carried) {
+        covering.retain(|p| !p.carried);
+    }
     covering
         .iter()
         .filter(|p| {
@@ -513,9 +518,10 @@ fn serving(db: &Connection, table_id: i64) -> Vec<(i64, String, Option<i64>, Opt
 /// alone: either no `holding_mapping` row of the database's tables places any day of
 /// the variable's entries, or a day
 /// no mapping places lies in an `ambiguous_delivered_owners` notice naming it. Partial
-/// coverage only warns. A projection's copy of its parent's days is dropped by the
-/// server but never empties a held variable, so it is not modelled here
-/// (crates/reg-catalog/src/ops/order/materialize.rs, `gaps` and `clip`).
+/// coverage only warns. The server drops a carried key copy and a projection's copy
+/// only on days another placement holds, so neither empties a held variable and neither
+/// is modelled here (crates/reg-catalog/src/ops/order/materialize.rs, `gaps` and
+/// `clip`).
 fn unheld(holdings: &Connection, space: &str, variables: &[String], segments: &[Segment]) -> bool {
     let mut held: HashMap<&str, bool> = variables.iter().map(|v| (v.as_str(), false)).collect();
     let mut contested = false;
@@ -574,7 +580,8 @@ fn unheld(holdings: &Connection, space: &str, variables: &[String], segments: &[
 fn placements(holdings: &Connection, pid: &str, space: &str) -> Vec<Held> {
     rows(
         holdings,
-        "SELECT m.table_pid, m.variable_pid, m.start, m.end, c.name, h.id, h.projection_of
+        "SELECT m.table_pid, m.variable_pid, m.start, m.end, c.name, h.id, h.projection_of,
+           m.carried
          FROM holding_mapping m JOIN holding_column c ON c.id = m.column_id
          JOIN holding_table h ON h.id = c.holding_id
          WHERE m.table_pid = ?1 AND h.space = ?2",
@@ -588,6 +595,7 @@ fn placements(holdings: &Connection, pid: &str, space: &str) -> Vec<Held> {
                 name: r.get(4)?,
                 holding: r.get(5)?,
                 parent: r.get(6)?,
+                carried: r.get(7)?,
             })
         },
     )

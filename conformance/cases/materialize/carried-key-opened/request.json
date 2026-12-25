@@ -1,0 +1,28 @@
+{
+  "note": "Fails if a derived table opened for another column loses its own carried person key, so that its file cannot be linked, or the copy is ordered beside the column Pool holds the identifier in. Pool holds the identifier and Held keys alone holds the relative identifier, so Held keys carries KeyCopy, under its own name, as `carried`.",
+  "project": {
+    "schema_version": "11.0.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Carried key opened",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "k",
+        "table": "demo/held",
+        "period": {
+          "from": 2017,
+          "to": 2019
+        },
+        "bindings": [
+          {
+            "variable": "demo/held/id"
+          },
+          {
+            "variable": "demo/held/relative-id"
+          }
+        ]
+      }
+    ]
+  }
+}
