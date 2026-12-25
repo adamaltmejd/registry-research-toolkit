@@ -13,6 +13,8 @@
   ],
   "definition_reworded": [
     "registers/demo/r/curation.toml:7: premise-changed:",
-    "var:published: the provider's labels or definitions on the matched rows changed"
+    "var:published: the provider's labels or definitions on the matched rows changed",
+    "registers/demo/r/curation.toml:31: premise-changed:",
+    "object members/sha256:"
   ]
 }

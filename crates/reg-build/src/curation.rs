@@ -246,8 +246,24 @@ impl LockedPremise {
                 )
             });
         }
+        if !premise.members.is_empty() {
+            objects.push(members_row(&premise.members));
+            objects.sort_by_cached_key(reg_frame::canonical_line);
+        }
         Self { subjects, objects }
     }
+}
+
+/// A described set's members in one row: their number of columns, and one SHA-256 of
+/// those columns' identities and provider texts.
+fn members_row(members: &[SourcePremise]) -> LockedRow {
+    let columns = members.iter().map(identity).collect::<BTreeSet<_>>().len();
+    let sha256 = lines_sha256(members.iter().map(provider_texts).collect());
+    Arc::new(BTreeMap::from([
+        ("kind".into(), "members".into()),
+        ("columns".into(), columns.into()),
+        ("sha256".into(), sha256.into()),
+    ]))
 }
 
 /// The rows in the order of their canonical lines, each distinct row once: rows merge
@@ -1527,6 +1543,7 @@ fn coordinate_premise(premise: Premise, interned: &Mutex<Coordinates>) -> Premis
     Premise {
         subjects,
         objects: Vec::new(),
+        members: Vec::new(),
     }
 }
 

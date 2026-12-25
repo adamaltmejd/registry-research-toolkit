@@ -25,6 +25,8 @@ use crate::Ledger;
 pub struct Premise {
     pub subjects: Vec<SourcePremise>,
     pub objects: Vec<SourcePremise>,
+    /// The columns of a described set's member variables; empty for any other statement.
+    pub members: Vec<SourcePremise>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1796,6 +1798,27 @@ pub fn resolve(
     let mut out = Vec::new();
     let mut selected = Vec::new();
     let mut snapshots = PremiseSnapshots::default();
+    // Every row of the variables the matched rows belong to.
+    let whole_variables = |matches: &[Match]| {
+        let names = matches
+            .iter()
+            .flat_map(|m| &index.source_variables[m.source])
+            .collect::<BTreeSet<_>>();
+        let mut rows = names
+            .into_iter()
+            .flat_map(|name| index.select(&Address::Variable(name.clone()), &view, variables))
+            .collect::<Vec<_>>();
+        rows.sort_by_key(|m| m.source);
+        rows.dedup_by_key(|m| m.source);
+        rows
+    };
+    // A column's identity and the provider's texts on it.
+    let member_fields: BTreeSet<String> = ["table", "release", "key", "spelling", "period"]
+        .into_iter()
+        .chain(["conflicts"])
+        .chain(PROVIDER_TEXT_FIELDS)
+        .map(str::to_owned)
+        .collect();
     for (statement_index, statement) in statements.iter().enumerate() {
         let address = subject(statement);
         let mut matches = index.select(address, &view, variables);
@@ -1805,16 +1828,7 @@ pub fn resolve(
             whole_occurrences(&matches, &view)
         };
         if variable_membership_field(statement).is_some() {
-            let names = matches
-                .iter()
-                .flat_map(|m| &index.source_variables[m.source])
-                .collect::<BTreeSet<_>>();
-            matches = names
-                .into_iter()
-                .flat_map(|name| index.select(&Address::Variable(name.clone()), &view, variables))
-                .collect();
-            matches.sort_by_key(|m| m.source);
-            matches.dedup_by_key(|m| m.source);
+            matches = whole_variables(&matches);
         }
 
         if let Statement::Link {
@@ -1839,6 +1853,7 @@ pub fn resolve(
         selected.push(Premise {
             subjects: snapshots.premise(&matches, &view, &all_fields),
             objects: Vec::new(),
+            members: Vec::new(),
         });
         let result = (|| {
             if matches!(
@@ -2085,10 +2100,29 @@ pub fn resolve(
                     })?;
                 objects.extend(facts.iter().cloned());
             }
+            // A `set sets` statement states nothing else, so it is in this stage.
+            let members = match statement {
+                Statement::Set {
+                    subject: Address::Set(slug),
+                    fields: values,
+                    ..
+                } if values.description.is_some() => {
+                    let named = statements
+                        .iter()
+                        .filter(|s| {
+                            matches!(s, Statement::Set { fields, .. } if fields.sets.as_ref().is_some_and(|sets| sets.contains(slug)))
+                        })
+                        .flat_map(|s| index.select(subject(s), &view, variables))
+                        .collect::<Vec<_>>();
+                    snapshots.premise(&whole_variables(&named), &view, &member_fields)
+                }
+                _ => Vec::new(),
+            };
             Ok(ResolvedStatement {
                 premise: Premise {
                     subjects: snapshots.premise(&matches, &view, &fields),
                     objects,
+                    members,
                 },
                 redundant,
                 conflicts: Vec::new(),
