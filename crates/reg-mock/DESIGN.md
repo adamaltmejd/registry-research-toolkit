@@ -74,15 +74,14 @@ What `compile` and `generate` hold to; each rule names its one place in the code
    - *identifier and length*: the earliest segment's.
 3. **Years** (`delivery_files`, `standard_files`): a delivery file holds the union of
    its references' years, and every column is read over all of them, as the runner does.
-   One without a period column (no row filter, no runner's period column, no
-   `delivery.period`) whose `delivery` is a single year is that year instead, read over
-   the delivery's days: an `LA2019` file is 2019, one row per unit, although the request
-   touches 2019 and 2020. A delivery of several years keeps the requested ones. Either
-   way
-   a column is missing only in years its placement holds no segment. A standard file is
-   one table-year, and its columns' period is that year within the order. simplify: one
-   code list per column, not per year; give codes years if a pipeline checks codes by
-   year.
+   One without a period column (no row filter, no runner's period column, and no column
+   that `delivery.period` names) whose `delivery` is a single year is that year instead,
+   read over the delivery's days: an `LA2019` file is 2019, one row per unit, although
+   the request touches 2019 and 2020. A delivery of several years keeps the requested
+   ones. Either way a column is missing only in years its placement holds no segment. A
+   standard file is one table-year, and its columns' period is that year within the
+   order. simplify: one code list per column, not per year; give codes years if a
+   pipeline checks codes by year.
 4. **Rules** (`apply_rules`): a file's sources agree on unit, population, rows and text
    layout; a column's sources agree on its column rule; a rule naming no column is
    refused.
@@ -240,10 +239,10 @@ neither the end column nor the encoding; when `project_data.json` states
 `delivery.period`, `compile` applies its period columns and encoding (replacing #2670
 item 2's manifest v10), and otherwise the mock draws both columns independently.
 A column is drawn from its held placement's segment row. A file holds its columns'
-requested years; a column is missing in the years its placement does not hold (its
-segment rows), as the runner reads every column over the file's years, and takes the
-codes of every variable it delivers. The runner extracts a file without a row filter
-over its whole delivery, and a spell table's file with spells reaching outside the
+requested years, or its delivery's one year (invariant 3); a column is missing in the
+years its placement does not hold (its segment rows), as the runner reads every column
+over the file's years, and takes the codes of every variable it delivers. The runner
+extracts a file without a row filter over its whole delivery, and a spell table's file with spells reaching outside the
 request, so there the mock holds fewer years than the extract (a
 `simplify:` in `delivery_files`). Without one, most researchers' case (they get data
 straight from the provider, with no delivery names yet), files follow a standard style:

@@ -505,21 +505,29 @@ fn one_year_delivery(delivery: &str) -> Result<Option<(i32, Vec<Period>)>, ()> {
 }
 
 /// Whether the rows of an order file say their own year: it has a row filter, the
-/// runner's period column (a row key placing no variable), or a source stating
-/// `delivery.period`.
+/// runner's period column (a row key placing no variable), or a column that its sources'
+/// `delivery.period` names.
 fn has_period_column(file: &manifest::File, project: &ProjectData) -> bool {
     file.row_filter.is_some()
         || file
             .columns
             .iter()
             .any(|c| c.role == manifest::Role::RowKey && c.refs.is_empty())
-        || file.columns.iter().flat_map(|c| &c.refs).any(|r| {
-            project
-                .sources
-                .iter()
-                .find(|s| s.name() == r.source)
-                .is_some_and(|s| s.delivery().is_some_and(|d| d.period.is_some()))
-        })
+        || file
+            .columns
+            .iter()
+            .flat_map(|c| &c.refs)
+            .filter_map(|r| {
+                let source = project.sources.iter().find(|s| s.name() == r.source)?;
+                source.delivery()?.period.as_ref()
+            })
+            .flat_map(|p| std::iter::once(&p.column).chain(&p.end_column))
+            .any(|stated| {
+                let stated = reg_core::fold_identity(stated);
+                file.columns
+                    .iter()
+                    .any(|c| reg_core::fold_identity(&c.name) == stated)
+            })
 }
 
 /// Validate `project_data.json` structurally and return the parsed document.
@@ -1013,22 +1021,24 @@ impl<'a> Context<'a> {
             let spell = file.row_filter.as_ref().map_or_else(Vec::new, spell_ranges);
             years
                 .retain(|&y| spell.is_empty() || crate::generate::spell_range(&spell, y).is_some());
+            let delivery = file
+                .delivery
+                .as_deref()
+                .map(one_year_delivery)
+                .transpose()
+                .unwrap_or_else(|()| {
+                    refusals.push(Refusal::new(
+                        "answer_invalid",
+                        file.name.clone(),
+                        "the order file's delivery is not a period: save the materialize \
+                         answer again",
+                    ));
+                    None
+                })
+                .flatten();
             // Without a period column the runner extracts one delivery, whole: one of a
             // single year is that year, however the order spells the request.
-            let own = match &file.delivery {
-                Some(delivery) if !has_period_column(file, self.project) => {
-                    one_year_delivery(delivery).unwrap_or_else(|()| {
-                        refusals.push(Refusal::new(
-                            "answer_invalid",
-                            file.name.clone(),
-                            "the order file's delivery is not a period: save the materialize \
-                             answer again",
-                        ));
-                        None
-                    })
-                }
-                _ => None,
-            };
+            let own = delivery.filter(|_| !has_period_column(file, self.project));
             if let Some((year, _)) = &own {
                 years = BTreeSet::from([*year]);
             }
