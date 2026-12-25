@@ -128,11 +128,17 @@ Four choices need judgment:
 - **Key columns**: mark the row's own person or firm id `person_key` or `firm_key` in
   every file it should join across, unless the source's `unit_key` in `project_data.json`
   already names it; a parent's id is `mother_key` or `father_key`. Any other identifier is
-  random.
+  random, and does not repeat within a file while the column holds enough ids.
+- **Row keys**: no part of a row key is missing unless a rule states its `null_rate`.
+  `compile` warns `row_key_repeats` where the mock can still repeat one (two jobs at one
+  employer, a month drawn twice): assert that key on real data only, and never add a
+  dedup to the pipeline for it, which would hide real duplicates.
 - **`null_rate` and `zero_rate`**: `null_rate` (default 0.02, settable for the whole spec)
   is the share missing; `zero_rate` forces 0, for a count most persons lack or a rare 0/1
   flag, and draws before `null_rate`. A date column's special values (`segments`) are
-  drawn on its missing draws, so add their share to `null_rate`.
+  drawn on its missing draws, so add their share to `null_rate`. An identifier, unit key or
+  pool reference is missing only where its own rule states a rate (no employer: a
+  `null_rate` on the employer's id).
   For a yes/no flag whose "no" is an empty cell (its codes are `1` and `NULL`, `blank` or
   `.`), the mock draws "yes" on nearly every row: set `null_rate` to the share of "no".
   On a text column also set `"codes": [{ "code": "1" }]`, or the mock writes `blank` or

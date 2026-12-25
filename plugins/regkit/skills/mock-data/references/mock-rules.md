@@ -32,7 +32,7 @@ between years, one entry covers them all; an entry written exactly wins.
 | `key` | the instance id of a pool | the source's `rows_per_unit.per_key` names that pool |
 | `key_attribute` | `<pool>.<attribute>` | the same |
 | `map` | from a unit attribute's or a `code` pool attribute's value to the delivered code (`male`/`female` for sex) | not on a `date` pool attribute |
-| `null_rate` | share missing, among the rows `zero_rate` did not force to 0 | on a date column with special values, every missing draw is one of them |
+| `null_rate` | share missing, among the rows `zero_rate` did not force to 0; an identifier, key or pool column has none unless stated here | on a date column with special values, every missing draw is one of them |
 | `zero_rate` | probability that the row is forced to 0: a count most persons lack (days of unemployment), a rare 0/1 flag | integer or decimal columns only, never an identifier, attribute or column with a date encoding; a coded column needs a code 0 |
 | `weights` | `{code: share}`, optional `"(other)"` | see below |
 | `quantiles` | `p10`, `p25`, `p50`, `p75`, `p90` | see below |
@@ -45,7 +45,8 @@ Rules for one column must not conflict.
 - **Keys of persons and firms.** Mark the row's own id `person_key` or `firm_key` in
   every file it should join across. A parent's id (Flergenerationsregistret's mother and
   father columns) is `mother_key` or `father_key`, which hold a woman and a man of the
-  population 15–45 years older. Any other identifier is random.
+  population 15–45 years older. Any other identifier is random, and does not repeat within
+  a file while the column holds enough ids.
 - **`zero_rate` with `null_rate`.** The other rows draw as usual and may also be 0. For
   `AterPNr` with codes 0 and 1, `zero_rate` 0.998 leaves 0.2% drawn from both codes:
   about 0.1% ones.

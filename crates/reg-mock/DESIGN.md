@@ -322,7 +322,9 @@ original physical column group, including unbound row keys across sources sharin
 file, `type` setting the column's physical storage, and `date_encoding` and
 `special_values`, "Dates"). On any project, `source.unit`
 (required at compile; `SourceRules` has no `unit`) and `source.unit_key` set the file's
-unit and mark its `person_key`/`firm_key` column. In a steward's delivery layout, catalog
+unit and mark its `person_key`/`firm_key` column; the catalog renames a column between
+years, so a file without a column of the `unit_key` name marks the one holding that column's
+variable (`ColumnNames::unit_key`, which `describe` asks too). In a steward's delivery layout, catalog
 sources' `delivery.{path,file,files,layout}`, `binding.stored`, and `delivery.period` on
 any row-filtered source are refused as `delivery_in_manifest` (enumerated once by
 `reg-core`); `delivery.period` on an unfiltered steward source (whole-delivery order)
@@ -404,6 +406,19 @@ stdout, exit 0) of an unmarked column named like another file's `person_key` or
 key, the warning advises checking the source's unit), since an unmarked id draws a random
 value and will not join (#2961).
 
+**Row keys.** The catalog states a table's row key as what makes a row unique, and the mock
+draws each column on its own. No part of a key is missing at the spec's rate (`compile`
+states `null_rate` 0 on it; a rule's own rate wins, and a date's special values stay). A
+file that can still repeat its key is warned (`row_key_repeats`, one per source and key):
+safe is a key holding, in a column with a value on every row, an id drawn without repeats, a
+pool's id at one row per instance, or the unit's id at one row per unit, with the year in it
+where the file holds several. `compile` has no row count, so past 10 000 000 rows in a file
+drawn ids repeat unwarned.
+simplify: a warning, not unique rows: a person has one employer for life, so no redraw
+makes person and employer unique; drawing keys as tuples replaces it if pipelines need
+them unique. A steward's order file marks no key column that a binding orders, so there the
+unit's id column counts as part of the key and another ordered key column goes unseen.
+
 **Made-up values** (#2675). `compile` also warns (stdout, exit 0) of a column the mock
 has no real value for though the catalog says what it holds: no role (key, attribute,
 identifier) and no code for a value, so a list of missing-value codes alone counts as
@@ -474,7 +489,9 @@ the year before the window is scaled to `--persons`; each year then adds births 
 immigrants and removes deaths and emigrants at the observed rates. Years outside
 1968–2024 use the nearest year's figures. Firms are one per 20 persons, and each person
 has one employer for life (a `simplify:`). Keys are synthetic and disjoint: persons from
-900 000 001, firms from 800 000 001, any other identifier from 700 000 001 (random, so
+900 000 001, firms from 800 000 001, any other identifier from 700 000 001, or from 1 where
+the column is too narrow for that (random, not repeating until the column has held every
+id it can, so
 it joins nothing; a rule marks a person or firm id as `person_key` or `firm_key`), and
 key pools from 100 000 001 (disjoint from persons, firms, random ids and other pools,
 skipping 700M–999M if ever reached).
@@ -511,8 +528,8 @@ each eligible unit's pool instances in that year each draw `rows_per_unit` rows 
 share-or-Poisson rule), so a child file's keys appear in its parent at 100% on the child
 side (for units both files admit), parent keys without children occur at the rate the
 means give, and every file referencing a `key_attribute` sees the same instance value
-across sources. Pool keys and pool attributes are resolved from the instance before
-per-cell missingness so referencing columns always agree even at the default missing
+across sources. Pool keys and pool attributes are resolved from the instance, and only a
+column's own `null_rate` leaves one missing, so referencing columns agree at the default
 rate. Otherwise a column draws its unit attribute when the rules name one, else one of
 its codes (uniformly by default, keeping the all-sentinel fallback; or weighted when
 `weights` is set: `{code: share}`, normalized by total weight over non-sentinel codes
@@ -550,7 +567,8 @@ one is, so a column may hold a code its own value set lacks; with no codes at al
 the county seat (`<county>80`). A value set of sentinels only is drawn as such, text is
 no wider than its held storage, and decimals keep every digit. Values are missing at the
 column's rate (the spec's 2% by default), as a sentinel code where the value set has
-one; keys and the year never are.
+one. Identifiers, unit keys and pool references are missing only at a rate the column states
+itself (no employer), and the year never is.
 
 **Codes that spell an empty cell.** Providers list how their source writes no value:
 `.`, `*`, `**`, an empty code, `blank`, `blankt`, `NULL` (bracketed too). A column of
