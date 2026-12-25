@@ -8674,19 +8674,19 @@ evidence = "private:ev-1817"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v069 @2012,2014..2015"
+subject = "foretagssektorn: v069 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v069", "definition" = "v069" } }
 evidence = "private:ev-1818"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v1002 @2011..2015"
+subject = "foretagssektorn: v1002 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v1002", "definition" = "v1002" } }
 evidence = "private:ev-1819"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: v206 @2012,2014..2015"
+subject = "foretagssektorn: v206 @1997..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "v206", "definition" = "v206" } }
 evidence = "private:ev-1820"
 
