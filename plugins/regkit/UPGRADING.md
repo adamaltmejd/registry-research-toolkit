@@ -60,6 +60,7 @@ have their old meaning: leave the entry until that catalog moves.
 | `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
+| a step staging `statistics.parquet` or `coefficients.parquet`           | After 0.124.0: export gate 0.16.0        |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1609,6 +1610,37 @@ it does not stop on them.
 3. Tell the researcher to upload `run.R`. Results already in `.regkit\targets\` on MONA
    have no record, so their versions are `"unknown"` until a step is built again; to
    record all of them, delete `.regkit\targets\` (never `.regkit\keys\`) before the run.
+
+## After 0.124.0: export gate 0.16.0
+
+Gate 0.16.0 reads `aggregates` schema 6 and policy `aggregates-min10` version 8. It suppresses
+a mean, a standard deviation or an estimate on 1 to 9 units with a non-zero value
+(`contributors_too_small`), and a count whose cell key is 0. Change the pipeline when the
+project takes that gate ("Re-pin the gate files"), with the helpers the plugin ships with
+it; a runner server gets the gate with `reg-run update`, and a run awaiting review under
+the old gate is submitted again.
+
+1. In `statistics.parquet`, `statistic` is `mean` or `sd`, and `variable` names what it is
+   of: `statistic = "mean_income"` becomes `statistic = "mean"`, `variable = "income"`. Any
+   other figure staged as a statistic is refused (`design_invalid`): a share or a count
+   belongs in `counts.parquet`, a model's figure in the model files.
+2. Every `value` and `estimate` needs `nonzero_true`: the persons whose weighted sum of the
+   raw variable is not zero (a weight of 0 counts for none), and where the row counts a
+   second unit, the fewer of the two. Without it the run is refused
+   (`unsupported_statistic`).
+   - A statistic: merge `dominance_shares(rows, by, value)` on its rows. It now returns
+     `nonzero_true`; pass `shares = FALSE` for a variable that is not a non-negative
+     magnitude, one that can be negative included.
+   - A regression or control mean: `term_counts()` now requires `outcome`, the raw outcome
+     on every estimation row, whether or not it is 0/1, and writes `nonzero_true`. Where
+     `dominance_shares()` supplies a control mean's shares, merge its two share columns
+     only.
+3. A project with its own schema that names `dominance` also names `nonzero`, a check-only
+   count, on those columns (`schema_invalid` otherwise), and its policy names schema version 6
+   if it takes the shipped schema.
+4. `reg-mock calibrate` reads a describe package of schema 6 only: it needs a description
+   made by the new `describe_data.R`.
+5. `reg-run local pipeline`, then read what the mock run suppressed.
 
 ## Smaller plugin install (optional)
 
