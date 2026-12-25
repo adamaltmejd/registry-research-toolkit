@@ -16,9 +16,8 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
 
 ## Scope
 
-- `project_data.json` schema `10.1.0` (2026-12-22, #2674) adds `stored.date_encoding`
-  and `stored.special_values`. `10.0.0` (2026-12-21, #2597) added delivery facts to the
-  project document so `mock_rules.json` holds only mock choices:
+- **Delivery facts** live in `project_data.json`, so `mock_rules.json` holds only mock
+  choices:
   - **`Source.unit`** (`person` or `firm`) and **`Source.unit_key`** (stored column name
     of the unit key; requires `unit`, refused as `unit_key_without_unit`).
   - **`Source.delivery`**: optional closed object (`delivery_empty` when `{}`) with
@@ -221,8 +220,9 @@ major, a newer minor or a different patch, as one `unsupported_schema_version` i
 would read the document as the current contract, the claim just rejected. Nothing is
 migrated or reinterpreted. An absent or non-string `schema_version` is a malformed
 document, not a version claim, and gets the structural layer's `missing_required_field`
-or `invalid_field_type`. `regkit_version` is a record, not a check: nothing compares
-it with the loaded catalog, and the order manifest echoes it.
+or `invalid_field_type`. `regkit_version` is the toolkit release as plain `X.Y.Z` (the
+release tag is `vX.Y.Z`), and `/api/context` reports the same field. It is a record, not
+a check: nothing compares it with the loaded catalog, and the order manifest echoes it.
 
 `project::check` runs the two in that order and is the single entry point: the server's
 validate and order operations call it.
@@ -299,8 +299,8 @@ Issue codes are stable: tests pin them and new codes are additive.
   | `invalid_special_value`                | A `stored.special_values` code is neither digits nor the form `YYYYMM00`, `YYYY0000` or `YYYY00`.                                                                                                                                                                                                                   |
   | `identifier_statistics`                | A binding sets `statistics` beside `type = "identifier"`.                                                                                                                                                                                                                                                           |
 
-**Codes other layers emit.** The order check adds the catalog rules of project document
-6.0.0 ([../DESIGN.md](../DESIGN.md), "The logical order"); the version decision adds
+**Codes other layers emit.** The order check adds the catalog rules
+([../DESIGN.md](../DESIGN.md), "The logical order"); the version decision adds
 `unsupported_schema_version`. All belong to the same stable registry.
 
 ## One grammar

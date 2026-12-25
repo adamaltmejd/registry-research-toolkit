@@ -502,7 +502,7 @@ matches = "[{fqid, name, register, alias (\"delivered\" | \"curated\")}]"
 
 [shape.Issue]
 level = "\"error\" | \"warning\" | \"info\""
-code = "string; a project issue or order finding code (crates/DESIGN.md, \"Project document 6.0.0\" and \"The logical order\")"
+code = "string; a project issue or order finding code (crates/reg-core/DESIGN.md, \"Structural rules and issue codes\", and crates/DESIGN.md, \"The logical order\")"
 path = "string; an RFC 6901 pointer into the project; empty for the whole document"
 message = "string"
 source = "string | null; the project source's name"
