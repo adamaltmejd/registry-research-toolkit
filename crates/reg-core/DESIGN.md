@@ -47,8 +47,8 @@ literal kind namespaces; malformed forms cannot resolve as another kind.
     catalog sources' files, format and stored columns, so `delivery.{path,file,files,layout}`,
     `binding.stored`, and `delivery.period` on any row-filtered source are refused as
     `delivery_in_manifest`. `delivery.period` is permitted when no materialized file of
-    the source has a `row_filter` (whole-delivery orders, replacing #2670 item 2's
-    manifest v10); manual sources keep their `delivery` and `stored`.
+    the source has a `row_filter` (a table without a period column, replacing #2670 item
+    2's manifest v10); manual sources keep their `delivery` and `stored`.
 - **The `project_data.json` shape.** `ProjectData`, `Source`, `Binding`, `Panel`, the
   study `window` and the period types. A `Source` carries a `table` (a table's public
   id, `provider/register` or `provider/register/table`) and a required `period`; each
@@ -177,7 +177,7 @@ rules. On a steward's catalog, where the materialized order file already names e
 catalog source's files, format and stored columns, `CatalogSource::steward_delivery_conflicts`
 enumerates the conflicting fields once for both `reg-catalog` and `reg-mock`
 (`delivery_in_manifest`), while permitting `delivery.period` to supplement an unfiltered
-manifest (a whole-delivery order with no `row_filter`). The selection stays independent of
+manifest (no `row_filter`: a table without a period column). The selection stays independent of
 holdings, but the document names its catalog (`catalog`). 5.0.0 dropped the 4.x `steward`
 field when the order stopped at the catalog and had no holdings stage to read it; 7.0.0
 restores the binding because holdings are back (a steward server's `validate` and `order`

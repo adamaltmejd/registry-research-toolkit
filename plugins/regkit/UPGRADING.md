@@ -61,6 +61,7 @@ have their old meaning: leave the entry until that catalog moves.
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
 | a step staging statistics or coefficients, or a `describe_data.R`       | After 0.125.0: export gate 0.16.0        |
+| `delivery.period` or period-column rules, on a steward's catalog        | After 0.125.0: year bounds on every file |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1639,6 +1640,21 @@ the old gate is submitted again.
    generated from now on stops at the start on an older pinned schema: re-pin the gate
    first, then generate it again with `reg-mock describe`.
 5. `reg-run local pipeline`, then read what the mock run suppressed.
+
+## After 0.125.0: year bounds on every file
+
+A steward's order file now states both year bounds of every file whose table has a period
+column (`row_filter`), also when the order asks for the whole delivery, which used to have
+no filter. The extract then leaves out rows outside those years and rows without a
+period.
+
+1. Remove `delivery.period` from a catalog source whose order file has a `row_filter`:
+   `validate`, `order`, `materialize_order` and `reg-mock` refuse it
+   (`delivery_in_manifest`). It stays on a source whose table has no period column.
+2. In `mock_rules.json`, remove `attribute`, `key`, `key_attribute`, `weights`,
+   `quantiles` or `zero_rate` from the period column of such a file: the mock draws the
+   row's year there, as it already did for a narrower order.
+3. Save the order file again (`reg-mock fetch`), then `compile` and `generate`.
 
 ## Smaller plugin install (optional)
 

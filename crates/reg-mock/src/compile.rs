@@ -1066,7 +1066,7 @@ impl<'a> Context<'a> {
             for column in &file.columns {
                 let row_filter = file.row_filter.as_ref().filter(|f| f.column == column.name);
                 // The runner's period column: a row key placing no variable. It has no
-                // row filter when the order covers the whole delivery.
+                // row filter when its years and the order's are both open.
                 if column.refs.is_empty() {
                     if column.role == manifest::Role::RowKey {
                         match year_column(column, row_filter) {

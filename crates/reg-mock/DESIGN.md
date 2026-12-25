@@ -235,7 +235,7 @@ range (a row key's period can bring one) holds no kept spell and is left out of 
 file, and a spec holding one is refused (`spell_year`), as is a range bound that is no
 ISO day or a `from` after its `to` (`spell_range_invalid`). A missing end is NULL, an
 open spell, never a missing-value code, which the runner could read as a day before the
-request. Without a row filter (an order covering the whole delivery) the order file names
+request. Without a row filter (a table without a period column) the order file names
 neither the end column nor the encoding; when `project_data.json` states
 `delivery.period`, `compile` applies its period columns and encoding (replacing #2670
 item 2's manifest v10), and otherwise the mock draws both columns independently.
@@ -333,7 +333,7 @@ years, so a file without a column of the `unit_key` name marks the one holding t
 variable (`ColumnNames::unit_key`, which `describe` asks too). In a steward's delivery layout, catalog
 sources' `delivery.{path,file,files,layout}`, `binding.stored`, and `delivery.period` on
 any row-filtered source are refused as `delivery_in_manifest` (enumerated once by
-`reg-core`); `delivery.period` on an unfiltered steward source (whole-delivery order)
+`reg-core`); `delivery.period` on an unfiltered steward source (no `row_filter`)
 supplements the manifest, replacing #2670 item 2's manifest v10. `SpecFile.manual`
 preserves file origin so `check_spec` refuses `text` (`layout_on_runner_files`) and `path`
 (`path_on_runner_files`) on runner files while allowing them on manual files in the same

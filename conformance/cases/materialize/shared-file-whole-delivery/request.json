@@ -1,5 +1,5 @@
 {
-  "note": "Fails if sources that jointly request a shared table's whole delivery get one unfiltered file but lose their union findings, though each column is extracted over all four years.",
+  "note": "Fails if sources that jointly request a shared table's whole delivery get a file without both year bounds, so rows of a later year in the table are delivered, or lose their union findings though each column is extracted over all four years.",
   "project": {
     "schema_version": "11.0.0",
     "extract_format": "dta",

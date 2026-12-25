@@ -22,6 +22,16 @@
       "schema": "dbo",
       "table": "Pool",
       "delivery": "2017..2020",
+      "row_filter": {
+        "column": "Year",
+        "encoding": "year",
+        "ranges": [
+          {
+            "from": "2017-01-01",
+            "to": "2020-12-31"
+          }
+        ]
+      },
       "columns": [
         {
           "name": "Old",

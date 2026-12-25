@@ -5,7 +5,7 @@
       "code": "form_change",
       "path": "/sources/1/bindings/0",
       "message": "demo/held/value changes form. From 2019, the column name changes from Old to New.",
-      "source": "unfiltered",
+      "source": "whole_delivery",
       "variable": "demo/held/value",
       "variable_name": "Value",
       "table": "demo/held",
@@ -75,6 +75,15 @@
       "source": "filtered",
       "table": "demo/spells/benefit",
       "table_name": "Benefit spells"
+    },
+    {
+      "level": "error",
+      "code": "delivery_in_manifest",
+      "path": "/sources/1/delivery/period",
+      "message": "the steward's order file already states this source's period column and encoding in row_filter: remove delivery.period",
+      "source": "whole_delivery",
+      "table": "demo/held",
+      "table_name": "Held reference metadata"
     }
   ]
 }

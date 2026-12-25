@@ -3137,11 +3137,11 @@ metadata-only logs. Encodings remain `year`, `yyyymm`, `yyyymmdd`, `date`; finer
 widen to the encoded grain and are reported. `row_filter = {column, end_column?, encoding,
 ranges[]}` keeps sorted disjoint ranges joined with OR (with `end_column`, by spell
 overlap: "Spell overlap"); each range has optional inclusive
-`from`/`to` bounds. Write every finite bound, also at the edge of the stated delivery: the
-table may hold rows past what the steward states. Omit one only where the delivery and
-the request are both open. A request that covers the whole stated delivery has no row
-filter at all (whether it should is the maintainer's choice). Preserve interrupted and
-open-ended ranges.
+`from`/`to` bounds. Write every finite bound, also at the edge of the stated delivery and
+when the request covers the whole of it (maintainer 2026-12-25): the table may hold rows
+past what the steward states. Omit one only where the delivery and the request are both
+open, and the filter itself only where no range has a bound, since it would drop rows
+without a period and select no year. Preserve interrupted and open-ended ranges.
 NULL/unparseable period values do not pass a filter; `run_log.csv` counts the rows a
 filtered file leaves out for one (`rows_without_period`). Unfilterable pooled holdings
 report that all rows are included; they do not pretend that selecting columns restricts rows.
@@ -3187,7 +3187,8 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   `validate`, `order` and `materialize_order` refuse `delivery.{path,file,files,layout}`,
   `binding.stored`, and `delivery.period` on a row-filtered file as
   `delivery_in_manifest`. `delivery.period` is permitted when the source's files have no
-  `row_filter`; manual sources keep their delivery facts.
+  `row_filter` (a table without a period column, or both its years and the request open);
+  manual sources keep their delivery facts.
 - A partition member is selected when it places a requested entry; a sibling without
   that column is no gap. A projection serves a (table, variable) only over the requested
   days its parent does not place it; a request the parent covers selects no projection
