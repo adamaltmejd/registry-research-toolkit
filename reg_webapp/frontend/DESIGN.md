@@ -679,7 +679,15 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   group's under each member's lane title), each with its day or years muted over the
   provider's text, never a release name or provenance; it renders only when a break
   exists (placement: Operator, 2026-11-14; the rest is a new rule, proposed by the
-  implementer). A variable page has no source and provenance section; MCP keeps
+  implementer). The provider's quality notes on a variable's columns are shown too, in a
+  "<Provider>'s quality notes" panel (the provider's name from the catalog) after Series
+  breaks on a variable's or group's page, a group's members together (design approved by
+  COS 2026-12-25): each distinct text once, earliest first, verbatim with its line breaks, then each
+  place it is noted: a muted "In <table>, listed for <years>" over each column there, as
+  its column pill and the provider row's label. The years are the row's, not those of a
+  fault the text names. It renders only when a note exists (the group's merging and a
+  note's layout are a new rule, proposed by the implementer). A variable page has no source and provenance
+  section; MCP keeps
   `evidence=true` (maintainer 2026-11-04). Padding `spacing.5`. A grouped variable has
   no page of its own (maintainer 2026-11-04): its address (from search, the palette, a
   project card or a note) renders its group's page, one route and one page, not a
