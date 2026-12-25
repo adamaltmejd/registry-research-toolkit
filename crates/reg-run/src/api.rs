@@ -77,7 +77,8 @@ pub struct Submitted {
 /// its `position`), never a value. Absent when the run was not refused or its
 /// report could not be relayed; at most 100. Beside a `too_large` finding, `files`:
 /// the report's sizes of the declared files. On `gate_config_mismatch`,
-/// `mismatch`: which gate file is not the pinned one, and both SHA-256s. On
+/// `mismatch`: which gate file is not the pinned one, and both SHA-256s; that status
+/// carries no `message` and no earlier user of the `cache`, also after the job. On
 /// `queued`, `wait_reason`: why the scheduler has not started the run yet (config
 /// paths and budget numbers, never a value). `cache`: the job's store, its name and
 /// never its path, once the job has it (who had it before) or when `submit` set the
