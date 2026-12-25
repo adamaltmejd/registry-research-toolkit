@@ -1125,6 +1125,12 @@ evidence = "Företagets adress beskriver dess geografiska läge.\ncatalog:variab
 
 [[statement]]
 kind = "set"
+subject = "var:foretagets-id-nummer"
+fields = { "description" = "Identitetsnummer för företaget. För elnätföretagen 2023–2025 avser det den juridiska enheten (JE)." }
+evidence = "Maintainer ruling 2026-11-02: one variable, one description.\n\nDen ena källtexten handlar om rampopulationen, inte om numret, och utelämnas. JE-nivån anges bara för elnätföretagen 2023–2025. Texter ur katalog v0.125.0.\ncatalog:variable_text:scb/arlig-energistatistik/foretagets-id-nummer:2009-01-01:2022-12-31\ncatalog:variable_text:scb/arlig-energistatistik/foretagets-id-nummer:2023-01-01:2025-12-31"
+
+[[statement]]
+kind = "set"
 subject = "var:forlust-mwh"
 fields = { "sets" = [] }
 evidence = "Förlust är en läsbar benämning och variabeln avser energi.\ncatalog:occurrence:30524\ncatalog:variable_text:4306:17897:20089"
