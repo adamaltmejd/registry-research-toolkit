@@ -249,10 +249,12 @@ function VariablePage(props: {
       <QualityNotes
         notes={props.notes}
         provider={provider()}
+        // While its rows load, a variable may be one column: no pill to take back.
         oneColumn={
           !group() &&
-          distinct(variableColumns(rows()).map((c) => c.table + c.spelling))
-            .length === 1
+          (!!props.loading ||
+            distinct(variableColumns(rows()).map((c) => c.table + c.spelling))
+              .length === 1)
         }
         tables={register().data?.tables ?? null}
       />

@@ -13,15 +13,17 @@ type Place = QualityNote["places"][number];
 /** Column names in number order, so `DIA2` comes before `DIA10`. */
 const byName = new Intl.Collator("sv", { sensitivity: "base", numeric: true });
 
-/** A note's first day; an open start sorts before every day. */
-const since = (note: QualityNote) =>
-  note.places.map((place) => place.period.start ?? "").sort()[0];
+/** The first day of `places`; an open start sorts before every day. */
+const since = (places: readonly Place[]) =>
+  places.map((place) => place.period.start ?? "").sort()[0];
 
 /** Each distinct text once, earliest first, with each column it is on and that
- * column's rows: a group's members repeat texts, and a column has one row per
- * stretch. */
+ * column's rows: a group's members repeat texts, and a column has a row per
+ * stretch and provider label. */
 function byText(notes: readonly QualityNote[]) {
-  const earliest = [...notes].sort((a, b) => since(a).localeCompare(since(b)));
+  const earliest = [...notes].sort((a, b) =>
+    since(a.places).localeCompare(since(b.places)),
+  );
   return [...Map.groupBy(earliest, (note) => note.text)].map(
     ([text, same]) => ({
       text,
@@ -34,7 +36,7 @@ function byText(notes: readonly QualityNote[]) {
                 byName.compare(a.table, b.table) ||
                 byName.compare(a.column, b.column),
             ),
-          (place) => JSON.stringify([place.table, place.column, place.label]),
+          (place) => JSON.stringify([place.table, place.column]),
         ).values(),
       ],
     }),
@@ -59,7 +61,7 @@ function where(rows: readonly Place[], tables: RegisterShow["tables"] | null) {
 }
 
 /** The provider's quality notes on the page's columns (DESIGN.md → Detail
- * pane): each text verbatim, then where and when it is noted, with each column
+ * pane): each text verbatim, then where and when it is noted, over the columns
  * there. Renders nothing when there are none. */
 export function QualityNotes(props: {
   notes: readonly QualityNote[];
@@ -79,7 +81,9 @@ export function QualityNotes(props: {
         ...Map.groupBy(columns, (rows) =>
           JSON.stringify([rows[0].table, where(rows, tables)]),
         ).values(),
-      ].map((there) => ({ line: where(there[0], tables), columns: there })),
+      ]
+        .sort((a, b) => since(a.flat()).localeCompare(since(b.flat())))
+        .map((there) => ({ line: where(there[0], tables), columns: there })),
     }));
   });
   return (
@@ -104,14 +108,11 @@ export function QualityNotes(props: {
                         <ul class={[pageStyles.plainList, styles.columns]}>
                           <For each={place().columns} keyed={false}>
                             {(rows) => (
-                              <li class={styles.column}>
+                              <li>
                                 <EntityPill
                                   entity="column"
                                   name={rows()[0].column}
                                 />
-                                <Show when={rows()[0].label}>
-                                  {(label) => <span>{label()}</span>}
-                                </Show>
                               </li>
                             )}
                           </For>
