@@ -5,8 +5,11 @@
 //! and its payload bits survive Parquet and the rewrite, so a cell that looks
 //! suppressed could carry a value), and a non-null statistic without its
 //! evidence (`unsupported_statistic`): its truth null, no support cell where it
-//! rests on cells, or, for a model statistic or the cluster count, its
-//! estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
+//! rests on cells, the non-zero contributors its `nonzero` names null (on a
+//! regression's term, the cell statistic `estimate` on a row of two or more
+//! parameters, they are not read), or, for a model statistic or the cluster
+//! count, its estimation rows or parameters null. Null-ness is Arrow's
+//! validity, which is exactly what the
 //! rewrite writes.
 //!
 //! Applied, on the truths, in one pass per file: each count is written as its
@@ -16,7 +19,11 @@
 //! count's truth (not a public unit's, nor the cluster count's) and its
 //! persons (`count_units_too_small`), a statistic's support and second unit
 //! (`statistic_support_too_small`), its row's support cells
-//! (`cell_too_small`), the residual degrees of freedom
+//! (`cell_too_small`), its non-zero contributors, 1 to the policy's
+//! `min_contributors` less one of them, a regression's term aside, and, for a
+//! cell statistic on a row that is no model of two or more parameters, with
+//! every statistic on the row's cells (`contributors_too_small`), the
+//! residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
 //! model's supplied inference, but for a normal interval (`clustered_inference`),
@@ -28,7 +35,9 @@
 //! unambiguous.
 //! Every non-null `double` statistic is rounded to the policy's significant
 //! digits. Last, each row's review flags: the pipeline's, then the gate's
-//! (`dominance`, `balanced_panel`). Integer rules compare in `i128`, so no sum
+//! (`dominance`, `balanced_panel`, `cell_key_zero`, `zero_contributors`,
+//! `small_share`,
+//! `id_like_labels`). Integer rules compare in `i128`, so no sum
 //! or difference of two `int64` values wraps.
 
 use std::collections::BTreeMap;
@@ -41,7 +50,10 @@ use arrow_schema::DataType;
 
 use crate::model::{self, Model};
 use crate::rules::{doubles, has_nan, integers, is_double_statistic, truth_of};
-use crate::schema::{BALANCED_PANEL, DOMINANCE};
+use crate::schema::{
+    BALANCED_PANEL, CELL_KEY_ZERO, Column, DOMINANCE, ID_LIKE_LABELS, SMALL_SHARE,
+    ZERO_CONTRIBUTORS,
+};
 use crate::structure::Candidate;
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Role};
 
@@ -73,6 +85,7 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
     let mut findings = Vec::new();
     for cand in candidates {
         let file = cand.spec.name.as_str();
+        let regression = regression_rows(cand);
         let df = Model::of(cand).df().map(|(n_obs, parameters)| {
             let obs = integers(cand.array(n_obs.units.as_deref().expect("units")));
             let params = integers(cand.array(parameters));
@@ -103,12 +116,16 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
                 .as_deref()
                 .filter(|_| col.name != model::RANK)
                 .map(|f| integers(cand.array(f)));
+            // The non-zero contributors the statistic names, where they are read.
+            let nonzero = col.nonzero.as_deref().map(|k| integers(cand.array(k)));
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
                     && (truth[i].is_none()
                         || cells.is_some_and(|c| !c[i].has)
                         || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none())
-                        || fit.as_ref().is_some_and(|f| f[i].is_none()))
+                        || fit.as_ref().is_some_and(|f| f[i].is_none())
+                        || (reads_contributors(col, regression[i])
+                            && nonzero.as_ref().is_some_and(|k| k[i].is_none())))
             });
             if unsupported {
                 findings.push(Finding::column("unsupported_statistic", file, &col.name));
@@ -137,6 +154,25 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
     }
 }
 
+/// Per row, whether `rank`'s parameters make it a model of two or more; not in a
+/// file without them, or where the count is null.
+fn regression_rows(cand: &Candidate) -> Vec<bool> {
+    match Model::of(cand).df() {
+        Some((_, parameters)) => integers(cand.array(parameters))
+            .iter()
+            .map(|p| p.is_some_and(|p| p >= 2))
+            .collect(),
+        None => vec![false; cand.rows()],
+    }
+}
+
+/// Whether a statistic's `nonzero` is read on a row: everywhere but on a
+/// regression's term, the cell statistic `estimate` on a regression row. Any
+/// other figure beside it, a project's own mean included, is read.
+fn reads_contributors(col: &Column, regression: bool) -> bool {
+    !(regression && col.cells == Some(true) && col.name == model::ESTIMATE)
+}
+
 /// A finite `v`'s decimal rendering with `digits` significant digits, read back:
 /// the double nearest that decimal. Formatting and parsing are both correctly
 /// rounded, so this is the same as C's `%.*e` and `strtod`, which the R gate
@@ -159,6 +195,8 @@ struct Pass<'a> {
     rules: BTreeMap<&'a str, Vec<Option<Cause>>>,
     /// The gate-written counts, by column name.
     counts: BTreeMap<&'a str, Vec<Option<i64>>>,
+    /// Per row, whether a count's key is 0 beside a truth: the reviewer is told.
+    keyless: Vec<bool>,
 }
 
 impl Pass<'_> {
@@ -231,6 +269,12 @@ impl Pass<'_> {
                 {
                     self.suppress(&col.name, row, "count_units_too_small");
                 }
+                // A key of 0 beside a true 1 or more is a forgotten key (an
+                // honest sum is 0 once in 2^26): its noise would be no secret.
+                if !exact[row] && t.is_some_and(|t| t >= 1) && *k == Some(0) {
+                    self.suppress(&col.name, row, "cell_key_zero");
+                    self.keyless[row] = true;
+                }
             }
             self.counts.insert(&col.name, written);
         }
@@ -273,6 +317,40 @@ impl Pass<'_> {
                 if row_cells.small {
                     let cause = ("cell_too_small", row_cells.cell.clone());
                     self.suppress_by(&col.name, row, cause);
+                }
+            }
+        }
+    }
+
+    /// A statistic with 1 to `min_contributors` less one non-zero contributors
+    /// goes: it times the published N is their total, which one of two can
+    /// take their own value from. A regression's term is not read
+    /// (`reads_contributors`). A cell statistic on any row but a regression's
+    /// takes every statistic on the row's cells with it; on a regression row it
+    /// goes alone, the model's terms staying.
+    fn contributors(&mut self, min: Option<i32>) {
+        // Setup holds the minimum present where the schema names `nonzero`.
+        let Some(min) = min.map(i128::from) else {
+            return;
+        };
+        let cand = self.cand;
+        let regression = regression_rows(cand);
+        let columns = &cand.spec.columns;
+        for col in columns {
+            let Some(nonzero) = col.nonzero.as_deref() else {
+                continue;
+            };
+            for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
+                if !k.is_some_and(|k| (1..min).contains(&i128::from(k)))
+                    || !reads_contributors(col, regression[row])
+                {
+                    continue;
+                }
+                self.suppress(&col.name, row, "contributors_too_small");
+                if col.cells == Some(true) && !regression[row] {
+                    for other in columns.iter().filter(|c| c.cells == Some(true)) {
+                        self.suppress(&other.name, row, "contributors_too_small");
+                    }
                 }
             }
         }
@@ -531,12 +609,139 @@ impl Pass<'_> {
                 }
             }
         }
+        for row in (0..cand.rows()).filter(|&row| self.keyless[row]) {
+            add(row, CELL_KEY_ZERO);
+        }
+        for row in self.zero_contributor_rows() {
+            add(row, ZERO_CONTRIBUTORS);
+        }
+        for row in self.small_shares() {
+            add(row, SMALL_SHARE);
+        }
+        for row in self.id_like_rows() {
+            add(row, ID_LIKE_LABELS);
+        }
         by_row
             .into_iter()
             .enumerate()
             .filter(|(_, codes)| !codes.is_empty())
             .map(|(row, codes)| (row + 1, codes))
             .collect()
+    }
+
+    /// The rows with a published figure that is not zero beside no non-zero
+    /// contributor: the two contradict each other, as after a failed merge
+    /// filled with 0 (a demeaned mean can do it honestly).
+    fn zero_contributor_rows(&self) -> Vec<usize> {
+        let cand = self.cand;
+        let regression = regression_rows(cand);
+        let mut rows = Vec::new();
+        for col in cand
+            .spec
+            .columns
+            .iter()
+            .filter(|c| c.ty == ColumnType::Double)
+        {
+            let Some(nonzero) = col.nonzero.as_deref() else {
+                continue;
+            };
+            let values = doubles(cand.array(&col.name));
+            for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
+                if *k == Some(0)
+                    && reads_contributors(col, regression[row])
+                    && !self.suppressed(&col.name, row)
+                    && values[row].is_some_and(|v| v != 0.0)
+                {
+                    rows.push(row);
+                }
+            }
+        }
+        rows
+    }
+
+    /// The rows with a published mean between 0 and 1 that reads as a share of
+    /// under the floor's persons (and units, where the row has them), on either
+    /// side.
+    fn small_shares(&self) -> Vec<usize> {
+        let cand = self.cand;
+        let m = Model::of(cand);
+        let (Some(statistic), Some(value)) = (m.strings(model::STATISTIC), m.doubles(model::VALUE))
+        else {
+            return Vec::new();
+        };
+        let col = cand.spec.column(model::VALUE).expect("read above");
+        let support = col
+            .support
+            .as_deref()
+            .expect("a statistic names its support");
+        let persons = integers(cand.array(truth_of(cand, support)));
+        let units = col.unit_support.as_deref().map(|u| integers(cand.array(u)));
+        #[expect(clippy::cast_precision_loss, reason = "a count and the floor")]
+        let floor = self.floor as f64;
+        (0..cand.rows())
+            .filter(|&row| {
+                let unit = units.as_ref().and_then(|u| u[row]);
+                let size = [persons[row], unit].into_iter().flatten().min();
+                statistic[row] == Some("mean")
+                    && !self.suppressed(model::VALUE, row)
+                    && matches!((value[row], size), (Some(v), Some(n)) if {
+                        #[expect(clippy::cast_precision_loss, reason = "a count of persons")]
+                        let n = n as f64;
+                        v > 0.0 && v < 1.0 && (v * n < floor || (1.0 - v) * n < floor)
+                    })
+            })
+            .collect()
+    }
+
+    /// The rows of each table (one value of `table`, else the file) of 20 or
+    /// more rows, with a free-text label beside `table` and 90% or more of its
+    /// counts suppressed: its labels may be ids, and the reviewer reads them.
+    fn id_like_rows(&self) -> Vec<usize> {
+        let cand = self.cand;
+        let counted: Vec<_> = cand
+            .spec
+            .columns
+            .iter()
+            .filter(|c| c.role.is_count())
+            .collect();
+        let labels: Vec<_> = cand
+            .spec
+            .columns
+            .iter()
+            .filter(|c| {
+                c.role == Role::Dimension
+                    && c.ty == ColumnType::String
+                    && c.name != model::TABLE
+                    && c.values.is_none()
+            })
+            .map(|c| crate::rules::strings(cand.array(&c.name)))
+            .collect();
+        if counted.is_empty() || labels.is_empty() {
+            return Vec::new();
+        }
+        let table = Model::of(cand).strings(model::TABLE);
+        let mut tables: BTreeMap<Option<&str>, Vec<usize>> = BTreeMap::new();
+        for row in 0..cand.rows() {
+            let of = table.as_ref().and_then(|t| t[row]);
+            tables.entry(of).or_default().push(row);
+        }
+        let flagged = |rows: &Vec<usize>| {
+            let (mut supplied, mut nulled) = (0, 0);
+            for (col, &row) in counted
+                .iter()
+                .flat_map(|c| rows.iter().map(move |r| (c, r)))
+            {
+                supplied += usize::from(self.counts[col.name.as_str()][row].is_some());
+                nulled += usize::from(self.suppressed(&col.name, row));
+            }
+            rows.len() >= 20
+                && rows
+                    .iter()
+                    .any(|&row| labels.iter().any(|l| l[row].is_some()))
+                && supplied > 0
+                && 10 * nulled >= 9 * supplied
+        };
+        tables.into_values().filter(flagged).flatten().collect()
     }
 }
 
@@ -594,10 +799,12 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
             .map(|c| (c.name.as_str(), vec![None; cand.rows()]))
             .collect(),
         counts: BTreeMap::new(),
+        keyless: vec![false; cand.rows()],
     };
     pass.write_counts(policy);
     pass.statistics();
     pass.cells();
+    pass.contributors(policy.min_contributors);
     pass.residual_df(policy.cell_key.d);
     pass.clusters(policy.cell_key.d);
     pass.intercept_only();

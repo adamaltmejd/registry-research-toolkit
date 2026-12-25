@@ -89,9 +89,11 @@ with a comment saying why.
   coefficient row: fit an intercept-only model on the comparison group's estimation rows
   and stage its `(Intercept)` with that group as its one cell, so the gate floors it on
   the group and publishes the group's count beside it. Give it its own `model` name
-  (`control_mean`). A mean of a non-negative magnitude carries the dominance shares on
-  that row, of the raw variable where the mean is of a transformed one
-  (`dominance_shares(..., value = "income_demeaned", raw = "income")`). Stage its
+  (`control_mean`). Merge `dominance_shares()` of the group's rows onto it: it gives
+  `nonzero_true`, the persons with a non-zero outcome (the gate suppresses the mean on 1 or
+  2), and for a non-negative magnitude the two dominance shares (`shares = FALSE` for an
+  outcome that can be negative; a weighted mean passes its `weight` column; a transformed
+  one `value` and `raw`, as `value = "income_demeaned", raw = "income"`). Stage its
   `estimate` only, with `std_error`, the supplied inference and any test statistic null:
   the mean is descriptive, and an intercept-only fit's standard error is the group's SD
   over the square root of N, so beside the group's published SD it gives N back, as
@@ -108,7 +110,13 @@ with a comment saying why.
     params = 1L,
     at = list(table = "rd", model = "control_mean", outcome = "y")
   )
+  coefs <- cbind(
+    mean_row[["coefficients.parquet"]], # add estimate, rank
+    dominance_shares(ctl, character(), "y", shares = FALSE) # shares for a magnitude
+  )
   ```
+
+  Only that row is floored on non-zero persons: a regression term or a difference is not.
 - **A joint test** declares the cells of the terms it tests, so the row is suppressed
   whenever one of those coefficients would be, and passes every fit it spans as `fits`.
 - **What a cell counts** is the persons whose rows the estimate rests on. Under absorbed
@@ -222,9 +230,10 @@ intercept-only weighted fit) with its ones and zeros as cells, never as a statis
   flagged `balanced_panel` by the gate.
 - **A magnitude of a variable that is non-negative by definition** (a turnover, a gross
   wage) carries its dominance shares from `dominance_shares(rows, by, value, id, weight)`,
-  merged on the statistic's rows: the gate flags `dominance` where one unit holds half
-  the total or two hold 70%. Pass what the statistic uses: its weight column, and as
-  `id` the protected unit's id where that is not the person (a firm's). A negative
-  value stops the helper. A variable that can be negative (disposable income, a change,
-  profits and losses) gets no shares: where a few units may dominate it, set
-  `dominance` yourself. A statistic that is not a magnitude leaves both columns out.
+  merged on the statistic's rows with the `nonzero_true` it also returns: the gate flags
+  `dominance` where one unit holds half the total or two hold 70%. Pass what the statistic
+  uses: its weight column, and as `id` the protected unit's id where that is not the
+  person (a firm's). A negative value stops the helper. A variable that can be negative
+  (disposable income, a change, profits and losses) gets no shares: where a few units may
+  dominate it, set `dominance` yourself. Its means and SDs still merge
+  `dominance_shares(..., shares = FALSE)`, for `nonzero_true`.

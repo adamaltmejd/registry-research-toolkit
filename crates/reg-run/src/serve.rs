@@ -1596,9 +1596,22 @@ const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
      <li>Watch for figures that pin a group's exact N, especially across repeated exports \
      and partitions (a Total row beside all group means).</li>\n\
      <li>Read the text columns for ids and personal names; in a describe run they hold the \
-     delivery's file and column names.</li>\n\
+     delivery's file and column names. On rows flagged <code>id_like_labels</code> read the \
+     labels: they may be ids.</li>\n\
+     <li>On a row flagged <code>dominance</code> one unit holds half the total or two hold \
+     70%, so another contributor can estimate the largest one's value. Figures about firms or \
+     other organisations: do not approve; have the pipeline merge the group or leave the \
+     figure null, and run again. Figures about persons: a prompt to look, not a stop; approve \
+     only if someone who knows the group could not tell who the largest person is, and have \
+     small or local groups and sensitive outcomes merged. A variable that can be negative \
+     gets no such flag from the gate, so read its means on small groups yourself.</li>\n\
+     <li>A regression's intercept, a difference beside its control mean, or a term of a model \
+     without an intercept, can give a group's mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.</li>\n\
+     <li>A row flagged <code>zero_contributors</code> has a figure that is not 0 where no \
+     value is: check that a missing value was not filled with 0.</li>\n\
      <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \
-     small share or an exact count given as a statistic.</li>\n\
+     small share or an exact count given as a statistic (<code>small_share</code> flags only a \
+     mean between 0 and 1, so not a percentage).</li>\n\
      <li>A weighted quantile can be one person's value where a few persons carry much of the \
      weight.</li>\n\
      <li>A Total row whose shown groups leave one out gives that group back by \

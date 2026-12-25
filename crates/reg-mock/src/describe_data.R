@@ -2435,6 +2435,13 @@ describe_source <- function(
         }
 
         cells <- value_cells("val IS NOT NULL", "statistics_units")
+        # Quantiles are over non-missing, non-zero for numbers; non-missing for dates.
+        q_where <- if (identical(stat_class, "number")) {
+          "val IS NOT NULL AND val <> 0"
+        } else {
+          "val IS NOT NULL"
+        }
+        q_cells <- value_cells(q_where, "quantiles_units")
         if (nrow(cells)) {
           # Mean and SD run single-threaded over the delivered rows for repeatability.
           agg <- with_single_thread(
@@ -2461,27 +2468,25 @@ describe_source <- function(
             group_1 = src_name,
             group_2 = col_name,
             statistic = c("mean", "sd"),
+            variable = col_name,
             n_true = cells$n_true,
             n_key = cells$n_key,
-            top_1_share = c(shares[[1L]], NA_real_),
-            top_2_share = c(shares[[2L]], NA_real_),
+            # The persons with a non-zero value (a date: with a value).
+            # simplify: a unit with any non-zero value counts, so one whose rows cancel to
+            # exactly 0 does too: sum per unit first once a variable has offsetting rows.
+            nonzero_true = if (nrow(q_cells)) q_cells$n_true else 0L,
+            top_1_share = shares[[1L]],
+            top_2_share = shares[[2L]],
             review_flag = rflag,
             value = c(as.double(agg$mean_v), as.double(agg$sd_v)),
             stringsAsFactors = FALSE
           ))
         }
 
-        # Five quantiles: non-missing, non-zero for numbers; non-missing for dates.
-        q_where <- if (identical(stat_class, "number")) {
-          "val IS NOT NULL AND val <> 0"
-        } else {
-          "val IS NOT NULL"
-        }
-        cells <- value_cells(q_where, "quantiles_units")
-        if (nrow(cells)) {
+        if (nrow(q_cells)) {
           pcts <- c(p10 = 10, p25 = 25, p50 = 50, p75 = 75, p90 = 90)
           q_vals <- source_quantiles(
-            con, pcts, cells$rows_true, is_discrete, q_where,
+            con, pcts, q_cells$rows_true, is_discrete, q_where,
             paste0(col_ctx, " table=quantiles")
           )
           add("quantiles", data.frame(
@@ -2489,8 +2494,8 @@ describe_source <- function(
             year = NA_integer_,
             group_1 = src_name,
             variable = col_name,
-            n_true = cells$n_true,
-            n_key = cells$n_key,
+            n_true = q_cells$n_true,
+            n_key = q_cells$n_key,
             review_flag = rflag,
             as.list(q_vals),
             stringsAsFactors = FALSE
@@ -2824,6 +2829,16 @@ run_describe <- function() {
     stop(
       "src/cell_key.R is older than 0.8.0, which this describe_data.R needs: re-pin it ",
       "from the regkit plugin (research skill, references/export-gate.md, \"What changed\")"
+    )
+  }
+
+  # `reg-mock calibrate` reads an `aggregates` schema 6 package only, and an older gate
+  # drops the columns it does not know and passes: stop here, not after the round trip.
+  pinned <- jsonlite::read_json(schema_path)
+  if (!identical(pinned$name, "aggregates") || !identical(as.integer(pinned$version), 6L)) {
+    stop(
+      schema_path, " is not the `aggregates` schema, version 6, which this describe_data.R ",
+      "writes: re-pin the gate first (regkit plugin, UPGRADING.md, \"Re-pin the gate files\")"
     )
   }
 

@@ -43,7 +43,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.15.0"
+EXPORT_GATE_VERSION <- "0.16.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -53,6 +53,8 @@ export_gate <- local({
   ARROW_FLOOR <- "9.0.0"
   REPORT <- "export_gate_report.json"
   REVIEW <- "export_gate_review.json"
+  # The one key size: cell_key.R's, keys modulo 2^26.
+  KEY_BITS <- 26L
   # A data file's size caps, the Rust gate's: a policy's where it sets none
   # (maintainer, 2026-11-04), and the most a policy may set, which a sealed
   # export is read back under whatever policy wrote it (maintainer,
@@ -102,6 +104,7 @@ export_gate <- local({
     "parameters",
     "cells",
     "dominance",
+    "nonzero",
     "values",
     "required",
     "description"
@@ -111,6 +114,10 @@ export_gate <- local({
   CELL <- "cell"
   DOMINANCE <- "dominance"
   BALANCED_PANEL <- "balanced_panel"
+  CELL_KEY_ZERO <- "cell_key_zero"
+  ZERO_CONTRIBUTORS <- "zero_contributors"
+  SMALL_SHARE <- "small_share"
+  ID_LIKE_LABELS <- "id_like_labels"
   # The model statistics the residual degrees-of-freedom rule suppresses.
   DF_SCOPE <- c(
     "estimate",
@@ -229,7 +236,7 @@ export_gate <- local({
 
   # The stock schema this gate reads (`reg_export_gate/schemas/`; the Rust gate
   # takes it from its compiled-in copy): keep it equal to the schema file's version.
-  STOCK_SCHEMA <- list(name = "aggregates", version = 5L)
+  STOCK_SCHEMA <- list(name = "aggregates", version = 6L)
 
   # The line beside a setup refusal when the project pins another version of
   # the stock schema than this gate reads, or NULL.
@@ -290,7 +297,7 @@ export_gate <- local({
     optional <- function(field, roles) !given(field) || names_role(col[[field]], roles)
     count_fields <- given("units") || given("cell_key") || given("persons")
     statistic_fields <- any(vapply(
-      c("support", "unit_support", "min_support", "parameters", "cells", "dominance"),
+      c("support", "unit_support", "min_support", "parameters", "cells", "dominance", "nonzero"),
       given,
       NA
     ))
@@ -318,6 +325,9 @@ export_gate <- local({
         names_role(col$support, c(COUNT_ROLES, "check_only")) &&
         optional("unit_support", "check_only") &&
         optional("parameters", "check_only") &&
+        optional("nonzero", "check_only") &&
+        # A magnitude's contributors are counted beside its shares.
+        (!given("dominance") || given("nonzero")) &&
         (!given("min_support") || is_count(col$min_support)) &&
         (!given("cells") || is_flag(col$cells)) &&
         (!given("dominance") ||
@@ -373,7 +383,7 @@ export_gate <- local({
     # a dominance share (a double), so some rule reads it and as one thing.
     truths <- c(
       unlist(lapply(columns, function(col) {
-        unlist(col[c("support", "unit_support", "units", "persons", "parameters")])
+        unlist(col[c("support", "unit_support", "units", "persons", "parameters", "nonzero")])
       })),
       cells$within
     )
@@ -443,7 +453,7 @@ export_gate <- local({
     c(
       unlist(lapply(file$columns, function(col) {
         c(
-          unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters")]),
+          unlist(col[c("unit_support", "units", "persons", "cell_key", "parameters", "nonzero")]),
           if (!is.null(col$support)) support_truth(col$support),
           unlist(col$dominance)
         )
@@ -455,7 +465,8 @@ export_gate <- local({
   # One column, one role (DESIGN.md, "Bindings"): each truth a disclosure rule
   # reads as one thing only, rank's parameters, wald_chi2's fit parameters, the
   # n_obs count's rows and the cluster count's clusters, is a column no other
-  # field names, whatever role the naming columns declare. Shared with a
+  # field names, and a statistic's non-zero contributors one that only nonzero
+  # fields name, whatever role the naming columns declare. Shared with a
   # support or another count, a rule would read the wrong figure: 10 schools
   # as the parameters of an intercept-only fit. The Rust gate's dedicated.
   dedicated <- function(file) {
@@ -468,7 +479,9 @@ export_gate <- local({
       field("rank", "parameters"), field("wald_chi2", "parameters"),
       field("n_obs", "units"), field("clusters", "units")
     )
-    all(vapply(read, function(truth) sum(named == truth) == 1L, NA))
+    nonzero <- unlist(lapply(file$columns, function(col) col$nonzero))
+    all(vapply(read, function(truth) sum(named == truth) == 1L, NA)) &&
+      all(vapply(nonzero, function(truth) sum(named == truth) == sum(nonzero == truth), NA))
   }
 
   # The support file a file's `cells` names: another file of the schema that
@@ -564,8 +577,7 @@ export_gate <- local({
   cell_key_of <- function(ck, floor) {
     if (
       !closed(ck, c("key_bits", "d", "v", "js", "ptable")) ||
-        !is_int(ck$key_bits, 1L) ||
-        ck$key_bits > 53L ||
+        !identical(ck$key_bits, KEY_BITS) ||
         !is_int(ck$d, 0L) ||
         !(is.numeric(ck$v) && length(ck$v) == 1L) ||
         !is_int(ck$js, 0L) ||
@@ -671,6 +683,7 @@ export_gate <- local({
       c(
         "description",
         "statistic_significant_digits",
+        "min_contributors",
         "dominance",
         "review_flags",
         "exact_units",
@@ -685,6 +698,7 @@ export_gate <- local({
       is_string(p$schema$name) &&
       is_count(p$schema$version) &&
       is_count(p$min_cell_count) &&
+      (is.null(p$min_contributors) || is_count(p$min_contributors)) &&
       # 17 digits name every double, so more would be no rule at all.
       (is.null(p$statistic_significant_digits) ||
         (is_count(p$statistic_significant_digits) &&
@@ -718,6 +732,8 @@ export_gate <- local({
     # The gate's own flags need their rule and their code.
     shares <- is.null(p$dominance) &&
       any(vapply(columns, function(col) !is.null(col$dominance), NA))
+    contributors <- is.null(p$min_contributors) &&
+      any(vapply(columns, function(col) !is.null(col$nonzero), NA))
     panels <- !BALANCED_PANEL %in% unlist(p$review_flags) &&
       any(vapply(columns, function(col) !is.null(col$persons), NA))
     if (
@@ -726,7 +742,8 @@ export_gate <- local({
         lowers ||
         unflagged ||
         shares ||
-        panels
+        panels ||
+        contributors
     ) {
       refuse("setup", list(finding("policy_schema_mismatch", where)))
     }
@@ -780,6 +797,7 @@ export_gate <- local({
       name = p$name,
       version = p$version,
       min_cell_count = p$min_cell_count,
+      min_contributors = p$min_contributors,
       statistic_significant_digits = p$statistic_significant_digits,
       dominance = p$dominance,
       cell_key = cell_key,
@@ -917,6 +935,13 @@ export_gate <- local({
       }
     })
     names(columns) <- vapply(spec$columns, function(col) col$name, "")
+    # Arrow R reads a string column's bytes unchecked, where the Rust reader
+    # refuses text that is not UTF-8. It errors on bytes holding a NUL.
+    text <- vapply(spec$columns, function(col) col$type == "string", NA)
+    utf8 <- function(c) isTRUE(quiet(all(validUTF8(as.vector(c)))))
+    if (!all(vapply(columns[text], utf8, NA))) {
+      return(fail("unreadable"))
+    }
     list(spec = spec, columns = columns, rows = rows)
   }
 
@@ -1071,6 +1096,7 @@ export_gate <- local({
           col$persons,
           col$unit_support,
           col$parameters,
+          col$nonzero,
           if (!is.null(col$support)) truth_of(cand, col$support)
         )
       })),
@@ -1078,6 +1104,16 @@ export_gate <- local({
     ))
     for (name in truths) {
       if (any_true(below_int(columns[[name]], 0))) add("truth_invalid", name)
+    }
+    # No more contributors than the row's persons, or units where it has them.
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero)) next
+      k <- columns[[col$nonzero]]$cast(arrow::int64())
+      for (name in c(truth_of(cand, col$support), col$unit_support)) {
+        if (any(compare("greater", k, columns[[name]]$cast(arrow::int64())), na.rm = TRUE)) {
+          add("truth_invalid", col$nonzero)
+        }
+      }
     }
     # A count resting on persons counts something of theirs: never without
     # them, and estimation rows hold each of the model's persons at least once.
@@ -1344,10 +1380,29 @@ export_gate <- local({
     }
   }
 
+  # Per row: whether rank's parameters make it a model of two or more; not in a
+  # file without them, or where the count is null.
+  regression_rows <- function(cand) {
+    df <- df_of(cand)
+    if (is.null(df)) {
+      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
+    }
+    compare("greater", cand$columns[[df$parameters]], int64(1)) %in% TRUE
+  }
+
+  # Per row: whether a statistic's nonzero is read: everywhere but on a
+  # regression's term, the cell statistic estimate on a regression row. Any
+  # other figure beside it, a project's own mean included, is read.
+  contributor_rows <- function(cand, col) {
+    term <- isTRUE(col$cells) && col$name == "estimate"
+    !(regression_rows(cand) & term)
+  }
+
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
   # 51 payload bits through Parquet and the rewrite, so a cell that looks
   # suppressed could hold a value), and a non-null statistic without its
-  # evidence: its truth null, no support cell where it rests on cells, or, for
+  # evidence: its truth null, no support cell where it rests on cells, the
+  # non-zero contributors its nonzero names null (where they are read), or, for
   # a model statistic, its estimation rows or parameters null.
   check_disclosure <- function(candidates) {
     findings <- list()
@@ -1376,6 +1431,11 @@ export_gate <- local({
           # which the intercept-only rule reads.
           if (!is.null(col$parameters) && col$name != "rank") {
             unsupported <- unsupported | is_null(columns[[col$parameters]])
+          }
+          # The non-zero contributors the statistic names, where they are read.
+          if (!is.null(col$nonzero)) {
+            needs <- contributor_rows(cand, col)
+            unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
         }
@@ -1490,13 +1550,20 @@ export_gate <- local({
     ok & ((known | at | above) %in% TRUE)
   }
 
+  # Per row: a count's cell key is 0 beside a true 1 or more. A public unit's
+  # count takes no key.
+  zero_key <- function(key, truth, exact) {
+    !exact & below_int(truth, 1) %in% FALSE & compare("equal", key$cast(arrow::int64()), int64(0)) %in% TRUE
+  }
+
   # One file under the disclosure control, in one pass on the truths: each
   # count written as its truth plus the p-table's noise for its cell key, then
   # the value-dependent rules null what falls below the floor, each cell under
   # the first rule that reaches it: a count's truth and its persons
-  # (count_units_too_small), a statistic's support and second unit, its row's
-  # support cells (cell_too_small), the residual degrees of freedom, the
-  # cluster count, a clustered model's inference, an intercept-only fit's
+  # (count_units_too_small), a count whose key is 0 (cell_key_zero), a
+  # statistic's support and second unit, its row's support cells
+  # (cell_too_small), its non-zero contributors (contributors_too_small), the
+  # residual degrees of freedom, the cluster count, a clustered model's inference, an intercept-only fit's
   # inference class. A cell the pipeline left null is not the gate's and is not
   # recorded. Each double statistic is rounded. Gives the published columns
   # (export types), the suppressions and each row's review flags.
@@ -1510,6 +1577,8 @@ export_gate <- local({
     # Per published column and row, the support cell a cell_too_small names.
     cells_at <- rules
     written <- list()
+    # Per row, whether a count's key is 0 beside a truth: the reviewer is told.
+    keyless <- rep(FALSE, n)
     suppress <- function(name, rows, rule, cell = NULL) {
       if (is.null(rules[[name]])) return(invisible())
       hit <- rows & is.na(rules[[name]])
@@ -1542,6 +1611,11 @@ export_gate <- local({
         thin <- thin | (!is_null(truth) & small(columns[[col$persons]], floor) %in% TRUE)
       }
       suppress(col$name, thin, "count_units_too_small")
+      # A key of 0 beside a true 1 or more is a forgotten key (an honest sum is
+      # 0 once in 2^26): its noise would be no secret.
+      lost <- zero_key(columns[[col$cell_key]], truth, exact)
+      suppress(col$name, lost, "cell_key_zero")
+      keyless <- keyless | lost
     }
     for (col in cand$spec$columns) {
       if (col$role != "statistic") next
@@ -1559,6 +1633,24 @@ export_gate <- local({
       for (col in cand$spec$columns) {
         if (isTRUE(col$cells)) {
           suppress(col$name, cand$cells$small, "cell_too_small", cand$cells$cell)
+        }
+      }
+    }
+    # A statistic with 1 to min_contributors less one non-zero contributors goes:
+    # it times the published N is their total, which one of two can take their
+    # own value from. A regression's term is not read (contributor_rows()). A
+    # cell statistic on any row but a regression's takes every statistic on the
+    # row's cells with it; on a regression row it goes alone, the model's terms
+    # staying.
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero)) next
+      few <- small(columns[[col$nonzero]], policy$min_contributors) %in% TRUE &
+        contributor_rows(cand, col)
+      suppress(col$name, few, "contributors_too_small")
+      if (isTRUE(col$cells)) {
+        whole <- few & !regression_rows(cand)
+        for (c in Filter(function(c) isTRUE(c$cells), cand$spec$columns)) {
+          suppress(c$name, whole, "contributors_too_small")
         }
       }
     }
@@ -1783,6 +1875,58 @@ export_gate <- local({
         hit[exact] <- wide_hit[exact]
       }
       flag(hit & !is_null(y) & is.na(rules[[col$name]]), BALANCED_PANEL)
+    }
+    flag(keyless, CELL_KEY_ZERO)
+    # A published figure that is not zero beside no non-zero contributor: the two
+    # contradict each other, as after a failed merge filled with 0 (a demeaned
+    # mean can do it honestly).
+    for (col in cand$spec$columns) {
+      if (is.null(col$nonzero) || col$type != "double") next
+      none <- compare("equal", columns[[col$nonzero]]$cast(arrow::int64()), int64(0)) %in% TRUE &
+        contributor_rows(cand, col)
+      zero <- as.vector(columns[[col$name]]) == 0
+      flag(none & zero %in% FALSE & !is_null(columns[[col$name]]) & is.na(rules[[col$name]]), ZERO_CONTRIBUTORS)
+    }
+    # A published mean between 0 and 1 that reads as a share of under the floor's
+    # persons (and units, where the row has them), on either side.
+    statistic <- model_column(cand, "statistic", role = "dimension", type = "string")
+    value <- model_column(cand, "value", type = "double")
+    if (!is.null(statistic) && !is.null(value)) {
+      spec <- spec_of(cand, "value")
+      number <- function(name) as.vector(columns[[name]]$cast(arrow::float64(), safe = FALSE))
+      size <- number(truth_of(cand, spec$support))
+      if (!is.null(spec$unit_support)) {
+        size <- pmin(size, number(spec$unit_support), na.rm = TRUE)
+      }
+      v <- as.vector(value)
+      share <- as.vector(statistic) %in% "mean" & v > 0 & v < 1 &
+        (v * size < floor | (1 - v) * size < floor)
+      flag(share %in% TRUE & is.na(rules[["value"]]), SMALL_SHARE)
+    }
+    # A table (one value of `table`, else the file) of 20 or more rows, with a
+    # free-text label beside `table` and 90% or more of its counts suppressed: its
+    # labels may be ids, and the reviewer reads them.
+    counted <- Filter(function(col) col$role %in% COUNT_ROLES, cand$spec$columns)
+    labels <- Filter(function(col) {
+      col$role == "dimension" && col$type == "string" && col$name != "table" &&
+        is.null(col$values)
+    }, cand$spec$columns)
+    if (length(counted) && length(labels)) {
+      per_row <- function(f, of) Reduce(`+`, lapply(of, f), integer(n))
+      supplied <- per_row(function(col) !is_null(written[[col$name]]), counted)
+      nulled <- per_row(function(col) !is.na(rules[[col$name]]), counted)
+      labelled <- per_row(function(col) !is_null(columns[[col$name]]), labels) > 0L
+      table <- model_column(cand, "table", role = "dimension", type = "string")
+      of <- if (is.null(table)) rep("", n) else tokens(table)
+      hit <- logical(n)
+      for (rows in split(seq_len(n), of)) {
+        total <- sum(supplied[rows])
+        if (length(rows) >= 20L && any(labelled[rows]) && total > 0L &&
+          10 * sum(nulled[rows]) >= 9 * total) {
+          hit[rows] <- TRUE
+        }
+      }
+      flag(hit, ID_LIKE_LABELS)
     }
     flags <- list()
     for (row in which(lengths(by_row) > 0L)) {

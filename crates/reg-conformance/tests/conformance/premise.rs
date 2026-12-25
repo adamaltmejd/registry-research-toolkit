@@ -202,7 +202,8 @@ fn premise_ignores_a_rows_place_and_sees_its_values() {
     // A lock that records where a row stands in its input reopens every statement below an
     // inserted row; one that records too little passes a changed checked value, a changed
     // type among a column-year's disagreeing rows, or a provider text that a variable's
-    // curated description replaced, alone or beside another field.
+    // curated description replaced, alone or beside another field, or that sits under a
+    // member of a described set.
     let case = cases().join("lock/premise-rows");
     let expected = read_json(&case.join("expected.json")).unwrap();
     let fixture = cases().join("release-ids");

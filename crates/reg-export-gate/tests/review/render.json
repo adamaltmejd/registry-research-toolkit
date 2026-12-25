@@ -36,6 +36,7 @@
         {"name":"group_5","type":"string","role":"dimension"},
         {"name":"unit","type":"string","role":"dimension"},
         {"name":"statistic","type":"string","role":"dimension"},
+        {"name":"variable","type":"string","role":"dimension"},
         {"name":"n_persons","type":"integer","role":"person_count"},
         {"name":"n_units","type":"integer","role":"count"},
         {"name":"value","type":"double","role":"statistic"}

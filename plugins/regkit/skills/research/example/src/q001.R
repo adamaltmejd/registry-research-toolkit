@@ -32,11 +32,15 @@ disclose_income_by_sex <- function(persons, cell_keys) {
   stats <- cell_counts(valued, by, keys)
   means <- aggregate(income ~ year + group_1, valued, mean)
   stats <- merge(stats, means, by = by, all.x = TRUE, sort = TRUE)
-  # No dominance shares: disposable income can be negative, and the shares are only
+  # The persons with a non-zero income: the gate suppresses the mean on 1 or 2. No
+  # dominance shares: disposable income can be negative, and the shares are only
   # for a variable that is non-negative by definition (dominance_shares()).
+  contributors <- dominance_shares(valued, by, "income", shares = FALSE)
+  stats <- merge(stats, contributors, by = by, all.x = TRUE, sort = TRUE)
   stats$value <- stats$income
   stats$table <- "income_by_sex"
-  stats$statistic <- "mean_disposable_income"
+  stats$statistic <- "mean"
+  stats$variable <- "disposable_income"
 
   list("counts.parquet" = counts, "statistics.parquet" = stats)
 }

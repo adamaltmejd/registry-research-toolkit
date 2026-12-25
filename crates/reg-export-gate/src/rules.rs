@@ -114,6 +114,7 @@ fn truths(found: &mut Found, cand: &Candidate) {
         names.extend(col.persons.as_deref());
         names.extend(col.unit_support.as_deref());
         names.extend(col.parameters.as_deref());
+        names.extend(col.nonzero.as_deref());
         if let Some(support) = col.support.as_deref() {
             names.insert(truth_of(cand, support));
         }
@@ -122,6 +123,26 @@ fn truths(found: &mut Found, cand: &Candidate) {
     for name in names {
         if integers(cand.array(name)).iter().flatten().any(|&v| v < 0) {
             found.add("truth_invalid", name);
+        }
+    }
+    // No more contributors than the row's persons, or units where it has them.
+    for col in &cand.spec.columns {
+        let (Some(nonzero), Some(support)) = (col.nonzero.as_deref(), col.support.as_deref())
+        else {
+            continue;
+        };
+        let k = integers(cand.array(nonzero));
+        for name in [Some(truth_of(cand, support)), col.unit_support.as_deref()]
+            .into_iter()
+            .flatten()
+        {
+            let over = k
+                .iter()
+                .zip(integers(cand.array(name)))
+                .any(|(k, n)| matches!((k, n), (Some(k), Some(n)) if *k > n));
+            if over {
+                found.add("truth_invalid", nonzero);
+            }
         }
     }
     // A count resting on persons counts something of theirs: never without them.

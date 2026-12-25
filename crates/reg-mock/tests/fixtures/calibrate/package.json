@@ -1,5 +1,5 @@
 {
-  "receipt": { "format": "reg-export-gate/receipt", "schema": { "name": "aggregates", "version": 5 } },
+  "receipt": { "format": "reg-export-gate/receipt", "schema": { "name": "aggregates", "version": 6 } },
   "counts_columns": ["table", "year", "group_1", "group_2", "group_3", "group_4", "n_persons", "n_units"],
   "counts": [
     ["describe_files", 2021, "scb_v_vard_2021.csv", "vard", "csv", null, 2613081, 5226163],

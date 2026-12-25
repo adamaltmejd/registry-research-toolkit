@@ -1,5 +1,5 @@
-//! The model columns of `aggregates` version 5, which some rules read by name
-//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 5"): a design rule, the
+//! The model columns of `aggregates` version 6, which some rules read by name
+//! (`reg_export_gate/DESIGN.md`, "`aggregates` version 6"): a design rule, the
 //! residual degrees of freedom and the cluster count need to know which
 //! statistic is a rank or a supplied p-value, which count holds the estimation
 //! rows or the clusters, and which dimension names a second unit. A file holding
@@ -28,6 +28,11 @@ pub(crate) const WALD_CHI2: &str = "wald_chi2";
 pub(crate) const FIT_PARAMS_TRUE: &str = "fit_params_true";
 pub(crate) const FIRST_STAGE_F: &str = "first_stage_f";
 pub(crate) const INFERENCE: &str = "inference";
+/// The `small_share` flag's columns, a mean and its value, and the dimension
+/// naming a row's table, by which `id_like_labels` groups rows.
+pub(crate) const STATISTIC: &str = "statistic";
+pub(crate) const VALUE: &str = "value";
+pub(crate) const TABLE: &str = "table";
 /// The count of a model's estimation rows, which the residual
 /// degrees-of-freedom rule reads (published) and bounds a cluster count by
 /// (its truth).
