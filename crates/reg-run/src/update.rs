@@ -66,6 +66,10 @@ struct Side {
     /// The release `~/.local/bin/reg-run --version` names; `None` when it does not
     /// run (which only `--rollback` accepts).
     version: Option<String>,
+    /// The release a running runner (the unit's main process, else one run by
+    /// hand) still runs when it is not [`Side::version`]: a change that stopped
+    /// after the switch, or a runner by hand not restarted since.
+    stale: Option<String>,
     /// Where `~/.local/bin/reg-run` points now; `None` when it is the binary itself.
     link: Option<String>,
     /// Whether the `systemd --user` unit runs the runner; else it is run by hand.
@@ -290,6 +294,7 @@ for d in /proc/[0-9]*; do
   if [ "$f" != "$r" ] && [ "${f%%"$nl"*}" = --config ]; then e=; else e=$({ grep -zE '^(REG_RUN_CONFIG|XDG_CONFIG_HOME|HOME)=' "$d/environ" 2>/dev/null || :; } | hex); fi
   printf 'runner.environ=%s\n' "$e"
   printf 'runner.cwd=%s\n' "$(readlink "$d/cwd" | hex)"
+  printf 'runner.%s.version=%s\n' "${d#/proc/}" "$("$d/exe" --version 2>/dev/null || :)"
 done
 b="$HOME/.local/bin/reg-run"
 if [ -x "$b" ]; then printf 'version=%s\n' "$("$b" --version)"; fi
@@ -335,6 +340,14 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
                 ));
             }
         };
+    let main = field(&out, "MainPID");
+    let stale = out
+        .lines()
+        .filter_map(|l| l.strip_prefix("runner.")?.split_once(".version=reg-run "))
+        .filter(|(pid, v)| plain(v) && (!unit || Some(*pid) == main))
+        .map(|(_, v)| v)
+        .find(|v| Some(*v) != version.as_deref())
+        .map(str::to_owned);
     let config = served_config(&out, server, unit, &home)?;
     let text = c.run(
         "reading the config",
@@ -353,6 +366,7 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
         home,
         target,
         version,
+        stale,
         link,
         unit,
         gate,
@@ -756,12 +770,10 @@ fn versions(side: &Side, change: &Change) -> String {
         Some((_, v)) if v != from => format!("{from} → {v}"),
         _ => from.to_owned(),
     };
+    let runs = side.stale.as_deref().or(side.version.as_deref());
     format!(
         "reg-run {}, gate {}",
-        part(
-            side.version.as_deref().unwrap_or("unknown"),
-            change.run.as_ref()
-        ),
+        part(runs.unwrap_or("unknown"), change.run.as_ref()),
         part(version_of(side.gate.as_ref()), change.gate.as_ref())
     )
 }
@@ -843,6 +855,7 @@ fn unchanged(
         now.unit,
         &now.link,
         &now.version,
+        &now.stale,
         &now.gate,
         &now.stock,
         &now.previous,
@@ -852,6 +865,7 @@ fn unchanged(
         side.unit,
         &side.link,
         &side.version,
+        &side.stale,
         &side.gate,
         &side.stock,
         &side.previous,
@@ -1062,8 +1076,9 @@ pub fn update(server: &str) -> Result<(), String> {
         ));
     };
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
-    // A current reg-run still needs the release's gate: the pin is compared either way.
-    let current = version == release.version;
+    // Installed and running. A current reg-run still needs the release's gate: the
+    // pin is compared either way.
+    let current = version == release.version && side.stale.is_none();
     let names: &[&str] = if current {
         &[&gate_asset]
     } else {
@@ -1109,18 +1124,28 @@ pub fn update(server: &str) -> Result<(), String> {
         )?;
     }
     unchanged(&mut c, server, &side, &stopped)?;
-    let previous = Change {
-        run: if current {
-            None
-        } else {
-            Some((keep_old(&mut c, &side, &version, &stopped)?, version))
+    // A first pin has no gate to go back to.
+    let old_gate = side
+        .gate
+        .as_ref()
+        .filter(|_| gate_moves)
+        .map(|g| (pinned(g), g.version.clone()));
+    let previous = match (&side.previous, side.stale.as_deref()) {
+        // A change that stopped halfway: its record names what still runs.
+        (Some(Ok(kept)), Some(stale)) if kept.run.as_ref().is_some_and(|(_, v)| v == stale) => {
+            Change {
+                run: kept.run.clone(),
+                gate: kept.gate.clone().or(old_gate),
+            }
+        }
+        (_, stale) => Change {
+            run: match stale.filter(|v| *v != release.version) {
+                Some(old) => Some((format!("{}/{LIB}/{old}/reg-run", side.home), old.to_owned())),
+                None if current => None,
+                None => Some((keep_old(&mut c, &side, &version, &stopped)?, version)),
+            },
+            gate: old_gate,
         },
-        // A first pin has no gate to go back to.
-        gate: side
-            .gate
-            .as_ref()
-            .filter(|_| gate_moves)
-            .map(|g| (pinned(g), g.version.clone())),
     };
     c.run("recording the rollback", &previous.record(), &stopped)
         .map_err(|e| format!("{e}\nnothing switched or pinned"))?;

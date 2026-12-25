@@ -324,13 +324,13 @@ impl Engine {
         if config.state != self.store.root {
             return Err("state cannot change while the runner runs".into());
         }
-        // A queued run bigger than the new budget would hold back the queue forever.
+        // A queued run bigger than the new budget would wait forever.
         // Checked, and the config swapped, under the runs lock, where `submit` reads it.
         let mut runs = locked(&self.runs);
         if let Some(run) = runs.values().find(|r| {
             r.status == Status::Queued
                 && config.projects.contains_key(&r.project)
-                && (r.cpus > config.budget.cpus || r.memory > config.budget.memory)
+                && !config.budget.holds(r.cpus, r.memory)
         }) {
             return Err(format!(
                 "queued run {} needs more than the new budget",
@@ -500,7 +500,7 @@ impl Engine {
             Some(commit) => match runner_toml(&repo, commit) {
                 Some(runner) if runner.jobs.contains_key(job) => {
                     let spec = &runner.jobs[job];
-                    if spec.cpus > config.budget.cpus || spec.memory > config.budget.memory {
+                    if !config.budget.holds(spec.cpus, spec.memory) {
                         return Err(Refused::OverBudget);
                     }
                     run.cpus = spec.cpus;
@@ -958,7 +958,8 @@ impl Engine {
         let cutoff = now().saturating_sub(u64::from(config.retention_days) * 86_400);
         for run in runs.values_mut().filter(|r| !r.swept && !self.paused(r.id)) {
             let last = run.history.last().map_or(0, |c| c.at);
-            if last > cutoff
+            // An expired run not yet swept is due: a removal failed.
+            if (last > cutoff && run.status != Status::Expired)
                 || matches!(
                     run.status,
                     Status::Queued | Status::Running | Status::AwaitingStartApproval
@@ -1002,9 +1003,11 @@ impl Engine {
                     clean = false;
                 }
             }
-            let mut next = run.clone();
-            next.swept = clean;
-            self.apply(run, next, None);
+            if clean {
+                let mut next = run.clone();
+                next.swept = true;
+                self.apply(run, next, None);
+            }
         }
     }
 
@@ -1809,7 +1812,13 @@ impl Engine {
                 continue;
             }
             if let Some(reason) = budget_reason(run, cpus, memory, &config.budget) {
-                budget_blocked = Some((run.id, run.project.clone(), reason.budget_detail()));
+                // A run over the whole budget waits for a larger one: it holds back
+                // its own project, not the queue.
+                if config.budget.holds(run.cpus, run.memory) {
+                    budget_blocked = Some((run.id, run.project.clone(), reason.budget_detail()));
+                } else {
+                    ahead.push(AheadEntry::of(run, Some(key)));
+                }
                 reasons.insert(run.id, reason);
                 continue;
             }

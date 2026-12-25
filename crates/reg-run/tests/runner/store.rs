@@ -251,8 +251,8 @@ fn a_linked_store_is_refused() {
 /// whatever it is called now, or keeps a store only `--cache` runs used.
 #[test]
 fn only_a_trial_store_is_removed_unused() {
-    // Kept 0 days: a store is due as soon as its run ends.
-    let mut server = Server::start_full(0, "", true);
+    // Kept 1 day: a store is due once the runs are aged past it, below.
+    let mut server = Server::start_full(1, "", true);
     let dir = pushed(
         &server,
         &Job {
@@ -295,6 +295,7 @@ fn only_a_trial_store_is_removed_unused() {
     };
     // Retention's first pass comes with a restart.
     server.kill();
+    server.age();
     server.run();
     until("the trial store stayed", || !stores.join("trial").exists());
     assert_eq!(
