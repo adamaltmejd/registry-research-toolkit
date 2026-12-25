@@ -4465,3 +4465,27 @@ kind = "set"
 subject = "var:vikt-vid-forlossning-den-gravida"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states height, weight, body mass or tobacco use. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:inskrivningsdatum-till-forlossning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states when care was given: the date of a maternity care contact, an admission or a discharge. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:inskrivningsdatum-vid-mhv"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states when care was given: the date of a maternity care contact, an admission or a discharge. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningsdatum-barnet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states when care was given: the date of a maternity care contact, an admission or a discharge. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningsdatum-fran-forlossning-den-forlosta"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states when care was given: the date of a maternity care contact, an admission or a discharge. Socialstyrelsen states no sensitivity."

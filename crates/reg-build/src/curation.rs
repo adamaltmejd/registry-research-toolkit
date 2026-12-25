@@ -2,12 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use crate::error::Result;
 use reg_frame::Record;
 use reg_readers::curation::LocatedStatement;
-use reg_resolve::curation::{Premise, SourcePremise, variable_level_setter};
+use reg_resolve::curation::{
+    PROVIDER_TEXT_FIELDS, Premise, SourcePremise, replaces_provider_text, variable_level_setter,
+};
 use serde::{Deserialize, Serialize};
 
 #[derive(Deserialize)]
@@ -16,7 +18,7 @@ struct Lock {
     /// Checked before parsing (`previous`).
     #[serde(rename = "version")]
     _version: u32,
-    objects: BTreeMap<String, SourcePremise>,
+    objects: BTreeMap<String, LockedRow>,
     statements: BTreeMap<String, StoredPremise>,
 }
 
@@ -93,7 +95,7 @@ impl Recorded {
             .collect()
     }
 
-    /// A version 4 lock with one record per line, assembled from the canonical lines
+    /// A version 5 lock with one record per line, assembled from the canonical lines
     /// already held. Statement identities are unique within a register, so every held
     /// object is referenced.
     fn document(&self, digit: Option<char>) -> String {
@@ -112,7 +114,7 @@ impl Recorded {
             }
         };
         format!(
-            "{{\"objects\":{},\"statements\":{},\"version\":4}}\n",
+            "{{\"objects\":{},\"statements\":{},\"version\":5}}\n",
             map(&self.objects),
             map(&self.statements)
         )
@@ -192,90 +194,166 @@ fn parse_line<T: serde::de::DeserializeOwned>(line: &str) -> T {
 #[serde(deny_unknown_fields)]
 struct LockedPremise {
     subjects: LockedSubjects,
-    objects: Vec<SourcePremise>,
+    objects: Vec<LockedRow>,
 }
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 #[serde(untagged, deny_unknown_fields)]
 enum LockedSubjects {
-    Rows(Vec<SourcePremise>),
+    Rows(Vec<LockedRow>),
     Variable {
         variable: String,
         count: usize,
-        locators_sha256: String,
+        identities_sha256: String,
+        /// The provider's texts on those rows, where the statement replaces them.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        texts_sha256: Option<String>,
     },
 }
+
+/// A premise row as the lock keeps it: its checked fields, without its place in the
+/// inputs.
+type LockedRow = Arc<BTreeMap<String, serde_json::Value>>;
+
+/// What names a selected column, whatever input row states it.
+const IDENTITY_FIELDS: [&str; 5] = ["table", "release", "key", "spelling", "period"];
 
 impl LockedPremise {
     fn new(statement: &LocatedStatement, premise: &Premise) -> Self {
         let variable = variable_level_setter(&statement.statement);
         let subjects = if let Some(variable) = variable {
-            let locators = premise
+            let identities = premise
                 .subjects
                 .iter()
-                .map(|row| reg_frame::canonical_line(&row.locator))
+                .map(identity)
                 .collect::<BTreeSet<_>>();
             LockedSubjects::Variable {
                 variable: variable.to_owned(),
-                count: locators.len(),
-                locators_sha256: reg_core::sha256_hex(
-                    locators
-                        .iter()
-                        .map(|l| l.clone() + "\n")
-                        .collect::<String>(),
-                ),
+                count: identities.len(),
+                identities_sha256: lines_sha256(identities),
+                texts_sha256: replaces_provider_text(&statement.statement)
+                    .then(|| lines_sha256(premise.subjects.iter().map(provider_texts).collect())),
             }
         } else {
-            LockedSubjects::Rows(premise.subjects.clone())
+            LockedSubjects::Rows(locked_rows(&premise.subjects))
         };
-        let mut objects = premise
-            .objects
-            .iter()
-            .filter(|object| {
-                variable.is_none()
-                    || !matches!(
-                        object
-                            .fields
-                            .get("kind")
-                            .and_then(serde_json::Value::as_str),
-                        Some("register" | "table" | "release")
-                    )
-            })
-            .map(locked_object)
-            .collect::<Vec<_>>();
-        objects.sort_by_cached_key(reg_frame::canonical_line);
-        objects.dedup();
+        let mut objects = locked_rows(&premise.objects);
+        if variable.is_some() {
+            objects.retain(|object| {
+                !matches!(
+                    object.get("kind").and_then(serde_json::Value::as_str),
+                    Some("register" | "table" | "release")
+                )
+            });
+        }
         Self { subjects, objects }
     }
 }
 
-/// A value set is content-addressed: a statement reads its items, never which inputs
-/// state it or the names they give it. Those grow with unrelated inputs (another
-/// provider's transcription reusing a common code list), so the lock keeps one object per
-/// hash. Its items still change only with the hash, which the subject rows pin (#2471).
-fn locked_object(object: &SourcePremise) -> SourcePremise {
-    let field = |name: &str| {
-        object
-            .fields
-            .get(name)
-            .cloned()
-            .unwrap_or(serde_json::Value::Null)
+/// The rows in the order of their canonical lines, each distinct row once: rows merge
+/// only when every checked field is the same.
+fn locked_rows(rows: &[SourcePremise]) -> Vec<LockedRow> {
+    let rows = rows
+        .iter()
+        .map(|row| {
+            let row = locked_row(row);
+            (reg_frame::canonical_line(&row), row)
+        })
+        .collect::<BTreeMap<_, _>>();
+    rows.into_values().collect()
+}
+
+/// A value set is content-addressed, so its hash is all of it: never its items, which
+/// inputs state it or the names they give it (#2471). A classification keeps every fact
+/// but its items, which its `valueset` hash pins.
+fn locked_row(row: &SourcePremise) -> LockedRow {
+    let mut fields = row.fields.as_ref().clone();
+    if fields.get("kind").is_some_and(|kind| kind == "value_set") {
+        fields.retain(|name, _| name == "kind" || name == "hash");
+    } else if row.locator.input == "classification" {
+        fields.remove("items");
+        fields.insert("kind".into(), "classification".into());
+    } else {
+        fields.remove("locator");
+        fields.remove("also");
+    }
+    Arc::new(fields)
+}
+
+fn identity(row: &SourcePremise) -> String {
+    reg_frame::canonical_line(&IDENTITY_FIELDS.map(|field| row.fields.get(field)))
+}
+
+/// One row's provider texts beside its identity: each text field, and whether the source
+/// rows behind it disagree on one.
+fn provider_texts(row: &SourcePremise) -> String {
+    let conflicts = row
+        .fields
+        .get("conflicts")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter(|name| PROVIDER_TEXT_FIELDS.iter().any(|field| *name == field))
+        .collect::<Vec<_>>();
+    // `row_texts` also lists units, which no variable text replaces.
+    let row_definitions = row
+        .fields
+        .get("row_texts")
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(|text| text.get("operational_definition")?.as_str())
+        .collect::<BTreeSet<_>>();
+    reg_frame::canonical_line(&(
+        identity(row),
+        [
+            "label",
+            "definition",
+            "operational_definition",
+            // The values the field's one value stands for, where the rows disagree.
+            "row_labels",
+            "row_definitions",
+        ]
+        .map(|field| row.fields.get(field)),
+        row_definitions,
+        conflicts,
+    ))
+}
+
+fn lines_sha256(lines: BTreeSet<String>) -> String {
+    reg_core::sha256_hex(
+        lines
+            .into_iter()
+            .map(|line| line + "\n")
+            .collect::<String>(),
+    )
+}
+
+/// The content hashes of the code lists the premise rows name.
+fn code_lists(premise: &LockedPremise) -> BTreeSet<&str> {
+    let subjects = match &premise.subjects {
+        LockedSubjects::Rows(rows) => rows.as_slice(),
+        LockedSubjects::Variable { .. } => &[],
     };
-    if field("kind") != "value_set" {
-        return object.clone();
+    let mut hashes = BTreeSet::new();
+    for row in subjects.iter().chain(&premise.objects) {
+        let populations = row
+            .get("population_valuesets")
+            .and_then(serde_json::Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(|population| population.get("valueset"));
+        // An occurrence's list, a list itself, or a classification's.
+        let named = ["value_set", "hash", "valueset"]
+            .into_iter()
+            .filter_map(|field| row.get(field));
+        hashes.extend(
+            named
+                .chain(populations)
+                .filter_map(serde_json::Value::as_str),
+        );
     }
-    let hash = field("hash");
-    SourcePremise {
-        locator: reg_frame::Locator {
-            input: "value_set".into(),
-            at: hash.as_str().expect("a value set has a hash").to_owned(),
-        },
-        fields: std::sync::Arc::new(BTreeMap::from([
-            ("kind".to_owned(), field("kind")),
-            ("hash".to_owned(), hash),
-            ("items".to_owned(), field("items")),
-        ])),
-    }
+    hashes
 }
 
 fn location(statement: &LocatedStatement) -> String {
@@ -821,46 +899,54 @@ fn inventory(root: &Path, records: &[Record]) -> Result<Applied> {
     Ok(out)
 }
 
-/// Premise rows matched by locator and kind (a register and its implicit table share a
-/// locator), so one added or removed row is reported as that row rather than shifting
-/// every row after it: what kind of fact, where, and either "added", "removed" or its
-/// changed fields.
+/// Premise rows matched by what they name, so one added or removed row is reported as
+/// that row rather than shifting every row after it: what kind of fact, where, and either
+/// "added", "removed" or its changed fields.
 fn row_changes(
     side: &str,
-    old: &[SourcePremise],
-    new: &[SourcePremise],
+    old: &[LockedRow],
+    new: &[LockedRow],
     out: &mut Vec<String>,
 ) -> Result<()> {
-    fn by_locator(rows: &[SourcePremise]) -> BTreeMap<(String, String), Vec<&SourcePremise>> {
+    fn by_name<'a>(
+        rows: &'a [LockedRow],
+        other: &[LockedRow],
+    ) -> BTreeMap<String, Vec<&'a LockedRow>> {
+        let other = other
+            .iter()
+            .map(reg_frame::canonical_line)
+            .collect::<BTreeSet<_>>();
         let mut map = BTreeMap::<_, Vec<_>>::new();
         for row in rows {
-            let kind = row.fields.get("kind").map(ToString::to_string);
-            map.entry((
-                reg_frame::canonical_line(&row.locator),
-                kind.unwrap_or_default(),
-            ))
-            .or_default()
-            .push(row);
+            if !other.contains(&reg_frame::canonical_line(row)) {
+                map.entry(row_name(row)).or_default().push(row);
+            }
         }
         map
     }
-    let (old, new) = (by_locator(old), by_locator(new));
-    for locator in old.keys().chain(new.keys()).collect::<BTreeSet<_>>() {
+    let (old, new) = (by_name(old, new), by_name(new, old));
+    for name in old.keys().chain(new.keys()).collect::<BTreeSet<_>>() {
         let (before, after) = (
-            old.get(locator).map_or(&[][..], Vec::as_slice),
-            new.get(locator).map_or(&[][..], Vec::as_slice),
+            old.get(name).map_or(&[][..], Vec::as_slice),
+            new.get(name).map_or(&[][..], Vec::as_slice),
         );
-        if before == after {
-            continue;
-        }
-        let row = before.first().or(after.first()).expect("a row on one side");
-        let name = format!("{side} {}", row_name(row));
+        let name = format!("{side} {name}");
+        // One row name can cover several periods, so an added or removed row gives its own.
+        let mut one_sided = |rows: &[&LockedRow], what: &str| {
+            for row in rows {
+                let period = row
+                    .get("period")
+                    .filter(|period| !period.is_null())
+                    .map_or_else(String::new, |period| format!(" period={period}"));
+                out.push(format!("{name}{period}: {what}"));
+            }
+        };
         match (before, after) {
-            ([], _) => out.push(format!("{name}: added")),
-            (_, []) => out.push(format!("{name}: removed")),
+            ([], _) => one_sided(after, "added"),
+            (_, []) => one_sided(before, "removed"),
             ([before], [after]) => changes(
-                &serde_json::to_value(&before.fields)?,
-                &serde_json::to_value(&after.fields)?,
+                &serde_json::to_value(before)?,
+                &serde_json::to_value(after)?,
                 &name,
                 out,
             ),
@@ -876,17 +962,25 @@ fn row_changes(
 }
 
 /// A premise row's kind and address, as a curator would look it up.
-fn row_name(row: &SourcePremise) -> String {
-    let kind = row
-        .fields
-        .get("kind")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or(&row.locator.input);
-    match kind {
-        "value_set" => format!("value set {}", row.locator.at),
-        "classification" => format!("classification {}", row.locator.at),
-        kind => format!("{kind} {}:{}", row.locator.input, row.locator.at),
-    }
+fn row_name(row: &LockedRow) -> String {
+    let text = |name: &str| {
+        row.get(name)
+            .and_then(serde_json::Value::as_str)
+            .filter(|text| !text.is_empty())
+    };
+    let kind = text("kind").unwrap_or("fact");
+    let (label, fields): (_, &[&str]) = match kind {
+        "value_set" => ("value set", &["hash"]),
+        "classification" => (kind, &["family", "version"]),
+        _ => (
+            kind,
+            &["pid", "register", "table", "release", "spelling", "key"],
+        ),
+    };
+    fields
+        .iter()
+        .filter_map(|field| Some(format!(" {field}={}", text(field)?)))
+        .fold(label.to_owned(), |name, part| name + &part)
 }
 
 /// Field-level old/new values, including additions and removals.
@@ -1529,9 +1623,9 @@ fn read_lock(path: &Path) -> Result<Lock> {
     let text = std::fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let value: serde_json::Value = serde_json::from_str(&text)
         .map_err(|e| format!("{}: invalid premise lock: {e}", path.display()))?;
-    if value["version"] != 4 {
+    if value["version"] != 5 {
         return Err(format!(
-            "{}: unsupported premise lock version {}; run reg-build lock to re-lock with version 4",
+            "{}: unsupported premise lock version {}; run reg-build lock to re-lock with version 5",
             path.display(),
             value["version"]
         )
@@ -1558,17 +1652,29 @@ fn checked_premise(
             let mut diff = Vec::new();
             if let (
                 LockedSubjects::Variable {
-                    count: old_count, ..
+                    count: old_count,
+                    identities_sha256: old_identities,
+                    texts_sha256: old_texts,
+                    ..
                 },
                 LockedSubjects::Variable {
-                    variable, count, ..
+                    variable,
+                    count,
+                    identities_sha256,
+                    texts_sha256,
                 },
             ) = (&previous.subjects, &premise.subjects)
-                && previous.subjects != premise.subjects
             {
-                diff.push(format!(
-                    "var:{variable}: matched rows changed (old count {old_count}, new count {count})"
-                ));
+                if old_identities != identities_sha256 {
+                    diff.push(format!(
+                        "var:{variable}: matched rows changed (old count {old_count}, new count {count})"
+                    ));
+                } else if old_texts != texts_sha256 {
+                    diff.push(format!(
+                        "var:{variable}: the provider's labels or definitions on the matched rows \
+                         changed; the lock holds their hash, so compare the inputs of the last lock"
+                    ));
+                }
             }
             if let (LockedSubjects::Rows(old), LockedSubjects::Rows(new)) =
                 (&previous.subjects, &premise.subjects)
@@ -1583,6 +1689,18 @@ fn checked_premise(
                 );
             }
             row_changes("object", &previous.objects, &premise.objects, &mut diff)?;
+            let now = code_lists(&premise);
+            let gone = code_lists(previous)
+                .into_iter()
+                .filter(|hash| !now.contains(hash))
+                .collect::<Vec<_>>();
+            if !gone.is_empty() {
+                diff.push(format!(
+                    "the last released catalog has the old code lists (valueset.hash, codes in \
+                     vs_item): {}",
+                    gone.join(", ")
+                ));
+            }
             Err(format!("premise-changed:\n  {}", diff.join("\n  ")).into())
         }
         Some(_) => Ok(()),

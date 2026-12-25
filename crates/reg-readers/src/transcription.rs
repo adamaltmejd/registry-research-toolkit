@@ -157,6 +157,7 @@ pub fn read(
                     locator: at.clone(),
                     also: Vec::new(),
                     conflicts: Vec::new(),
+                    row_values: std::collections::BTreeMap::new(),
                 }));
             }
         }

@@ -212,6 +212,9 @@ pub fn read(
     let mut occurrences: BTreeMap<(String, String, String), Occurrence> = BTreeMap::new();
     // Each row's operational definition and unit, for the occurrences whose rows differ.
     let mut row_texts: BTreeMap<(String, String, String), Vec<RowText>> = BTreeMap::new();
+    // The values of each field on which an occurrence's rows disagree.
+    let mut row_values: BTreeMap<(String, String, String), BTreeMap<_, BTreeSet<_>>> =
+        BTreeMap::new();
     let mut cvids: BTreeMap<(String, String, String), Rows> = BTreeMap::new();
     // (register handle, source key, source register text) → its first row.
     let mut derived: BTreeMap<(String, String, String), Locator> = BTreeMap::new();
@@ -360,6 +363,7 @@ pub fn read(
             locator,
             also: Vec::new(),
             conflicts: Vec::new(),
+            row_values: BTreeMap::new(),
         };
         let family = |o: &Occurrence| {
             o.dtype
@@ -400,6 +404,21 @@ pub fn read(
                         .entry(o.key().clone())
                         .or_insert_with(|| vec![text(o.get())])
                         .push(text(&occurrence));
+                }
+                // Before widening: the first differing row finds `first` as its row states it.
+                for (field, first, next) in [
+                    ("label", &o.get().label, &occurrence.label),
+                    ("definition", &o.get().definition, &occurrence.definition),
+                    ("dtype", &o.get().dtype, &occurrence.dtype),
+                ] {
+                    if first != next {
+                        row_values
+                            .entry(o.key().clone())
+                            .or_default()
+                            .entry(field)
+                            .or_insert_with(|| BTreeSet::from([first.clone()]))
+                            .insert(next.clone());
+                    }
                 }
                 let first = o.get_mut();
                 let first_family = family(first)?;
@@ -445,6 +464,15 @@ pub fn read(
     }
 
     drop(reader);
+    for (k, fields) in row_values {
+        let o = occurrences.get_mut(&k).expect("rows of a read occurrence");
+        // Dtypes of one family widen; only a disagreement is kept.
+        o.row_values = fields
+            .into_iter()
+            .filter(|(field, _)| o.conflicts.iter().any(|c| c == field))
+            .map(|(field, values)| (field.to_owned(), values))
+            .collect();
+    }
     for (k, rows) in row_texts {
         occurrences
             .get_mut(&k)
