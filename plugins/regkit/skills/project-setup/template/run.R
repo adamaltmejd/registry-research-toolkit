@@ -357,17 +357,24 @@ target_meta <- function() {
 stamps <- function(meta) {
   setNames(paste(meta$data, as.numeric(meta$time), meta$seconds), meta$name)
 }
+# A failure here never stops the run, nor replaces the pipeline's own error: what it
+# did not record no longer matches its stamp, so it reads as "unknown".
 record_made <- function() {
-  progress <- targets::tar_progress(store = store)
-  made <- progress$name[progress$progress == "completed"]
-  if (length(made)) {
-    stamp <- stamps(target_meta())
-    record <- read_record()
-    record[made] <- lapply(made, function(name) {
-      list(stamp = unname(stamp[name]), versions = versions)
-    })
-    saveRDS(record, record_file)
-  }
+  tryCatch(
+    {
+      progress <- targets::tar_progress(store = store)
+      made <- progress$name[progress$progress == "completed"]
+      if (length(made)) {
+        stamp <- stamps(target_meta())
+        record <- read_record()
+        record[made] <- lapply(made, function(name) {
+          list(stamp = unname(stamp[name]), versions = versions)
+        })
+        saveRDS(record, record_file)
+      }
+    },
+    error = function(e) say("versions not recorded:", conditionMessage(e))
+  )
 }
 
 say("pipeline: start")
