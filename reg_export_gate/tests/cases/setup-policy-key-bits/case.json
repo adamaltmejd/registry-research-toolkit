@@ -1,0 +1,66 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A cell key is the sum of record keys modulo 2^26, the size cell_key.R makes and the only one either gate accepts: a policy naming 27 bits would read every key as half the fraction it is, and so draw other noise.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": []
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": []
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": []
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "refused",
+    "code": "setup",
+    "findings": [
+      {
+        "file": "policy.json",
+        "rule": "policy_invalid"
+      }
+    ]
+  }
+}

@@ -13,6 +13,8 @@ use crate::{Caps, Finding, RECEIPT, Refusal};
 
 const SCHEMA_FORMAT: &str = "reg-export-gate/schema";
 const POLICY_FORMAT: &str = "reg-export-gate/policy";
+/// The one key size: `cell_key.R`'s, keys modulo 2^26.
+const KEY_BITS: i32 = 26;
 /// The support file's dimension naming each cell.
 pub(crate) const CELL: &str = "cell";
 /// The gate's own review flags, in the order a row lists them after the
@@ -20,6 +22,8 @@ pub(crate) const CELL: &str = "cell";
 /// persons.
 pub(crate) const DOMINANCE: &str = "dominance";
 pub(crate) const BALANCED_PANEL: &str = "balanced_panel";
+/// The gate's flag on a row with a count whose cell key is 0 beside a truth.
+pub(crate) const CELL_KEY_ZERO: &str = "cell_key_zero";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -212,7 +216,8 @@ impl<'de> Deserialize<'de> for Bound {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CellKey {
-    /// A key is an integer below 2^`key_bits`, read as that integer over 2^`key_bits`.
+    /// A key is an integer below 2^`key_bits` (26, the only size), read as that
+    /// integer over 2^`key_bits`.
     pub key_bits: i32,
     /// The largest noise.
     pub d: i32,
@@ -235,12 +240,12 @@ impl CellKey {
 
     /// The noise for a true count `truth` (at least 0) and an in-range `key`:
     /// the row of `truth` (or the last row, for a larger truth) whose interval
-    /// holds the key as a fraction. Exact: a key below 2^53 over a power of two
-    /// is the double it names, and each bound is the double its JSON text
+    /// holds the key as a fraction. Exact: a key below 2^26 over 2^26 is the
+    /// double it names, and each bound is the double its JSON text
     /// parses to, as in the R gate.
     pub(crate) fn noise(&self, truth: i64, key: i64) -> i64 {
         let row = truth.min(self.last());
-        #[expect(clippy::cast_precision_loss, reason = "a key is below 2^53")]
+        #[expect(clippy::cast_precision_loss, reason = "a key is below 2^26")]
         let at = key as f64 / f64::from(self.key_bits).exp2();
         self.ptable
             .iter()
@@ -283,7 +288,7 @@ impl CellKey {
             .filter(|r| i64::from(r.0) == last)
             .map(|r| i64::from(r.1))
             .min();
-        (1..=53).contains(&self.key_bits)
+        self.key_bits == KEY_BITS
             && d >= 0
             && js >= 0
             && self.ptable.iter().all(|r| r.0 >= 0)

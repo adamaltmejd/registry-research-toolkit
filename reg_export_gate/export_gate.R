@@ -43,7 +43,7 @@
 #
 # Fixed toolkit code: copy it unchanged. Its version is in every receipt.
 
-EXPORT_GATE_VERSION <- "0.15.0"
+EXPORT_GATE_VERSION <- "0.16.0"
 
 export_gate <- local({
   RECEIPT <- "receipt.json"
@@ -53,6 +53,8 @@ export_gate <- local({
   ARROW_FLOOR <- "9.0.0"
   REPORT <- "export_gate_report.json"
   REVIEW <- "export_gate_review.json"
+  # The one key size: cell_key.R's, keys modulo 2^26.
+  KEY_BITS <- 26L
   # A data file's size caps, the Rust gate's: a policy's where it sets none
   # (maintainer, 2026-11-04), and the most a policy may set, which a sealed
   # export is read back under whatever policy wrote it (maintainer,
@@ -111,6 +113,7 @@ export_gate <- local({
   CELL <- "cell"
   DOMINANCE <- "dominance"
   BALANCED_PANEL <- "balanced_panel"
+  CELL_KEY_ZERO <- "cell_key_zero"
   # The model statistics the residual degrees-of-freedom rule suppresses.
   DF_SCOPE <- c(
     "estimate",
@@ -564,8 +567,7 @@ export_gate <- local({
   cell_key_of <- function(ck, floor) {
     if (
       !closed(ck, c("key_bits", "d", "v", "js", "ptable")) ||
-        !is_int(ck$key_bits, 1L) ||
-        ck$key_bits > 53L ||
+        !identical(ck$key_bits, KEY_BITS) ||
         !is_int(ck$d, 0L) ||
         !(is.numeric(ck$v) && length(ck$v) == 1L) ||
         !is_int(ck$js, 0L) ||
@@ -917,6 +919,12 @@ export_gate <- local({
       }
     })
     names(columns) <- vapply(spec$columns, function(col) col$name, "")
+    # Arrow R reads a string column's bytes unchecked, where the Rust reader
+    # refuses text that is not UTF-8.
+    text <- vapply(spec$columns, function(col) col$type == "string", NA)
+    if (!all(vapply(columns[text], function(c) all(validUTF8(as.vector(c))), NA))) {
+      return(fail("unreadable"))
+    }
     list(spec = spec, columns = columns, rows = rows)
   }
 
@@ -1490,6 +1498,12 @@ export_gate <- local({
     ok & ((known | at | above) %in% TRUE)
   }
 
+  # Per row: a count's cell key is 0 beside a true 1 or more. A public unit's
+  # count takes no key.
+  zero_key <- function(key, truth, exact) {
+    !exact & below_int(truth, 1) %in% FALSE & compare("equal", key$cast(arrow::int64()), int64(0)) %in% TRUE
+  }
+
   # One file under the disclosure control, in one pass on the truths: each
   # count written as its truth plus the p-table's noise for its cell key, then
   # the value-dependent rules null what falls below the floor, each cell under
@@ -1510,6 +1524,8 @@ export_gate <- local({
     # Per published column and row, the support cell a cell_too_small names.
     cells_at <- rules
     written <- list()
+    # Per row, whether a count's key is 0 beside a truth: the reviewer is told.
+    keyless <- rep(FALSE, n)
     suppress <- function(name, rows, rule, cell = NULL) {
       if (is.null(rules[[name]])) return(invisible())
       hit <- rows & is.na(rules[[name]])
@@ -1542,6 +1558,11 @@ export_gate <- local({
         thin <- thin | (!is_null(truth) & small(columns[[col$persons]], floor) %in% TRUE)
       }
       suppress(col$name, thin, "count_units_too_small")
+      # A key of 0 beside a true 1 or more is a forgotten key (an honest sum is
+      # 0 once in 2^26): its noise would be no secret.
+      lost <- zero_key(columns[[col$cell_key]], truth, exact)
+      suppress(col$name, lost, "cell_key_zero")
+      keyless <- keyless | lost
     }
     for (col in cand$spec$columns) {
       if (col$role != "statistic") next
@@ -1784,6 +1805,7 @@ export_gate <- local({
       }
       flag(hit & !is_null(y) & is.na(rules[[col$name]]), BALANCED_PANEL)
     }
+    flag(keyless, CELL_KEY_ZERO)
     flags <- list()
     for (row in which(lengths(by_row) > 0L)) {
       flags[[length(flags) + 1L]] <- list(row = row, codes = as.list(by_row[[row]]))

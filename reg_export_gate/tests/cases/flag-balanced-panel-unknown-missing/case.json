@@ -1,0 +1,87 @@
+{
+  "gate_min": "0.16.0",
+  "description": "The second balanced_panel test, for a reader who only bounds the missing rows: 14 rows of 2 persons published as 16 give the 2 back at 8 periods (8 > 5 + |14 - 16| + |16 - 16|), where the first test, taking the shortest design of 7 periods, does not (7 is not above 5 + 2). The same rows published as 12 are flagged by neither. The test reaches past the first only where the persons are fewer than the noise, so under a floor below them.",
+  "schema": "schema.json",
+  "policy": "policy.json",
+  "candidate": {
+    "rows.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int64",
+          "values": [
+            2020,
+            2021
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            2,
+            2
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            51798162,
+            51798162
+          ]
+        },
+        {
+          "name": "rows_true",
+          "type": "int64",
+          "values": [
+            14,
+            14
+          ]
+        },
+        {
+          "name": "rows_key",
+          "type": "int64",
+          "values": [
+            50982687,
+            16126177
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "rows.parquet": {
+        "n_persons": [
+          5,
+          5
+        ],
+        "n_rows": [
+          16,
+          12
+        ]
+      }
+    },
+    "review": {
+      "files": [
+        {
+          "name": "rows.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2
+          ],
+          "changed": [],
+          "removed": [],
+          "flags": [
+            {
+              "row": 1,
+              "codes": ["balanced_panel"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

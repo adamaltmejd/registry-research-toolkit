@@ -1,0 +1,176 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A cell key of 0 beside a true count of 1 or more is a forgotten or broken key (an honest sum of record keys is 0 once in 2^26): its noise would be no secret, so the gate suppresses the count (cell_key_zero) and passes, since keys do not change between runs and a refusal would block the project for ever. A true 0 with key 0 publishes 0. The row is flagged cell_key_zero in the review, a small count (suppressed by its own floor first) too. The mean on the true persons is untouched.",
+  "schema": "../pass-minimal/schema.json",
+  "policy": "../pass-minimal/policy.json",
+  "candidate": {
+    "persons_by_year_group.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int64",
+          "values": [
+            2020,
+            2020,
+            2020,
+            2020
+          ]
+        },
+        {
+          "name": "group",
+          "type": "string",
+          "values": [
+            "cohort_a",
+            "cohort_b",
+            "cohort_c",
+            "cohort_d"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            50,
+            0,
+            5,
+            50
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            0,
+            0,
+            0,
+            33554432
+          ]
+        }
+      ]
+    },
+    "summary_by_year.parquet": {
+      "columns": [
+        {
+          "name": "year",
+          "type": "int64",
+          "values": [
+            2020
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            50
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            0
+          ]
+        },
+        {
+          "name": "mean_value",
+          "type": "double",
+          "values": [
+            42.25
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "persons_by_year_group.parquet": {
+        "n_persons": [
+          null,
+          0,
+          null,
+          50
+        ]
+      },
+      "summary_by_year.parquet": {
+        "n_persons": [
+          null
+        ],
+        "mean_value": [
+          42.25
+        ]
+      }
+    },
+    "suppressed": {
+      "persons_by_year_group.parquet": [
+        {
+          "column": "n_persons",
+          "rule": "cell_key_zero",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        },
+        {
+          "column": "n_persons",
+          "rule": "count_units_too_small",
+          "cell": null,
+          "rows": [
+            3
+          ]
+        }
+      ],
+      "summary_by_year.parquet": [
+        {
+          "column": "n_persons",
+          "rule": "cell_key_zero",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ]
+    },
+    "review": {
+      "files": [
+        {
+          "name": "persons_by_year_group.parquet",
+          "status": "new",
+          "new": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "changed": [],
+          "removed": [],
+          "flags": [
+            {
+              "row": 1,
+              "codes": ["cell_key_zero"]
+            },
+            {
+              "row": 3,
+              "codes": ["cell_key_zero"]
+            }
+          ]
+        },
+        {
+          "name": "summary_by_year.parquet",
+          "status": "new",
+          "new": [
+            1
+          ],
+          "changed": [],
+          "removed": [],
+          "flags": [
+            {
+              "row": 1,
+              "codes": ["cell_key_zero"]
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

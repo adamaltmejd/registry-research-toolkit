@@ -41,7 +41,7 @@ use arrow_schema::DataType;
 
 use crate::model::{self, Model};
 use crate::rules::{doubles, has_nan, integers, is_double_statistic, truth_of};
-use crate::schema::{BALANCED_PANEL, DOMINANCE};
+use crate::schema::{BALANCED_PANEL, CELL_KEY_ZERO, DOMINANCE};
 use crate::structure::Candidate;
 use crate::{Code, ColumnType, File, Finding, Policy, Refusal, Role};
 
@@ -159,6 +159,8 @@ struct Pass<'a> {
     rules: BTreeMap<&'a str, Vec<Option<Cause>>>,
     /// The gate-written counts, by column name.
     counts: BTreeMap<&'a str, Vec<Option<i64>>>,
+    /// Per row, whether a count's key is 0 beside a truth: the reviewer is told.
+    keyless: Vec<bool>,
 }
 
 impl Pass<'_> {
@@ -230,6 +232,12 @@ impl Pass<'_> {
                         .any(|x| self.small(i128::from(*x)))
                 {
                     self.suppress(&col.name, row, "count_units_too_small");
+                }
+                // A key of 0 beside a true 1 or more is a forgotten key (an
+                // honest sum is 0 once in 2^26): its noise would be no secret.
+                if !exact[row] && t.is_some_and(|t| t >= 1) && *k == Some(0) {
+                    self.suppress(&col.name, row, "cell_key_zero");
+                    self.keyless[row] = true;
                 }
             }
             self.counts.insert(&col.name, written);
@@ -531,6 +539,9 @@ impl Pass<'_> {
                 }
             }
         }
+        for row in (0..cand.rows()).filter(|&row| self.keyless[row]) {
+            add(row, CELL_KEY_ZERO);
+        }
         by_row
             .into_iter()
             .enumerate()
@@ -594,6 +605,7 @@ fn publish(cand: &Candidate, policy: &Policy) -> Published {
             .map(|c| (c.name.as_str(), vec![None; cand.rows()]))
             .collect(),
         counts: BTreeMap::new(),
+        keyless: vec![false; cand.rows()],
     };
     pass.write_counts(policy);
     pass.statistics();

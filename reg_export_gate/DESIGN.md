@@ -284,8 +284,9 @@ jsonlite, which gives those as doubles).
   (`as.numeric`) is not correctly rounded at extreme exponents, so the R gate reads the
   rendering back through jsonlite (C `strtod`); the corpus pins two such values.
   Without the field nothing is rounded.
-- `cell_key`, required: the key's size as a power of two (`key_bits`, 1 to 53, so a key
-  over 2^`key_bits` is an exact double), the largest noise `d`, the variance bound `v`
+- `cell_key`, required: the key's size as a power of two (`key_bits`, 26 and no other:
+  `cell_key.R` sums its keys modulo 2^26, so another size would read every key as
+  another fraction and draw other noise), the largest noise `d`, the variance bound `v`
   (recorded, not used), `js` (no perturbed count publishes 1 to `js`; a public unit's exact
   count, below, can, beside persons still floored), and the p-table, one row per
   true count, noise and cell-key interval `[lower, upper)`. The gate validates the rows:
@@ -404,7 +405,8 @@ partial run is never checked, so it cannot become a releasable output. In order:
 2. **Structure.** Each file is within the policy's caps (`max_file_bytes` and
    `max_rows`; by default 8 MiB and 100,000 rows), and its rewrite, which is
    uncompressed, within the byte cap (`too_large`; "File caps"), so a small compressed
-   file cannot become a large table, is readable Parquet, and its columns are the
+   file cannot become a large table, is readable Parquet whose text is UTF-8 (`unreadable`
+   otherwise), and its columns are the
    schema's staged columns (all but the gate-written counts) in the schema's order, each
    of an accepted type. Then the values the pipeline supplies must be possible evidence:
    - `cell_key_invalid`: a count's key is null beside a non-null truth (except an
@@ -565,6 +567,14 @@ reads no key: `exact_units`), a key beside a null truth, a key outside `0..2^26 
 or a non-zero key on a true 0 (the sum of no keys) is `cell_key_invalid`, a structure
 refusal.
 
+**Key 0 beside a truth of 1 or more suppresses the count** (`cell_key_zero`; COS,
+2026-12-24). It is what a forgotten or broken key step writes, and its noise is no
+secret. An honest key sum is 0 once in 2^26, and keys do not change between runs, so a
+refusal would block that project's export every time with nothing the researcher can do:
+the count is suppressed and the run passes. The review names it (the row's
+`cell_key_zero` flag, set also where the count's own floor suppressed it first), and a
+forgotten key shows as a table of suppressed counts.
+
 Why keys per person, summed by the pipeline: only the pipeline sees persons, and the
 noise must be a function of who is in a cell. The same persons then draw the same noise
 in every table, run and branch, so it cannot be averaged away over reruns or over tables
@@ -574,7 +584,8 @@ neither property. The key store and its epochs stay where they are: with the pip
 MONA, in the runner's store on a server.
 
 The gate checks that a key is in range, not that it is a key sum. A pipeline that wrote
-a constant key would draw the same noise for every truth and could subtract it. The
+a constant key other than 0, or the same key for several groups of persons, would draw
+the same noise for them and could subtract it. The
 template computes the key, and the reviewer sees the template's step. An unperturbed
 count takes a forged key, not a forgotten step.
 
@@ -630,7 +641,8 @@ cell.
   but a normal interval (`clustered_inference`, "Clustered inference"), and an
   intercept-only fit's inference class, every model statistic but the estimate
   (`intercept_only`, "Intercept-only fits"), and `r_squared` on a low-rank or unranked model row
-  (`few_parameters`, "Exact statistics that solve for N (#2915)"). A count resting
+  (`few_parameters`, "Exact statistics that solve for N (#2915)"), and, not a matter of
+  size, a count whose key is 0 (`cell_key_zero`, above). A count resting
   on persons is floored on them too (`count_units_too_small`). The gate nulls the
   figure, which is primary suppression, and everything that rests on it: a count's
   statistics, and, for a term, its inference columns. Then it passes. Each cell is
@@ -1999,8 +2011,9 @@ it changes (maintainer, 2026-12-09). The review shows it with a warning pill.
   pipeline writes one code per row: a row at more than one risk takes the one whose
   check is most at stake (the template's order), since a list would make the column a
   set the review must compare. The gate adds its own codes after it, each once, in a
-  fixed order (`dominance`, `balanced_panel`; "A dominance flag the gate computes",
-  "Observation counts are published"), so a row's flags are a list.
+  fixed order (`dominance`, `balanced_panel`, `cell_key_zero`; "A dominance flag the
+  gate computes", "Observation counts are published", "The gate applies the count
+  noise"), so a row's flags are a list. `cell_key_zero` needs no code in the policy.
 - **Where it goes.** The gate checks the code and drops the column in the rewrite, like
   any check-only column: it is never exported, never in the receipt and not scanned by
   the backstop (its values are the policy's). The gate writes the flags into the review
@@ -2307,7 +2320,10 @@ every expectation is in the JSON.
   digits is the value with exactly those IEEE 754 bits (high byte first), except
   `0x8000000000000000` (-0), which is int64's NA and becomes a null. The optional
   `metadata` are the column's and the file's key-value metadata; `inner_bytes` is text
-  spliced in just before the footer, where readers skip it. A column's optional `repeat`
+  spliced in just before the footer, where readers skip it; `replace_bytes`
+  (`{"text", "hex"}`) overwrites every occurrence of `text` in the file, then written
+  uncompressed, with the bytes `hex` names, for text that is not UTF-8. A column's
+  optional `repeat`
   is how many times its `values` follow one another. Other entries are `{"text": "...",
   "repeat": n}` (raw bytes, `repeat` optional) or `{"folder": true}`.
 - `output_before`: the output folder before the run, in the same form (optional).
