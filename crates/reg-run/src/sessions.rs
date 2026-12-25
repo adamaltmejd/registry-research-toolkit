@@ -280,8 +280,7 @@ impl Sessions {
     ///
     /// # Errors
     /// When either file cannot be read or is damaged: refused, never replaced, since
-    /// replacing `sessions.json` would leave every session a laptop holds alive in no
-    /// record.
+    /// starting with no sessions would log every laptop out.
     pub fn open(state: &Path) -> Result<Sessions, String> {
         let path = state.join("sessions.json");
         let damaged = |why: &dyn std::fmt::Display| {
