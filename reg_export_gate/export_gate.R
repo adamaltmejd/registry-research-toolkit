@@ -1380,19 +1380,22 @@ export_gate <- local({
     }
   }
 
-  # Per row: whether the row is an intercept-only fit by rank's parameters.
-  intercept_rows <- function(cand) {
+  # Per row: whether a cell statistic's nonzero is read: every row but one whose
+  # rank parameters make it a model of two or more. A file without them, or a row
+  # with a null count, is read.
+  contributor_rows <- function(cand) {
     df <- df_of(cand)
     if (is.null(df)) {
-      return(rep(FALSE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
+      return(rep(TRUE, if (length(cand$columns)) cand$columns[[1L]]$length() else 0L))
     }
-    compare("less_equal", cand$columns[[df$parameters]], int64(1)) %in% TRUE
+    !(compare("greater", cand$columns[[df$parameters]], int64(1)) %in% TRUE)
   }
 
   # Refused: a NaN in any double column, whatever its role (a NaN carries about
   # 51 payload bits through Parquet and the rewrite, so a cell that looks
   # suppressed could hold a value), and a non-null statistic without its
-  # evidence: its truth null, no support cell where it rests on cells, or, for
+  # evidence: its truth null, no support cell where it rests on cells, the
+  # non-zero contributors its nonzero names null (where they are read), or, for
   # a model statistic, its estimation rows or parameters null.
   check_disclosure <- function(candidates) {
     findings <- list()
@@ -1423,9 +1426,9 @@ export_gate <- local({
             unsupported <- unsupported | is_null(columns[[col$parameters]])
           }
           # The non-zero contributors the statistic names; on a cell statistic,
-          # read on intercept-only rows.
+          # read where contributor_rows() says.
           if (!is.null(col$nonzero)) {
-            needs <- if (isTRUE(col$cells)) intercept_rows(cand) else TRUE
+            needs <- if (isTRUE(col$cells)) contributor_rows(cand) else TRUE
             unsupported <- unsupported | (needs & is_null(columns[[col$nonzero]]))
           }
           if (any(!is_null(column) & unsupported)) add("unsupported_statistic")
@@ -1551,9 +1554,10 @@ export_gate <- local({
   # count written as its truth plus the p-table's noise for its cell key, then
   # the value-dependent rules null what falls below the floor, each cell under
   # the first rule that reaches it: a count's truth and its persons
-  # (count_units_too_small), a statistic's support and second unit, its row's
-  # support cells (cell_too_small), the residual degrees of freedom, the
-  # cluster count, a clustered model's inference, an intercept-only fit's
+  # (count_units_too_small), a count whose key is 0 (cell_key_zero), a
+  # statistic's support and second unit, its row's support cells
+  # (cell_too_small), its non-zero contributors (contributors_too_small), the
+  # residual degrees of freedom, the cluster count, a clustered model's inference, an intercept-only fit's
   # inference class. A cell the pipeline left null is not the gate's and is not
   # recorded. Each double statistic is rounded. Gives the published columns
   # (export types), the suppressions and each row's review flags.
@@ -1628,14 +1632,14 @@ export_gate <- local({
     }
     # A statistic with 1 to min_contributors less one non-zero contributors goes:
     # it times the published N is their total, which one of two can take their
-    # own value from. On a cell statistic, read on
-    # intercept-only rows, and with it every statistic on the row's cells.
+    # own value from. On a cell statistic, read where contributor_rows() says,
+    # and with it every statistic on the row's cells.
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero)) next
       few <- small(columns[[col$nonzero]], policy$min_contributors) %in% TRUE
       gone <- col$name
       if (isTRUE(col$cells)) {
-        few <- few & intercept_rows(cand)
+        few <- few & contributor_rows(cand)
         on_cells <- Filter(function(c) isTRUE(c$cells), cand$spec$columns)
         gone <- union(gone, vapply(on_cells, function(c) c$name, ""))
       }
@@ -1870,7 +1874,7 @@ export_gate <- local({
     for (col in cand$spec$columns) {
       if (is.null(col$nonzero) || col$type != "double") next
       none <- compare("equal", columns[[col$nonzero]]$cast(arrow::int64()), int64(0)) %in% TRUE
-      if (isTRUE(col$cells)) none <- none & intercept_rows(cand)
+      if (isTRUE(col$cells)) none <- none & contributor_rows(cand)
       zero <- as.vector(columns[[col$name]]) == 0
       flag(none & zero %in% FALSE & !is_null(columns[[col$name]]) & is.na(rules[[col$name]]), ZERO_CONTRIBUTORS)
     }

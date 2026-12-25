@@ -1599,10 +1599,14 @@ const REVIEW_CHECKS: &str = "<p>Check before approving:</p>\n\
      delivery's file and column names. On rows flagged <code>id_like_labels</code> read the \
      labels: they may be ids.</li>\n\
      <li>On a row flagged <code>dominance</code> one unit holds half the total or two hold \
-     70%, so another contributor can estimate the largest one's value. Do not approve it as \
-     it is: have the pipeline merge the group or leave the figure null, and run again. A \
-     variable that can be negative gets no such flag from the gate, so read its means on \
-     small groups yourself.</li>\n\
+     70%, so another contributor can estimate the largest one's value. Figures about firms or \
+     other organisations: do not approve; have the pipeline merge the group or leave the \
+     figure null, and run again. Figures about persons: a prompt to look, not a stop; approve \
+     only if someone who knows the group could not tell who the largest person is, and have \
+     small or local groups and sensitive outcomes merged. A variable that can be negative \
+     gets no such flag from the gate, so read its means on small groups yourself.</li>\n\
+     <li>A regression's intercept, or a difference beside its control mean, can give a group's \
+     mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.</li>\n\
      <li>A row flagged <code>zero_contributors</code> has a figure that is not 0 where no \
      value is: check that a missing value was not filled with 0.</li>\n\
      <li>Look for a minimum, a maximum or a percentile outside quantiles.parquet, and for a \

@@ -21,7 +21,7 @@ release instead, whose version can be newer than the R file's.
 
 | File                           | SHA-256                                                            |
 | ------------------------------ | ------------------------------------------------------------------ |
-| `export_gate.R` (0.16.0)       | `4fbdd8d74740ffbb61a9408636e7d938626a068fd961a6100d4f2f69263f1c1c` |
+| `export_gate.R` (0.16.0)       | `d501797f93df92bf6d316b70a3e66f5e7b9f545aa3119947f3ed1e6ddd94f7f0` |
 | `aggregates.schema.json` (6)   | `d5db5b13dc0b76f91a22c10e477c21acb348c5766d7482651a6c76c67855ac3a` |
 | `aggregates-min10.policy.json` (8) | `3ae1d9686b9b5ae8f3aa2b1164c86b195193fbaa845ce9d1f7518c702f2fa542` |
 | `cell_key.R` (0.8.0)           | `fd376f6610a3722489b76e8c0f8cf746de763ed4e72058b2ac0c2ca9ff957d54` |
@@ -231,11 +231,12 @@ and gives the file `rank`, naming `params_true` as its `parameters`, beside an `
 count, as the shipped `coefficients.parquet` does. A `wald_chi2` also names
 `fit_params_true` as its own `parameters`, a check-only integer nothing else names, as
 the shipped `models.parquet` does. A mean, standard deviation or estimate names a
-check-only integer column as its `nonzero` (an estimate's is read on an intercept-only row
-alone), as the shipped ones name `nonzero_true`, and its policy sets `min_contributors`; one
-that names `dominance` must. Setup refuses either parameter binding missing or pointed at
-another column (`schema_invalid`). Each of these parameter counts, and the truths of
-`n_obs` and `clusters`, is a column of its own that no other field names (one column,
+check-only integer column as its `nonzero`, as the shipped ones name `nonzero_true`, and
+its policy sets `min_contributors`; one that names `dominance` must. On a statistic with
+`cells` the count is read on every row but one whose parameter count is 2 or more (in the
+shipped `coefficients.parquet`, on an intercept-only row). Setup refuses either parameter
+binding missing or pointed at another column (`schema_invalid`). Each of these parameter
+counts, and the truths of `n_obs` and `clusters`, is a column of its own that no other field names (one column,
 one role; setup refuses a shared one).
 
 `cell_key.R` is the toolkit's helper, shipped with the `project-setup` skill and copied
@@ -395,9 +396,17 @@ reviewer's checks:
   a percentage).
 - **A table flagged `id_like_labels`:** read its labels, which may be ids.
 - **A row flagged `dominance`:** one unit holds half the total or two hold 70%, so another
-  contributor can estimate the largest one's value. Do not approve it as it is: have the
-  pipeline merge the group or leave the figure null, and run again. A variable that can be
-  negative gets no flag from the gate, so read its means on small groups yourself.
+  contributor can estimate the largest one's value.
+  - Figures about firms or other organisations: do not approve; have the pipeline merge the
+    group or leave the figure null, and run again.
+  - Figures about persons: a prompt to look, not a stop. Approve only if someone who knows
+    the group could not tell who the largest person is; have small or local groups and
+    sensitive outcomes merged.
+
+  A variable that can be negative gets no flag from the gate, so read its means on small
+  groups yourself.
+- **A regression's intercept, or a difference beside its control mean,** can give a group's
+  mean the gate would suppress (1 or 2 persons with a non-zero value): check the group.
 - **A row flagged `zero_contributors`:** a figure that is not 0 where no value is; check
   that a missing value was not filled with 0.
 - **A weighted quantile.** The quantile floors count persons, not weight: where a few

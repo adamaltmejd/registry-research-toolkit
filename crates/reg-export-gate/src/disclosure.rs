@@ -6,8 +6,8 @@
 //! suppressed could carry a value), and a non-null statistic without its
 //! evidence (`unsupported_statistic`): its truth null, no support cell where it
 //! rests on cells, the non-zero contributors its `nonzero` names null (on a
-//! cell statistic, on an intercept-only row), or, for a model statistic or the
-//! cluster count, its estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
+//! cell statistic, on any row but a model of two or more parameters), or, for a
+//! model statistic or the cluster count, its estimation rows or parameters null. Null-ness is Arrow's validity, which is exactly what the
 //! rewrite writes.
 //!
 //! Applied, on the truths, in one pass per file: each count is written as its
@@ -18,9 +18,9 @@
 //! persons (`count_units_too_small`), a statistic's support and second unit
 //! (`statistic_support_too_small`), its row's support cells
 //! (`cell_too_small`), its non-zero contributors, 1 to the policy's
-//! `min_contributors` less one of them, on a cell statistic of an
-//! intercept-only row and then with every statistic on the row's cells
-//! (`contributors_too_small`), the residual degrees of freedom
+//! `min_contributors` less one of them, on a cell statistic of no row that is a
+//! model of two or more parameters, and then with every statistic on the row's
+//! cells (`contributors_too_small`), the residual degrees of freedom
 //! (`residual_df_too_small`) and the cluster count on its own floor and against
 //! its persons (`cluster_count_too_small`, one reason for both), and a clustered
 //! model's supplied inference, but for a normal interval (`clustered_inference`),
@@ -112,16 +112,16 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
                 .filter(|_| col.name != model::RANK)
                 .map(|f| integers(cand.array(f)));
             // The non-zero contributors the statistic names; on a cell
-            // statistic, read on intercept-only rows.
+            // statistic, read where `contributor_rows` says.
             let nonzero = col.nonzero.as_deref().map(|k| integers(cand.array(k)));
-            let lone = (col.cells == Some(true)).then(|| intercept_rows(cand));
+            let read = (col.cells == Some(true)).then(|| contributor_rows(cand));
             let unsupported = (0..array.len()).any(|i| {
                 array.is_valid(i)
                     && (truth[i].is_none()
                         || cells.is_some_and(|c| !c[i].has)
                         || df.is_some_and(|(obs, params)| obs[i].is_none() || params[i].is_none())
                         || fit.as_ref().is_some_and(|f| f[i].is_none())
-                        || (lone.as_ref().is_none_or(|lone| lone[i])
+                        || (read.as_ref().is_none_or(|read| read[i])
                             && nonzero.as_ref().is_some_and(|k| k[i].is_none())))
             });
             if unsupported {
@@ -151,14 +151,16 @@ pub(crate) fn check(candidates: &[Candidate]) -> Result<(), Refusal> {
     }
 }
 
-/// Per row, whether the row is an intercept-only fit by `rank`'s parameters.
-fn intercept_rows(cand: &Candidate) -> Vec<bool> {
+/// Per row, whether a cell statistic's `nonzero` is read: every row but one
+/// whose `rank` parameters make it a model of two or more. A file without them,
+/// or a row with a null count, is read.
+fn contributor_rows(cand: &Candidate) -> Vec<bool> {
     match Model::of(cand).df() {
         Some((_, parameters)) => integers(cand.array(parameters))
             .iter()
-            .map(|p| p.is_some_and(|p| p <= 1))
+            .map(|p| p.is_none_or(|p| p <= 1))
             .collect(),
-        None => vec![false; cand.rows()],
+        None => vec![true; cand.rows()],
     }
 }
 
@@ -321,7 +323,7 @@ impl Pass<'_> {
             return;
         };
         let cand = self.cand;
-        let lone = intercept_rows(cand);
+        let read = contributor_rows(cand);
         let columns = &cand.spec.columns;
         for col in columns {
             let Some(nonzero) = col.nonzero.as_deref() else {
@@ -329,7 +331,7 @@ impl Pass<'_> {
             };
             let on_cells = col.cells == Some(true);
             for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
-                if !k.is_some_and(|k| (1..min).contains(&i128::from(k))) || (on_cells && !lone[row])
+                if !k.is_some_and(|k| (1..min).contains(&i128::from(k))) || (on_cells && !read[row])
                 {
                     continue;
                 }
@@ -621,7 +623,7 @@ impl Pass<'_> {
     /// filled with 0 (a demeaned mean can do it honestly).
     fn zero_contributor_rows(&self) -> Vec<usize> {
         let cand = self.cand;
-        let lone = intercept_rows(cand);
+        let read = contributor_rows(cand);
         let mut rows = Vec::new();
         for col in cand
             .spec
@@ -635,7 +637,7 @@ impl Pass<'_> {
             let values = doubles(cand.array(&col.name));
             for (row, k) in integers(cand.array(nonzero)).iter().enumerate() {
                 if *k == Some(0)
-                    && (col.cells != Some(true) || lone[row])
+                    && (col.cells != Some(true) || read[row])
                     && !self.suppressed(&col.name, row)
                     && values[row].is_some_and(|v| v != 0.0)
                 {

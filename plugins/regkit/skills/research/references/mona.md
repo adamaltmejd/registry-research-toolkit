@@ -115,11 +115,16 @@ Everything the project writes on MONA stays inside it.
      names; in a `describe_data.R` package these hold the delivery's file and column names.
    - And they check for what the gate does not stop: a minimum, a maximum or a percentile
      outside `quantiles.parquet`; a small share or an exact count given as a statistic; the
-     labels of rows flagged `id_like_labels`, which may be ids; a row flagged `dominance`,
-     which they do not approve as it is (merge the group or leave the figure null, and run
-     again); a row flagged `zero_contributors`, a figure that is not 0 where no value is; a
-     weighted quantile where a few persons carry much of the weight; and a Total row
-     whose shown groups leave one out, which the difference gives back
+     labels of rows flagged `id_like_labels`, which may be ids; a row flagged `dominance`:
+     about firms or other organisations they do not approve it (merge the group or leave
+     the figure null, and run again), and about persons it is a prompt to look, not a stop
+     (they approve only if someone who knows the group could not tell who the largest person
+     is, and merge small or local groups and sensitive outcomes); a row flagged
+     `zero_contributors`, a figure that is not 0 where no value is; a weighted quantile where
+     a few persons carry much of the weight; a Total row whose shown groups leave one out,
+     which the difference gives back; and a regression's intercept, or a difference beside
+     its control mean, which can give a group's mean the gate would suppress (1 or 2 persons
+     with a non-zero value): check the group
      ([export-gate.md](export-gate.md), "The review on MONA").
    - They zip `output\export\` and send it out through MONA's own export. Nothing else
      leaves. The archive in `.regkit\exports\` stays.

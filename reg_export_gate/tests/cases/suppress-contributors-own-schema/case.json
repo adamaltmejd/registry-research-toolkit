@@ -1,0 +1,221 @@
+{
+  "gate_min": "0.16.0",
+  "description": "A project's own mean on cells names its non-zero contributors, and they are read wherever the row is not known to be a model of two or more parameters: in a file with no parameter count (means.parquet), and on a row whose params_true is null (model_means.parquet, row 1). A mean on 200 persons of whom 2 are not zero is suppressed; 3 and 0 publish. On a row of 2 parameters the count is not read.",
+  "schema": "schema.json",
+  "policy": "../../../schemas/aggregates-min10.policy.json",
+  "candidate": {
+    "means.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "tab_1",
+            "tab_2",
+            "tab_3"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            2,
+            3,
+            0
+          ]
+        },
+        {
+          "name": "mean",
+          "type": "double",
+          "values": [
+            12.5,
+            12.5,
+            0
+          ]
+        }
+      ]
+    },
+    "model_means.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "tab_4",
+            "tab_5"
+          ]
+        },
+        {
+          "name": "n_true",
+          "type": "int64",
+          "values": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "n_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "nonzero_true",
+          "type": "int64",
+          "values": [
+            2,
+            2
+          ]
+        },
+        {
+          "name": "obs_true",
+          "type": "int64",
+          "values": [
+            200,
+            200
+          ]
+        },
+        {
+          "name": "obs_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432
+          ]
+        },
+        {
+          "name": "params_true",
+          "type": "int64",
+          "values": [
+            null,
+            2
+          ]
+        },
+        {
+          "name": "rank",
+          "type": "int64",
+          "values": [
+            null,
+            2
+          ]
+        },
+        {
+          "name": "mean",
+          "type": "double",
+          "values": [
+            12.5,
+            12.5
+          ]
+        }
+      ]
+    },
+    "support.parquet": {
+      "columns": [
+        {
+          "name": "table",
+          "type": "string",
+          "values": [
+            "tab_1",
+            "tab_2",
+            "tab_3",
+            "tab_4",
+            "tab_5"
+          ]
+        },
+        {
+          "name": "cell",
+          "type": "string",
+          "values": [
+            "all",
+            "all",
+            "all",
+            "all",
+            "all"
+          ]
+        },
+        {
+          "name": "cell_true",
+          "type": "int64",
+          "values": [
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        {
+          "name": "cell_key",
+          "type": "int64",
+          "values": [
+            33554432,
+            33554432,
+            33554432,
+            33554432,
+            33554432
+          ]
+        }
+      ]
+    }
+  },
+  "expect": {
+    "result": "pass",
+    "export": {
+      "means.parquet": {
+        "mean": [
+          null,
+          12.5,
+          0
+        ]
+      },
+      "model_means.parquet": {
+        "mean": [
+          null,
+          12.5
+        ]
+      }
+    },
+    "suppressed": {
+      "means.parquet": [
+        {
+          "column": "mean",
+          "rule": "contributors_too_small",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ],
+      "model_means.parquet": [
+        {
+          "column": "mean",
+          "rule": "contributors_too_small",
+          "cell": null,
+          "rows": [
+            1
+          ]
+        }
+      ]
+    }
+  }
+}

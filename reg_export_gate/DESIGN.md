@@ -446,9 +446,9 @@ partial run is never checked, so it cannot become a releasable output. In order:
    51) survive Parquet and the rewrite, so a cell that looks suppressed could carry a
    value. A non-null statistic without its evidence is `unsupported_statistic`: its
    truth null, no support cell where it rests on cells, the contributors its `nonzero`
-   names null (on a cell statistic, on an intercept-only row), or, for a model statistic of the
-   degrees-of-freedom rule or a cluster count with a non-null truth, its estimation rows
-   or parameters null. Null-ness is Arrow's
+   names null (on a cell statistic, on any row but a model of two or more parameters), or,
+   for a model statistic of the degrees-of-freedom rule or a cluster count with a non-null
+   truth, its estimation rows or parameters null. Null-ness is Arrow's
    validity, which is what the rewrite writes. R reads some valid Arrow values as `NA`
    (a NaN whose low 32-bit word is 1954, R's `NA_real_` pattern with room for 21 free
    payload bits; `int32` `INT_MIN`; the `int64` NA sentinel), so both gates read
@@ -644,11 +644,14 @@ every figure that names `nonzero` in the shipped schema names the shares too. [O
 of thumb, at least 10 observations and a dominance check (p. 32), is met by the floor on
 the cell's persons and that flag.
 
-On a cell statistic the count is read on an intercept-only row (`params_true` 1), and
-every statistic on the row's cells goes with the estimate. Every other estimate, a
-regression term or a difference, is not read and may be staged without it: "generally,
-regression results can be released" ([O] p. 68). A 0/1 outcome's ones and zeros are
-floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
+On a cell statistic the count is read on every row but a model of two or more parameters,
+and every statistic on the row's cells goes with the figure. In the shipped
+`coefficients.parquet` that is the intercept-only row (`params_true` 1): every other
+estimate, a regression term or a difference, is not read and may be staged without it,
+"generally, regression results can be released" ([O] p. 68). A file without `rank`'s
+parameters, or a row whose count is null, is read, since nothing there says the figure is a
+regression term. A 0/1
+outcome's ones and zeros are floored as cells ("A binary outcome's ones and zeros"). A read figure staged without its
 count is `unsupported_statistic`, and more contributors than the row's persons or units
 is `truth_invalid`: a mock run meets both. A statistic naming `dominance` names `nonzero`
 too (`schema_invalid`). A non-zero figure beside a count of 0 contradicts it, as after a
@@ -658,8 +661,9 @@ flagged `zero_contributors`.
 Not covered, and left to the reviewer: a weighted quantile whose weight sits on a few
 units; a total less the shown groups, which gives back the group left out (there is no
 secondary suppression); a group mean published otherwise than as a mean or an
-intercept-only row, as a difference beside its control mean or a term of a model without
-an intercept; and `r_squared` and `wald_chi2` in `models.parquet`.
+intercept-only row, as the intercept of a regression with other terms (in `y ~ treat` it
+is the control mean), a difference beside its control mean or a term of a model without an
+intercept; and `r_squared` and `wald_chi2` in `models.parquet`.
 
 The floor is one parameter, the policy's `min_cell_count`, and it is common to every
 published figure: with `aggregates` the only shipped pair, there is no second floor
@@ -1647,10 +1651,21 @@ largest together, s12. So:
   `small_group`.
 
 **A flag, not a suppression** (maintainer, 2026-12-11). It keeps the human's judgement,
-as for the other review checks, and costs no figure. Both sources treat a dominated cell
-as a risk cell that is not published as it is, so the reviewer does not approve a
-flagged figure as it stands: the pipeline merges the group into a larger one or leaves
-the figure null, and runs again (the review page says so). It is also the only check on
+as for the other review checks, and costs no figure. What the reviewer does with a flagged
+figure depends on whom it is about (COS, 2026-12-25; the review page says so):
+
+- **Firms or other organisations:** not approved. The pipeline merges the group into a
+  larger one or leaves the figure null, and runs again.
+- **Persons:** a prompt to look, not a stop. Approved only if someone who knows the group
+  could not tell who the largest person is; small or local groups and sensitive outcomes
+  are merged.
+
+The two differ because the rule is above all one for firms. [S] section 5.3, pp. 44–45,
+speaks of contributors that are companies: its example is a newcomer who wants its
+competitors' costs, (1,50) is for a market with one dominant firm and (2,70) for two large
+firms among many small ones, and k is set by how well an attacker can identify the
+contributor and by the harm. [O] p. 24: dominance "can sometimes apply to individuals, but
+is more of a concern for business statistics". The flag is also the only check on
 a mean whose non-zero contributors are few but at least `min_contributors` ("A mean
 rests on its contributors"). Suppression by the gate would be a value-dependent
 rule like the floor (`dominance_too_high`), suppress-and-pass, one rule and a policy

@@ -1005,8 +1005,12 @@ app in `reg_webapp/frontend` built at release and embedded, after it).
   repeated exports and partitions (a Total row beside all group means); read the text
   columns for ids and personal names before approving (in a describe run they hold the
   delivery's file and column names), and on rows flagged `id_like_labels` read the labels,
-  which may be ids; not to approve a figure on a row flagged `dominance` as it stands (the
-  pipeline merges the group or nulls it); and check for what the gate does not stop: a minimum,
+  which may be ids; on a row flagged `dominance`, not to approve a figure about firms or
+  other organisations (the pipeline merges the group or nulls it), and to approve one about
+  persons only if someone who knows the group could not tell who the largest person is
+  (small or local groups and sensitive outcomes are merged); that a regression's intercept,
+  or a difference beside its control mean, can give a group's mean the gate would suppress;
+  and check for what the gate does not stop: a minimum,
   a maximum or a percentile outside `quantiles.parquet`, a small share or an exact count
   given as a statistic (`small_share` misses a percentage), a weighted quantile whose weight sits on a few persons, and a
   Total row whose shown groups leave one out. The review page lists these.
