@@ -59,6 +59,8 @@ function where(rows: readonly Place[], tables: RegisterShow["tables"] | null) {
  * there. Renders nothing when there are none. */
 export function QualityNotes(props: {
   notes: readonly QualityNote[];
+  /** The page is one column of one table, which its title already names. */
+  oneColumn: boolean;
   /** Absent until the catalog's providers are read. */
   provider: string | undefined;
   /** The register's, which name the notes' tables; null until read. */
@@ -94,21 +96,23 @@ export function QualityNotes(props: {
                       <Show when={place().line}>
                         {(line) => <p class={styles.where}>{line()}</p>}
                       </Show>
-                      <ul class={[pageStyles.plainList, styles.columns]}>
-                        <For each={place().columns} keyed={false}>
-                          {(rows) => (
-                            <li class={styles.column}>
-                              <EntityPill
-                                entity="column"
-                                name={rows()[0].column}
-                              />
-                              <Show when={rows()[0].label}>
-                                {(label) => <span>{label()}</span>}
-                              </Show>
-                            </li>
-                          )}
-                        </For>
-                      </ul>
+                      <Show when={!props.oneColumn}>
+                        <ul class={[pageStyles.plainList, styles.columns]}>
+                          <For each={place().columns} keyed={false}>
+                            {(rows) => (
+                              <li class={styles.column}>
+                                <EntityPill
+                                  entity="column"
+                                  name={rows()[0].column}
+                                />
+                                <Show when={rows()[0].label}>
+                                  {(label) => <span>{label()}</span>}
+                                </Show>
+                              </li>
+                            )}
+                          </For>
+                        </ul>
+                      </Show>
                     </div>
                   )}
                 </For>

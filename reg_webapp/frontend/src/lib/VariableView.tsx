@@ -1,5 +1,5 @@
 import { createMemo, createSignal, For, Show } from "solid-js";
-import { type FileOf, fileOfReleases } from "./add_columns";
+import { type FileOf, fileOfReleases, variableColumns } from "./add_columns";
 import {
   type CatalogSegment,
   type Context,
@@ -249,6 +249,11 @@ function VariablePage(props: {
       <QualityNotes
         notes={props.notes}
         provider={provider()}
+        oneColumn={
+          !group() &&
+          distinct(variableColumns(rows()).map((c) => c.table + c.spelling))
+            .length === 1
+        }
         tables={register().data?.tables ?? null}
       />
       <VariableCoverage
