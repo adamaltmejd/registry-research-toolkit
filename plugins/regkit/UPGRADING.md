@@ -60,7 +60,7 @@ have their old meaning: leave the entry until that catalog moves.
 | `.regkit/mock/mock_spec.json`                                           | After 0.124.0: mock keys and ids         |
 | bindings listed there, in `project_data.json`                           | After 0.124.0: check bindings            |
 | `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
-| a step staging statistics or coefficients, or a `describe_data.R`       | After 0.124.0: export gate 0.16.0        |
+| a step staging statistics or coefficients, or a `describe_data.R`       | After 0.125.0: export gate 0.16.0        |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1611,7 +1611,7 @@ it does not stop on them.
    have no record, so their versions are `"unknown"` until a step is built again; to
    record all of them, delete `.regkit\targets\` (never `.regkit\keys\`) before the run.
 
-## After 0.124.0: export gate 0.16.0
+## After 0.125.0: export gate 0.16.0
 
 Gate 0.16.0 reads `aggregates` schema 6 and policy `aggregates-min10` version 8. It suppresses
 a mean, a standard deviation or a control mean on 1 or 2 units with a non-zero value
