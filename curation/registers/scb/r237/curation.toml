@@ -156923,12 +156923,6 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 
 [[statement]]
 kind = "set"
-subject = "var:sjuknarvaro-senaste-aret"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value answers a survey question about a health condition, symptom or illness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
 subject = "var:sjukp-annat-forvarvsarbete-ip"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value answers a survey question about sickness absence or sickness benefit. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
