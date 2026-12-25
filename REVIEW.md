@@ -65,8 +65,8 @@ from a name or a comment. A finding names the scenario that reaches the faulty c
 - **Tests** follow the [test-audit](.agents/skills/test-audit/SKILL.md) rules: a test pins
   a black-box behavior at a named boundary that is not obvious from running the code; no
   tautological or change-detector tests; one case per behavior; a bug fix adds no
-  regression test. A changed contract that no test reaches is worth a finding; a missing
-  unit test is not.
+  regression test unless it establishes a product rule that meets that bar. A changed
+  contract that no test reaches is worth a finding; a missing unit test is not.
 - **Deliberate shortcuts** carry a `simplify:` comment naming their ceiling and upgrade
   trigger.
 - **User-facing text** (UI, API messages, skills, steward pages) is plain language with no

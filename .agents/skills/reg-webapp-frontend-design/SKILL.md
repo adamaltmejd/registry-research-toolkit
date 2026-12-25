@@ -165,8 +165,8 @@ The installed Solid docs say how (`solid-ui-sdk` → "Read first"); these are ou
   computation stops every later update on the page.
 - **A JSX prop read twice builds its nodes twice**: read it once, or through a `Show`
   function child.
-- **A store reader compares by entry** (`same_snapshot.ts`), so a store hands out a new
-  object only when something in it changed.
+- **A store reader compares by entry** (`sameSnapshot` in `reactive.ts`), so a store
+  hands out a new object only when something in it changed.
 - **ARIA booleans are strings** (`aria-expanded={open() ? "true" : "false"}`): a boolean
   `false` removes the attribute.
 - **Virtualize only over the 300-row threshold** (`ui/virtual_rows.ts`): shorter lists
@@ -242,9 +242,10 @@ existing pure-TS unit tests (AGENTS.md → "Testing policy").
    and Solid (`[CODE]`) or UI SDK dev warnings. Use
    `--db <db_dir>` instead of `--fixture-db` when content matters.
 
-3. Run `bash reg_webapp/dev/dev.sh --fixture-db flows <out-dir>`; every journey must
-   pass, with no assertion weakened. A new user journey goes in `reg_webapp/dev/journeys.sh` only when the
-   Testing policy admits it; a component test is not the substitute.
+3. With OPS's go, run `bash reg_webapp/dev/dev.sh --fixture-db flows <out-dir>`; every
+   journey must pass, with no assertion weakened. A new user journey goes in
+   `reg_webapp/dev/journeys.sh` only when the Testing policy admits it; a component test
+   is not the substitute.
 
 4. Run `reg-webapp-design-reviewer` in a clean subagent; fix or explicitly dismiss each
    finding before declaring.

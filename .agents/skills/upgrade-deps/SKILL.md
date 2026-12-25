@@ -34,8 +34,9 @@ together, reading actual files rather than a saved version list:
   `reg_webapp/DESIGN.md` → "Workarounds"), the wrangler pin (`bunx wrangler@<pin> deploy`) in
   `.github/workflows/container-build.yml` and `.github/workflows/steward-deploy.yml`,
   which must stay equal (one Renovate regex manager moves both), and the `wasm-bindgen`
-  CLI pin in `.github/workflows/ci.yml`, which must equal the exact `wasm-bindgen`
-  version in `crates/reg-core-wasm/Cargo.toml`.
+  CLI pins in `.github/workflows/ci.yml`, `container-build.yml` and `release.yml`, which
+  must all equal the exact `wasm-bindgen` version in
+  `crates/reg-core-wasm/Cargo.toml`; neither Renovate nor a lint moves them.
 
 Record held-back packages and the constraint that holds them. Docker tag/digest pairs
 must identify the same exact multi-architecture image.
