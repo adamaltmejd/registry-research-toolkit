@@ -3823,8 +3823,14 @@ file's format is in [`reg_mona_runner/DESIGN.md`](../reg_mona_runner/DESIGN.md),
     census file does not list, or lists as failed; a column of a listed object it has no
     row for; a declared key the census file has not checked, or checked on other columns
     or marks (a key declared since the last run is checked on the next); and a declared
-    period column with values but no years under its declared encoding (a stale
-    `census_periods` list).
+    period column with values but no years under its declared encoding. That is
+    `period_holds_no_years` (the declared column or encoding is wrong) when the census
+    profiled the column as a period column, published no year under any encoding, and
+    counts as many values not reading as a year under the declared one (`not_year4` for
+    `year`, else `not_read:<encoding>`) as `values`. Otherwise it is
+    `period_years_unread`, a stale `census_periods` list. The counts are rounded up to
+    10, so fewer than 10 readable values can pass as none when the list is stale too and
+    nothing reads under its encoding.
 
   The worklist is the report's `census` object, one list per item kind above
   (`period_encoding`, `delivery`, `row_keys`, `coverage`), in table then column
