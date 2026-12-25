@@ -2831,6 +2831,16 @@ run_describe <- function() {
     )
   }
 
+  # `reg-mock calibrate` reads an `aggregates` schema 6 package only, and an older gate
+  # drops the columns it does not know and passes: stop here, not after the round trip.
+  pinned <- jsonlite::read_json(schema_path)
+  if (!identical(pinned$name, "aggregates") || !identical(as.integer(pinned$version), 6L)) {
+    stop(
+      schema_path, " is not the `aggregates` schema, version 6, which this describe_data.R ",
+      "writes: re-pin the gate first (regkit plugin, UPGRADING.md, \"Re-pin the gate files\")"
+    )
+  }
+
   # Share the project template's mock/real input check before any row scan.
   inputs_path <- file.path("src", "inputs.R")
   if (!file.exists(inputs_path)) {

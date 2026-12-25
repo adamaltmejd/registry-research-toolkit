@@ -2,7 +2,7 @@
 //! and `statistics_override` warning naming the column and stating its values will appear
 //! as labels) beside refusal twin (`identifier_statistics` on a catalog identifier,
 //! `unit_key_unknown`), plus an `#[ignore]` end-to-end R test executing the generated job
-//! through the pinned export gate and review renderer on a synthetic CSV delivery.
+//! through a pinned export gate and review renderer on a synthetic CSV delivery.
 //! Fails if `reg-mock describe` stops emitting byte-identical ASCII-only R, drops the
 //! `statistics_override` warning, stops refusing `statistics` on catalog identifiers, or
 //! lets a protected identifier, unoverridden free text, or sub-floor code leak into the
@@ -18,6 +18,7 @@ use arrow_array::cast::AsArray;
 use arrow_array::types::{Float64Type, Int64Type};
 use arrow_array::{Array, RecordBatch, StringArray};
 use parquet::arrow::arrow_reader::ParquetRecordBatchReaderBuilder;
+use reg_core::sha256_hex;
 use serde::Deserialize;
 use serde_json::Value;
 
@@ -274,7 +275,9 @@ fn describe_emits_ascii_script_with_override_warning() {
     let _ = fs::remove_dir_all(&dir);
 }
 
-/// A `project-setup` project at `proj` with its pinned gate; returns the mock data folder.
+/// A `project-setup` project at `proj`; returns the mock data folder. It pins this tree's
+/// gate, not the plugin's: that one moves only after a release, and `describe_data.R`
+/// writes the schema of the gate beside it.
 fn set_up_project(proj: &Path) -> PathBuf {
     let src_dir = proj.join("src");
     let mock_dir = proj.join(".regkit/mock-data");
@@ -285,14 +288,22 @@ fn set_up_project(proj: &Path) -> PathBuf {
     for name in ["disclosure.R", "staging.R", "inputs.R", "review.R"] {
         fs::copy(setup.join("template/src").join(name), src_dir.join(name)).unwrap();
     }
-    for name in [
-        "export_gate.R",
-        "cell_key.R",
-        "aggregates.schema.json",
-        "aggregates-min10.policy.json",
+    fs::copy(setup.join("pinned/cell_key.R"), src_dir.join("cell_key.R")).unwrap();
+    let mut run_r = fs::read_to_string(proj.join("run.R")).unwrap();
+    for (name, current) in [
+        ("export_gate.R", "export_gate.R"),
+        ("aggregates.schema.json", "schemas/aggregates.schema.json"),
+        (
+            "aggregates-min10.policy.json",
+            "schemas/aggregates-min10.policy.json",
+        ),
     ] {
-        fs::copy(setup.join("pinned").join(name), src_dir.join(name)).unwrap();
+        let bytes = fs::read(repo_root().join("reg_export_gate").join(current)).unwrap();
+        let shipped = fs::read(setup.join("pinned").join(name)).unwrap();
+        run_r = run_r.replace(&sha256_hex(shipped), &sha256_hex(&bytes));
+        fs::write(src_dir.join(name), bytes).unwrap();
     }
+    fs::write(proj.join("run.R"), run_r).unwrap();
     mock_dir
 }
 
