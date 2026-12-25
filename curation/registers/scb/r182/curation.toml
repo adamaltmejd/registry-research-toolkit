@@ -1373,43 +1373,43 @@ evidence = "private:ev-0600"
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2005-01-01..2005-12-31 where key = 'v3346' and release = 'r1011'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0601"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2007-01-01..2007-12-31 where key = 'v3346' and release = 'r1329'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0602"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2009-01-01..2009-12-31 where key = 'v3346' and release = 'r3250'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0603"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2011-01-01..2011-12-31 where key = 'v3346' and release = 'r4470'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0604"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2013-01-01..2013-12-31 where key = 'v3346' and release = 'r5771'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0605"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2015-01-01..2015-12-31 where key = 'v3346' and release = 'r9925'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0606"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0301 @2017-01-01..2017-12-31 where key = 'v3346' and release = 'r11904'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0607"
 
 [[statement]]
@@ -1421,43 +1421,43 @@ evidence = "private:ev-0608"
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2005-01-01..2005-12-31 where key = 'v3349' and release = 'r1011'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0609"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2007-01-01..2007-12-31 where key = 'v3349' and release = 'r1329'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0610"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2009-01-01..2009-12-31 where key = 'v3349' and release = 'r3250'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0611"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2011-01-01..2011-12-31 where key = 'v3349' and release = 'r4470'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0612"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2013-01-01..2013-12-31 where key = 'v3349' and release = 'r5771'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0613"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2015-01-01..2015-12-31 where key = 'v3349' and release = 'r9925'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0614"
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v0311 @2017-01-01..2017-12-31 where key = 'v3349' and release = 'r11904'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0615"
 
 [[statement]]
@@ -2615,7 +2615,7 @@ evidence = "private:ev-0807"
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v068 @2015-01-01..2015-12-31 where key = 'v3383' and release = 'r9925'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten 2004", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-0808"
 
 [[statement]]
@@ -8958,7 +8958,7 @@ caveat = "SCB documents no 1999 FoU Företagssektorn round. The meaning and unit
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: V001 @2001-01-01..2001-12-31 where key = 'v3320' and release = '2001'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Har företaget haft kostnader för FoU-verksamhet i Sverige med egen personal unde", "definition" = "Anger om företaget haft kostnader för FoU-verksamhet i Sverige med egen personal år 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Har företaget haft kostnader för FoU-verksamhet i Sverige med egen personal unde", "definition" = "Anger om företaget haft kostnader för FoU-verksamhet i Sverige med egen personal", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-1846"
 caveat = "SCB documents no column V001 on FoU Företagssektorn for 2001. The meaning is assumed from SCB's 2003 documentation of the same delivered name in this survey series; it is not confirmed for these rounds. The code list shown is the documented edition's; every delivered value is in it."
 
@@ -9112,7 +9112,7 @@ caveat = "SCB documents no column V026 on FoU Företagssektorn for 2001. The mea
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: V0301 @2001-01-01..2001-12-31 where key = 'v3346' and release = '2001'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter 2003", "definition" = "investeringar i byggnader,  mark och fastigheter 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "1000-tal kronor (KSEK)" } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i byggnader,  mark och fastigheter", "definition" = "investeringar i byggnader,  mark och fastigheter", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "1000-tal kronor (KSEK)" } }
 evidence = "private:ev-1868"
 caveat = "SCB documents no column V0301 on FoU Företagssektorn for 2001. The meaning and unit are assumed from SCB's 2003 documentation of the same delivered name in this survey series; it is not confirmed for these rounds."
 
@@ -9126,7 +9126,7 @@ caveat = "SCB documents no column V031 on FoU Företagssektorn for 2001. The mea
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: V0311 @2001-01-01..2001-12-31 where key = 'v3349' and release = '2001'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier 2003", "definition" = "investeringar i maskiner och inventarier 2003", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "1000-tal kronor (KSEK)" } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "investeringar i maskiner och inventarier", "definition" = "investeringar i maskiner och inventarier", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "1000-tal kronor (KSEK)" } }
 evidence = "private:ev-1870"
 caveat = "SCB documents no column V0311 on FoU Företagssektorn for 2001. The meaning and unit are assumed from SCB's 2003 documentation of the same delivered name in this survey series; it is not confirmed for these rounds."
 
@@ -9938,7 +9938,7 @@ caveat = "SCB documents no column V096 on FoU Företagssektorn for 2001. The mea
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: V1001 @2001-01-01..2001-12-31 where key = 'v3532' and release = '2001'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Har företaget haft kostader för FoU-verksamhet som lagts ut på andra enheter 2003", "definition" = "Anger om företaget haft kostnader för FoU som utförts av andra", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Har företaget haft kostader för FoU-verksamhet som lagts ut på andra enheter", "definition" = "Anger om företaget haft kostnader för FoU som utförts av andra", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false } }
 evidence = "private:ev-1986"
 caveat = "SCB documents no column V1001 on FoU Företagssektorn for 2001. The meaning is assumed from SCB's 2003 documentation of the same delivered name in this survey series; it is not confirmed for these rounds. The code list shown is the documented edition's; every delivered value is in it."
 
@@ -10169,14 +10169,14 @@ caveat = "SCB documents no column v0520 on FoU Företagssektorn for 2001. The me
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v068 @2012-01-01..2012-12-31 where key = 'v3383' and release = '2012'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten 2004", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "Antal" } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "Antal" } }
 evidence = "private:ev-2019"
 caveat = "SCB documents no column v068 on FoU Företagssektorn for 2012, 2014. The meaning and unit are assumed from SCB's 2015 documentation of the same delivered name in this survey series; it is not confirmed for these rounds."
 
 [[statement]]
 kind = "assert"
 subject = "foretagssektorn: v068 @2014-01-01..2014-12-31 where key = 'v3383' and release = '2014'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten 2004", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "Antal" } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Uppskattat antal årsverken i den egna  FoU-verksamheten", "definition" = "Årsverk = det arbete en heltidsanställd utför under ett år", "type" = "decimal", "length" = 53, "sensitive" = false, "identifier" = false, "unit" = "Antal" } }
 evidence = "private:ev-2020"
 caveat = "SCB documents no column v068 on FoU Företagssektorn for 2012, 2014. The meaning and unit are assumed from SCB's 2015 documentation of the same delivered name in this survey series; it is not confirmed for these rounds."
 
@@ -13811,6 +13811,12 @@ evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:13819:12053
 [[statement]]
 kind = "set"
 subject = "var:investeringar-i-byggnader-mark-och-fastigheter-2003"
+fields = { "description" = "Företagets investeringar i byggnader, mark och fastigheter." }
+evidence = "The provider's label and definition end in the year of the one documented collection, 2003, which is not true of the other years; this description says the same without it.\ncatalog:variable_text:scb/fou/investeringar-i-byggnader-mark-och-fastigheter-2003:2003-01-01:2003-12-31"
+
+[[statement]]
+kind = "set"
+subject = "var:investeringar-i-byggnader-mark-och-fastigheter-2003"
 fields = { "sets" = [] }
 evidence = "Källkolumnen är en ogenomskinlig kod och etiketten anger investeringsslaget.\ncatalog:variable_text:13820:17167:17532"
 
@@ -13843,6 +13849,12 @@ kind = "set"
 subject = "var:v031"
 fields = { "tags" = ["research"] }
 evidence = "Id är en ogenomskinlig källkod.\ncatalog:variable_text:13822:12784:13149"
+
+[[statement]]
+kind = "set"
+subject = "var:investeringar-i-maskiner-och-inventarier-2003"
+fields = { "description" = "Företagets investeringar i maskiner och inventarier." }
+evidence = "The provider's label and definition end in the year of the one documented collection, 2003, which is not true of the other years; this description says the same without it.\ncatalog:variable_text:scb/fou/investeringar-i-maskiner-och-inventarier-2003:2003-01-01:2003-12-31"
 
 [[statement]]
 kind = "set"
@@ -17327,7 +17339,7 @@ evidence = "Etiketten och frågetexten anger arbetstid i timmar; källans enhet 
 [[statement]]
 kind = "set"
 subject = "var:v001"
-fields = { "description" = "Anger om företaget haft kostnader för FoU-verksamhet i Sverige med egen personal under 2003." }
+fields = { "description" = "Anger om företaget haft kostnader för FoU-verksamhet i Sverige med egen personal." }
 evidence = "Etiketten är avklippt efter 80 tecken; definitionen i r394 och den fullständiga formuleringen ger \"under 2003\".\n0.74.0 catalog, key v3320, releases 2001, r394; reg_meta.db:occurrence:135125,135363"
 
 [[statement]]
