@@ -469,6 +469,67 @@ fn years(period: &Period) -> Result<Option<Vec<i32>>, ()> {
     Ok(Some((first..=last).collect()))
 }
 
+/// The years of the files one period item comes in, from its first and last day: a
+/// school year (1 July to 30 June) is a file named by its first year, else each calendar
+/// year it touches is one.
+fn item_years(first: &str, last: &str) -> std::ops::RangeInclusive<i32> {
+    let year = |iso: &str| iso[..4].parse::<i32>().expect("an ISO day");
+    let school = first.ends_with("-07-01") && last.ends_with("-06-30");
+    year(first)..=year(last) - i32::from(school)
+}
+
+/// A file's `delivery` spelling as the year and days of one year's file, `None` for a
+/// delivery of several years.
+///
+/// # Errors
+///
+/// A spelling outside the period grammar.
+fn one_year_delivery(delivery: &str) -> Result<Option<(i32, Vec<Period>)>, ()> {
+    let items: Vec<(String, String)> = delivery
+        .split(',')
+        .map(|t| t.trim().parse().map(reg_core::Period::iso_bounds))
+        .collect::<Result<_, _>>()
+        .map_err(|_| ())?;
+    let years: BTreeSet<i32> = items.iter().flat_map(|(a, b)| item_years(a, b)).collect();
+    let (Some(&year), 1) = (years.first(), years.len()) else {
+        return Ok(None);
+    };
+    let days = items
+        .into_iter()
+        .map(|(start, last)| Period {
+            start: Some(start),
+            end: Some(reg_core::next_iso_day(&last)),
+        })
+        .collect();
+    Ok(Some((year, days)))
+}
+
+/// Whether the rows of an order file say their own year: it has a row filter, the
+/// runner's period column (a row key placing no variable), or a column that its sources'
+/// `delivery.period` names.
+fn has_period_column(file: &manifest::File, project: &ProjectData) -> bool {
+    file.row_filter.is_some()
+        || file
+            .columns
+            .iter()
+            .any(|c| c.role == manifest::Role::RowKey && c.refs.is_empty())
+        || file
+            .columns
+            .iter()
+            .flat_map(|c| &c.refs)
+            .filter_map(|r| {
+                let source = project.sources.iter().find(|s| s.name() == r.source)?;
+                source.delivery()?.period.as_ref()
+            })
+            .flat_map(|p| std::iter::once(&p.column).chain(&p.end_column))
+            .any(|stated| {
+                let stated = reg_core::fold_identity(stated);
+                file.columns
+                    .iter()
+                    .any(|c| reg_core::fold_identity(&c.name) == stated)
+            })
+}
+
 /// Validate `project_data.json` structurally and return the parsed document.
 pub(crate) fn check_project(project: &Value) -> Result<ProjectData, Vec<Refusal>> {
     reg_core::project::check(project).map_err(|result| {
@@ -960,10 +1021,33 @@ impl<'a> Context<'a> {
             let spell = file.row_filter.as_ref().map_or_else(Vec::new, spell_ranges);
             years
                 .retain(|&y| spell.is_empty() || crate::generate::spell_range(&spell, y).is_some());
+            let delivery = file
+                .delivery
+                .as_deref()
+                .map(one_year_delivery)
+                .transpose()
+                .unwrap_or_else(|()| {
+                    refusals.push(Refusal::new(
+                        "answer_invalid",
+                        file.name.clone(),
+                        "the order file's delivery is not a period: save the materialize \
+                         answer again",
+                    ));
+                    None
+                })
+                .flatten();
+            // Without a period column the runner extracts one delivery, whole: one of a
+            // single year is that year, however the order spells the request.
+            let own = delivery.filter(|_| !has_period_column(file, self.project));
+            if let Some((year, _)) = &own {
+                years = BTreeSet::from([*year]);
+            }
             built.file.years = years.into_iter().collect();
             // Each file year, not their span: a gap year's value sets are not extracted.
-            let file_years: Vec<Period> =
-                built.file.years.iter().map(|&y| year_period(y)).collect();
+            let file_years: Vec<Period> = own.map_or_else(
+                || built.file.years.iter().map(|&y| year_period(y)).collect(),
+                |(_, days)| days,
+            );
             for column in &file.columns {
                 let row_filter = file.row_filter.as_ref().filter(|f| f.column == column.name);
                 // The runner's period column: a row key placing no variable. It has no
@@ -1632,16 +1716,12 @@ impl<'a> Context<'a> {
                     }
                 }
                 Source::Manual(manual) => {
-                    let years: Vec<Option<i32>> = match manual.period.intervals() {
+                    let years: Vec<Option<i32>> = match manual.period.items() {
                         Ok(Some(items)) => {
-                            let year = |iso: &str| iso[..4].parse::<i32>().expect("an ISO day");
+                            // Per item: merged, two items can lose a year of one.
                             let years: BTreeSet<i32> = items
                                 .iter()
-                                .flat_map(|(lo, hi)| {
-                                    // A school year (from 1 July) is one file, named by its first year.
-                                    let last = year(hi) - i32::from(lo.ends_with("-07-01"));
-                                    year(lo)..=last.max(year(lo))
-                                })
+                                .flat_map(|(first, last)| item_years(first, last))
                                 .collect();
                             years.into_iter().map(Some).collect()
                         }
