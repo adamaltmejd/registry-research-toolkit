@@ -291,9 +291,12 @@ month (`201813`) and a `yyyymmdd` that is not eight digits naming a calendar day
 number by its range; the digit count comes first, as style 112 would read `180101` as a
 day. A fractional number (`20180101.5`, tested exactly in the column's own type with
 `col = ROUND(col, 0, 1)`) reads as NULL under any integer encoding. A NULL or unparseable period value
-matches no range and is left out of a filtered file; a second query counts those rows
-for `run_log.csv` (`rows_without_period`, an aggregate, empty for an unfiltered file,
-which keeps every row). The filter and the count read the same value. Another type for
+matches no range and is left out of a filtered file, unless the filter has `keep_undated`
+(a request for the whole delivery,
+[../crates/DESIGN.md](../crates/DESIGN.md), "Order file"): the `WHERE` then also takes a
+NULL value, and `filter` in `run_log.csv` says `OR no period`. A second query counts those
+rows, left out or kept, for `run_log.csv` (`rows_without_period`, an aggregate, empty for
+an unfiltered file). The filter and the count read the same value. Another type for
 an encoding (a date column read as `year`) is refused before any query rather than
 guessed.
 
@@ -308,9 +311,9 @@ like any other: the stated type is never read on MONA. The only difference is th
 a row when `start <= to` and (`end IS NULL OR end >= from`), the end read by the same
 `period_key` as the start, so blank or unreadable text is NULL, an open spell, and kept.
 An absent bound drops its test; a range without `to` tests `start IS NOT NULL`, so a
-NULL or unreadable start is left out and counted in `rows_without_period` as for any
-filtered file. The end column's type is resolved after the start's and checked against
-the encoding the same way. Each bound is still one parameter (`to` against the start,
+NULL or unreadable start is left out, unless `keep_undated`, and counted in
+`rows_without_period` as for any filtered file. The end column's type is resolved after the
+start's and checked against the encoding the same way. Each bound is still one parameter (`to` against the start,
 `from` against the end), so the 2,100 count with a code filter is unchanged; the
 code filter is ANDed as before. `filter` in `run_log.csv` names both columns
 (`Start-Stop (yyyymmdd): 2019-01-01..`). An `end_column` naming the period column is

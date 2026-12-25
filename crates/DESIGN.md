@@ -3014,9 +3014,9 @@ Ordered columns come first in logical request order (wide members in numeric mem
 order), then held row keys in stable key order, with exact duplicates emitted once.
 Several logical sources sharing a file share its row filter. Union their requested row
 ranges and report that every column in that file is extracted over that union; never
-silently claim per-column row restriction (confirmed by maintainer 2026-10-29). For annual
-physical SQL tables, emit one file per year without a row filter; apply union OR only
-inside a physical table spanning multiple requested periods. No joins, stacks, pivots,
+silently claim per-column row restriction (confirmed by maintainer 2026-10-29). Annual
+physical SQL tables yield one file per year; apply union OR only inside a physical table
+spanning multiple requested periods. No joins, stacks, pivots,
 recodes or researcher display-name renames run in MONA.
 
 **Positional pivots need real targets.** The catalog's `sos/par/ids.toml` anchors the
@@ -3114,10 +3114,11 @@ finite half-open end; it never copies `2021-01-01` into the inclusive runner bou
 After minting the adopted steward slot definitions, select their thirty bindings plus
 `P1105_LopNr_PersonNr` once. Physical-table naming yields `swecov_sos_sv.dta`
 (maintainer 2026-10-29). A provider delivering one physical SQL table per year, such as
-LISA per year, instead yields one file per annual table with no row filter. The union OR
-filter applies only when one physical table spans several requested periods; it unites
-the requested ranges for that file, with any inclusion-over-request reported. This
-confirms the existing union-filter rule (maintainer 2026-10-29).
+LISA per year, instead yields one file per annual table, with no row filter where the
+table has no period column. The union OR filter applies only when one physical table
+spans several requested periods; it unites the requested ranges for that file, with any
+inclusion-over-request reported. This confirms the existing union-filter rule (maintainer
+2026-10-29).
 
 **Physical-table filenames (maintainer 2026-10-29).** A file is named after its physical
 table (`schema_name` first when it has one), not after a variant or the requested period;
@@ -3135,16 +3136,26 @@ file per physical table/delivery, all identifiers/types resolved before rows are
 parameterized filters, atomic per-order failure cleanup, success archive and
 metadata-only logs. Encodings remain `year`, `yyyymm`, `yyyymmdd`, `date`; finer bounds
 widen to the encoded grain and are reported. `row_filter = {column, end_column?, encoding,
-ranges[]}` keeps sorted disjoint ranges joined with OR (with `end_column`, by spell
-overlap: "Spell overlap"); each range has optional inclusive
-`from`/`to` bounds. Write every finite bound, also at the edge of the stated delivery and
-when the request covers the whole of it (maintainer 2026-12-25): the table may hold rows
-past what the steward states. Omit one only where the delivery and the request are both
-open, and the filter itself only where no range has a bound, since it would drop rows
-without a period and select no year. Preserve interrupted and open-ended ranges.
-NULL/unparseable period values do not pass a filter; `run_log.csv` counts the rows a
-filtered file leaves out for one (`rows_without_period`). Unfilterable pooled holdings
-report that all rows are included; they do not pretend that selecting columns restricts rows.
+ranges[], keep_undated?}` keeps sorted disjoint ranges joined with OR (with `end_column`,
+by spell overlap: "Spell overlap"); each range has optional inclusive `from`/`to` bounds.
+Preserve interrupted and open-ended ranges. A request narrower than the stated delivery
+writes every finite bound, also at the delivery's edge, since the table may hold rows past
+what the steward states, and omits one only where the delivery and the request are both
+open.
+
+A request that covers every held day, after widening, writes only the upper bound, the last
+stated day, with `keep_undated`, which also keeps a row without a readable period
+(maintainer 2026-12-25). A researcher gets what they order: a later year is outside the
+order's permission, and one that another table also delivers would come twice. The lower
+end and undated rows are not cut, since a wrong stated start or a missing date would lose
+rows silently. So such a file can hold rows from before the stated start, from a gap inside
+the delivery's years, or without a period, whichever year they are from. A delivery with no stated end gets no
+filter.
+
+NULL/unparseable period values pass no filter without `keep_undated`; `run_log.csv` counts
+a filtered file's rows with one (`rows_without_period`), left out or kept. Unfilterable
+pooled holdings report that all rows are included; they do not pretend that selecting
+columns restricts rows.
 
 The manifest always specifies its format, the project's; neither the server nor the
 runner supplies a default. Preserve Stata aliases, exact large-number handling,
@@ -3187,7 +3198,8 @@ and "MONA mode"). An order is neither disclosure approval nor an export receipt.
   `validate`, `order` and `materialize_order` refuse `delivery.{path,file,files,layout}`,
   `binding.stored`, and `delivery.period` on a row-filtered file as
   `delivery_in_manifest`. `delivery.period` is permitted when the source's files have no
-  `row_filter` (a table without a period column, or both its years and the request open);
+  `row_filter` (a table without a period column, or a request for the whole of a delivery
+  with no stated end);
   manual sources keep their delivery facts.
 - A partition member is selected when it places a requested entry; a sibling without
   that column is no gap. A projection serves a (table, variable) only over the requested
@@ -3558,9 +3570,8 @@ re-derives it (`holdings_period_source_mismatch`) and refuses a foreign column, 
 key with `period_key = "column"` keeps reading the start.
 
 **Order file.** `row_filter` gains optional `end_column`. Ranges are computed from the
-requested days as for any filtered file (union, widened to the encoding's grain, every
-finite bound written). With `end_column`, a range keeps a row when
-`start <= to` and (`end IS NULL` or `end >= from`); an absent bound drops its test.
+requested days, and `keep_undated` set, as for any filtered file (above). With
+`end_column`, a range keeps a row when `start <= to` and (`end IS NULL` or `end >= from`); an absent bound drops its test.
 `row_filter_widened` and `row_filter_union` are reported as for any filtered file, and
 `rows_spell_overlap` in place of `rows_unfiltered`, to each source when the file holds
 held days it did not request: "Spells that overlap your period are included, with the
@@ -3574,8 +3585,9 @@ NULL: such a spell is kept, never silently dropped. A high sentinel (`9999-12-31
 with a low sentinel such as `0` or `19000101`.
 
 **NULL start.** As for any filtered file (#2620): a row whose start is NULL or
-unreadable is dropped and counted in `run_log.csv` (`rows_without_period`). A range
-without `to` therefore tests `start IS NOT NULL` itself.
+unreadable is dropped unless the filter has `keep_undated`, and counted in `run_log.csv`
+(`rows_without_period`) either way. A range without `to` therefore tests
+`start IS NOT NULL` itself.
 
 **Runner and mock.** `extract.R` resolves the end column's type after the start's,
 checks it against the encoding, and binds each bound once (`to` against the start,

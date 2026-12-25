@@ -157,6 +157,17 @@ test_that("a column entered by hand is named on the console before the database 
   )
 })
 
+test_that("a whole-delivery order, which keeps rows without a period, is accepted", {
+  # Fails if the runner refuses the order the server writes for a whole delivery, its
+  # filter's keep_undated, as malformed (6) on MONA instead of reaching the connection,
+  # which fails here (2).
+  base <- export_root(
+    text = list(`900` = order_text("shared-file-whole-delivery", identity))
+  )
+  run <- run_runner(base)
+  expect_identical(run$status, 2L)
+})
+
 test_that("a fetch_rows that is not a positive whole number is a setup failure (2)", {
   # Zero, a fraction, a string or null must stop the run, not reach dbFetch.
   base <- export_root()

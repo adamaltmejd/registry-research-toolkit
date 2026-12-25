@@ -1,5 +1,5 @@
 {
-  "note": "Fails if sources that jointly request a shared table's whole delivery get a file without both year bounds, so rows of a later year in the table are delivered, or lose their union findings though each column is extracted over all four years.",
+  "note": "Fails if sources that jointly request a shared table's whole delivery get a filter with a lower bound or one that drops rows without a period, so rows are lost to a wrong stated start or a missing date; or no upper bound, so rows of a later year are delivered; or lose their union findings though each column is extracted over all four years.",
   "project": {
     "schema_version": "11.0.0",
     "extract_format": "dta",

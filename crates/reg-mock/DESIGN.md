@@ -235,7 +235,8 @@ range (a row key's period can bring one) holds no kept spell and is left out of 
 file, and a spec holding one is refused (`spell_year`), as is a range bound that is no
 ISO day or a `from` after its `to` (`spell_range_invalid`). A missing end is NULL, an
 open spell, never a missing-value code, which the runner could read as a day before the
-request. Without a row filter (a table without a period column) the order file names
+request. Without a row filter (a table without a period column, or a whole delivery with no
+stated end) the order file names
 neither the end column nor the encoding; when `project_data.json` states
 `delivery.period`, `compile` applies its period columns and encoding (replacing #2670
 item 2's manifest v10), and otherwise the mock draws both columns independently.

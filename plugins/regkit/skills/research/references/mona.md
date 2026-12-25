@@ -153,8 +153,9 @@ steward's `order_instructions` (in `data.steward_config.presentation` of
 the extract; the files land in the project's `PXXXX_Data`, one per delivered table (a
 register delivered per year gives one file per year), with a `run_log.csv` whose row
 and column counts can be checked against the order (`rows_counted` is the count the
-extract made before writing), and which counts the rows a period
-filter left out for a missing or unreadable period value (`rows_without_period`). A column the project enters by hand in a
+extract made before writing), and which counts the rows of a
+period-filtered file with a missing or unreadable period value (`rows_without_period`):
+left out, or kept where the `filter` column says `OR no period`. A column the project enters by hand in a
 catalog source is extracted by its name, and the run prints a `manual` line naming it
 (and the steward's reason when the steward declined to offer it): the data manager
 checks the approval covers it. A source entered by hand is added by hand. The project holds none of the steward's tools.
