@@ -15,3 +15,21 @@ kind = "set"
 subject = "var:other"
 fields = { description = "Other income.", unit = "SEK" }
 evidence = "Replaces the provider's definition beside a unit."
+
+[[statement]]
+kind = "set"
+subject = "var:published"
+fields = { sets = ["income"] }
+evidence = "Both columns hold income."
+
+[[statement]]
+kind = "set"
+subject = "var:other"
+fields = { sets = ["income"] }
+evidence = "Both columns hold income."
+
+[[statement]]
+kind = "set"
+subject = "set:income"
+fields = { description = "Income before tax, by table." }
+evidence = "Describes what the members hold."
