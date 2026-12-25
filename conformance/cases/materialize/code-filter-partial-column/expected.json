@@ -1,0 +1,50 @@
+{
+  "findings": [
+    {
+      "code": "form_change",
+      "level": "info",
+      "message": "demo/held/value changes form. From 2019, the column name changes from Old to New.",
+      "path": "/sources/0/bindings/0",
+      "period": {
+        "end": "2021-01-01",
+        "start": "2017-01-01"
+      },
+      "source": "v",
+      "table": "demo/held",
+      "table_name": "Held reference metadata",
+      "variable": "demo/held/value",
+      "variable_name": "Value"
+    },
+    {
+      "code": "filter_codes_unchecked",
+      "level": "warning",
+      "message": "demo/held/late has no documented code list here, so the filter's codes are passed on unchecked.",
+      "path": "/sources/0/bindings/1/filter",
+      "source": "v",
+      "variable": "demo/held/late",
+      "variable_name": "Late measure"
+    },
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "There is no data on demo/held/late in demo/held for 2017 to 2018. That part of the period will not be delivered. The order still has the column Late with rows from 2017 to 2018; what it holds then is not ordered as demo/held/late and may be another variable's values.",
+      "path": "/sources/0/bindings/1",
+      "period": {
+        "end": "2019-01-01",
+        "start": "2017-01-01"
+      },
+      "source": "v",
+      "table": "demo/held",
+      "table_name": "Held reference metadata",
+      "variable": "demo/held/late",
+      "variable_name": "Late measure"
+    },
+    {
+      "code": "filter_column_missing",
+      "level": "error",
+      "message": "A file of this table does not hold the filtered variable for 2017 to 2018, so selecting its rows by code would drop every row from then, in all its columns. Narrow the period to the years that hold it, or remove the filter.",
+      "path": "/sources/0/bindings/1/filter",
+      "source": "v"
+    }
+  ]
+}

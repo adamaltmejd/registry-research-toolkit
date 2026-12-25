@@ -1,0 +1,175 @@
+{
+  "clips": [
+    {
+      "binding": 0,
+      "ordered": [
+        {
+          "end": "2024-07-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "requested": [
+        {
+          "end": "2025-01-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "source": "h",
+      "variable": "demo/waves/kod"
+    },
+    {
+      "binding": 1,
+      "ordered": [
+        {
+          "end": "2024-07-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "requested": [
+        {
+          "end": "2025-01-01",
+          "start": "2024-01-01"
+        }
+      ],
+      "source": "h",
+      "variable": "demo/waves/alt"
+    }
+  ],
+  "extract_format": "parquet",
+  "files": [
+    {
+      "columns": [
+        {
+          "name": "Kod",
+          "refs": [
+            {
+              "binding": 0,
+              "period": {
+                "end": "2024-07-01",
+                "start": "2024-01-01"
+              },
+              "source": "h",
+              "spelling": "Kod",
+              "table": "demo/waves/h",
+              "variable": "demo/waves/kod"
+            }
+          ],
+          "role": "ordered",
+          "storage": {
+            "length": null,
+            "precision": 10,
+            "scale": 0,
+            "type": "int"
+          }
+        },
+        {
+          "name": "Alt",
+          "refs": [
+            {
+              "binding": 1,
+              "period": {
+                "end": "2024-07-01",
+                "start": "2024-01-01"
+              },
+              "source": "h",
+              "spelling": "Alt",
+              "table": "demo/waves/h",
+              "variable": "demo/waves/alt"
+            }
+          ],
+          "role": "ordered",
+          "storage": {
+            "length": null,
+            "precision": 10,
+            "scale": 0,
+            "type": "int"
+          }
+        },
+        {
+          "name": "Id",
+          "refs": [
+            {
+              "binding": null,
+              "period": {
+                "end": "2025-01-01",
+                "start": "2024-01-01"
+              },
+              "source": "h",
+              "spelling": "Id",
+              "table": "demo/waves/h",
+              "variable": "demo/waves/id"
+            }
+          ],
+          "role": "row_key",
+          "storage": {
+            "length": null,
+            "precision": 10,
+            "scale": 0,
+            "type": "int"
+          }
+        }
+      ],
+      "delivery": "2024",
+      "name": "halves",
+      "schema": "dbo",
+      "table": "Halves"
+    }
+  ],
+  "findings": [
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "demo/waves/kod has data in demo/waves/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period is not ordered; remove the pin to order it. The order still has the column Kod with rows from July to December 2024; their codes are not the pinned classification's.",
+      "path": "/sources/0/bindings/0",
+      "period": {
+        "end": "2025-01-01",
+        "start": "2024-07-01"
+      },
+      "source": "h",
+      "successor_fqid": null,
+      "table": "demo/waves/h",
+      "variable": "demo/waves/kod"
+    },
+    {
+      "code": "period_clipped",
+      "level": "info",
+      "message": "demo/waves/alt has data in demo/waves/h for July to December 2024 without codes from class/kind/v1, the classification pinned on this column. That part of the period is not ordered; remove the pin to order it. The order still has the column Alt with rows from July to December 2024; what it holds then is not ordered as demo/waves/alt and may be another variable's values.",
+      "path": "/sources/0/bindings/1",
+      "period": {
+        "end": "2025-01-01",
+        "start": "2024-07-01"
+      },
+      "source": "h",
+      "successor_fqid": null,
+      "table": "demo/waves/h",
+      "variable": "demo/waves/alt"
+    },
+    {
+      "code": "rows_unfiltered",
+      "level": "info",
+      "message": "Rows from July to December 2024 are included because this table has no year column.",
+      "path": "/sources/0",
+      "period": null,
+      "source": "h",
+      "successor_fqid": null,
+      "table": null,
+      "variable": null
+    }
+  ],
+  "provenance": {
+    "catalog": {
+      "release": "dev",
+      "schema": "21"
+    },
+    "holdings": {
+      "owner": "fixture"
+    },
+    "mode": "steward_holdings",
+    "project": {
+      "name": "Pinned halves",
+      "schema_version": "10.1.0"
+    },
+    "steward": "fixture"
+  },
+  "version": 9
+}

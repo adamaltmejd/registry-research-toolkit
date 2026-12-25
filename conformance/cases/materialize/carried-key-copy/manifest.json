@@ -1,0 +1,54 @@
+{
+  "clips": [],
+  "extract_format": "parquet",
+  "files": [
+    {
+      "columns": [
+        {
+          "name": "Id",
+          "refs": [
+            {
+              "binding": 0,
+              "period": {
+                "end": "2020-01-01",
+                "start": "2017-01-01"
+              },
+              "source": "a",
+              "spelling": "Id",
+              "table": "demo/owners",
+              "variable": "demo/owners/id"
+            }
+          ],
+          "role": "ordered",
+          "storage": {
+            "length": null,
+            "precision": 10,
+            "scale": 0,
+            "type": "int"
+          }
+        }
+      ],
+      "delivery": "2017..2019",
+      "name": "owners",
+      "schema": "dbo",
+      "table": "Owners"
+    }
+  ],
+  "findings": [],
+  "provenance": {
+    "catalog": {
+      "release": "dev",
+      "schema": "21"
+    },
+    "holdings": {
+      "owner": "fixture"
+    },
+    "mode": "steward_holdings",
+    "project": {
+      "name": "Carried key copy",
+      "schema_version": "10.1.0"
+    },
+    "steward": "fixture"
+  },
+  "version": 9
+}

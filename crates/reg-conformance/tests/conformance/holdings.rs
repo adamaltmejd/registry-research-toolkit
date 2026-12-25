@@ -6,7 +6,9 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use reg_conformance::{Scratch, cached_reader_artifact, fixture, holdings_case, pinned_holdings};
+use reg_conformance::{
+    Scratch, cached_reader_artifact, cases, fixture, holdings_case, pinned_holdings,
+};
 use serde_json::Value;
 
 use crate::common::cli::{Ran, column, exec, execute, reg_build, verify_holdings};
@@ -498,11 +500,27 @@ fn schema_keyed_export_holds_one_name_in_two_schemas() {
 fn one_placement_in_two_spaces_is_two_databases_copies() {
     // Fails if the duplicate-placement check ignores the space (the aux copy of Part A
     // refuses beside the dbo original even in its own space), if it stops refusing
-    // within one space (the single-space compile publishes), or if a table is stored
-    // in another space than its schema's.
+    // within one space (the single-space compile publishes), if a table is stored
+    // in another space than its schema's, or if the orderable count lets the key `main`
+    // places take away the only column of a table that carries it in `aux`: an order of
+    // `aux` draws that column, so its table is not blocked.
     let dir = Scratch::new("export-spaces").unwrap();
     let root = locked_copy(dir.path()).unwrap();
     steward::split_schemas(&root).unwrap();
+    append(
+        &root.join("storage.csv"),
+        "aux,Owner keys,BASE TABLE,Id,int,,10,0,1\n",
+    )
+    .unwrap();
+    let carried = read(&cases().join("materialize/fixture/carried-key.toml")).unwrap();
+    append(
+        &root.join("holdings.toml"),
+        &format!(
+            "\n{}",
+            carried.replace("[[table]]\n", "[[table]]\nschema_name = \"aux\"\n")
+        ),
+    )
+    .unwrap();
     let out = dir.path().join("spaces.db");
     compile(dir.path(), &out)
         .refused(&["inventory_cell_conflict: undeclared duplicate physical placement"]);
@@ -516,6 +534,14 @@ fn one_placement_in_two_spaces_is_two_databases_copies() {
              JOIN holding_space s ON s.id=h.space WHERE h.physical_name='Part A' ORDER BY 1"
         ),
         ["aux aux 2", "dbo main 1"]
+    );
+    assert_eq!(
+        column(
+            &out,
+            "SELECT b.reason FROM holding_blocked b JOIN holding_table h ON h.id=b.holding_id
+             WHERE h.physical_name='Owner keys'"
+        ),
+        Vec::<String>::new()
     );
 }
 

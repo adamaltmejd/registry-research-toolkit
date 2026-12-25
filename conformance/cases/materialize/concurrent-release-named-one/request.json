@@ -1,0 +1,28 @@
+{
+  "note": "The releases \"2017 - 2018\" and \"2018 - 2019\" of demo/waves/t share 2018 and their files have no year column. Naming one still opens both, so 2018 comes in both files. Fails if that is not said: what a file reads is judged by what it serves, not by what the source asked of any file.",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "One release named",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "w",
+        "table": "demo/waves/t",
+        "period": {
+          "from": 2017,
+          "to": 2019
+        },
+        "releases": [
+          "2018 - 2019"
+        ],
+        "bindings": [
+          {
+            "variable": "demo/waves/score"
+          }
+        ]
+      }
+    ]
+  }
+}

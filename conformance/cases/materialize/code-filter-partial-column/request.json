@@ -1,0 +1,33 @@
+{
+  "note": "Fails if a code filter on a column that holds its variable over part of a pooled file is accepted: the runner would drop every 2017 and 2018 row, in the other variable's column too. Late is mapped from 2019. Also fails if the gap's finding leaves out that the file still has the column in those years.",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Partial filter column",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "v",
+        "table": "demo/held",
+        "period": {
+          "from": 2017,
+          "to": 2020
+        },
+        "bindings": [
+          {
+            "variable": "demo/held/value"
+          },
+          {
+            "variable": "demo/held/late",
+            "filter": {
+              "codes": [
+                "7"
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

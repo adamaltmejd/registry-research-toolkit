@@ -46,3 +46,14 @@
 {"kind":"occurrence","provider":"demo","register":"spells","table":"benefit","column":"Amount","source_key":"amount","label":"Benefit amount","dtype":"int","from":"2017-01-01","to":"2020-12-31"}
 {"kind":"occurrence","provider":"demo","register":"spells","table":"benefit","column":"Start","source_key":"start","label":"Spell start","dtype":"int","from":"2017-01-01","to":"2020-12-31"}
 {"kind":"occurrence","provider":"demo","register":"spells","table":"benefit","column":"Stop","source_key":"stop","label":"Spell end","dtype":"int","from":"2017-01-01","to":"2020-12-31"}
+{"kind":"value_set","items":[{"code":"1","label":"First"},{"code":"2","label":"Second"}],"names":["kind"]}
+{"kind":"table","provider":"demo","register":"waves","table":"h","name":"Halves"}
+{"kind":"release","provider":"demo","register":"waves","table":"h","release":"h1","name":"2024 spring","from":"2024-01-01","to":"2024-06-30","grain":"half","edition":"final"}
+{"kind":"release","provider":"demo","register":"waves","table":"h","release":"h2","name":"2024 autumn","from":"2024-07-01","to":"2024-12-31","grain":"half","edition":"final"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h1","column":"Id","source_key":"id","label":"Respondent","dtype":"int","identifier":true}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Id","source_key":"id","label":"Respondent","dtype":"int","identifier":true}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h1","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Kod","source_key":"code","label":"Code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h1","column":"Alt","source_key":"alt","label":"Alternative code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Alt","source_key":"alt","label":"Alternative code","dtype":"int","valueset":"kind"}
+{"kind":"occurrence","provider":"demo","register":"waves","table":"h","release":"h2","column":"Other","source_key":"other","label":"Other measure","dtype":"int"}

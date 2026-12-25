@@ -1,0 +1,28 @@
+# Synthetic: one file of demo/waves/h over 2024 with no period column, so it is read
+# whole. Its column Alt is demo/waves/alt to June and demo/waves/other from July.
+# Appended to holdings.toml.
+[[table]]
+physical_name = "Halves"
+disposition = "dated"
+delivery = "2024"
+table_pids = ["demo/waves/h"]
+locator = "fixture:halves"
+
+[[table.key]]
+entity = ["demo/waves/id"]
+time = []
+locator = "fixture:halves-key"
+
+[[table.column]]
+name = "Alt"
+locator = "fixture:halves-alt"
+[[table.column.mapping]]
+table_pid = "demo/waves/h"
+variable_pid = "demo/waves/alt"
+delivery = "2024-H1"
+locator = "fixture:halves-alt"
+[[table.column.mapping]]
+table_pid = "demo/waves/h"
+variable_pid = "demo/waves/other"
+delivery = "2024-H2"
+locator = "fixture:halves-alt-reused"

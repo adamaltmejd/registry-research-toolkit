@@ -1,0 +1,19 @@
+# Synthetic: a derived table that only carries the Owners identifier, over the years
+# Owners holds it too.
+[[table]]
+physical_name = "Owner keys"
+disposition = "dated"
+delivery = "2017..2019"
+locator = "fixture:carried-key"
+
+[[table.column]]
+name = "Id"
+locator = "fixture:carried-key"
+[[table.column.mapping]]
+variable_pid = "demo/owners/id"
+carried = true
+locator = "fixture:carried-key"
+
+[[table.key]]
+entity = ["demo/owners/id"]
+locator = "fixture:carried-key"

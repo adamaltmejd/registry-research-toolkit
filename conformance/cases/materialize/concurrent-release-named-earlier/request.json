@@ -1,0 +1,28 @@
+{
+  "note": "The releases \"2017 - 2018\" and \"2018 - 2019\" of demo/waves/t share 2018 and their files have no year column. Naming the earlier one still opens both, and the later release's table sorts first, so the order check meets 2019 before 2017. Fails if the shared year then goes unsaid. Oracle: the fixture's releases, their files' deliveries and crates/DESIGN.md (order findings).",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Earlier release named",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "w",
+        "table": "demo/waves/t",
+        "period": {
+          "from": 2017,
+          "to": 2019
+        },
+        "releases": [
+          "2017 - 2018"
+        ],
+        "bindings": [
+          {
+            "variable": "demo/waves/score"
+          }
+        ]
+      }
+    ]
+  }
+}

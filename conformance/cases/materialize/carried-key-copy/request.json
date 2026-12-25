@@ -1,0 +1,25 @@
+{
+  "note": "Fails if binding a table's person key also orders a derived table that only carries that key (`carried`): an unasked list of persons with no finding. Owners holds the identifier over the same years, so the file list is Owners alone.",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Carried key copy",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "a",
+        "table": "demo/owners",
+        "period": {
+          "from": 2017,
+          "to": 2019
+        },
+        "bindings": [
+          {
+            "variable": "demo/owners/id"
+          }
+        ]
+      }
+    ]
+  }
+}

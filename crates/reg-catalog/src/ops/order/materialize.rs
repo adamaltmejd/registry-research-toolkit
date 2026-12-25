@@ -12,6 +12,7 @@
 //! located finding; nothing partial is returned.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 
 use reg_core::IssueLevel;
 use reg_core::days::{Span, merge, minus, overlap};
@@ -25,7 +26,7 @@ use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, 
 use rusqlite::{Connection, Row, named_params};
 use serde_json::Value;
 
-use super::{Issue, LogicalOrder, OrderEntry, check, project, reported_gaps, words};
+use super::{Issue, LogicalOrder, OrderClip, OrderEntry, check, project, reported_gaps, words};
 use crate::holdings::Steward;
 use crate::ops::{Params, Server, iso_day};
 use crate::{Code, Error, rows};
@@ -153,6 +154,9 @@ struct Draft {
     path: String,
     source: String,
 }
+
+/// Per source index, days.
+type SourceDays = BTreeMap<usize, Vec<Span>>;
 
 /// Ordered columns first (by source, binding, entry, slot index, ordinal), then keys
 /// in declaration order.
@@ -302,14 +306,17 @@ fn build(
     );
     let format = project.extract_format;
     let base = server.catalog.connect()?;
-    // Each source's filtered binding, found once for every file.
-    let filtered: Vec<Option<usize>> = project
-        .sources
-        .iter()
-        .map(|source| filtered_binding(source).map(|(b, _)| b))
-        .collect();
     let mut files = Vec::new();
     let mut names: BTreeMap<String, String> = BTreeMap::new();
+    let mut unordered = Unordered::new();
+    // Per source, the days some file of the order serves it.
+    let mut placed: BTreeMap<usize, Vec<Span>> = BTreeMap::new();
+    for (s, days) in drafts.values().flat_map(|d| &d.days) {
+        placed.entry(*s).or_default().extend(days);
+    }
+    for days in placed.values_mut() {
+        *days = merge(std::mem::take(days));
+    }
     for (holding_id, mut draft) in drafts {
         let holding = holding(held, holding_id)?;
         let at = |code: &str, message: String| Issue {
@@ -365,7 +372,7 @@ fn build(
             server,
             &holding,
             &draft,
-            &asked,
+            (&asked, &placed),
             &project.sources,
             &mut findings,
         );
@@ -374,10 +381,7 @@ fn build(
         let mut columns: Vec<(ColumnKey, Column)> = Vec::new();
         for (column_id, (key, role, mut refs)) in std::mem::take(&mut draft.columns) {
             let stored = stored(held, column_id)?;
-            if refs
-                .iter()
-                .any(|r| r.binding.is_some() && r.binding == filtered[index[r.source.as_str()]])
-            {
+            if refs.iter().any(|r| r.binding.is_some()) {
                 owners.insert(stored.name.clone(), owners_of(held, column_id)?);
             }
             refs.sort_by(|a, b| {
@@ -412,14 +416,26 @@ fn build(
             ));
         }
         columns.sort_by_key(|(key, _)| *key);
+        note_unordered(
+            &mut unordered,
+            &columns,
+            &owners,
+            &index,
+            &on_delivered(&scanned, &draft.delivered),
+            open,
+        );
         let code_filter = code_filter(
             &project.sources,
             &index,
             &columns,
             row_filter.as_ref(),
             &Held {
+                server,
                 owners: &owners,
                 scanned: &scanned,
+                days: &draft.days,
+                asked: &asked,
+                delivered: &draft.delivered,
                 open,
             },
             &mut findings,
@@ -442,6 +458,9 @@ fn build(
     files.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
     check_steward_delivery(project, &files, &mut findings);
     let mut physical: Vec<Issue> = findings;
+    for issue in &mut physical {
+        say_still_held(server, &unordered, &order.clips, issue);
+    }
     physical.sort_by(|a, b| (&a.path, a.key()).cmp(&(&b.path, b.key())));
     let mut all: Vec<Issue> = Vec::new();
     for finding in &order.findings {
@@ -449,7 +468,9 @@ fn build(
             continue;
         }
         if !held_as_stated(server, held, project, space, &finding.issue)? {
-            all.push(finding.issue.clone());
+            let mut issue = finding.issue.clone();
+            say_still_held(server, &unordered, &order.clips, &mut issue);
+            all.push(issue);
         }
     }
     all.extend(physical);
@@ -464,6 +485,92 @@ fn build(
         clips,
         findings: all,
     }))
+}
+
+/// Per binding's finding path and held column name, one entry per file that has the
+/// column: the days it reads but does not order as that binding's variable, and who the
+/// column's accepted mappings say owns its rows.
+type Unordered = BTreeMap<(String, String), Vec<(Vec<Span>, Owners)>>;
+
+/// Add a file's columns to [`Unordered`]: the days it reads (`read`) less those each
+/// binding's references order.
+fn note_unordered(
+    unordered: &mut Unordered,
+    columns: &[(ColumnKey, Column)],
+    owners: &BTreeMap<String, Owners>,
+    index: &BTreeMap<&str, usize>,
+    read: &[Span],
+    open: (i64, i64),
+) {
+    for (_, column) in columns {
+        let mut ordered: BTreeMap<(usize, usize), Vec<Span>> = BTreeMap::new();
+        for r in &column.refs {
+            if let Some(b) = r.binding {
+                ordered
+                    .entry((index[r.source.as_str()], b))
+                    .or_default()
+                    .push(r.period.days(open));
+            }
+        }
+        for ((s, b), days) in ordered {
+            unordered
+                .entry((format!("/sources/{s}/bindings/{b}"), column.name.clone()))
+                .or_default()
+                .push((minus(read, &merge(days)), owners[&column.name].clone()));
+        }
+    }
+}
+
+/// A finding that says days are not ordered or delivered also says which of the
+/// variable's columns a file still has rows of then: the column is not empty there. Over
+/// days a binding's classification pin removes (`pins`), a column the steward gives the
+/// variable then holds it under other codes; any other may hold another variable.
+fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], issue: &mut Issue) {
+    let gap = [
+        "period_clipped",
+        "coverage_gap",
+        "column_window_unavailable",
+    ];
+    let (true, Some(period), Some(variable)) = (
+        gap.contains(&issue.code.as_str()),
+        &issue.period,
+        &issue.variable,
+    ) else {
+        return;
+    };
+    let missing = [period.days(server.open)];
+    let pinned = pins.iter().any(|c| {
+        issue.source.as_ref() == Some(&c.source)
+            && issue.path.ends_with(&format!("/bindings/{}", c.binding))
+            && !overlap(&c.pinned, &missing).is_empty()
+    });
+    for ((path, column), files) in unordered {
+        if *path != issue.path {
+            continue;
+        }
+        let read = merge(files.iter().flat_map(|(days, _)| days.clone()).collect());
+        let still = overlap(&read, &missing);
+        if !still.is_empty() {
+            let own = pinned
+                && files
+                    .iter()
+                    .all(|(days, owners)| owners.alone(variable, &overlap(days, &still)));
+            let holds = if own {
+                "their codes are not the pinned classification's".to_owned()
+            } else {
+                format!(
+                    "what it holds then is not ordered as {variable} and may be another \
+                     variable's values"
+                )
+            };
+            write!(
+                issue.message,
+                " The order still has the column {column} with rows from {}; {holds}.",
+                plain(server, &still)
+            )
+            .expect("a String write");
+        }
+    }
 }
 
 /// A steward's order file already names every catalog source's files, format and stored
@@ -814,6 +921,7 @@ fn placements(
                 column: r.get(2)?,
                 days: (r.get(3)?, r.get(4)?),
                 caveat: r.get(5)?,
+                carried: r.get(6)?,
             })
         },
     )?;
@@ -864,9 +972,24 @@ fn holding(held: &Connection, id: i64) -> Result<Holding, Error> {
 /// Who owns a held column's rows: each variable (FQID) it is mapped to and the days,
 /// and the days a blocked placement left to rival owners (a notice with candidates;
 /// one without days covers the whole delivery).
+#[derive(Clone)]
 struct Owners {
     mapped: Vec<(String, Span)>,
     contested: Vec<Span>,
+}
+
+impl Owners {
+    /// Whether the column's mappings give every day of `days` to `variable` and to no
+    /// other, and no rival owners contest one.
+    fn alone(&self, variable: &str, days: &[Span]) -> bool {
+        let of = |same: bool| {
+            let mapped = self.mapped.iter().filter(|(v, _)| (v == variable) == same);
+            merge(mapped.map(|(_, days)| *days).collect())
+        };
+        minus(days, &of(true)).is_empty()
+            && overlap(days, &of(false)).is_empty()
+            && overlap(days, &self.contested).is_empty()
+    }
 }
 
 fn owners_of(held: &Connection, column: i64) -> Result<Owners, Error> {
@@ -1753,21 +1876,43 @@ fn widen(encoding: Encoding, (lo, hi): Span) -> Span {
 }
 
 /// The file's row filter: the union of its sources' requested days, widened to the
-/// encoding's grain, with a bound omitted where it cuts no held day; none when that
-/// covers every held day. A table without a period column is extracted whole, which
-/// is reported when the request is narrower; sources sharing a filtered file are told
+/// encoding's grain, within the held days; none when that covers every held day. Every
+/// finite bound is written, also at the edge of the stated delivery, since the table may
+/// hold rows past it. A table without a period column is extracted whole, which is
+/// reported when the request is narrower; sources sharing a filtered file are told
 /// that each of its columns is extracted over the union. The findings name the extra
 /// days the file's tables deliver, never the physical file or its delivery code (#2409).
+#[allow(clippy::too_many_lines)]
 fn row_filter(
     server: &Server,
     holding: &Holding,
     draft: &Draft,
-    asked: &BTreeMap<usize, Vec<Span>>,
+    (asked, placed): (&SourceDays, &SourceDays),
     sources: &[reg_core::project::Source],
     findings: &mut Vec<Issue>,
 ) -> Option<RowFilter> {
     let union = merge(draft.days.values().flatten().copied().collect());
     let spans = |days: &[Span]| plain(server, days);
+    // Of the days a file reads beyond those it serves source `s`: the extra ones (not
+    // requested, or served by another file, so their rows come twice; a requested day no
+    // file serves is reported as a gap), and what to say of the twice.
+    let extra = |s: usize, beyond: Vec<Span>| {
+        let twice = overlap(&beyond, &placed[&s]);
+        let extra = on_delivered(
+            &minus(&beyond, &minus(&asked[&s], &placed[&s])),
+            &draft.delivered,
+        );
+        let twice = on_delivered(&twice, &draft.delivered);
+        let note = if twice.is_empty() {
+            String::new()
+        } else {
+            format!(
+                " Another file of the order also covers {}, so rows from then come in both.",
+                spans(&twice)
+            )
+        };
+        (extra, note)
+    };
     let mut info = |s: usize, code: &str, message: String| {
         let issue = Issue {
             source: Some(sources[s].name().to_owned()),
@@ -1779,15 +1924,15 @@ fn row_filter(
         }
     };
     let Some((_, column, encoding)) = &holding.period_column else {
-        for s in draft.days.keys() {
-            let extra = on_delivered(&minus(&holding.held, &asked[s]), &draft.delivered);
+        for (s, days) in &draft.days {
+            let (extra, twice) = extra(*s, minus(&holding.held, days));
             if !extra.is_empty() {
                 info(
                     *s,
                     "rows_unfiltered",
                     format!(
-                        "Rows from {} are included because this table has no year column.",
-                        spans(&extra)
+                        "Rows from {} are included because this table has no year column.{twice}",
+                        spans(&extra),
                     ),
                 );
             }
@@ -1800,10 +1945,7 @@ fn row_filter(
     // source asked for; days another source asked for are `row_filter_union`'s.
     for (s, days) in &draft.days {
         let around = merge(days.iter().map(|&d| widen(encoding, d)).collect());
-        let extra = on_delivered(
-            &overlap(&minus(&minus(&around, &union), &asked[s]), &holding.held),
-            &draft.delivered,
-        );
+        let (extra, twice) = extra(*s, overlap(&minus(&around, &union), &holding.held));
         if !extra.is_empty() {
             let unit = match encoding {
                 Encoding::Year => "year",
@@ -1815,8 +1957,8 @@ fn row_filter(
                 "row_filter_widened",
                 format!(
                     "Rows from {} are included because this table's rows are selected \
-                     by whole {unit}s.",
-                    spans(&extra)
+                     by whole {unit}s.{twice}",
+                    spans(&extra),
                 ),
             );
         }
@@ -1857,8 +1999,6 @@ fn row_filter(
             }
         }
     }
-    let first = holding.held.first().map_or(i64::MIN, |d| d.0);
-    let last = holding.held.last().map_or(i64::MAX, |d| d.1);
     Some(RowFilter {
         column: column.clone(),
         end_column: holding.period_end_column.clone(),
@@ -1866,18 +2006,23 @@ fn row_filter(
         ranges: ranges
             .iter()
             .map(|&(lo, hi)| Range {
-                from: (lo > first).then(|| iso_day(lo)),
-                to: (hi < last).then(|| iso_day(hi - 1)),
+                from: (lo > server.open.0).then(|| iso_day(lo)),
+                to: (hi < server.open.1).then(|| iso_day(hi - 1)),
             })
             .collect(),
     })
 }
 
-/// What the code filter's mixed-column check reads of a file's holdings: the owners of
-/// each column placing a filtered binding, the days the runner reads, and the open window.
+/// What the code filter's checks read of a file: the owners of each column placing a
+/// filtered binding, the days the runner reads, those the file serves per source, those
+/// each source asked of any file, those its tables deliver, and the open window.
 struct Held<'a> {
+    server: &'a Server,
     owners: &'a BTreeMap<String, Owners>,
     scanned: &'a [Span],
+    days: &'a SourceDays,
+    asked: &'a SourceDays,
+    delivered: &'a [Span],
     open: (i64, i64),
 }
 
@@ -2067,6 +2212,30 @@ fn source_filter(
     };
     if let Some((code, message)) = refusal(column, filter, (name, b), held) {
         return Err(error(code, message));
+    }
+    // The filter drops every row the column holds nothing of, in all the file's columns:
+    // it must hold the variable wherever the file serves the source, less a gap inside a
+    // requested year it holds in part ([`reported_gaps`]).
+    let covered = merge(
+        column
+            .refs
+            .iter()
+            .filter(|r| r.source == name && r.binding == Some(b))
+            .map(|r| r.period.days(held.open))
+            .collect(),
+    );
+    let without = on_delivered(&minus(&held.days[&s], &covered), held.delivered);
+    let without = reported_gaps(&without, &held.asked[&s], &covered);
+    if !without.is_empty() {
+        return Err(error(
+            "filter_column_missing",
+            format!(
+                "A file of this table does not hold the filtered variable for {}, so \
+                 selecting its rows by code would drop every row from then, in all its \
+                 columns. Narrow the period to the years that hold it, or remove the filter.",
+                plain(held.server, &without)
+            ),
+        ));
     }
     Ok(Some(CodeFilter::new(
         &column.name,

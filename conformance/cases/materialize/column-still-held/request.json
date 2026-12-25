@@ -1,0 +1,28 @@
+{
+  "note": "Fails if a finding says a year will not be delivered and leaves out that the file still has the variable's column in that year: Visits is read over 2017..2018 for its amount, and its Score column covers 2017 only.",
+  "project": {
+    "schema_version": "10.1.0",
+    "regkit_version": "0.71.0",
+    "catalog": "fixture",
+    "name": "Column still held",
+    "extract_format": "parquet",
+    "sources": [
+      {
+        "name": "v",
+        "table": "demo/keyed/visits",
+        "period": {
+          "from": 2017,
+          "to": 2018
+        },
+        "bindings": [
+          {
+            "variable": "demo/keyed/amount"
+          },
+          {
+            "variable": "demo/keyed/score"
+          }
+        ]
+      }
+    ]
+  }
+}
