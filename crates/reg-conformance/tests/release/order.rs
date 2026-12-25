@@ -183,7 +183,7 @@ fn check(port: u16, table: &Sampled, open_start: i64) -> Result<(), String> {
 /// The file column names placing `entry`'s variable of its table on day `at`, read from
 /// the holdings alone. A carried key copy is left out where another placement holds the
 /// same day, and then a projection's placement where its parent still places it: the
-/// server orders the other column there (crates/DESIGN.md, "The logical order").
+/// server orders the other column there (crates/DESIGN.md, "MONA order file").
 fn held_names<'a>(held: &'a [Held], entry: &Value, at: i64) -> Vec<&'a str> {
     let mut covering: Vec<&Held> = held
         .iter()
