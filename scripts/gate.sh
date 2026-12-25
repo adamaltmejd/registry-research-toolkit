@@ -10,7 +10,8 @@
 # g0's static checks and Rust part, for CI's `lint` and `rust` jobs; `regen` runs only
 # when named. CI calls `lint`, `crates`, `rust`, `frontend`, `flows` and `r`. `rust`
 # also runs the release checks on the synthetic artifact, so the Rust binaries are built
-# once per job. `regen` also blesses the plugin project schema.
+# once per job. `regen` also blesses the plugin project schema and regenerates the SPA's API
+# types (needs bun).
 #
 # No `set -e`: a failing command ends its step, and the summary still prints. Output also
 # goes to a fresh log file, named on the first and the FAILED line.
@@ -92,9 +93,13 @@ need_wasm_bindgen() {
 		fail "wasm-bindgen $want not found (found: ${have:-none}); install it: cargo install wasm-bindgen-cli --version $want --locked"
 }
 
+need_bun() {
+	need bun "https://bun.sh (curl -fsSL https://bun.sh/install | bash)"
+}
+
 # The tools the SPA steps call: bun, and wasm-bindgen through `bun run gen:wasm`.
 need_spa() {
-	need bun "https://bun.sh (curl -fsSL https://bun.sh/install | bash)" && need_wasm_bindgen
+	need_bun && need_wasm_bindgen
 }
 
 # Rscript matching the minor of R_VERSION (what rv's rproject.toml and rv.lock pin).
@@ -248,8 +253,12 @@ r() {
 }
 
 regen() {
+	need_bun || return 1
 	run cargo build --workspace --locked &&
 		run env REG_META_BLESS=1 cargo test -p reg-meta --test openapi_snapshot &&
+		# The SPA's types, from the openapi.json just blessed.
+		run_in "$FRONTEND" bun install --frozen-lockfile &&
+		run_in "$FRONTEND" bun run gen:types &&
 		run env REG_META_BLESS=1 cargo test -p reg-run --test openapi_snapshot &&
 		# Cut from the committed openapi.json, so it runs after that file is blessed.
 		run env REG_META_BLESS=1 cargo test -p xtask --test project_schema_snapshot &&
