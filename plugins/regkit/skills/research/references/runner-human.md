@@ -92,7 +92,9 @@ after one y/N at a terminal (an agent cannot run it). It pins the new gate on th
 and restarts or reloads the runner, checks which reg-run runs, then prints the undo
 command (`reg-run update <server> --rollback`, which puts back the reg-run and gate that
 update replaced) and `connect`. A run awaiting review under the old gate can then not be
-approved (`gate_changed`): resubmit it. The server's gate is pinned by
+approved (`gate_changed`): resubmit it. A job running during the update is gated under
+the new gate, unless its `[gate]` no longer matches the server's files: it then ends
+`gate_config_mismatch` without an export. The server's gate is pinned by
 `reg-run gate pin <binary>` on the server, never in its config; `reg-run gate` there
 prints the pin. A server human who installs a gate by hand uses the same command.
 
