@@ -66,10 +66,9 @@ struct Side {
     /// The release `~/.local/bin/reg-run --version` names; `None` when it does not
     /// run (which only `--rollback` accepts).
     version: Option<String>,
-    /// The release a running runner (the unit's main process, else one run by
-    /// hand) still runs when it is not [`Side::version`]: a change that stopped
-    /// after the switch, or a runner by hand not restarted since.
-    stale: Option<String>,
+    /// The pid and release of a running runner (the unit's main process, else one run
+    /// by hand, one not on [`Side::version`] first); `None` when none runs.
+    runner: Option<(String, String)>,
     /// Where `~/.local/bin/reg-run` points now; `None` when it is the binary itself.
     link: Option<String>,
     /// Whether the `systemd --user` unit runs the runner; else it is run by hand.
@@ -89,6 +88,15 @@ struct Side {
     /// What the last update replaced; `None` when nothing is recorded, an error
     /// when the record cannot be read or is damaged.
     previous: Option<Result<Change, String>>,
+}
+
+impl Side {
+    /// The release the runner runs when it is not the installed one: a change that
+    /// stopped after the switch, or a runner by hand not restarted since.
+    fn stale(&self) -> Option<&str> {
+        let running = self.runner.as_ref().map(|(_, v)| v.as_str());
+        running.filter(|v| Some(*v) != self.version.as_deref())
+    }
 }
 
 /// A change `update` makes on the server, and the record of what it replaced.
@@ -341,13 +349,16 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
             }
         };
     let main = field(&out, "MainPID");
-    let stale = out
+    let runners: Vec<(&str, &str)> = out
         .lines()
         .filter_map(|l| l.strip_prefix("runner.")?.split_once(".version=reg-run "))
-        .filter(|(pid, v)| plain(v) && (!unit || Some(*pid) == main))
-        .map(|(_, v)| v)
-        .find(|v| Some(*v) != version.as_deref())
-        .map(str::to_owned);
+        .filter(|(pid, v)| plain(pid) && plain(v) && (!unit || Some(*pid) == main))
+        .collect();
+    let runner = runners
+        .iter()
+        .find(|(_, v)| Some(*v) != version.as_deref())
+        .or(runners.first())
+        .map(|(pid, v)| ((*pid).to_owned(), (*v).to_owned()));
     let config = served_config(&out, server, unit, &home)?;
     let text = c.run(
         "reading the config",
@@ -366,7 +377,7 @@ fn read(c: &mut Shell, server: &str, stopped: &dyn Fn() -> bool) -> Result<Side,
         home,
         target,
         version,
-        stale,
+        runner,
         link,
         unit,
         gate,
@@ -770,7 +781,7 @@ fn versions(side: &Side, change: &Change) -> String {
         Some((_, v)) if v != from => format!("{from} → {v}"),
         _ => from.to_owned(),
     };
-    let runs = side.stale.as_deref().or(side.version.as_deref());
+    let runs = side.stale().or(side.version.as_deref());
     format!(
         "reg-run {}, gate {}",
         part(runs.unwrap_or("unknown"), change.run.as_ref()),
@@ -855,7 +866,7 @@ fn unchanged(
         now.unit,
         &now.link,
         &now.version,
-        &now.stale,
+        &now.stale(),
         &now.gate,
         &now.stock,
         &now.previous,
@@ -865,7 +876,7 @@ fn unchanged(
         side.unit,
         &side.link,
         &side.version,
-        &side.stale,
+        &side.stale(),
         &side.gate,
         &side.stock,
         &side.previous,
@@ -879,29 +890,74 @@ fn unchanged(
     Ok(())
 }
 
-/// The reg-run in place, as a rollback's target: where `~/.local/bin/reg-run`
-/// links, or on a first update the binary itself, kept as its release's: staged
-/// beside it, renamed and checked to be the same file (an earlier copy is reused
-/// only when it is).
+/// What a change to release `to` replaces, as `--rollback` puts it back: the release
+/// that runs, else the installed one (`installed`), and `old_gate`, the pin's when
+/// the gate moves.
+fn replaced(
+    c: &mut Shell,
+    side: &Side,
+    installed: &str,
+    to: &str,
+    old_gate: Option<(String, String)>,
+    stopped: &dyn Fn() -> bool,
+) -> Result<Change, String> {
+    let running = side.runner.as_ref().map(|(_, v)| v.as_str());
+    // `to` is installed and seen running: only the gate moves, if anything.
+    if installed == to && running == Some(to) {
+        return Ok(Change {
+            run: None,
+            gate: old_gate,
+        });
+    }
+    let from = running.unwrap_or(installed);
+    Ok(match side.previous.as_ref().and_then(|p| p.as_ref().ok()) {
+        // A change that stopped halfway, or a runner that stopped since: the record
+        // still names what last worked.
+        Some(kept) if from == to || kept.run.as_ref().is_some_and(|(_, v)| v == from) => Change {
+            run: kept.run.clone(),
+            gate: kept.gate.clone().or(old_gate),
+        },
+        // With no record, a `from` that is `to` leaves no reg-run to go back to: no
+        // other release is known to have run.
+        _ => Change {
+            run: if from == to {
+                None
+            } else {
+                Some((keep_old(c, side, from, stopped)?, from.to_owned()))
+            },
+            gate: old_gate,
+        },
+    })
+}
+
+/// The reg-run of release `from`, as a rollback's target: the installed one, where
+/// `~/.local/bin/reg-run` links, or on a first update the binary itself; when the
+/// installed one is another release, the running runner's executable. A binary with
+/// no link to it is kept as its release's: staged beside it, renamed and checked to
+/// be the same file (an earlier copy is reused only when it is).
 fn keep_old(
     c: &mut Shell,
     side: &Side,
-    version: &str,
+    from: &str,
     stopped: &dyn Fn() -> bool,
 ) -> Result<String, String> {
-    if let Some(link) = &side.link {
-        return Ok(link.clone());
-    }
+    let source = match &side.runner {
+        Some((pid, _)) if side.version.as_deref() != Some(from) => format!("/proc/{pid}/exe"),
+        _ => match &side.link {
+            Some(link) => return Ok(link.clone()),
+            None => format!("$HOME/{BIN}"),
+        },
+    };
     let keep = format!(
         r#"set -e
-d="$HOME/{LIB}/{version}"; mkdir -p "$d"
-kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "$HOME/{BIN}" "$d/reg-run"; }}
-kept || {{ cp -p "$HOME/{BIN}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
+d="$HOME/{LIB}/{from}"; mkdir -p "$d"
+kept() {{ [ -f "$d/reg-run" ] && [ -x "$d/reg-run" ] && cmp -s "{source}" "$d/reg-run"; }}
+kept || {{ cp -p "{source}" "$d/.reg-run.tmp.$$"; chmod u+x "$d/.reg-run.tmp.$$"; mv -f "$d/.reg-run.tmp.$$" "$d/reg-run"; }}
 kept"#
     );
     c.run("keeping the old reg-run", &keep, stopped)
         .map_err(|e| format!("{e}\nnothing switched"))?;
-    Ok(format!("{}/{LIB}/{version}/reg-run", side.home))
+    Ok(format!("{}/{LIB}/{from}/reg-run", side.home))
 }
 
 /// Makes `change` on the server read as `side`, in one step there (a dropped
@@ -1076,9 +1132,12 @@ pub fn update(server: &str) -> Result<(), String> {
         ));
     };
     let (run_asset, gate_asset, gate_version) = assets(&release, side.target)?;
-    // Installed and running. A current reg-run still needs the release's gate: the
-    // pin is compared either way.
-    let current = version == release.version && side.stale.is_none();
+    // Installed and running: no runner on another release, and a unit's runs (without
+    // one, a stopped runner is the human's to start). A current reg-run still needs
+    // the release's gate: the pin is compared either way.
+    let running = side.runner.as_ref().map(|(_, v)| v.as_str());
+    let current =
+        version == release.version && side.stale().is_none() && (running.is_some() || !side.unit);
     let names: &[&str] = if current {
         &[&gate_asset]
     } else {
@@ -1102,8 +1161,13 @@ pub fn update(server: &str) -> Result<(), String> {
         gate: gate_moves.then(|| (pinned(&new_gate), new_gate.version.clone())),
     };
     if change.run.is_none() && change.gate.is_none() {
+        let stopped = if running.is_none() {
+            ". No `reg-run serve` runs there: start it"
+        } else {
+            ""
+        };
         println!(
-            "{server}: reg-run {version}, gate {}, the latest release",
+            "{server}: reg-run {version}, gate {}, the latest release{stopped}",
             new_gate.version
         );
         return Ok(());
@@ -1130,23 +1194,14 @@ pub fn update(server: &str) -> Result<(), String> {
         .as_ref()
         .filter(|_| gate_moves)
         .map(|g| (pinned(g), g.version.clone()));
-    let previous = match (&side.previous, side.stale.as_deref()) {
-        // A change that stopped halfway: its record names what still runs.
-        (Some(Ok(kept)), Some(stale)) if kept.run.as_ref().is_some_and(|(_, v)| v == stale) => {
-            Change {
-                run: kept.run.clone(),
-                gate: kept.gate.clone().or(old_gate),
-            }
-        }
-        (_, stale) => Change {
-            run: match stale.filter(|v| *v != release.version) {
-                Some(old) => Some((format!("{}/{LIB}/{old}/reg-run", side.home), old.to_owned())),
-                None if current => None,
-                None => Some((keep_old(&mut c, &side, &version, &stopped)?, version)),
-            },
-            gate: old_gate,
-        },
-    };
+    let previous = replaced(
+        &mut c,
+        &side,
+        &version,
+        &release.version,
+        old_gate,
+        &stopped,
+    )?;
     c.run("recording the rollback", &previous.record(), &stopped)
         .map_err(|e| format!("{e}\nnothing switched or pinned"))?;
     let undo = if previous.run.is_some() || previous.gate.is_some() {

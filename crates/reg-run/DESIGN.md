@@ -1968,8 +1968,10 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    does a systemd host whose ssh `PATH` has no `systemctl`, and a `~/.local/bin/reg-run`
    that is missing or does not run (`--rollback` accepts it). A server is on the latest
    release only when that release is both installed and running: one left with the new
-   binary in place and the old one running (a change that stopped after the switch) is
-   switched again and restarted. A server whose reg-run is
+   binary in place and the old one running (a change that stopped after the switch), or
+   whose unit runs no runner (a restart that failed), is switched again and restarted.
+   Without a unit, a stopped runner is the human's to start, and `update` says none
+   runs. A server whose reg-run is
    on the latest release still has the release's gate downloaded and verified
    (alone) before the pin is compared with it; only when they differ does it ask, copy
    and pin the gate and reload (step 6), else the server is left alone. The pin is
@@ -2003,9 +2005,15 @@ dropped connection does not stop it halfway. Rejected: one login per script (up 
    `~/.local/lib/regkit/previous` through a rename: the reg-run target and its release
    when reg-run moves, the old gate's binary and version when the gate moves and one
    was pinned. An update that replaces neither (a first pin) removes the file, so no
-   older record outlives it. The target is the release that runs, not the one installed:
-   after a change that stopped halfway, a record that already names it stays (its gate
-   too), so `--rollback` still goes back to what last worked. A failed write of the record
+   older record outlives it. The reg-run target is the release that runs, else the
+   installed one; when the installed binary is another release than the running one, the
+   running one is copied from `/proc/<pid>/exe` to its release's folder. Only a
+   release installed and seen running lets a gate move replace the record with the gate
+   alone. Otherwise a record that already names that release stays (its gate too), and
+   so does any record when that release is the one being installed (a change or a
+   rollback that stopped halfway), so `--rollback` still goes back to what last worked;
+   with no record there, no other release is known to have run, so no reg-run is
+   recorded. A failed write of the record
    stops it with nothing switched. The switch,
    the pin and the restart (or reload) with its check are then one step, so a dropped
    connection cannot stop between them; each action prints `step=<n>` first, so a
