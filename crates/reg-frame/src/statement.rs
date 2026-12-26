@@ -377,6 +377,19 @@ impl SetFields {
                     .into(),
             );
         }
+        // These apply before every column has reached its variable (`set variable`, a
+        // respelling), so a `var:` statement would silently miss some.
+        if matches!(subject, Address::Variable(_))
+            && (self.period.is_some()
+                || self.long_format.is_some()
+                || self.coverage.is_some()
+                || self.table.is_some())
+        {
+            return Err(
+                "set-early-subject: period, long_format, coverage and table do not take a var: subject; select the columns, release or table"
+                    .into(),
+            );
+        }
         // A respelling applies in a stage of its own, ahead of the other fields.
         if self.spelling.is_some() && !only(&["spelling"]) {
             return Err("spelling-alone: a spelling is stated in a statement of its own".into());

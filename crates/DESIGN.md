@@ -630,7 +630,9 @@ both. The list is not complete, so an unmarked variable can still be sensitive.
   the ordinary fields so that a `var:` statement there reaches every column a respelling
   brings into its variable; a column that had a variable before its respelling keeps it. A
   coverage, period or `spelling` override must be a separate statement without other
-  fields (`spelling-alone`). Coordinate changes carry existing provenance forward without
+  fields (`spelling-alone`). `period`, `long_format`, `coverage` and `table` apply
+  before every column has reached its variable, so a `var:` subject refuses them
+  (`set-early-subject`). Coordinate changes carry existing provenance forward without
   changing its reviewed source values. There is no fixpoint or second application pass.
 - `set table = "<slug>"` moves selected whole occurrences to an existing table before
   default resolution. It does not merge source rows or rank sources. Disagreements at

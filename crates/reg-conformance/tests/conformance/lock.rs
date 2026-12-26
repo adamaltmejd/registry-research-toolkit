@@ -617,7 +617,8 @@ fn flags_are_facts_of_the_variable() {
     // silently misses the listing a `spelling` statement moves in (#3178), which for a flag
     // leaves the variable disputed. Or the exemptions widen: a flag on a column, an `assert`
     // of the opposite flag or another `var:` field over the two labels is accepted, or a
-    // `spelling` statement carries a second field.
+    // `spelling` statement carries a second field, or a `var:` statement sets a field that
+    // applies before the respelling.
     let case = cases().join("lock/variable-flags");
     let expected = read_json(&case.join("expected.json")).unwrap();
     let dir = scratch("variable-flags");
