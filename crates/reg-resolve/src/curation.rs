@@ -1974,11 +1974,13 @@ pub fn resolve(
             let mut redundant = false;
             match statement {
                 Statement::Set { fields: values, .. } => {
-                    if (values.coverage.is_some() || values.period.is_some())
+                    if (values.coverage.is_some()
+                        || values.period.is_some()
+                        || values.long_format.is_some())
                         && stated_fields(values).len() != 1
                     {
                         return Err(
-                            "set coverage/period with other fields requires separate statements"
+                            "set coverage/period/long_format with other fields requires separate statements"
                                 .into(),
                         );
                     }

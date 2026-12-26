@@ -20,4 +20,10 @@ evidence = "The 2010 listing of E under M's name."
 kind = "set"
 subject = "var:e"
 fields = { sensitive = true }
-evidence = "Cannot reach the 2010 listing, which M's neighbours shadow until it is respelled."
+evidence = "Marks the variable, whichever of its columns it selects."
+
+[[statement]]
+kind = "set"
+subject = "var:e"
+fields = { label = "Curated E" }
+evidence = "Reaches the 2010 listing, which M's neighbours shadow until it is respelled."

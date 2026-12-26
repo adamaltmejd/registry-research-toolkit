@@ -624,12 +624,17 @@ both. The list is not complete, so an unmarked variable can still be sensitive.
   writes resolved decisions.
 - Application is one ordered pass: parent table/release assertions, table coverage
   overrides, occurrence/release period overrides, table moves, remaining assertions,
-  variable assignments, ordinary fields, then links. Each stage reads an immutable
-  snapshot; later stages see the accepted corrections. Coverage precedes period checks,
-  and corrected periods precede moves and occurrence assertions. A coverage or period
-  override must be a separate statement without other fields. Coordinate changes carry
-  existing provenance forward without changing its reviewed source values. There is no
-  fixpoint or second application pass.
+  variable assignments, column spellings, ordinary fields, then links. Each stage reads an
+  immutable snapshot; later stages see the accepted corrections. Coverage precedes period
+  checks, and corrected periods precede moves and occurrence assertions. Spellings precede
+  the ordinary fields so that a `var:` statement there reaches every column a respelling
+  brings into its variable; a column that had a variable before its respelling keeps it. A
+  coverage, period, `long_format` or `spelling` override must be a separate statement
+  without other fields (for a spelling, `spelling-alone`). `period`, `long_format`, `coverage`, `table`, `variable` and
+  `spelling` apply before, or while, columns reach their variable, so a `var:` subject
+  refuses them (`set-early-subject`). Coordinate changes carry existing provenance forward
+  without changing its reviewed source values. There is no fixpoint or second application
+  pass.
 - `set table = "<slug>"` moves selected whole occurrences to an existing table before
   default resolution. It does not merge source rows or rank sources. Disagreements at
   the destination follow the existing F6 and ambiguity rules; a curator corrects the

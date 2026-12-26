@@ -1,9 +1,11 @@
 {
   "variables": [["demo/flags/d", 1, 0], ["demo/flags/e", 1, null], ["demo/flags/m", null, null]],
-  "unreached": [["demo/flags/e", "E", 0]],
+  "respelled": [["demo/flags/e", "E", 1, "Curated E"]],
   "refused": {
-    "column": "registers/demo/flags/curation.toml:25: set-flag-subject",
-    "label": "registers/demo/flags/curation.toml:25: ambiguous: this subject takes no `where` guard",
-    "opposite": "curation-overlap"
+    "early": "registers/demo/flags/curation.toml:31: set-early-subject",
+    "column": "registers/demo/flags/curation.toml:31: set-flag-subject",
+    "label": "registers/demo/flags/curation.toml:31: ambiguous: this subject takes no `where` guard",
+    "opposite": "curation-overlap",
+    "spelling": "registers/demo/flags/curation.toml:31: spelling-alone"
   }
 }

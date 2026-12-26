@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "var:e"
+fields = { period = "2010" }
+evidence = "Applied before the respelling, so it would miss the listing it moves in."
