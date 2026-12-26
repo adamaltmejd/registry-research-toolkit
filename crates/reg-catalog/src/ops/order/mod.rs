@@ -185,14 +185,14 @@ fn undeclared(
     named_issues(server, found)
 }
 
-/// `sensitive_variables`: one info on every order, with each variable some ordered
-/// stretch flags sensitive in `related_fqids` and those stretches' column names in
-/// `columns`, both in the entries' order. The message only counts them: a reader is
+/// `sensitive_variables`: one info on every order, with each ordered variable marked
+/// sensitive in `related_fqids` and its entries' column names in `columns`, both in the
+/// entries' order. The message only counts them: a reader is
 /// shown names, never ids, and can fold a long list. The marking is incomplete, so an
 /// order with none marked says that too rather than nothing. It informs the ethics
 /// application rather than asking for a change to the file, so only `order` gives it
-/// (maintainer ruling 2026-11-13). The flag means "always or sometimes" sensitive and
-/// the catalog states no category, so the note names none.
+/// (maintainer ruling 2026-11-13). The catalog states no category, so the note names
+/// none.
 fn sensitive(entries: &[OrderEntry]) -> NamedIssue {
     let mut variables: Vec<String> = Vec::new();
     let mut columns: Vec<String> = Vec::new();
@@ -725,8 +725,8 @@ pub struct OrderEntry {
     /// A class version's public id.
     #[schema(required = true)]
     classification: Option<String>,
-    /// The provider flags the variable as sensitive somewhere in this stretch; read only by
-    /// `order`'s `sensitive_variables` finding.
+    /// The variable is marked sensitive; read only by `order`'s `sensitive_variables`
+    /// finding.
     #[serde(skip)]
     sensitive: bool,
 }

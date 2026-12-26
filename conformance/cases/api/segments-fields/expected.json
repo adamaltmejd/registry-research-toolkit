@@ -10,18 +10,6 @@
           "column": "Kanslig",
           "period": {
             "start": "2018-01-01",
-            "end": "2020-01-01"
-          },
-          "role": "measure",
-          "sensitive": false
-        },
-        {
-          "variable": "demo/sg/kanslig",
-          "table": "demo/sg/t",
-          "table_name": "Tabell T",
-          "column": "Kanslig",
-          "period": {
-            "start": "2020-01-01",
             "end": "2022-01-01"
           },
           "role": "measure",

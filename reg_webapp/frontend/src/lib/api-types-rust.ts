@@ -1531,6 +1531,10 @@ export interface components {
             evidence?: components["schemas"]["Occurrence"][] | null;
             /** @description On a data holder's catalog, the file the holder has the column in. */
             file?: string;
+            /**
+             * @description The variable names a unit, the same on every row of it; absent when nothing
+             *     states it.
+             */
             identifier?: boolean;
             /** Format: int64 */
             length?: number;
@@ -1547,6 +1551,10 @@ export interface components {
              */
             release_qualifier?: string;
             role: string;
+            /**
+             * @description Sensitive personal data (GDPR articles 9 and 10), the same on every row of the
+             *     variable; absent when nothing states it.
+             */
             sensitive?: boolean;
             /** @description On a data holder with several databases, the id of the database the file is in. */
             space?: string;
@@ -1689,6 +1697,8 @@ export interface components {
             /** @description Only with `evidence=true`. */
             evidence?: components["schemas"]["VariableEvidence"];
             fqid: string;
+            /** @description Names a unit, as its `segments` rows have it. */
+            identifier?: boolean;
             /** @enum {string} */
             kind: "variable";
             name: string;
@@ -1698,6 +1708,11 @@ export interface components {
             quality_notes?: components["schemas"]["ShowQualityNote"][];
             /** @description The register's fqid. */
             register: string;
+            /**
+             * @description Sensitive personal data (GDPR articles 9 and 10), as its `segments` rows
+             *     have it.
+             */
+            sensitive?: boolean;
             /** @description The variable's own series breaks. Absent when none. */
             series_breaks?: components["schemas"]["ShowSeriesBreak"][];
             sets?: components["schemas"]["ShowMembership"][];

@@ -277,6 +277,11 @@ pub struct Variable {
     pub special_values: Vec<SpecialValue>,
     /// Curated; unstated means unknown.
     pub code_spelling: Option<CodeSpelling>,
+    /// GDPR article 9 or 10 data: set when any used occurrence states it, so a variable
+    /// is marked in all its years and tables or in none.
+    pub sensitive: Option<bool>,
+    /// Names a unit; decided as `sensitive` is.
+    pub identifier: Option<bool>,
     pub pinned: bool,
     pub source_key: String,
     pub fold: String,
@@ -307,8 +312,6 @@ pub struct Segment {
     pub valueset: Option<String>,
     pub classification: Option<String>,
     pub coded: &'static str,
-    pub sensitive: Option<bool>,
-    pub identifier: Option<bool>,
     pub role: &'static str,
     /// Curated on a covering occurrence (`set row_key = true`); never inferred.
     pub row_key: bool,
@@ -1455,30 +1458,6 @@ fn resolve_pass(
                     } else {
                         "clear"
                     };
-                    // Flags hold if any covering occurrence states them: under-flagging is the
-                    // dangerous direction. A curated row key holds the same way.
-                    let flag = |f: fn(&Occurrence) -> Option<bool>| {
-                        covering
-                            .iter()
-                            .map(|&i| f(&resolved[i].occurrence))
-                            .max()
-                            .flatten()
-                    };
-                    for (name, f) in [
-                        (
-                            "sensitive",
-                            (|o| o.sensitive) as fn(&Occurrence) -> Option<bool>,
-                        ),
-                        ("identifier", |o| o.identifier),
-                    ] {
-                        let stated: BTreeSet<bool> = covering
-                            .iter()
-                            .filter_map(|&i| f(&resolved[i].occurrence))
-                            .collect();
-                        if stated.len() > 1 {
-                            conflicts.insert(name.to_owned());
-                        }
-                    }
                     let segment = Segment {
                         table: t,
                         release,
@@ -1494,8 +1473,6 @@ fn resolve_pass(
                             None
                         },
                         coded: coded(o),
-                        sensitive: flag(|o| o.sensitive),
-                        identifier: flag(|o| o.identifier),
                         role: role(
                             covering
                                 .iter()
@@ -1503,7 +1480,9 @@ fn resolve_pass(
                                 .find(|o| o.role.is_some())
                                 .unwrap_or(o),
                         ),
-                        row_key: flag(|o| o.row_key) == Some(true),
+                        row_key: covering
+                            .iter()
+                            .any(|&i| resolved[i].occurrence.row_key == Some(true)),
                         state,
                     };
                     let index = match runs.last_mut() {
@@ -1530,6 +1509,21 @@ fn resolve_pass(
                 segments.extend(runs);
             }
         }
+        // A flag holds if any occurrence states it: under-flagging is the dangerous
+        // direction. A `var:` statement states it on all of them, so one that nothing
+        // settles is the only disagreement left.
+        let mut flag = |name: &str, field: fn(&Occurrence) -> Option<bool>| {
+            let stated: BTreeSet<bool> = used
+                .iter()
+                .filter_map(|&i| field(&resolved[i].occurrence))
+                .collect();
+            if stated.len() > 1 {
+                conflicts.insert(name.to_owned());
+            }
+            stated.last().copied()
+        };
+        let sensitive = flag("sensitive", |o| o.sensitive);
+        let identifier = flag("identifier", |o| o.identifier);
         if !conflicts.is_empty() {
             findings.push(Finding {
                 code: "F6:source-conflict",
@@ -1628,6 +1622,8 @@ fn resolve_pass(
             default_description: false,
             special_values: Vec::new(),
             code_spelling: None,
+            sensitive,
+            identifier,
             slug: if *assigned {
                 key.clone()
             } else {
@@ -2150,8 +2146,6 @@ fn same_form(a: &Segment, b: &Segment) -> bool {
             &a.valueset,
             &a.classification,
             a.coded,
-            a.sensitive,
-            a.identifier,
             a.role,
             a.row_key,
         ) == (
@@ -2161,8 +2155,6 @@ fn same_form(a: &Segment, b: &Segment) -> bool {
             &b.valueset,
             &b.classification,
             b.coded,
-            b.sensitive,
-            b.identifier,
             b.role,
             b.row_key,
         )

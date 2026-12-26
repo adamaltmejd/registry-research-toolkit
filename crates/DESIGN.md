@@ -422,6 +422,16 @@ table are identifiers but not keys. A table with no unit id has no key. A stewar
 stay its declared `[[table.key]]` (below). Reference orders carry a table's row keys on
 every order (`row_keys`), `show` lists them and `schema` lines flag them.
 
+**Variable flags.** `sensitive` and `identifier` are facts of the variable, not of a year,
+a table or a column: a variable has one meaning (maintainer ruling, 2026-12-26). It is
+marked when any of its occurrences states the flag, in all its years and tables. A
+statement sets a flag on `var:<id>` only (`set-flag-subject`), so it states it on every
+occurrence. Occurrences that disagree with no such statement leave the variable marked,
+under-marking being the dangerous direction, and raise `F6:source-conflict`. Where the
+disagreement shows two meanings, the variable is split. An occurrence keeps what its
+source stated, in `override.source_value` where a statement replaced it. On a data
+holder's catalog a variable is marked where the base or the holdings database marks it.
+
 **Identifier flags.** A source's `identifier` flag is carried as stated, and curation
 adds the flag to every variable that names a unit (maintainer ruling 2026-11-27, #2677).
 The maintainer ruling of 2026-12-22 narrows that:
@@ -487,10 +497,9 @@ satisfaction and attitude scales, school support measures that name no disabilit
 classification with a side code for sickness (SEI, ESeG, housing form, a school or grade
 list) and a code that joins sickness with old-age pension. Socialstyrelsen's and SCB's
 health answers are marked where the source states no mark or "not sensitive": a source's
-flag answers its own question. A product or code table describes no person and is not
-marked; a variable it shares with a person-level table is marked on that table's
-occurrences only. The list is not complete, so an unmarked variable can still be
-sensitive.
+flag answers its own question. A variable that only a product or code table holds
+describes no person and is not marked; one it shares with a person-level table is marked in
+both. The list is not complete, so an unmarked variable can still be sensitive.
 
 **Time.**
 
@@ -683,7 +692,8 @@ sensitive.
   with the differing fields instead of a guard suggestion.
 - `label`, `definition`, `operational_definition`, `unit`, `value_set`, `coded`,
   `spelling`, `identifier`, `sensitive`, `type` and `date_encoding` belong to occurrences; text
-  runs and segments derive from those occurrences. `period` changes occurrence bounds or
+  runs and segments derive from those occurrences. `identifier` and `sensitive` take a `var:`
+  subject only and make facts of the variable ("Variable flags"). `period` changes occurrence bounds or
   the addressed release's placement. `description` on tables and releases stays on those
   entities. `coverage` replaces a table's source bound and requires a table selector and
   one contiguous period; it lives in the table's existing bounds. The overridden source
@@ -1301,11 +1311,8 @@ anything derived from all of them lives no longer than its phase.**
   column is sensitive when it is always or sometimes so (`KansligVariabel`,
   `KansligVariabelIbland`); a stated `0` is a statement, an unstated flag stays unknown.
   `vMonaMetaPlusIdentifieringsvariabler` makes every occurrence of a listed `VarId` an identifier, beside the
-  summary's own identifiers. In any provider, a segment is sensitive or an identifier if
-  any occurrence covering it says so; under-flagging is the dangerous direction.
-  Occurrences that state a flag differently raise one F6 per key. `identifier` is
-  information (shown, used for disclosure); it never makes a column a row key ("Row
-  keys").
+  summary's own identifiers. `identifier` is information (shown, used for disclosure);
+  it never makes a column a row key ("Row keys").
 - **SCB `vMPTimeseries` is read.** Its rows are series breaks, ends and replacements
   of registers, variants, releases and variables: links and document references.
   `Entitet` fixes what `ID1` and `ID2` are (`Register` a `RegisterId`, `RegisterVariant`
@@ -1806,8 +1813,7 @@ for the open sentinels; a timeless table has `{start: null, end: null}`.
 - An **entry** is one merged segment of one binding in one table. With a table
   succession (`continues` between tables) each day goes to the table whose `at_start`
   window holds it, so one binding can give entries in two tables. Adjacent segments
-  merge when their spelling, type and value set agree, so a flag-only
-  boundary does not split an entry.
+  merge when their spelling, type and value set agree.
 - **`row_keys`** are the table's row-key segments (curated `row_key`, "Row keys") over
   the period; a steward's are its declared `[[table.key]]` components instead. A row key
   that no binding orders still appears there; it is not an entry. This is where a panel
@@ -1872,24 +1878,22 @@ the order check's to state in its own tests; the rules that shape them:
   were no pin. A range the pin empties blocks (`outside_availability`), naming it. The
   finding says those days are not ordered, never that they will not arrive: a file of a
   steward's order may hold them.
-- The provider's sensitive and identifier flags are variable facts (`segments`, `show`),
+- The sensitive and identifier flags are variable facts (`segments`, `show`),
   not per-window findings: neither is something to fix in the file (maintainer ruling
   2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,
   not `materialize_order`) adds one info, `sensitive_variables`, at path `""` with
   every coordinate `null`, in two sentences: the catalog's marking is incomplete, so
-  check every ordered variable, with how many variables some ordered entry flags
-  sensitive ("none of them" without one); and research on sensitive personal data needs
+  check every ordered variable, with how many ordered variables it marks sensitive
+  ("none of them" without one); and research on sensitive personal data needs
   Etikprövningsmyndigheten's approval. Which they are is in fields, not prose:
-  `related_fqids` has each flagged variable once and `columns` the flagged entries'
+  `related_fqids` has each marked variable once and `columns` their entries'
   column names, both in the entries' order, and an entry gives a variable's tables. A
   reader is shown names, never ids, and can fold a long list. It does not say
   that this project needs it. It is given without marks too because a missing flag is
   not "not sensitive": no Socialstyrelsen source states one, so an order of diagnoses
   was silent and the note read as a complete list (newcomer walk, 2026-12-24). It
-  comes last, after the sorted findings. On a steward server an entry cut to its
-  delivered days keeps its flag, so a variable flagged only in undelivered days is
-  still listed. The flag means "always or sometimes", and the catalog states no
-  category, so the note says "possibly" and names none.
+  comes last, after the sorted findings. The catalog states no category, so the note says
+  "possibly" and names none.
 - `edition_disagreement` is an info: F7 marks the whole release, so it over-reports, and
   a source cannot choose an edition. A year only a preliminary release covers is
   `preliminary_data`, a warning.

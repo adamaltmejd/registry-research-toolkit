@@ -71,6 +71,9 @@ pub(super) struct Variable {
     pid: String,
     /// The pinned class version's public id.
     classification: Option<String>,
+    /// The variable's flags, which its entries and coding carry.
+    sensitive: bool,
+    identifier: bool,
 }
 
 /// One served piece of the request: part of a primary segment inside the requested days.
@@ -86,7 +89,6 @@ struct Piece {
     valueset: Option<(String, i64)>,
     /// The class version's public id.
     class_version: Option<String>,
-    sensitive: bool,
     state: String,
     /// Its source row ends at the open sentinel: no coverage end is stated.
     open: bool,
@@ -95,7 +97,6 @@ struct Piece {
     /// On a shared day, the release it is delivered in: an entry of its own.
     lane: Option<String>,
     coded: String,
-    identifier: bool,
 }
 
 /// The segments a binding reads, keyed by the connection's own table and variable ids,
@@ -109,8 +110,8 @@ pub(super) fn segments(scope: &Scope) -> String {
         format!(
             "SELECT {ids}, x.start AS start, x.end AS end, sp.exact AS exact, \
              x.dtype AS dtype, x.length AS length, vs.hash AS vs_hash, vs.n_items AS vs_n, \
-             cv.pid AS cv_pid, COALESCE(x.sensitive, 0) AS sensitive, x.state AS state, \
-             rn.body AS release, x.coded AS coded, COALESCE(x.identifier, 0) AS identifier
+             cv.pid AS cv_pid, x.state AS state, \
+             rn.body AS release, x.coded AS coded
              FROM {db}.segment x {joins} JOIN {db}.spelling sp ON sp.id = x.spelling_id
              LEFT JOIN {db}.release rl ON rl.id = x.release_id
              LEFT JOIN {db}.text rn ON rn.id = rl.name_text
@@ -193,12 +194,37 @@ pub(super) fn refs(
             Err(refusal) => issue("classification", pid, refusal),
         }
     }
-    let variable = variable.map(|(id, pid)| Variable {
-        id,
-        pid,
-        classification,
-    });
+    let variable = match variable {
+        Some((id, pid)) => {
+            let (sensitive, identifier) = flags(conn, composed, &pid)?;
+            Some(Variable {
+                id,
+                pid,
+                classification,
+                sensitive,
+                identifier,
+            })
+        }
+        None => None,
+    };
     Ok((variable, findings))
+}
+
+/// Whether the variable is `(sensitive, identifier)`: what the base or, in the composed
+/// view, the holdings database states of it.
+fn flags(conn: &Connection, composed: bool, pid: &str) -> Result<(bool, bool), Error> {
+    let flag = |column: &str| {
+        let held = if composed {
+            format!(" OR EXISTS (SELECT 1 FROM held.variable WHERE pid = ?1 AND {column})")
+        } else {
+            String::new()
+        };
+        let sql = format!(
+            "SELECT EXISTS (SELECT 1 FROM main.variable WHERE pid = ?1 AND {column}){held}"
+        );
+        conn.query_row(&sql, [pid], |row| row.get(0))
+    };
+    Ok((flag("sensitive")?, flag("identifier")?))
 }
 
 /// What `value` names as a `kind` (`what` in a finding): `of` the base's hit, else, in the
@@ -504,7 +530,7 @@ fn materialize(
             valueset: p.valueset.as_ref().map(|(h, _)| h.clone()),
             class_version: p.class_version.clone(),
             coded: p.coded.clone(),
-            identifier: p.identifier,
+            identifier: variable.identifier,
             undotted,
         })
         .collect();
@@ -786,8 +812,8 @@ fn served(scope: &Scope, k: usize, variable: i64) -> Result<Served, Error> {
     let rows: Vec<Piece> = rows(
         scope.conn,
         &format!(
-            "SELECT start, end, exact, dtype, length, vs_hash, vs_n, cv_pid, sensitive, \
-             state, end = ?3, release, coded, identifier
+            "SELECT start, end, exact, dtype, length, vs_hash, vs_n, cv_pid, \
+             state, end = ?3, release, coded
              FROM ({}) WHERE variable_id = ?1 AND table_id = ?2
              ORDER BY start",
             segments(scope)
@@ -885,13 +911,11 @@ fn piece(serving: usize, row: &Row) -> rusqlite::Result<Piece> {
         length: row.get(4)?,
         valueset: hash.map(|h| row.get(6).map(|n| (h, n))).transpose()?,
         class_version: row.get(7)?,
-        sensitive: row.get(8)?,
-        state: row.get(9)?,
-        open: row.get(10)?,
-        release: row.get(11)?,
+        state: row.get(8)?,
+        open: row.get(9)?,
+        release: row.get(10)?,
         lane: None,
-        coded: row.get(12)?,
-        identifier: row.get(13)?,
+        coded: row.get(11)?,
     })
 }
 
@@ -1194,17 +1218,15 @@ pub(super) fn not_selected(lanes: &[(String, Interval)], release: &str) -> Vec<I
     )
 }
 
-/// One entry being built: its latest piece, its days and whether any piece is sensitive.
+/// One entry being built: its latest piece and its days.
 struct Merged<'p> {
     last: &'p Piece,
     days: Interval,
-    sensitive: bool,
 }
 
 /// The entries: adjacent pieces of one table and one release's entries merge when
-/// spelling, type and value set and classification agree, so a flag-only boundary never
-/// splits one; the latest piece's length stands, and an entry is sensitive when any of
-/// its pieces is. More than one spelling/type/value-set form along a release's time line
+/// spelling, type and value set and classification agree; the latest piece's length
+/// stands. More than one spelling/type/value-set form along a release's time line
 /// (the unshared days and that release's shared ones) is a `form_change`, naming what
 /// changes at each boundary; two releases' entries on one day are not a change.
 #[allow(clippy::too_many_lines)]
@@ -1227,12 +1249,10 @@ fn entries(at: &Located, pieces: &[Piece]) -> (Vec<OrderEntry>, Option<Issue>) {
                 {
                     m.last = p;
                     m.days.1.clone_from(&p.days.1);
-                    m.sensitive |= p.sensitive;
                 }
                 _ => merged.push(Merged {
                     last: p,
                     days: p.days.clone(),
-                    sensitive: p.sensitive,
                 }),
             }
         }
@@ -1337,7 +1357,7 @@ fn entries(at: &Located, pieces: &[Piece]) -> (Vec<OrderEntry>, Option<Issue>) {
                 .clone()
                 .map(|(hash, n_items)| OrderValueSet { hash, n_items }),
             classification: p.class_version.clone(),
-            sensitive: m.sensitive,
+            sensitive: at.variable.sensitive,
         });
     }
     (entries, change)

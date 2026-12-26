@@ -1101,6 +1101,7 @@
               "type": "string"
             },
             "identifier": {
+              "description": "The variable names a unit, the same on every row of it; absent when nothing\nstates it.",
               "type": "boolean"
             },
             "length": {
@@ -1122,6 +1123,7 @@
               "type": "string"
             },
             "sensitive": {
+              "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it.",
               "type": "boolean"
             },
             "space": {
@@ -1522,6 +1524,10 @@
                 "fqid": {
                   "type": "string"
                 },
+                "identifier": {
+                  "description": "Names a unit, as its `segments` rows have it.",
+                  "type": "boolean"
+                },
                 "kind": {
                   "enum": [
                     "variable"
@@ -1545,6 +1551,10 @@
                 "register": {
                   "description": "The register's fqid.",
                   "type": "string"
+                },
+                "sensitive": {
+                  "description": "Sensitive personal data (GDPR articles 9 and 10), as its `segments` rows\nhave it.",
+                  "type": "boolean"
                 },
                 "series_breaks": {
                   "description": "The variable's own series breaks. Absent when none.",
@@ -3034,6 +3044,7 @@
               "type": "string"
             },
             "identifier": {
+              "description": "The variable names a unit, the same on every row of it; absent when nothing\nstates it.",
               "type": "boolean"
             },
             "length": {
@@ -3055,6 +3066,7 @@
               "type": "string"
             },
             "sensitive": {
+              "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it.",
               "type": "boolean"
             },
             "space": {
