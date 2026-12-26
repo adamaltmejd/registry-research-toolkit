@@ -192,3 +192,9 @@ kind = "set"
 subject = "var:skattat-belopp"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability or work-injury benefit. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-barn"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value counts the children a disability or care allowance case covers. Column label: \"Antal_barn\". The holder's transcribed variable list states it not sensitive."

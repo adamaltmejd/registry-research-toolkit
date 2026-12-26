@@ -1404,3 +1404,345 @@ kind = "set"
 subject = "var:tpn-sekvnr-tandpos"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"TANDPOSITION_KOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:akut-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger om behandlingen varit planerad eller akut vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:anledning-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger anledningen till varför patienten behandlats i ett annat land vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-arenden"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Count of dental visits, or dates, months or length of a dental care agreement: \"Antal beslutade patientbesök(ZRVO), EG fördragsvård (ZRV1), korrigeringsärende (ZRV3) och förhandsprövat besök (ZRV4) som har ett besöksdatum inom ersättningsperioden.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-besok"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Count of dental visits, or dates, months or length of a dental care agreement: \"Antal beslutade patientbesök (ZRVO) och förhandsprövade besök (ZRV4) som har ett besöksdatum inom abonnemangsavtalet. Bara besök som använt abonnemangsavtalet räknas.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-anledning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger anledning till varför patienten behandlas i ett annat land vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-form"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger om behandlingen varit planerad eller akut (vårdform) vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-land"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger det land patienten fått vård i vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-typ"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Payment type ATB, STB or HCP; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:land-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger det land patienten fått vård i vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:stb-ers"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. STB amount used or available; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:stb-tillgangligt"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. STB amount used or available; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:abonnemang-pris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ABONNEMANG_PRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:atb-ers"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ATB_ERS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:avtalsstart"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the start or end date of a dental care benefit or agreement. Column label: \"AVTALSSTART\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:avtalsupphorande"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the start or end date of a dental care benefit or agreement. Column label: \"AVTALSUPPHORANDE\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersgr-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ERSGR_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersgr-belopp-efter-korr"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ERSGR_BELOPP_EFTER_KORR\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersgr-belopp-fore-korr"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ERSGR_BELOPP_FORE_KORR\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersgrund-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ERSGRUND_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersperiod-slutdatum"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the start or end date of a dental care benefit or agreement. Column label: \"ERSPERIOD_SLUTDATUM\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersperiod-startdatum"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the start or end date of a dental care benefit or agreement. Column label: \"ERSPERIOD_STARTDATUM\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:hcp-ers"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_ERS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:hcp-intervall-besk"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_INTERVALL_BESK\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:hcp-intervall-kod"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_INTERVALL_KOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ing-ersgr-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"ING_ERSGR_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:korr-atb-ers"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"KORR_ATB_ERS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:korr-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"KORR_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:korr-hcp-ers"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"KORR_HCP_ERS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:korr-man-tandvardsstod"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"KORR_MAN_TANDVARDSSTOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:man-korr-ersgr-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"MAN_KORR_ERSGR_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:man-tandvardsstod"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"MAN_TANDVARDSSTOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:man-vardgivarpris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"MAN_VARDGIVARPRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:patientens-pris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"PATIENTENS_PRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:period-fromdat"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the start or end date of a dental care benefit or agreement. Column label: \"PERIOD_FROMDAT\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:referenspris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"REFERENSPRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-ersattning-intervall-0"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_INTERVALL_0\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-ersattning-intervall-1"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_INTERVALL_1\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-ersattning-intervall-2"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"HCP_INTERVALL_2\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvardsstod"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"TANDVARDSSTOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvardsstod-fore-korr"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"TANDVARDSSTOD_FORE_KORR\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalt-hcp-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"UTBETALT_HCP_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:utg-ersgr-belopp"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"UTG_ERSGR_BELOPP\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:vardgivarens-pris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"VARDGIVARENS_PRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:vardgivarpris"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is a price or compensation amount for dental care the patient got. Column label: \"VARDGIVARPRIS\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-dagar"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the length of the patient's dental care agreement. Column label: \"ANTAL_DAGAR\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:atgard-status-besk"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"ATGARD_STATUS_BESK\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:atgard-status-kod"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"ATGARD_STATUS_KOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:atgardspaket"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"ATGARDSPAKET\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:avslagsanledning-atgard"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"AVSLAGSANLEDNING_ATGARD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:avslagsorsak-egfordragsvard"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is why a claim for dental care abroad was refused, which states the care. Column label: \"AVSLAGSORSAK_EGFORDRAGSVARD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-avslagsorsak"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is why a claim for dental care abroad was refused, which states the care. Column label: \"EGFORDRAGSVARD_AVSLAGSORSAK\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:langd-avtal-dagar"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the length of the patient's dental care agreement. Column label: \"LANGD_AVTAL_DAGAR\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:langd-avtal-manad"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the length of the patient's dental care agreement. Column label: \"LANGD_AVTAL_MANAD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:referenspris-atgard"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"REFERENSPRIS_ATGARD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:referenspris-specialist"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"REFERENSPRIS_SPECIALIST\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:remiss"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value describes a dental procedure the patient got or claimed. Column label: \"REMISS\". The holder's transcribed variable list states it not sensitive."

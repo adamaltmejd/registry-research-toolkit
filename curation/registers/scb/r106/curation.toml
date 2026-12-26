@@ -1168,3 +1168,9 @@ kind = "set"
 subject = "var:undervisning-grundutbildning-universitet-hogskola"
 fields = { "label" = "Arbete inom olika områden (undervisning, grundutbildning)" }
 evidence = "#2102 same-label cluster 'Arbete inom olika områden' (3 variables): judged different meaning, high confidence; F9_1..F9_3 are three separate yes/no work tasks per opdef."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-sysselsattning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main activity in the reference week has own code 11=Sjukskriven. SCB's export states it not sensitive; that flag answers a different question."

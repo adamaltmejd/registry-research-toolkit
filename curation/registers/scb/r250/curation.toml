@@ -1503,3 +1503,15 @@ kind = "assert"
 subject = "table:kursdeltagare-kalenderar"
 fact = { entity = "table", fields = { description = "Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret. Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn." } }
 evidence = "SCB Registerinformation, beskrivningar av tabellens utgåvor, till exempel \"Ett totalregister över alla kursdeltagare i anpassad kommunal vuxenutbildning under kalenderåret 2024.\" Tabellens namn anger periodenheten. Registertexten: \"Uppgifterna utgör en del i Skolverkets nationella uppföljningssystem för skolsektorn.\""
+
+[[statement]]
+kind = "set"
+subject = "var:studieniva-anpassad"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Nivå på studierna inom anpassad utbildning\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:studieniva-sarvux"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Nivå på studierna i särvux\". SCB's export states it not sensitive; that flag answers a different question."

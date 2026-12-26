@@ -122963,12 +122963,6 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 
 [[statement]]
 kind = "set"
-subject = "var:karenstid-sjukforsakringsavgift"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the waiting period for sickness benefit; SCB marks the FASIT column on some deliveries, and the same content takes the same mark. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
 subject = "var:kod-for-delat-vb"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a care allowance for a sick or disabled child, or a cost or service connected with it. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
@@ -123458,3 +123452,89 @@ kind = "set"
 subject = "var:fackligt-ansluten"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The codes give the confederation of the person's union, or \"Ej fackligt ansluten\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skusoc"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Preliminary tax withheld on sickness pay ('Avser sjukpenning'); a non-zero value states the person had sickness pay. SCB's export states it not sensitive; that flag answers a different question."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsskadeavgift-fore-nedsattning"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A work-injury contribution is levied on earnings in general; it states no injury. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SARBSEG. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:abegr"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The burial fee is paid by members and non-members of the Church of Sweden alike (the columns start in 2000), so its rate or sum tells no membership. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ABEGR. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:folkpension-efterlevandeforman-1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The codes name survivor pensions only, which tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BFPF1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:folkpension-efterlevandeforman-2"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The codes name survivor pensions only, which tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BFPF2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:folkpension-efterlevandeforman-3"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The codes name survivor pensions only, which tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BFPF3. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:fk-ersattning-annat-forvarvsarbete"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NSJUKPF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pfp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A folkpension amount covers old age, survivor and early retirement alike and tells no disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PFP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattefri"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattepliktig"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:skattefri-del-livranta-pension"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:privat-pensionsforsakring-livranta"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The sum joins private pensions with annuities and does not say which was paid, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:avgangsbidrag-och-dylikt-engangsbelopp-enligt-tfa-m-fl"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TTFA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:rehabpenning-och-aktivitetsstod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TREHAKT. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

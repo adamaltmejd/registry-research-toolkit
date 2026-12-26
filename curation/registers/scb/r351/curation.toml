@@ -7151,3 +7151,39 @@ kind = "set"
 subject = "set:vanlig-veckoarbetstid"
 fields = { "description" = "Hur många timmar personen vanligtvis arbetar (arbetade) per vecka, inklusive normal avlönad eller oavlönad övertid men exklusive lunchrast och andra raster. Variablerna avser nuvarande respektive senaste arbetsplats." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nSamma fråga för nuvarande och senaste arbete.\ncatalog:variable_text:47396:15340:15706\ncatalog:variable_text:47543:15340:15706"
+
+[[statement]]
+kind = "set"
+subject = "var:allmant-halsotillstand"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Hur bedömer du ditt allmänna hälsotillstånd\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:c-q03-04"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Tillfälligt sjuk\" as the reason for not having looked for work. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:c-q03-05"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Långvarigt sjuk eller handikappad\" as the reason for not having looked for work. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:make-maka-partner-nuvarande-sysselsattning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Partner's (household member's) current status has code \"7=Permanent funktionshindrad\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:senaste-arbetsplats-huvudsakligt-skal-till-att-arbetet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. E_Q10 main reason for leaving the last job has code \"5=Hälsoskäl\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattningsstatus-nuvarande-situation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Current status has code \"7=Permanent funktionshindrad\". SCB's export states it not sensitive; that flag answers a different question."

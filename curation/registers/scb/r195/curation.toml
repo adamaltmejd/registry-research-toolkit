@@ -47,55 +47,55 @@ evidence = "private:ev-2131"
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2015-01-01..2015-12-31 where key = 'v63' and release = 'r12641'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2132"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2016-01-01..2016-12-31 where key = 'v63' and release = 'r12793'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2133"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2017-01-01..2017-12-31 where key = 'v63' and release = 'r12969'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2134"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2018-01-01..2018-12-31 where key = 'v63' and release = 'r12970'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2135"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2019-01-01..2019-12-31 where key = 'v63' and release = 'r13382'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2136"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2020-01-01..2020-12-31 where key = 'v63' and release = 'r14524'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2137"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2021-01-01..2021-12-31 where key = 'v63' and release = 'r16440'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2138"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2022-01-01..2022-12-31 where key = 'v63' and release = 'r18253'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2139"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: SyssStat @2023-01-01..2023-12-31 where key = 'v63' and release = 'r18751'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Sysselsättningsstatus, november", "definition" = "Klassificering av skattad sysselsättningsstatus (förvärvsarbete) under november månad. Som förvärvsarbete räknas inkomstbringande arbete under i genomsnitt en timma per vecka under november.", "type" = "char", "length" = 1, "identifier" = false } }
 evidence = "private:ev-2140"
 
 [[statement]]
@@ -293,55 +293,55 @@ evidence = "python-builder-pre-cutover:curation/classifications/SNI2002.toml:28\
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2015-01-01..2015-12-31 where key = 'v49' and release = 'r12641'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2156"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2016-01-01..2016-12-31 where key = 'v49' and release = 'r12793'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2157"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2017-01-01..2017-12-31 where key = 'v49' and release = 'r12969'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2158"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2018-01-01..2018-12-31 where key = 'v49' and release = 'r12970'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2159"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2019-01-01..2019-12-31 where key = 'v49' and release = 'r13382'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2160"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2020-01-01..2020-12-31 where key = 'v49' and release = 'r14524'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2161"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2021-01-01..2021-12-31 where key = 'v49' and release = 'r16440'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2162"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2022-01-01..2022-12-31 where key = 'v49' and release = 'r18253'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2163"
 
 [[statement]]
 kind = "assert"
 subject = "sjukfranvaro-sjukloneperioden: Ksjulan @2023-01-01..2023-12-31 where key = 'v49' and release = 'r18751'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Län (individens bostads- eller arbetslän, Ksjulan)", "definition" = "Kod för regional indelning i län.", "type" = "char", "length" = 2, "identifier" = false } }
 evidence = "private:ev-2164"
 
 [[statement]]
@@ -2085,3 +2085,389 @@ kind = "set"
 subject = "sjukfranvaro-sjukloneperioden: falltot @2011-04-01..2021-12-31"
 fields = { coded = false }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The column is a weight (sick case marker compensating for missing months); the list says what 0, 1 and each weight value stand for, and SCB states no list for 2006-2011 or 2022-2023."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AnstAE. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-anstje"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on anstJe. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-syssa"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SyssA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-syssa98"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-syssa98u"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-syssf"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktuellt-antal-anstallda-syssf98"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsstalle-storleksklass"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SGrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsstallets-storleksklass-stkl"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Stkl. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:bransch"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:grov-sektorindelning"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on privoff. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:institutionell-sektor"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Inst. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-astlan"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on astlan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-ksjulan"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjulan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-lan"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-lan98"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-lan98t"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-lan98u"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lan-lanf"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lanf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:lansgrupp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lgrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1_2007. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-2siffer"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-bgr98"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-bgr98n"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98n. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-bgr98t"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-bgr98u"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-bgr98x"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98x. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-ng1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-nggr1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-nggr1-2002"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-nggr2"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-nggr2-2002"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on nggr2_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-ngs1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NGS1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-ngs1-2002"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgS1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-rams"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjusni. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-sni1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Sni1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-sni2"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sni2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgren-snia"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SniA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgrupp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ngrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:naringsgrupp-snigrupp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on snigrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:sektor-organisation"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sektor. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-objekt-per-stratum-enligt-foretagsdatabasen-storanks"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on storanks. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:storan"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on storan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-svarande-objekt"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on nsvar. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-svarande-objekt-nsvarrfv"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on nsvarrfv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:cut-off-komp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on cut_off_komp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:godkanda-manader"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Godkanda_manader. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:referensmanad"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on manad. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:referensmanad-matmanad"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on matmanad. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:statuskod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on status. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:stratam"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on stratam. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:stratumbeteckning-objekt-strata"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on strata. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:stratumbeteckning-objekt-stratum"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on stratum. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:styrkod-observation"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on styrkod and styr. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:upprakningsvikt"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on viktA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:urvalsstorlek-per-stratum"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lillan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:urvalsstorlek-per-stratum-lillanks"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lillanks. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:urvalsstorlek-per-stratum-lillanrfv"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lillanrfv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:urvalsstratum"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on StrataKS. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:alder"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Sex and age are in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on alder. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:kon"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Sex and age are in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on kon. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:indelning-i-aldersgrupp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Sex and age are in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on rpgr. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:imputerat-varde"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The flag says only whether a value was computed; it shows no sickness case. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on imputeras. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattningsstatus-november"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Labour-market or work status; it states no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SyssStat. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

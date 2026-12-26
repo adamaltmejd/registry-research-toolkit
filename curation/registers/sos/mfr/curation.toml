@@ -4489,3 +4489,21 @@ kind = "set"
 subject = "var:utskrivningsdatum-fran-forlossning-den-forlosta"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states when care was given: the date of a maternity care contact, an admission or a discharge. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningssatt-barnet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Child's discharge mode; codes state transfer to a paediatric or other clinic or not discharged at 28 days (\"Ej utskriven vid 28 dygn\"). Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:klinik"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Klinikod\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utskrivningsatt-fran-forlossning-den-forlosta"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states how the patient was admitted to or discharged from care, death and special housing included. Column label: \"Utskrivningsätt från förlossning, den förlösta\". Socialstyrelsen states no sensitivity."

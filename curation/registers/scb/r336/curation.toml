@@ -2687,3 +2687,15 @@ kind = "set"
 subject = "var:diskriminerad-f26-02"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The question names ethnic origin or religion as the ground of the discrimination. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:upplevelse-av-stress-f18-04"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Upplevelse av stress — Enkätfråga: \"I vilken grad har du inom dina forskarstudier under vårterminen 2013 upplevt press/stress som gett negativa konsekvenser?\" (F18_04)\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:upplevelse-av-stress-f24-04"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Upplevelse av stress — Enkätfråga: \"I vilken grad har du inom dina forskarstudier under vårterminen 2013 upplevt press/stress som gett negativa konsekvenser?\" (F24_04)\". SCB's export states it not sensitive; that flag answers a different question."
