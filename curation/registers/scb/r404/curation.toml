@@ -4063,3 +4063,23 @@ kind = "set"
 subject = "var:vardbidrag-tvardp"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a care allowance for a sick or disabled child, or a cost or service connected with it. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:tillfalligt-franvarande"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The value says that the person counts as temporarily absent on a Försäkringskassan payment of any of several kinds, parental and sickness benefit among them; it does not say which, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BTFranv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-forlangd-skolgang"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The payment is extended child allowance or activity compensation at extended schooling and the value does not say which, so it tells no disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on CSTUDFS. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-vid-forlangd-skolgang-cstudfsp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The payment is extended child allowance or activity compensation at extended schooling and the value does not say which, so it tells no disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on CSTUDFSp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

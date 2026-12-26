@@ -1310,7 +1310,7 @@ caveat = "SCB's Registerinformation export documents the individual AGI data for
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: ERSATTNINGS_BELOPP @2021..2023 where key = 'v6111'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp", "definition" = "Utbetald ersättning enligt social kontrolluppgift.", "type" = "integer", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp", "definition" = "Utbetald ersättning enligt social kontrolluppgift.", "type" = "integer", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB's Registerinformation export documents the individual AGI data for 2019-2020 only. The years 2021-2023 rest on SCB's delivery lists and on deliveries of the final monthly social-benefit files for 2021-2023. SCB delivers this column, in 2019-2020 as in 2021-2023, as four positions of one row per person and month (ERSATTNINGS_BELOPP1 to ERSATTNINGS_BELOPP4); stewards map each position to its own variable, ersattningsbelopp-1 to ersattningsbelopp-4. Label, definition and type follow the export's 2020 edition."
 
@@ -1431,7 +1431,7 @@ evidence = "SCB's Registerinformation export codes ERSATTNINGS_KOD (key v6112) w
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: ERSATTNINGS_BELOPP1 @2019..2023"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 1", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 1 av fyra på raden.", "type" = "integer", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 1", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 1 av fyra på raden.", "type" = "integer", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB delivers the social-benefit amount as four positions per person and month (ERSATTNINGS_BELOPP1 to ERSATTNINGS_BELOPP4), each paired with the code in the same position. SCB's Registerinformation export documents the column once, as ERSATTNINGS_BELOPP for 2019-2020; label, definition and type follow that export's 2020 edition."
 
@@ -1451,7 +1451,7 @@ evidence = "SCB's Registerinformation export codes ERSATTNINGS_KOD (key v6112) w
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: ERSATTNINGS_BELOPP2 @2019..2023"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 2", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 2 av fyra på raden.", "type" = "integer", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 2", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 2 av fyra på raden.", "type" = "integer", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB delivers the social-benefit amount as four positions per person and month (ERSATTNINGS_BELOPP1 to ERSATTNINGS_BELOPP4), each paired with the code in the same position. SCB's Registerinformation export documents the column once, as ERSATTNINGS_BELOPP for 2019-2020; label, definition and type follow that export's 2020 edition."
 
@@ -1471,7 +1471,7 @@ evidence = "SCB's Registerinformation export codes ERSATTNINGS_KOD (key v6112) w
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: ERSATTNINGS_BELOPP3 @2019..2023"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 3", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 3 av fyra på raden.", "type" = "integer", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 3", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 3 av fyra på raden.", "type" = "integer", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB delivers the social-benefit amount as four positions per person and month (ERSATTNINGS_BELOPP1 to ERSATTNINGS_BELOPP4), each paired with the code in the same position. SCB's Registerinformation export documents the column once, as ERSATTNINGS_BELOPP for 2019-2020; label, definition and type follow that export's 2020 edition."
 
@@ -1491,7 +1491,7 @@ evidence = "SCB's Registerinformation export codes ERSATTNINGS_KOD (key v6112) w
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: ERSATTNINGS_BELOPP4 @2019..2023"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 4", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 4 av fyra på raden.", "type" = "integer", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Utbetalt ersättningsbelopp, position 4", "definition" = "Utbetald ersättning enligt social kontrolluppgift, för ersättningskoden i position 4 av fyra på raden.", "type" = "integer", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB delivers the social-benefit amount as four positions per person and month (ERSATTNINGS_BELOPP1 to ERSATTNINGS_BELOPP4), each paired with the code in the same position. SCB's Registerinformation export documents the column once, as ERSATTNINGS_BELOPP for 2019-2020; label, definition and type follow that export's 2020 edition."
 
@@ -1673,7 +1673,7 @@ caveat = "SCB's Registerinformation export documents the social-benefit file for
 [[statement]]
 kind = "assert"
 subject = "individuppgifter-agi-sociala-ersattningar: Perioden @2021..2023 where key = 'v28808'"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Referensperiod", "definition" = "Den period uppgifterna avser.", "type" = "text", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Referensperiod", "definition" = "Den period uppgifterna avser.", "type" = "text", "identifier" = false } }
 evidence = "private:ev-3903"
 caveat = "SCB's Registerinformation export documents the social-benefit file for 2019-2020 only, with Perioden as the month a row refers to. The years 2021-2023 rest on SCB's delivery lists and on deliveries of the final monthly social-benefit files for 2021-2023, one row per recipient and month, which carry the period column. Label, definition and type follow the export's 2020 edition."
 
@@ -1762,3 +1762,41 @@ kind = "set"
 subject = "var:person-samordnings-orgnr"
 fields = { "sensitive" = false }
 evidence = "SCB's UnikaRegisterVariabler states KansligVariabel = 1 for column PersonNr of Arbetsgivardeklarationer på individnivå (AGI), \"Individuppgifter (AGI)\". Maintainer ruling 2026-12-22: sensitive means GDPR articles 9 and 10; an id of a person, firm, case or record is not sensitive for being an id. It keeps identifier."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:referensperiod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sampling stratum, sample or response count, weight, processing status or reference month belongs to the survey and says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Perioden. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningsbelopp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ERSATTNINGS_BELOPP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningsbelopp-1"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ERSATTNINGS_BELOPP, the column delivered here as four positions, and the asserted fact carried that mark. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningsbelopp-2"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ERSATTNINGS_BELOPP, the column delivered here as four positions, and the asserted fact carried that mark. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningsbelopp-3"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ERSATTNINGS_BELOPP, the column delivered here as four positions, and the asserted fact carried that mark. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattningsbelopp-4"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ERSATTNINGS_BELOPP, the column delivered here as four positions, and the asserted fact carried that mark. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

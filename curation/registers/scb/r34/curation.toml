@@ -5492,39 +5492,9 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: raks_andelaldpensink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A809\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: raks_andelforvink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A803\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: raks_andelarblosink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A808\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: raks_andelutbbidrink @2010.."
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A805\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: raks_andelekbisink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A811\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: raks_andelstudink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A804\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5615,12 +5585,6 @@ kind = "set"
 subject = "individer: inkkalla7_vard @2010.."
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A774\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: forledtyp @..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A485\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -5888,12 +5852,6 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: forled @..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A484\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: fortid @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A645\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
@@ -5912,12 +5870,6 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkallasum @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A776\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: forvab @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A479\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
@@ -5927,12 +5879,6 @@ kind = "set"
 subject = "individer: sarvux @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A458\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
-subject = "individer: raks_summaink @2010.."
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A802\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
@@ -25483,8 +25429,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_SummaInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37830'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_SummaInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A802:F802\nSCB's LISA variable list documents Raks_SummaInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_SummaInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A802:F802\nSCB's LISA variable list documents Raks_SummaInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25495,8 +25441,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelForvink @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37817'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelForvink", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A803:F803\nSCB's LISA variable list documents Raks_AndelForvink for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelForvink", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A803:F803\nSCB's LISA variable list documents Raks_AndelForvink for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25507,8 +25453,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelStudInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37819'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelStudInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A804:F804\nSCB's LISA variable list documents Raks_AndelStudInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelStudInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A804:F804\nSCB's LISA variable list documents Raks_AndelStudInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25531,8 +25477,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelVardInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015 where key = 'v37823'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelVardInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A806:F806\nSCB's LISA variable list documents Raks_AndelVardInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelVardInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A806:F806\nSCB's LISA variable list documents Raks_AndelVardInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25543,8 +25489,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelArblosInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37811'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelArblosInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A808:F808\nSCB's LISA variable list documents Raks_AndelArblosInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelArblosInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A808:F808\nSCB's LISA variable list documents Raks_AndelArblosInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25555,8 +25501,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelAldPensInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37810'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelAldPensInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A809:F809\nSCB's LISA variable list documents Raks_AndelAldPensInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelAldPensInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A809:F809\nSCB's LISA variable list documents Raks_AndelAldPensInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -25573,8 +25519,8 @@ evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/li
 [[statement]]
 kind = "assert"
 subject = "individer: Raks_AndelEkBisInk @1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009 where key = 'v37813'"
-fact = { entity = "occurrence", fields = { spelling = "Raks_AndelEkBisInk", type = "decimal", length = 53, identifier = false, sensitive = true } }
-evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A811:F811\nSCB's LISA variable list documents Raks_AndelEkBisInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704). The list marks it \"I vissa fall\", recorded as sensitive as in the workbook statements for 2010 on."
+fact = { entity = "occurrence", fields = { spelling = "Raks_AndelEkBisInk", type = "decimal", length = 53, identifier = false } }
+evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nIndivid!A811:F811\nSCB's LISA variable list documents Raks_AndelEkBisInk for 1993-2021; SCB's Registerinformation export lacks the column for 1993–2015 (#2704)."
 
 [[statement]]
 kind = "assert"
@@ -26180,3 +26126,107 @@ kind = "set"
 subject = "var:aktivitetsersattning-nettomanader"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability benefit and its counts are sensitive. The value counts months with activity compensation (aktivitetsersättning); its day counts and the month counts of sickness compensation are marked. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question. SCB's LISA variable list has no row for the column."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:andel-inkomst-fran-arbete"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla1_Forv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:andel-ink-arbetsloshet"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla2_Arblos. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:andel-ink-studier"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla3_Stud. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:andel-ink-pension"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla4_AldPens. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:andel-ink-ekonomiskt-stod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla8_EkBis. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelforvink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A803) marks Raks_AndelForvink \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelarblosink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A808) marks Raks_AndelArblosInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelstudink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A804) marks Raks_AndelStudInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelaldpensink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A809) marks Raks_AndelAldPensInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelekbisink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A share of income from work, study, pension, unemployment or economic assistance tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A811) marks Raks_AndelEkBisInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-summaink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A total of all income or payments tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A802) marks Raks_SummaInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler marks the column neither sensitive nor sometimes sensitive. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:andel-ink-foraldraledighet"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: One share for parental leave and care of a close relative together tells no illness. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on AndelInkKalla7_Vard. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:raks-andelvardink"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: One share for parental leave and care of a close relative together tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A806) marks Raks_AndelVardInk \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Raks_AndelVardInk. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:forled"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of parental benefit, temporary parental benefit and care allowance does not say which was paid, so it tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A484) marks ForLed \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on ForLed. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:forledtyp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A yes covers parental benefit, temporary parental benefit, care allowance and child-raising allowance alike and does not say which, so it tells no illness. SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A485) marks ForLedTyp \"I vissa fall\" under Känslig1. SCB's UnikaRegisterVariabler states KansligVariabelIbland = 1 on ForLedTyp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:antmantfranv"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The value counts months of temporary absence on a Försäkringskassan payment of any kind, parental and sickness benefit alike, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AntManTFranv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:tillfalligt-franvarande"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The value says that the person counts as temporarily absent on a Försäkringskassan payment of any of several kinds, parental and sickness benefit among them; it does not say which, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TFranv and BTFranv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
