@@ -10,6 +10,7 @@ import {
   periodDays,
   segmentYears,
 } from "./catalog_period";
+import { distinct } from "./reactive";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -192,6 +193,52 @@ export function scbMarking(
     return `SCB marks ${name} in some columns and not in others, even for the same years.`;
   const said = years.replace(/From|Through/g, (word) => word.toLowerCase());
   return `SCB marks ${name} only ${/^(from|through)/.test(said) ? "" : "for "}${said}.`;
+}
+
+const listed = (names: readonly string[]) =>
+  [...distinct(names)].sort(svCollator.compare).join(", ");
+
+/** A group member as its sentences name it. */
+interface Member {
+  name: string;
+  segments: readonly CatalogSegment[];
+  lane?: { name: string };
+}
+
+/** The sentences on SCB's marking of a group's members, each calling its member
+ * by the variable's name. Members that share a name are told apart by the first
+ * of these that does: the lane's title, the column names, the table names, the
+ * years. Where none does, one sentence speaks for the name and states no years. */
+export function memberMarkings(members: readonly Member[]): readonly string[] {
+  const tells: ((member: Member) => string | undefined)[] = [
+    ({ name, lane }) => (lane?.name === name ? undefined : lane?.name),
+    ({ segments }) => listed(segments.map((segment) => segment.column)),
+    ({ segments }) => listed(segments.map((segment) => segment.table_name)),
+    ({ segments }) => segmentYears(segments),
+  ];
+  const called = (member: Member): string | null => {
+    const namesakes = members.filter((other) => other.name === member.name);
+    if (namesakes.length === 1) return member.name;
+    for (const tell of tells) {
+      const told = tell(member);
+      if (
+        told &&
+        namesakes.filter((other) => tell(other) === told).length === 1
+      )
+        return `${member.name} (${told})`;
+    }
+    return null;
+  };
+  return distinct(
+    members.flatMap((member) => {
+      const name = called(member);
+      const said = scbMarking(member.segments, name ?? undefined);
+      if (said === null) return [];
+      return [
+        name === null ? `SCB marks ${member.name} inconsistently.` : said,
+      ];
+    }),
+  );
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no

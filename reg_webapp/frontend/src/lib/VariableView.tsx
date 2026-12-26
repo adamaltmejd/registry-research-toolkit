@@ -41,6 +41,7 @@ import {
   FactYears,
   groupFact,
   isSensitive,
+  memberMarkings,
   scbMarking,
   segmentFacts,
   TypePills,
@@ -156,30 +157,13 @@ function VariablePage(props: {
       : props.subjects.filter((subject) => isSensitive(subject.segments))
           .length;
   // Where every member is sensitive no marker shows, so the pill says what SCB
-  // marks of each, by the variable's name. Where members share it, its lane's
-  // title is added, or its column names where the title does not tell them apart.
-  const called = ({ name, lane, segments }: CoverageSubject) => {
-    const namesakes = props.subjects.filter((other) => other.name === name);
-    if (namesakes.length === 1) return name;
-    const title = lane?.name;
-    const told =
-      title &&
-      title !== name &&
-      namesakes.filter((other) => other.lane?.name === title).length === 1
-        ? title
-        : distinct(segments.map((segment) => segment.column)).join(", ");
-    return `${name} (${told})`;
+  // marks of each.
+  const scbMarkings = () => {
+    if (sensitive() < props.subjects.length) return [];
+    if (group()) return memberMarkings(props.subjects);
+    const said = scbMarking(rows());
+    return said ? [said] : [];
   };
-  const scbMarkings = () =>
-    sensitive() < props.subjects.length
-      ? []
-      : props.subjects.flatMap(
-          (subject) =>
-            scbMarking(
-              subject.segments,
-              group() ? called(subject) : undefined,
-            ) ?? [],
-        );
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
   // which names none.

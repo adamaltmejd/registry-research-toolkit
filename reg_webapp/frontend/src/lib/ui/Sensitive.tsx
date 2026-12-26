@@ -21,8 +21,8 @@ function Words(props: { sources: readonly string[] }) {
   return (
     <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
       {WORDS}
-      <For each={props.sources}>
-        {(source) => <span class={styles.source}>{source}</span>}
+      <For each={props.sources} keyed={false}>
+        {(source) => <span class={styles.source}>{source()}</span>}
       </For>
     </TooltipContent>
   );
