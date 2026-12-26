@@ -1,5 +1,12 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
-import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
+import {
+  type Accessor,
+  createMemo,
+  createSignal,
+  For,
+  flush,
+  Show,
+} from "solid-js";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, count, registerOf } from "./catalog";
 import { catalogNameRead } from "./catalog_names";
@@ -16,6 +23,7 @@ import { rise } from "./ui/rise";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import {
+  findingRows,
   issueId,
   issueNames,
   issuePlace,
@@ -392,6 +400,134 @@ export function LocatedIssue(props: {
   );
 }
 
+/** Focuses a quality note on its card. Its group may be closed, and a hidden
+ * element takes no focus: `beforematch`, the event the browser's find sends,
+ * opens the group at once, so the note is at its place when focus scrolls to it. */
+function focusNote(id: string) {
+  const note = document.getElementById(id);
+  note
+    ?.closest('[hidden="until-found"]')
+    ?.dispatchEvent(new Event("beforematch"));
+  flush();
+  note?.focus();
+}
+
+/** One note of a table's group, headed by the columns and years that tell it from
+ * the next. On the card it is the jump target; in the list of links, its heading
+ * jumps there. */
+function QualityNote(props: {
+  issue: ValidationIssue;
+  raw: string | null;
+  inList: boolean;
+}) {
+  const { plain, period } = createFindingText(
+    () => props.issue,
+    () => props.raw,
+  );
+  const Head = () => (
+    <>
+      <ColumnNames columns={props.issue.columns ?? []} />
+      <Show when={period()}>{(years) => <>{` (${years()})`}</>}</Show>
+    </>
+  );
+  return (
+    <li
+      id={props.inList ? undefined : issueId(props.issue)}
+      class={[styles.item, styles.body]}
+      tabindex={props.inList ? undefined : -1}
+    >
+      <Show
+        when={props.inList}
+        fallback={
+          <strong class={styles.title}>
+            <Head />
+          </strong>
+        }
+      >
+        <a
+          class={["link", styles.noteLink]}
+          href={`#${encodeURIComponent(issueId(props.issue))}`}
+          onClick={() => focusNote(issueId(props.issue))}
+        >
+          <Head />
+        </a>
+      </Show>
+      <span class={styles.message}>
+        {plain(pageMessage(props.issue, !props.inList))}
+      </span>
+    </li>
+  );
+}
+
+/** All of one table's quality notes as one line that opens to them: on the
+ * table's card, or in the list of links, where the line also names the table. */
+export function QualityNoteGroup(props: {
+  issues: readonly ValidationIssue[];
+  raw: string | null;
+  inList?: boolean;
+}) {
+  const { place, table } = createFindingText(
+    () => props.issues[0],
+    () => props.raw,
+  );
+  const label = () => {
+    const notes = count(props.issues.length, "quality note");
+    if (!props.inList) return notes;
+    // As an `IssueLink` starts; no table name while it loads.
+    const name = table().loading ? null : (table().value ?? place().source);
+    return `Warning: ${name ? `${name}: ` : ""}${notes}`;
+  };
+  const Notes = () => (
+    <ul class={styles.notes}>
+      <For each={props.issues} keyed={issueId}>
+        {(issue) => (
+          <QualityNote
+            issue={issue()}
+            raw={props.raw}
+            inList={!!props.inList}
+          />
+        )}
+      </For>
+    </ul>
+  );
+  return (
+    <Show
+      when={props.inList}
+      fallback={
+        <li class={styles.item}>
+          <StatusRow tone="warn">
+            <Disclosure
+              buttonClass={[
+                pageStyles.disclosureButton,
+                styles.groupButton,
+                styles.title,
+              ]}
+              label={label()}
+            >
+              {/* Built closed too, so the list's links have their targets and
+                the browser's find reaches the text. */}
+              {() => <Notes />}
+            </Disclosure>
+          </StatusRow>
+        </li>
+      }
+    >
+      <li>
+        <Disclosure
+          buttonClass={[pageStyles.disclosureButton, styles.groupButton]}
+          label={label()}
+        >
+          {(opened) => (
+            <Show when={opened()}>
+              <Notes />
+            </Show>
+          )}
+        </Disclosure>
+      </li>
+    </Show>
+  );
+}
+
 /** The findings of one table card or column, which already says its place. */
 export function CardFindings(props: {
   issues: readonly ValidationIssue[];
@@ -402,14 +538,21 @@ export function CardFindings(props: {
   return (
     <Show when={props.issues.length > 0}>
       <ul class={props.class}>
-        <For each={props.issues} keyed={issueId}>
-          {(issue) => (
-            <LocatedIssue
-              issue={issue()}
-              raw={props.raw}
-              omitPlace={props.omitPlace}
-              onCard
-            />
+        <For each={findingRows(props.issues)} keyed={(row) => row.key}>
+          {(row) => (
+            <Show
+              when={row().issues.length > 1}
+              fallback={
+                <LocatedIssue
+                  issue={row().issues[0]}
+                  raw={props.raw}
+                  omitPlace={props.omitPlace}
+                  onCard
+                />
+              }
+            >
+              <QualityNoteGroup issues={row().issues} raw={props.raw} />
+            </Show>
           )}
         </For>
       </ul>

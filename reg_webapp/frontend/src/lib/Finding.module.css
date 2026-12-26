@@ -41,6 +41,35 @@
   box-shadow: var(--focus-ring);
 }
 
+/* The line a table's quality notes open from: in its row's ink, without the
+   pane disclosure's padding. */
+button.groupButton {
+  padding: 0;
+  color: inherit;
+}
+/* The disclosure's `font: inherit` resets the shared weight. */
+button.groupButton.title {
+  font-weight: var(--heading-weight);
+}
+/* The chevron off the baseline, so the row's glyph lines up with the words. */
+button.groupButton svg {
+  align-self: center;
+}
+.notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  /* Under the line's words rather than its chevron; on the right, room for a
+     wide link's focus ring inside the panel's clip. */
+  padding: var(--space-2) var(--space-1) 0 calc(12px + var(--space-2));
+  list-style: none;
+}
+/* The underline is the heading's width, not the pane's. */
+.noteLink {
+  align-self: flex-start;
+}
+
 /* Server prose may carry a coordinate the catalog cannot name: it breaks in
    place rather than overflow at 375px (#1112). */
 .message {

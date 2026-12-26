@@ -261,6 +261,44 @@ export function issueId(issue: ValidationIssue): string {
   return `issue-${encodeURIComponent(JSON.stringify([issue.code, issue.path, issue.message, issue.period ?? null]))}`;
 }
 
+/** A line of a list of findings: one finding, or all of one table's quality
+ * notes. */
+export interface FindingRow {
+  key: string;
+  issues: ValidationIssue[];
+}
+
+const rank = ({ code, level }: ValidationIssue) =>
+  code === "quality_note"
+    ? 2
+    : level === "error"
+      ? 0
+      : level === "warning"
+        ? 1
+        : 3;
+
+/** A table's quality notes (one finding per note, many to a table) as one row,
+ * after the errors and other warnings, which they would otherwise hide. */
+export function findingRows(issues: readonly ValidationIssue[]): FindingRow[] {
+  const rows: FindingRow[] = [];
+  const notes = new Map<string, FindingRow>();
+  for (const issue of issues) {
+    if (issue.code !== "quality_note") {
+      rows.push({ key: issueId(issue), issues: [issue] });
+      continue;
+    }
+    // By the table's place in the project: a finding's `path` names its source.
+    let row = notes.get(issue.path);
+    if (!row) {
+      row = { key: `notes:${issue.source}`, issues: [] };
+      notes.set(issue.path, row);
+      rows.push(row);
+    }
+    row.issues.push(issue);
+  }
+  return rows.sort((a, b) => rank(a.issues[0]) - rank(b.issues[0]));
+}
+
 export function plainIssueText(
   text: string,
   refs: readonly (string | null)[],

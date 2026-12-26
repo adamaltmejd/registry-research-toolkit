@@ -16,7 +16,7 @@ import {
 } from "./catalog_names";
 import { DeliverySummary } from "./DeliverySummary";
 import { stewardDatabases } from "./databases";
-import { IssueLink, LocatedIssue } from "./Finding";
+import { IssueLink, LocatedIssue, QualityNoteGroup } from "./Finding";
 import { focusAfterRemoval } from "./focus_after_removal";
 import { ManualSourceCard } from "./ManualSource";
 import styles from "./ProjectEditor.module.css";
@@ -56,7 +56,7 @@ import { EmptyState } from "./ui/EmptyState";
 import { FileButton } from "./ui/FileButton";
 import { Select } from "./ui/Select";
 import { StatusRow } from "./ui/StatusRow";
-import { issueId, type ValidationIssue } from "./validation";
+import { findingRows, issueId, type ValidationIssue } from "./validation";
 import { boundsSpan } from "./window_bounds";
 
 export function ProjectEditor(props: {
@@ -572,15 +572,32 @@ function Check(props: {
               verdict() === "ready" ? "Notes" : "Problems and warnings"
             }
           >
-            <For each={listed()} keyed={issueId}>
-              {(issue) => (
+            <For each={findingRows(listed())} keyed={(row) => row.key}>
+              {(row) => (
                 <Show
-                  when={onCard(issue())}
+                  when={row().issues.length > 1}
                   fallback={
-                    <LocatedIssue issue={issue()} raw={props.project.raw} />
+                    <Show
+                      when={onCard(row().issues[0])}
+                      fallback={
+                        <LocatedIssue
+                          issue={row().issues[0]}
+                          raw={props.project.raw}
+                        />
+                      }
+                    >
+                      <IssueLink
+                        issue={row().issues[0]}
+                        raw={props.project.raw}
+                      />
+                    </Show>
                   }
                 >
-                  <IssueLink issue={issue()} raw={props.project.raw} />
+                  <QualityNoteGroup
+                    issues={row().issues}
+                    raw={props.project.raw}
+                    inList
+                  />
                 </Show>
               )}
             </For>
