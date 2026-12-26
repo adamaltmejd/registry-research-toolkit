@@ -39,6 +39,7 @@ import {
   FactYears,
   groupFact,
   segmentFacts,
+  someSensitive,
   TypePills,
 } from "./variable_facts";
 
@@ -206,6 +207,9 @@ function VariablePage(props: {
       ? tables[0]
       : null;
   };
+  // Its own memo: the reads the other facts wait on would rebuild it and shut
+  // its list under the reader.
+  const sensitive = createMemo(() => someSensitive(props.subjects));
   const definitions = createMemo(() => [
     ...(oneTable()
       ? [
@@ -221,7 +225,7 @@ function VariablePage(props: {
           },
         ]
       : []),
-    ...segmentFacts(rows(), families(), props.subjects),
+    ...segmentFacts(rows(), families(), sensitive()),
     ...(props.node.tags?.length
       ? [
           {

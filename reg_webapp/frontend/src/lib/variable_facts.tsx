@@ -214,7 +214,9 @@ function SomeSensitive(props: {
     props.marked
       .map((member) => {
         const { title, second } = memberLines(member, props.members);
-        return `${title}${second ? ` (${second.text})` : ""} ${years(member)}`;
+        return [title, second && `(${second.text})`, years(member)]
+          .filter(Boolean)
+          .join(" ");
       })
       .join("; ").length > 160;
   const entry = (member: CoverageSubject) => (
@@ -296,30 +298,33 @@ export function TypePills(props: { segments: readonly CatalogSegment[] }) {
   );
 }
 
+/** The Sensitive row of a group where only some members are marked: it names
+ * them. Null otherwise. */
+export function someSensitive(
+  members: readonly CoverageSubject[],
+): Definition | null {
+  const marked = members.filter((member) =>
+    member.segments.some((row) => row.sensitive),
+  );
+  return marked.length > 0 && marked.length < members.length
+    ? {
+        term: "Sensitive",
+        value: <SomeSensitive marked={marked} members={members} />,
+      }
+    : null;
+}
+
 /** The facts of a variable's or a group's segments (DESIGN.md → Detail pane):
  * a fact every segment states alike is one value; one that differs lists each
- * value with its years; a fact no segment states is left out. Where only some
- * of `members` are sensitive, the row names them. */
+ * value with its years; a fact no segment states is left out. `naming`, the
+ * `someSensitive` row, stands in for the Sensitive one. */
 export function segmentFacts(
   segments: readonly CatalogSegment[],
   families: ClassFamilies,
-  members: readonly CoverageSubject[],
+  naming: Definition | null,
 ): Definition[] {
-  const sensitive = members.filter((member) =>
-    member.segments.some((row) => row.sensitive),
-  );
   return facts(families).flatMap(({ term, of }) => {
-    if (
-      term === "Sensitive" &&
-      sensitive.length > 0 &&
-      sensitive.length < members.length
-    )
-      return [
-        {
-          term,
-          value: <SomeSensitive marked={sensitive} members={members} />,
-        },
-      ];
+    if (naming?.term === term) return [naming];
     const { groups, unstated } = groupFact(segments, of);
     if (groups.length === 0) return [];
     if (groups.length === 1 && !unstated)
