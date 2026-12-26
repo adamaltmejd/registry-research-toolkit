@@ -156,14 +156,20 @@ function VariablePage(props: {
       : props.subjects.filter((subject) => isSensitive(subject.segments))
           .length;
   // Where every member is sensitive no marker shows, so the pill says what SCB
-  // marks of each, by the variable's name, and by its lane's too where members
-  // share that.
-  const called = ({ name, lane }: CoverageSubject) =>
-    props.subjects.filter((other) => other.name === name).length > 1 &&
-    lane &&
-    lane.name !== name
-      ? `${name} (${lane.name})`
-      : name;
+  // marks of each, by the variable's name. Where members share it, its lane's
+  // title is added, or its column names where the title does not tell them apart.
+  const called = ({ name, lane, segments }: CoverageSubject) => {
+    const namesakes = props.subjects.filter((other) => other.name === name);
+    if (namesakes.length === 1) return name;
+    const title = lane?.name;
+    const told =
+      title &&
+      title !== name &&
+      namesakes.filter((other) => other.lane?.name === title).length === 1
+        ? title
+        : distinct(segments.map((segment) => segment.column)).join(", ");
+    return `${name} (${told})`;
+  };
   const scbMarkings = () =>
     sensitive() < props.subjects.length
       ? []
