@@ -59,6 +59,7 @@ const TITLES: Readonly<Record<string, string>> = {
   coverage_end_unstated: "The end of coverage has not been confirmed",
   form_change: "The delivered column changes during the study years",
   series_break: "Series break during the study years",
+  quality_note: "Quality note from the provider",
   binding_type_differs: "The type in the project differs from the catalog",
   period_clipped: "Years not available",
   variable_absent_from_files: "Variable unavailable in some files",

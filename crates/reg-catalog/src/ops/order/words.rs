@@ -35,6 +35,11 @@ pub(super) fn plain(periods: &[Period]) -> String {
             }
         })
         .collect();
+    and(&words)
+}
+
+/// `a`, `a and b`, `a, b and c`.
+pub(super) fn and(words: &[String]) -> String {
     match words.split_last() {
         Some((last, rest)) if !rest.is_empty() => format!("{} and {last}", rest.join(", ")),
         _ => words.concat(),

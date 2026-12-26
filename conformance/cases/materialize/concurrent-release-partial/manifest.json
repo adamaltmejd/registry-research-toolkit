@@ -89,6 +89,21 @@
   ],
   "findings": [
     {
+      "code": "quality_note",
+      "level": "warning",
+      "message": "Reference provider's quality note, listed for Extra (2017 to 2018) in demo/waves/t: Half of the waves are missing.",
+      "path": "/sources/0",
+      "period": {
+        "end": "2019-01-01",
+        "start": "2017-01-01"
+      },
+      "related_fqids": ["demo/waves/extra"],
+      "source": "w",
+      "successor_fqid": null,
+      "table": "demo/waves/t",
+      "variable": null
+    },
+    {
       "code": "coverage_gap",
       "level": "warning",
       "message": "There is no data on demo/waves/extra in the release \"2018 - 2019\" of demo/waves/t for 2018. That part of the period will not be delivered.",

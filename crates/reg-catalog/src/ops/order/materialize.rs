@@ -26,7 +26,9 @@ use reg_core::project::{CatalogSource, ColumnType, ExtractFormat, ManualColumn, 
 use rusqlite::{Connection, Row, named_params};
 use serde_json::Value;
 
-use super::{Issue, LogicalOrder, OrderClip, OrderEntry, check, project, reported_gaps, words};
+use super::{
+    Issue, LogicalOrder, OrderClip, OrderEntry, check, notes, project, reported_gaps, words,
+};
 use crate::holdings::Steward;
 use crate::ops::{Params, Server, iso_day};
 use crate::{Code, Error, rows};
@@ -458,6 +460,24 @@ fn build(
     }
     files.sort_by(|a, b| (a.0, &a.1.name).cmp(&(b.0, &b.1.name)));
     check_steward_delivery(project, &files, &mut findings);
+    // Over what the files deliver, under their column names; a key column no binding
+    // orders is none of the researcher's columns.
+    let ordered = files
+        .iter()
+        .flat_map(|(_, file)| &file.columns)
+        .flat_map(|column| column.refs.iter().map(move |r| (&column.name, r)))
+        .filter(|(_, r)| r.binding.is_some())
+        .filter_map(|(column, r)| {
+            Some(notes::Ordered {
+                source: index[r.source.as_str()],
+                source_name: &r.source,
+                variable: r.variable.as_deref()?,
+                table: &r.table,
+                days: r.period.days(open),
+                column,
+            })
+        });
+    findings.extend(notes::findings(server, &base, ordered)?);
     let mut physical: Vec<Issue> = findings;
     for issue in &mut physical {
         say_still_held(server, &unordered, &order.clips, issue);
