@@ -195,7 +195,7 @@
   white-space: nowrap;
 }
 
-/* A variable's name and the marker after it, on the name's first line. */
+/* A variable's name and the marker after it. */
 .nameLine {
   display: flex;
   align-items: flex-start;
@@ -236,6 +236,21 @@ a.nameText {
 .detailed .nameText,
 .detailed > .sub {
   white-space: normal;
+}
+
+/* A marker follows the last word of a name that wraps, not the column's edge. */
+.detailed > .nameLine:has(> button) {
+  display: block;
+  /* The name's own line, so a marked row is no taller than another. */
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.detailed > .nameLine:has(> button) > .nameText {
+  display: inline;
+  margin-inline-end: var(--space-1);
+}
+.detailed > .nameLine > button {
+  vertical-align: middle;
 }
 
 .mono {
@@ -473,7 +488,8 @@ a.nameText {
   padding-top: var(--space-2);
 }
 
-.graph[data-stacked] .name[data-row="heading"] .nameText {
+.graph[data-stacked] .name[data-row="heading"] .nameText,
+.graph[data-stacked] .name[data-row="heading"] .nameLine:has(> button) {
   font-size: var(--text-h3);
 }
 
