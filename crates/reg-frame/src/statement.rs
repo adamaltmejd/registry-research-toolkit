@@ -377,16 +377,18 @@ impl SetFields {
                     .into(),
             );
         }
-        // These apply before every column has reached its variable (`set variable`, a
+        // These apply before, or while, columns reach their variable (`set variable`, a
         // respelling), so a `var:` statement would silently miss some.
         if matches!(subject, Address::Variable(_))
             && (self.period.is_some()
                 || self.long_format.is_some()
                 || self.coverage.is_some()
-                || self.table.is_some())
+                || self.table.is_some()
+                || self.variable.is_some()
+                || self.spelling.is_some())
         {
             return Err(
-                "set-early-subject: period, long_format, coverage and table do not take a var: subject; select the columns, release or table"
+                "set-early-subject: period, long_format, coverage, table, variable and spelling do not take a var: subject; select the columns, release or table"
                     .into(),
             );
         }
