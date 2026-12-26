@@ -207,7 +207,6 @@ function SomeSensitive(props: {
     member.segments.filter((row) => row.sensitive);
   const years = (member: CoverageSubject) =>
     afterName(segmentYears(rows(member)));
-  const differ = () => new Set(props.marked.map(years)).size > 1;
   const pooled = () => afterName(segmentYears(props.marked.flatMap(rows)));
   const nameYears = [styles.years, styles.named];
   const long = () =>
@@ -215,13 +214,13 @@ function SomeSensitive(props: {
     props.marked
       .map((member) => {
         const { title, second } = memberLines(member, props.members);
-        return `${title}${second ? ` (${second.text})` : ""}${differ() ? ` ${years(member)}` : ""}`;
+        return `${title}${second ? ` (${second.text})` : ""} ${years(member)}`;
       })
       .join("; ").length > 160;
   const entry = (member: CoverageSubject) => (
     <>
       <MemberName member={member} of={props.members} />
-      <Show when={differ()}>
+      <Show when={years(member)}>
         {" "}
         <span class={nameYears}>{years(member)}</span>
       </Show>
@@ -241,9 +240,6 @@ function SomeSensitive(props: {
               </>
             )}
           </For>
-          <Show when={!differ() && pooled()}>
-            , <span class={nameYears}>{pooled()}</span>
-          </Show>
         </>
       }
     >
