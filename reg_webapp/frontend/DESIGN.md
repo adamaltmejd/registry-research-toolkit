@@ -6,7 +6,7 @@ description: >-
   paper, with one colour — pine — for what belongs to the open project; every other
   colour carries a meaning (status, node type, data). Schibsted Grotesk for UI text, IBM
   Plex Mono for every machine identifier. Dense, keyboard-first, light-first and
-  dark-ready through semantic role tokens. Time is the axis every relation is drawn on.
+  dark-ready through semantic role tokens. Time is the axis a page's columns are drawn on.
 
 colors:
 # Primitive ramp — ink to paper. Components never read these; the semantic
@@ -76,7 +76,6 @@ colors:
   # Data-viz — marks of the time components (Timeline, VariableRow, LaneGraph).
   viz-span: "{colors.white}"
   viz-span-out: "{colors.border}"
-  viz-edge-succession: "{colors.text}"
   viz-edition: "{colors.white}"
 
 typography:
@@ -344,7 +343,7 @@ pure role remaps.
   type's (maintainer ruling 2026-11-10, quoted in PR #2391). Fill and border take the
   raw hue (10 % and 35 %), the glyph its `-ink` stop; the text is always `text`, on
   every hued pill, and a pill link's underline is the text colour (maintainer, #2399, approved 2026-11-11).
-- **Graph marks:** `viz-edge-succession` (ink, solid) is a definition change. A
+- **Graph marks:** no line or arrow joins spans or lanes (→ Time). A
   rename inside one lane has no mark: its spans sharing the lane say it (→ Time). Spans are `viz-span` with a
   `border-strong` stroke; outside the study window they take `viz-span-out` and
   `text-muted`. `viz-edition` cuts edition ticks into a coverage bar.
@@ -718,9 +717,10 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   approved 2026-12-22, which overrides "always one row per table" there). That lane reads
   the same with parallel files under it, with no rule between them. A member's
   curated description that only repeats its name is not shown. Its columns are spans to tick, with
-  one coverage row, one "Years to add" and one add bar for the whole group. A succession
-  neighbour outside the group is a read-only lane with its arrows; a relation between
-  two members is an arrow between their rows. The facts are Table (above), Type,
+  one coverage row, one "Years to add" and one add bar for the whole group. A relation
+  between two members stands them in one block, with a line under the newer one's name;
+  one that leaves the group is a link
+  below the `Timeline` (see Time). The facts are Table (above), Type,
   Classification, Sensitive (only when yes; an identifier is its Type pill) and Topics
   (maintainer 2026-11-04); how a date is written and its special values are in the
   Values panel (see Time). Role, coding, state, temporality, storage and period are not
@@ -841,7 +841,7 @@ variables") are left out.
 
 ## Time
 
-Time is the axis every relation is drawn on.
+Time is the axis: years are spans on it. A succession is said in words, never drawn.
 
 The design-detail proposals for the floating period action, document titles, project
 headings, two-line variable names, finding years and warnings, and one-year column
@@ -1056,8 +1056,8 @@ are proposals approved through that instruction, rather than individual rulings.
   a classification's, the project's) spans what it draws. The ends are never rounded
   out: a label marks where its year starts, so a rounded end read as empty years
   (maintainer, 2026-12-22, replacing the 5-year grid of #1831). A variable page also
-  draws its columns and the lanes a succession reaches, which extend the axis where they
-  pass the register's years. Anything else drawn on the axis counts too: the active
+  draws its columns, which extend the axis where they pass the register's years. Anything
+  else drawn on the axis counts too: the active
   window, a source period as well as the study window. Data still delivered ends at the
   catalog's last year, and data whose start is unknown begins at its first, where that
   data is drawn. A year-independent span (no start and no end, a timeless table's)
@@ -1188,7 +1188,7 @@ are proposals approved through that instruction, rather than individual rulings.
   stretches with no release. Once means one stretch no longer than a cadence step, so two
   quarters of one year are not once; without a step it is one stretch inside the year, so a
   school year is never widened (the counting is proposed by the implementer). The drawn period is computed
-  once per page and read by every lane (the page's and its succession neighbours'),
+  once per page and read by every lane,
   the rows they pack into and the axis; the years to add and the text keep the
   catalog's own periods (applying the catalog's cadence rule to the drawing is
   proposed by the implementer). A `/project` source card keeps the source's cut
@@ -1251,15 +1251,42 @@ are proposals approved through that instruction, rather than individual rulings.
   years where they fit) shows it only where they do not. The pill's own hover text is
   off in a span, so one tooltip shows. No table name and no study-window note in a
   tooltip, and no table name on a span. The
-  variables a succession reaches are further lanes in time order, with their arrows. A
+  A
   line under the drawing says "Click a column to add or remove its variable." while a
   project is open; with none there is no line and no button at any width, since the top
   bar has the action ("yes", maintainer, dogfood 2026-11-05, #2319). There is no second
   graph on the page. While it loads the region is a `Skeleton`; a
   failed load is an error `StatusRow` in the region with Retry; a variable with no years
-  says "No years recorded for this variable." in place of the lanes. Succession reaches
-  one hop of read-only lanes, with arrows from predecessor to successor and each
-  neighbour's name linking to its variable page.
+  says "No years recorded for this variable." in place of the lanes.
+
+- The `Timeline` draws only the page's own variable or group, and no arrow or line joins
+  what it draws (maintainer ruling 2026-12-26: remove all arrows, group connected members
+  another way, links out go below). Another variable is never a row. The maintainer,
+  2026-12-25: "it looked like just another column of the same var".
+
+- On a group page, members that a `continues` relation joins stand in one block: next to
+  each other, oldest first by the first day each is delivered, with no divider between
+  them (maintainer ruling 2026-12-26). A chain, a split or a merge is one block, and the
+  block stands where its first member stood in the group's order. Each keeps its own row,
+  name, columns and picking. Under the newer member's name, once per relation, in the
+  description's style: "Replaces <name> from 1996.", always whole, and under it
+  the relation's own note, clamped with its "More". Where two members share the older
+  one's name, its years follow it in parentheses. The lanes are drawn once the
+  relations are read, so they
+  do not move; where that read fails they keep the group's order.
+
+- A `continues` relation that leaves the page is a line in a `Panel`, "Replacements",
+  directly below the `Timeline` (maintainer ruling 2026-12-26), absent where there is
+  none: "Replaced from 2019 by <name>." on the older variable's page and "Replaces <name>
+  from 2019." on the newer one's, the year the one the relation takes over from and no
+  year where it states none, and <name> a link to that variable's page, which is where it
+  is added to a project. Where the register has the name twice, its years follow the link
+  in parentheses. " in <register>" follows where the register differs, and the relation's
+  own note stands under its line. On a group page a line opens with the member's lane
+  title ("Total: replaced …"), with the line under the title in parentheses where two
+  members share it. Only relations one hop from the page's variables are read
+  (the title and the words are a new rule, proposed by the implementer: a relation states
+  the day one takes over, not the other's last year, so neither line says "until").
 
 - A **`VariableRow`** repeats its list's axis as a thin bar (`ui/YearTrack`), so a
   variable that does not cover the window is visible before it is added. It is one
@@ -1304,22 +1331,18 @@ are proposals approved through that instruction, rather than individual rulings.
   tables and years are added.
 
 - A **`LaneGraph`** draws a group or register as lanes (one per variable, in the group's
-  member order), columns as spans, and successions between lanes as solid arrows; a
+  member order but for the blocks of → Time) and columns as spans; a
   rename inside one lane has no mark (→ Time).
-  A succession arrow between overlapping spans drops at the edge's effective
-  year. On a group page each member is a 28 px heading row with no track, over its
+  On a group page each member is a 28 px heading row with no track, over its
   tables' 36 px rows, indented 16 px and headed by their table pills (as on the variable
   page); a divider runs between members only, never between a member's tables (variant
-  A, maintainer, #2399, approved 2026-11-11). A plain lane (a succession neighbour, a
+  A, maintainer, #2399, approved 2026-11-11) nor inside a block. A plain lane (a
   classification's part, a `/project` column) keeps its 58 px and its rules above and
   below. A group lane's title joins its varying facet values with a comma, falling back
   to the variable's name; it is no link, since the member's page is the group's. Its
   line under the name is plain words, never a slug: the variable's name under a facet
-  title, or what tells two lanes of one name apart (their column names). A neighbour
-  lane's name opens the variable, with the register on its line when it differs from the
-  page's; that line also describes the link. A read-only neighbour lane still shows its
-  columns' "in project" state. A span is a checkbox for the add bar (adding or removing
-  its lane's variable, above), and hovering it highlights its edges. Spans stay pressable (#2310, after the maintainer ruling "Graph
+  title, or what tells two lanes of one name apart (their column names). A span is a checkbox for the add bar (adding or removing
+  its lane's variable, above). Spans stay pressable (#2310, after the maintainer ruling "Graph
   everywhere", 2026-11-05; the mechanics are new rules, proposed by the implementer):
   where the primary pointer is a finger (`pointer: coarse`) and its shortest span
   would be under 24 px beside the names, the graph stacks, so its track takes the whole

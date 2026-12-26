@@ -311,7 +311,6 @@ export function SourceCard(props: {
           label={`Columns of ${tableName()}`}
           lanes={model().lanes}
           spans={model().spans}
-          edges={[]}
           axis={props.axis}
           window={yearSpan(model().selection)}
           coverage={{

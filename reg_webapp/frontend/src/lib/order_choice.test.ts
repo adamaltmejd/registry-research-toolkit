@@ -84,8 +84,6 @@ function press(
     ],
     validation: null,
     successions: [],
-    neighbourColumns: new Map(),
-    neighbourTables: [],
     coverage: [],
     sharedDays: new Map([[TABLE, shared(releases)]]),
     draft: {

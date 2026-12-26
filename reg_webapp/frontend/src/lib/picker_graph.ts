@@ -11,13 +11,10 @@ import {
   sourceReleaseNames,
   type VariableColumn,
 } from "./add_columns";
-import type { CatalogPeriod, CatalogSegment, Graph, VariableShow } from "./api";
-import { catalogHref, registerOf } from "./catalog";
+import type { CatalogPeriod, CatalogSegment, VariableShow } from "./api";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
 import { inDatabase, type Space } from "./databases";
 import {
-  type LaneEdgeModel,
-  type LaneModel,
   type LaneSpanModel,
   type LaneSpanSegment,
   STATE_RANK,
@@ -71,12 +68,10 @@ export function variableSpans({
   catalogBounds,
   selected,
   idPrefix = "",
-  readOnly = false,
   database = null,
   notInDatabase = new Set(),
   sharedDays = new Map(),
   unreadable = new Set(),
-  tableName = (table) => names.get(table) ?? "Table name unavailable",
   displayed,
   widen,
   fileOf,
@@ -91,8 +86,6 @@ export function variableSpans({
   /** The keys staged for a change (`PickerSpan.pick`). */
   selected: ReadonlySet<string>;
   idPrefix?: string;
-  /** Shows each column's "in project" state, with nothing to pick. */
-  readOnly?: boolean;
   /** The database the project names: a span draws that database's years, and
    * a column it lacks draws its own years as outside it (#2344). */
   database?: Space | null;
@@ -105,8 +98,6 @@ export function variableSpans({
   /** The tables whose read of those days failed: nothing there can be told or
    * staged. */
   unreadable?: ReadonlySet<string>;
-  /** How the accessible name names a table. */
-  tableName?: (table: string) => string;
   /** The period a lane draws a segment over (`displayedPeriods`). */
   displayed: (segment: CatalogSegment) => CatalogPeriod;
   widen: Widen;
@@ -276,11 +267,8 @@ export function variableSpans({
         file && (adds || idle || alone) ? fileLane(binding, file) : binding;
       // How a committed binding stands to the study window and the project's
       // database, in its accessible name.
-      const note = readOnly
-        ? source
-          ? "in project"
-          : "read only"
-        : source && (adds || idle)
+      const note =
+        source && (adds || idle)
           ? adds
             ? "check to add"
             : "outside the years to add"
@@ -303,8 +291,7 @@ export function variableSpans({
                       : inside
                         ? "check to add"
                         : "outside the years to add";
-      const selectable =
-        !readOnly && !!project && (removes || (adds && inside));
+      const selectable = !!project && (removes || (adds && inside));
       // The table's add takes the days no file has to itself, so a file's
       // staged add stages the table's rows too.
       const isSelected =
@@ -323,9 +310,7 @@ export function variableSpans({
         isSelected,
         staged,
         blocked:
-          !readOnly &&
-          !(source && (adds || idle)) &&
-          (relation === "disjoint" || unusable),
+          !(source && (adds || idle)) && (relation === "disjoint" || unusable),
       };
     };
     const rows = [...files].flatMap(([file, drawn]) => {
@@ -363,9 +348,7 @@ export function variableSpans({
           const state: ColumnState =
             source && held && part.taken
               ? "in"
-              : !unknown &&
-                  (readOnly ||
-                    (part.inside && (!source || (adds && selectable))))
+              : !unknown && part.inside && (!source || (adds && selectable))
                 ? "default"
                 : "out";
           return columnDateRuns(
@@ -399,7 +382,6 @@ export function variableSpans({
           file,
           pick,
           name: spellings.join(", "),
-          tableRef: table,
           from: Math.min(...segments.map((segment) => segment.from)),
           to: Math.max(...segments.map((segment) => segment.to)),
           segments,
@@ -424,7 +406,7 @@ export function variableSpans({
             "out",
           ),
           selectable,
-          isSelected: readOnly ? undefined : isSelected,
+          isSelected,
           // A removal marks every row that stages it. An add is marked on the
           // rows it takes columns of: a file's row can lie wholly outside the
           // years to add.
@@ -436,7 +418,7 @@ export function variableSpans({
           accessibleName: [
             ...spellings,
             variable.name,
-            tableName(table),
+            names.get(table) ?? "Table name unavailable",
             file,
             years,
             note,
@@ -447,158 +429,4 @@ export function variableSpans({
       ];
     });
   });
-}
-
-/** One-hop succession on the coverage drawing; API subjects are the newer end. */
-export function successionLanes({
-  focusSpans,
-  members,
-  graph,
-  neighbourColumns,
-  names,
-  project,
-  axis,
-  catalogBounds,
-  displayed,
-  widen,
-  fileOf,
-}: {
-  focusSpans: readonly LaneSpanModel[];
-  /** The page's other subjects' spans (a group's other members): a relation
-   * to one is drawn between the two lanes, with no neighbour lane. */
-  members: ReadonlyMap<string, readonly LaneSpanModel[]>;
-  graph: Graph;
-  neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
-  names: ReadonlyMap<string, string>;
-  project: ProjectData | null;
-  axis: [number, number];
-  catalogBounds: [number, number];
-  /** As `variableSpans` reads them. */
-  displayed: (segment: CatalogSegment) => CatalogPeriod;
-  widen: Widen;
-  fileOf: FileOf;
-}): {
-  lanes: LaneModel[];
-  spans: LaneSpanModel[];
-  edges: LaneEdgeModel[];
-  relations: ReadonlyMap<string, string[]>;
-} {
-  const lanes: LaneModel[] = [];
-  const spans: LaneSpanModel[] = [];
-  const edges: LaneEdgeModel[] = [];
-  const relations = new Map<string, string[]>();
-  const byVariable = new Map<string, readonly LaneSpanModel[]>();
-  for (const [fqid, memberSpans] of members) byVariable.set(fqid, memberSpans);
-  byVariable.set(graph.focus, focusSpans);
-  const nodes = new Map(graph.nodes.map((node) => [node.fqid, node]));
-  for (const [fqid, columns] of neighbourColumns) {
-    const node = nodes.get(fqid);
-    if (
-      !node ||
-      node.kind !== "variable" ||
-      fqid === graph.focus ||
-      members.has(fqid)
-    )
-      continue;
-    const register = registerOf(fqid);
-    const crossRegister = register !== registerOf(graph.focus);
-    const tableNames = new Map(
-      columns.map((column) => {
-        const tableName = names.get(column.table) ?? "Table name unavailable";
-        const registerName = names.get(register) ?? "Register name unavailable";
-        return [
-          column.table,
-          crossRegister && column.table !== register
-            ? `${registerName}, ${tableName}`
-            : crossRegister
-              ? registerName
-              : tableName,
-        ];
-      }),
-    );
-    const projected = variableSpans({
-      columns,
-      variable: node,
-      names,
-      project,
-      axis,
-      catalogBounds,
-      selection: { from: axis[0], to: axis[1] },
-      displayed,
-      widen,
-      fileOf,
-      selected: new Set(),
-      idPrefix: `${fqid}|`,
-      readOnly: true,
-      tableName: (table) => tableNames.get(table) ?? "Table name unavailable",
-    });
-    byVariable.set(fqid, projected);
-    spans.push(...projected);
-    for (const span of new Map(
-      projected.map((span) => [span.lane, span]),
-    ).values()) {
-      const table = tableNames.get(span.tableRef ?? "");
-      lanes.push({
-        id: span.lane,
-        name: node.name,
-        sub: {
-          text: [table ?? "Table name unavailable", span.file]
-            .filter(Boolean)
-            .join(", "),
-        },
-        href: catalogHref(fqid),
-      });
-    }
-  }
-  for (const edge of graph.edges) {
-    if (edge.kind !== "continues") continue;
-    const predecessors =
-      byVariable.get(edge.to)?.toSorted((a, b) => b.to - a.to) ?? [];
-    const successors =
-      byVariable.get(edge.from)?.toSorted((a, b) => a.from - b.from) ?? [];
-    let predecessor = predecessors[0];
-    let successor = successors[0];
-    // Anchor on the neighbour's end, then prefer its table on the focus variable.
-    if (edge.from === graph.focus && predecessor) {
-      successor =
-        successors.find((span) => span.tableRef === predecessor?.tableRef) ??
-        successor;
-    } else if (edge.to === graph.focus && successor) {
-      predecessor =
-        predecessors.find((span) => span.tableRef === successor?.tableRef) ??
-        predecessor;
-    }
-    const newer = nodes.get(edge.from);
-    const older = nodes.get(edge.to);
-    if (!newer || !older || !predecessor || !successor) continue;
-    const year = edge.at?.start ? Number(edge.at.start.slice(0, 4)) : null;
-    // LaneGraph supplies the final period for each lane's relation sentences.
-    const caveat = edge.caveat ? `. ${edge.caveat.replace(/\.$/, "")}` : "";
-    relations.set(predecessor.lane, [
-      ...(relations.get(predecessor.lane) ?? []),
-      `Succeeded by ${newer.name}${year === null ? "" : ` from ${year}`}${caveat}`,
-    ]);
-    relations.set(successor.lane, [
-      ...(relations.get(successor.lane) ?? []),
-      `Continues ${older.name}${caveat}`,
-    ]);
-    edges.push({
-      id: `${edge.to}|${edge.from}|${edge.at?.start ?? ""}`,
-      from: predecessor.id,
-      to: successor.id,
-      year,
-    });
-  }
-  const firstYear = new Map(
-    lanes.map((lane) => [
-      lane.id,
-      Math.min(
-        ...spans
-          .filter((span) => span.lane === lane.id)
-          .map((span) => span.from),
-      ),
-    ]),
-  );
-  lanes.sort((a, b) => (firstYear.get(a.id) ?? 0) - (firstYear.get(b.id) ?? 0));
-  return { lanes, spans, edges, relations };
 }

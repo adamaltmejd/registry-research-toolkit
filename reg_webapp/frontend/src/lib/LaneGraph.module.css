@@ -56,21 +56,6 @@
   fill: var(--accent-ink);
 }
 
-.edge {
-  fill: none;
-  stroke: var(--viz-edge-succession);
-  stroke-width: 1.2;
-  transition: stroke-width var(--duration-quick) var(--ease-standard);
-}
-
-.edgeActive {
-  stroke-width: 2.4;
-}
-
-.arrowhead {
-  fill: var(--text);
-}
-
 /* ── Lanes and spans (HTML over the marks) ──────────────────────────────── */
 
 .lanes,
@@ -384,7 +369,6 @@ a.nameText {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .edge,
   .face {
     transition: none;
   }
@@ -583,6 +567,12 @@ a.nameText {
 
 .description[data-open] {
   display: block;
+}
+
+/* What a member replaces, set off from its description: the sentence whole,
+   the source's note clamped like one. */
+.replaces {
+  margin-top: var(--space-1);
 }
 
 /* A button drawn as the shared `.link`: only the button's own chrome is reset. */

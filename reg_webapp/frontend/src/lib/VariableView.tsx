@@ -25,6 +25,7 @@ import { groupLanes } from "./group_lanes";
 import { Paragraphs } from "./Paragraphs";
 import { QualityNotes } from "./QualityNotes";
 import { RelatedDocumentsPanel } from "./RelatedDocumentsPanel";
+import { Replacements } from "./Replacements";
 import { createCatalogRead, createResource, distinct } from "./reactive";
 import { SeriesBreaks } from "./SeriesBreaks";
 import { laneBreaks, type PlacedBreak, placeBreaks } from "./series_breaks";
@@ -142,38 +143,21 @@ function VariablePage(props: {
     const fqid = props.node.register.split("/")[0];
     return providers().value?.find((own) => own.fqid === fqid)?.name;
   };
-  const names = createMemo(
-    () =>
-      new Map([
-        ...registerSubjectNames(register().data),
-        ...succession().names,
-      ]),
-  );
+  const names = createMemo(() => registerSubjectNames(register().data));
   const rows = () => props.segments ?? [];
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
   // which names none.
-  const sharedTables = (segments: readonly CatalogSegment[]) =>
+  const ownShared = createMemo(() =>
     distinct(
-      segments.flatMap((row) =>
+      rows().flatMap((row) =>
         row.release && row.table.split("/").length === 3 ? [row.table] : [],
       ),
-    );
-  const ownShared = createMemo(() => sharedTables(rows()));
-  // A succession neighbour's tables: theirs never holds back the page's own.
-  const neighbourShared = createMemo(() =>
-    sharedTables(
-      [...succession().columns.values()].flatMap((columns) =>
-        columns.flatMap((column) => column.segments),
-      ),
-    ).filter((table) => !ownShared().includes(table)),
+    ),
   );
   const deliveries = createCatalogRead(() =>
     Object.fromEntries(
-      [...ownShared(), ...neighbourShared()].map((table) => [
-        table,
-        tableShowRead(table),
-      ]),
+      ownShared().map((table) => [table, tableShowRead(table)]),
     ),
   );
   const fileOf = createMemo(() =>
@@ -183,22 +167,10 @@ function VariablePage(props: {
       ),
     ),
   );
-  const filesLoading = (tables: readonly string[]) =>
-    tables.some((table) => deliveries()[table]?.loading);
-  const filesFailed = (tables: readonly string[]) =>
-    tables.some((table) => {
-      const read = deliveries()[table];
-      return read && !read.loading && !read.value;
-    });
-  const drawnSuccession = createMemo(() => ({
-    ...succession(),
-    loading: succession().loading || filesLoading(neighbourShared()),
-    error:
-      succession().error ??
-      (filesFailed(neighbourShared())
-        ? "Neighbour file names did not load."
-        : null),
-  }));
+  const filesLoading = () =>
+    Object.values(deliveries()).some((read) => read.loading);
+  const filesFailed = () =>
+    Object.values(deliveries()).some((read) => !read.loading && !read.value);
   /** The one table every member of a group is in: the head names it (#2561). */
   const oneTable = () => {
     const tables = distinct(rows().map((row) => row.table));
@@ -262,7 +234,7 @@ function VariablePage(props: {
         subjects={props.subjects}
         label={group() ? "Group members" : "Variable columns"}
         group={group() !== null}
-        succession={drawnSuccession()}
+        succession={succession()}
         names={names()}
         context={props.context}
         tables={register().data?.tables ?? null}
@@ -275,13 +247,13 @@ function VariablePage(props: {
           register().loading ||
           coverage().loading ||
           !!props.loading ||
-          filesLoading(ownShared())
+          filesLoading()
         }
         failed={
           register().error || coverageFailed()
             ? "Could not load the register's tables."
             : (props.failed ??
-              (filesFailed(ownShared())
+              (filesFailed()
                 ? "Could not load which file each column is in."
                 : null))
         }
@@ -291,6 +263,13 @@ function VariablePage(props: {
           props.onRetry();
         }}
       >
+        <Replacements
+          subjects={props.subjects}
+          graphs={succession().graphs}
+          register={props.node.register}
+          registerNames={succession().registerNames}
+          variables={register().data?.variables ?? []}
+        />
         <Show when={props.segments}>
           <ValuesPanel
             columns={props.subjects}

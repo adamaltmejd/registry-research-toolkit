@@ -1,6 +1,6 @@
 /**
  * The geometry of a `LaneGraph` (DESIGN.md → Time): lanes stacked down the
- * page, spans placed on one shared year axis, edges between span ends. Pure:
+ * page, spans placed on one shared year axis. Pure:
  * the component measures its width and draws what this returns, so the same
  * input at the same width always lays out the same way.
  *
@@ -34,16 +34,6 @@ export interface LaneSpanGeometryInput {
   segments?: LaneSegment[];
 }
 
-/** A succession between two lanes; a rename inside one lane is shown by the
- * spans sharing that lane, with no mark (maintainer, 2026-11-17). */
-interface LaneEdgeInput {
-  id: string;
-  from: string;
-  to: string;
-  /** The year the succession takes effect: where the arrow is drawn when the
-   * two spans overlap. Unknown, the arrow drops where they start to overlap. */
-  year?: number | null;
-}
 
 /** A lane's row: the default lane, a group member's heading row with no
  * track, a table's row headed by its table pill (#2399), or under it one of the
@@ -53,7 +43,6 @@ export type LaneRow = "lane" | "heading" | "table" | "file";
 interface LaneGeometryInput {
   lanes: readonly { id: string; row?: LaneRow }[];
   spans: readonly LaneSpanGeometryInput[];
-  edges: readonly LaneEdgeInput[];
   /** Inclusive first and last year of the axis. */
   axis: [number, number];
   window: [number, number] | null;
@@ -132,13 +121,6 @@ export interface LaneGeometry {
     x: number;
     inWindow: boolean;
     label?: string;
-  }[];
-  /** Drawn from a span's end to the next one's start. */
-  edges: {
-    id: string;
-    from: string;
-    to: string;
-    d: string;
   }[];
 }
 
@@ -427,44 +409,6 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     ...fixed,
   ].sort((a, b) => a.x - b.x);
 
-  const curve = (x1: number, y1: number, x2: number, y2: number) => {
-    const bend = Math.max(Math.abs(x2 - x1) / 2, 24);
-    return `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`;
-  };
-  const edges: LaneGeometry["edges"] = input.edges.flatMap((edge) => {
-    const from = placed.get(edge.from);
-    const to = placed.get(edge.to);
-    if (!from || !to) return [];
-    const fromEnd = from.x + from.width;
-    if (to.x < fromEnd - 1) {
-      // The successor starts before its predecessor ends (overlapping
-      // deliveries): a forward curve would loop back, so drop straight from
-      // the predecessor to the successor, at the year the succession takes
-      // effect (#1901), else where the overlap begins.
-      const lo = Math.max(from.x, to.x);
-      const hi = Math.min(fromEnd, to.x + to.width);
-      const at =
-        edge.year != null ? x(edge.year) : Math.min(lo + 12, (lo + hi) / 2);
-      // Kept on both spans, so the line never hangs in empty track.
-      const drop =
-        hi - lo > 4 ? Math.min(Math.max(at, lo + 2), hi - 2) : (lo + hi) / 2;
-      const down = to.y > from.y;
-      const y1 = down ? from.y + SPAN_HEIGHT : from.y;
-      const y2 = down ? to.y : to.y + SPAN_HEIGHT;
-      return [{ ...edge, d: `M${drop},${y1} L${drop},${y2}` }];
-    }
-    return [
-      {
-        ...edge,
-        d: curve(
-          fromEnd,
-          from.y + SPAN_HEIGHT / 2,
-          to.x,
-          to.y + SPAN_HEIGHT / 2,
-        ),
-      },
-    ];
-  });
   return {
     stacked,
     nameWidth,
@@ -477,6 +421,5 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     lanes,
     spans: placed,
     ticks,
-    edges,
   };
 }
