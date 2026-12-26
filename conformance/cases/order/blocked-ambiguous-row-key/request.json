@@ -1,5 +1,5 @@
 {
-  "note": "Two row-key variables claim the column `Id` in `ark` in 2019 (F2 rival claimants), so both row-key segments are ambiguous; the bound `Belopp` is clear. Row keys join every order unbound, so ordering 2019 must be `order_blocked` with one `ambiguous_window` per row key, located at the source. Fails if ambiguous row keys pass because only bindings are checked (codex r7 on #1985). Oracle: the fixture's JSONL and reg-resolve's F2 rule.",
+  "note": "Two row-key variables claim the column `Id` in `ark` in 2019 and 2021 (F2 rival claimants); no `Id` is delivered in 2020, and `Belopp` is clear in all three years. Source `s` binds `Belopp`, source `t` binds `Belopp` and `Id`. Row keys join every order unbound, so ordering 2019..2021 must be `order_blocked`. Fails if ambiguous row keys pass because only bindings are checked (codex r7 on #1985); if a variable's ambiguous years come as one finding per year, or with a `period` spanning 2020, instead of one naming both with no `period`; or if the message advises a shorter period where no requested year gives every bound column data with nothing ambiguous (`t`: `Id` has data only in the ambiguous years, whatever `Belopp` has), or omits it where one does (`s`: 2020). Oracle: the fixture's JSONL and reg-resolve's F2 rule.",
   "fixture": "orders",
   "project": {
     "schema_version": "11.0.0",
@@ -13,11 +13,27 @@
         "table": "demo/ark",
         "period": {
           "from": 2019,
-          "to": 2019
+          "to": 2021
         },
         "bindings": [
           {
             "variable": "demo/ark/belopp"
+          }
+        ]
+      },
+      {
+        "name": "t",
+        "table": "demo/ark",
+        "period": {
+          "from": 2019,
+          "to": 2021
+        },
+        "bindings": [
+          {
+            "variable": "demo/ark/belopp"
+          },
+          {
+            "variable": "demo/ark/id"
           }
         ]
       }

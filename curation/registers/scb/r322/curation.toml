@@ -2892,3 +2892,27 @@ kind = "set"
 subject = "set:tekniska-stod"
 fields = { "description" = "Om det fanns någon lärplattform eller andra tekniska stöd för kommunikation tillgängliga i kursen." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda variablerna är samma enkätfråga (F09 respektive F11) med identisk text.\ncatalog:variable_text:14796:14791:14975"
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjning-sjukpenning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer that the respondent lived on 'Sjukpenning/sjukersättning' during the course. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjning-sjukpenning-f24-08"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer that the respondent lived on 'Sjukpenning/sjukersättning' during the course. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattningstyp-f18-7"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer that the respondent's occupation during the term was 'Sjukskriven'. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattningstyp-f23-7"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer that the respondent's occupation during the term was 'Sjukskriven'. SCB's export states it not sensitive; that flag answers a different question."

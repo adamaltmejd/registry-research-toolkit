@@ -451,20 +451,46 @@ make a variable sensitive. Where a source states the flag otherwise, a
 
 `set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
 death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
-their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and clinical
-assessments included. So are compulsory psychiatric, LVM and LVU care, the grounds for it
-included, the dates and monthly flags in PAR, MFR and HSL that say care was given, LSS
-category and support, height, weight, tobacco, pregnancy and birth outcomes, survey answers
-about health and about health, dental or social care received or forgone, a medical
-certificate's measures, benefits for a sick child or a pregnancy, and a status or reason
-variable with a code of its own for sickness, disability or care. Ordinary parental benefit
-stays unmarked, as does a benefit or sum whose value tells no illness or disability, a
-classification with a side code for sickness (SEI, ESeG, housing form) and a code that joins
-sickness with old-age pension. Socialstyrelsen's and SCB's health answers are marked where the source
-states no mark or "not sensitive": a source's flag answers its own question. A product or
-code table describes no person and is not marked; a variable it shares with a person-level
-table is marked on that table's occurrences only. The list is not complete, so an unmarked
-variable can still be sensitive.
+their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and
+clinical assessments included. So are compulsory psychiatric, LVM and LVU care, the
+grounds for it and the home included, the dates and monthly flags in PAR, MFR and HSL that
+say care was given, child-welfare placement dates, social-care decisions and their dates,
+the clinic, speciality or staff profession that says what care a patient got, admission
+and discharge forms, LSS category and support and the municipality filled only for one who
+gets it, dental care amounts, the start and end dates of a sickness, disability, injury or
+care benefit, height, weight, tobacco, the person's own drinking, pregnancy and birth
+outcomes, survey answers about health (own stress, worry, loneliness, low mood,
+concentration and sleep trouble included) and about health, dental or social care received
+or forgone, free text on why someone was absent from work, a medical certificate's
+measures, benefits for a sick child or a pregnancy, a variable that says a pupil attends
+or attended a school for intellectual or other disability or a person takes part in a
+course or programme meant for persons with disabilities, and a status or reason variable
+with a code of its own for sickness, disability or care. So are values that state trade
+union membership or activity, a fee or answer that tells membership and a question on
+membership, meetings or activity that joins a union with farmers', business or student
+organisations included; religious belief, membership of a faith community or activity in
+it, the church fee, alone or summed with the burial fee, and a burial fee that tells
+membership included; political opinion, meaning party membership or sympathy, an elected
+representative's party, voting choice, activity in a political organisation and attitudes
+on political issues; a discrimination answer that names ethnic origin, religion,
+disability or sexual orientation as its ground; sex life read widely, sexual harassment
+and abuse included; a same-sex couple or family that the value itself states; the sex of a
+spouse or partner, which beside one's own sex states sexual orientation; and a suspected
+criminal offence. Country of birth, citizenship, foreign background, interest in politics,
+whether someone voted and an aggregate such as an election result state none of these and
+stay unmarked. So does an answer that states nothing sensitive itself, whoever was asked
+it, such as what in the surroundings keeps a person from getting about. So do a union fee
+summed with the unemployment fund fee, a value that states only a registered partnership
+(civil status codes, a partnership's date), ordinary parental benefit, a benefit or sum
+whose value tells no illness or disability, exercise, diet and household purchases,
+satisfaction and attitude scales, school support measures that name no disability, a
+classification with a side code for sickness (SEI, ESeG, housing form, a school or grade
+list) and a code that joins sickness with old-age pension. Socialstyrelsen's and SCB's
+health answers are marked where the source states no mark or "not sensitive": a source's
+flag answers its own question. A product or code table describes no person and is not
+marked; a variable it shares with a person-level table is marked on that table's
+occurrences only. The list is not complete, so an unmarked variable can still be
+sensitive.
 
 **Time.**
 
@@ -1811,7 +1837,8 @@ project, so only a successful `order` gives them, after the check's findings:
 but carries no row key for (maintainer ruling 2026-11-14), and
 `sensitive_variables` one info on every order. Each is an `Issue` whose `path`
 points at the source, binding or panel and whose `source`, `variable`, `table` and
-`period` say what it is about (`null` for a whole-project finding). The conditions are
+`period` say what it is about (`null` for a whole-project finding, and `period` also
+where a window finding or a clip covers separate years). The conditions are
 the order check's to state in its own tests; the rules that shape them:
 
 - A retired id reports "retired in <version>" and names no successor; no operation
@@ -1822,6 +1849,12 @@ the order check's to state in its own tests; the rules that shape them:
 - Of the window kinds, only `ambiguous` blocks. A preliminary segment orders with a
   warning (selecting an edition is deferred until curation), and two class versions on
   one day that the binding does not pin are a warning.
+- A window finding (`ambiguous_window`, `preliminary_data`) is one per variable and
+  table, over all its years there. Its `period` is that stretch, or `null` where there
+  are several (a hull would claim the years between); the message names them. An
+  `ambiguous_window` advises a shorter period only where some requested day gives every
+  catalog column of the source data with no column or row key ambiguous, so never on a
+  timeless table. `coverage_end_unstated` stays one per stretch.
 - `classification_version_ambiguous` warns when two served pieces of an unpinned binding
   carry different class versions on the same day, one finding per run of such days, with
   those days as its period. Versions that follow each other in time give no finding from
@@ -1871,6 +1904,8 @@ the order check's to state in its own tests; the rules that shape them:
 - Variables are register-scoped, so members of different registers never share a row-key
   variable. Which keys join is the researcher's call; the catalog stores no identifier
   kind, so the order check does not compare panel members' keys.
+- A `period_clipped` is one per binding and reason (no data, or a pin; each named
+  release apart), over all its years, with `period` as for a window finding.
 - A request partly outside availability is a clip (`period_clipped`), never silent and
   never an error. Only availability empty across the whole request blocks. A gap inside
   a calendar year the request covers whole and the binding delivers on some day is not

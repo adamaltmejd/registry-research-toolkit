@@ -33636,3 +33636,167 @@ kind = "set"
 subject = "individregister: smsktot @1975 where key = 'v42827'"
 fields = { "variable" = "marginalskatt-procent-total" }
 evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSMSKTOT is one column for the total marginal tax rate, state and municipal, with the same definition.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/marginalskatt-total:1826:2191\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9131:9862\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9862:14245\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14245:14610\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14610:16071"
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-inklusive-begravningsavgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The sum includes a fee only members of the Church of Sweden pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fardtjanst-utgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value is what was paid for färdtjänst trips. Färdtjänst is granted for a disability, and the columns on its use and grant are marked. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value says whether the person lived in 'särskilt boende'. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value says whether someone in the household lived in 'särskilt boende'. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uhyrsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value is the monthly fee for 'särskilt boende', asked only of households with someone there. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjasbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether aids and consumables are included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjusbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether health care is included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btansbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether dental care is included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackligt-ansluten"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value says whether the person was a union member in the year. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-centralorganisation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The codes give the confederation of the person's union, or \"Ej fackligt ansluten\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bvhem7z"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Code 1 is \"Hemförsäkring ingår i fackföreningsavgift\", which only a union member can answer. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bstrat"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Some years' codes are of their own for persons with disability allowance or care allowance. Column label: \"Panel/Stratum\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:stratum"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Some years' codes are of their own for persons with disability allowance or care allowance. Column label: \"Stratum (BSTRATV)\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:stratum-urvalsram-vuxna-individer"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Some years' codes are of their own for persons with disability allowance or care allowance. Column label: \"Stratum (urvalsramen, vuxna individer)\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:intervjuperson-vardare"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. A code of its own says a carer or care staff answered for the person, which states that the person receives care. Column label: \"Intervjuperson - vårdare\". SCB's export states it not sensitive; that flag answers a different question."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:begravningsavgift-skattesats"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The burial fee is paid by members and non-members of the Church of Sweden alike (the columns start in 2000), so its rate or sum tells no membership. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ABEGR. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:betald-begravningsavgift"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The burial fee is paid by members and non-members of the Church of Sweden alike (the columns start in 2000), so its rate or sum tells no membership. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SBEGR. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:fk-ersattning-annat-forvarvsarbete"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NSJUKPF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pfp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A folkpension amount covers old age, survivor and early retirement alike and tells no disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PFP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:barnpension-livranta-och-pension-skattefri-del"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PBLIVSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:barnpension-livranta-skattefri-familj"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PBLIVSFH. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattefri"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattepliktig"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:skattefri-del-livranta-pension"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:privat-pensionsforsakring-livranta"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The sum joins private pensions with annuities and does not say which was paid, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:avgangsbidrag-och-dylikt-engangsbelopp-enligt-tfa-m-fl"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TTFA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:rehabpenning-och-aktivitetsstod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TREHAKT. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

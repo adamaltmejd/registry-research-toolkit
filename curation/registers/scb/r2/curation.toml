@@ -8791,3 +8791,75 @@ kind = "set"
 subject = "var:utvandringsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:antal-dodfodda"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Antal dödfödda barn\" in the mother's delivery. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-dodfodda-antdodfodd"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Antal dödfödda barn\" in the same delivery as the live-born child. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-fodda"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value is the number of children born at the same delivery, a birth outcome. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:antlevfodda"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value is the number of children born alive at the same delivery, a birth outcome. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fodelsedatum"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Labelled \"Födelsedatum (dödfödda barn)\" and held only in the stillbirth table, so a value is the date of a stillbirth. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-bosattning-efter-folkbokforing"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Ground for residence has codes \"M5=Verkställighetshinder 12:18 1st 3p (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5 \"VANDELSANMÄRKNING\", T9 \"FÖRUNDERSÖK/HUVUDFÖRHL I BROTTMÅL\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-bosattning-fore-folkbokforing"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Ground for residence has codes \"M5=Verkställighetshinder 12:18 1st 3p (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5 \"VANDELSANMÄRKNING\", T9 \"FÖRUNDERSÖK/HUVUDFÖRHL I BROTTMÅL\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-for-bosattning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Ground for residence has codes \"M5=Verkställighetshinder 12:18 1st 3p (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5 \"VANDELSANMÄRKNING\", T9 \"FÖRUNDERSÖK/HUVUDFÖRHL I BROTTMÅL\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ordningsnummer-dodfodd-mor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Ordinal of the child among the mother's registered stillbirths (\"Ordningsnummer bland dödfödda för modern\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-make-maka-partner"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-26 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes sexual orientation. The value is the sex of the spouse or registered partner, which beside the person's own sex states it. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-relationsperson"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning sexual orientation. The value is the sex of a spouse or partner, which beside the person's own sex states sexual orientation. Column label: \"Kön relationsperson (civilståndsändringens relationsperson)\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-samhorighet"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning sexual orientation. For a married person the value is the sex of the spouse, which beside one's own sex states sexual orientation. Column label: \"Kön (samhörighetspersonens)\". SCB's export states it not sensitive; that flag answers a different question."

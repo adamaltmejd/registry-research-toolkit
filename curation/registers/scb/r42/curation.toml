@@ -1513,3 +1513,15 @@ kind = "set"
 subject = "set:motiv-till-komvuxstudier"
 fields = { "description" = "Personens motiv för att gå kommunal vuxenutbildning (komvux) hösten 2000. Varje variabel avser ett svarsalternativ: komplettera gymnasieutbildningen med kurser, få fullständigt slutbetyg motsvarande treårig gymnasieskola, komplettera ej godkända gymnasiebetyg, höja gymnasiebetyg eller annat motiv." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nAlla fem är svarsalternativ på samma enkätfråga om motiv till komvuxstudier.\ncatalog:variable_text:46577:12053:12418\ncatalog:variable_text:46643:12053:12418\ncatalog:variable_text:46644:12053:12418\ncatalog:variable_text:46645:12053:12418\ncatalog:variable_text:46646:12053:12418"
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsakligt-skal-studieavbrott"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. F8 main reason for quitting has code \"09=Hälsoskäl\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:studieavbrott-halsoskal"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. F7i asks \"Varför har du avbrutit en eller flera kurser i komvux - Hälsoskäl\". SCB's export states it not sensitive; that flag answers a different question."

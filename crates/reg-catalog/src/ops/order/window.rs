@@ -45,6 +45,8 @@ pub(super) struct Outcome {
     pub findings: Vec<Issue>,
     pub entries: Vec<OrderEntry>,
     pub clip: Option<OrderClip>,
+    /// The days the binding has data on and shares its column on none.
+    pub clear: Vec<Interval>,
     /// What a code filter on the binding is checked against: one per served piece.
     pub coding: Vec<Coding>,
 }
@@ -416,23 +418,28 @@ fn materialize(
     let removed = merge([absent.as_slice(), pinned.as_slice()].concat());
     if !removed.is_empty() {
         outcome.clip = Some(clip(scope, b, &variable.pid, &ordered, &pinned));
-        if let Some(pin) = &binding.classification {
-            for days in &pinned {
-                outcome
-                    .findings
-                    .push(pin_clipped(scope, b, &variable.pid, pin, None, days));
-            }
+        if let Some(pin) = &binding.classification
+            && !pinned.is_empty()
+        {
+            outcome
+                .findings
+                .push(pin_clipped(scope, b, &variable.pid, pin, None, &pinned));
         }
-        for days in &absent {
+        if !absent.is_empty() {
+            let part = if absent.len() == 1 {
+                "That part"
+            } else {
+                "Those parts"
+            };
             let message = format!(
-                "There is no data on {} in {} for {}. That part of the period will not be delivered.",
+                "There is no data on {} in {} for {}. {part} of the period will not be delivered.",
                 variable.pid,
                 scope.table,
-                span(scope.server, days)
+                words::plain(&periods(scope.server, &absent))
             );
             outcome
                 .findings
-                .push(at.clipped(days, message, covering(&at, days, None)?, ""));
+                .push(at.clipped(&absent, message, covering(&at, &absent, None)?, ""));
         }
     }
     // The clips are final here, so the files of their days need no lookup.
@@ -441,7 +448,12 @@ fn materialize(
         super::absent::files(scope, variable.id, &variable.pid, &wanted, &settled, &lanes)?;
     // Coverage per named release: a shared day another release serves would hide this
     // one's gap in the union above (days none serves are clipped there already).
+    let mut shared: BTreeMap<&String, Vec<Interval>> = BTreeMap::new();
     for (name, days) in &lanes {
+        shared.entry(name).or_default().push(days.clone());
+    }
+    for (name, days) in shared {
+        let days = merge(days);
         let in_lane = |pieces: &[Piece]| {
             merge(
                 pieces
@@ -454,32 +466,37 @@ fn materialize(
         let own = in_lane(&pieces);
         // This release has these days only under a version the pin leaves out.
         let unpinned = gaps(&in_lane(&dropped), own.clone());
-        if let Some(pin) = &binding.classification {
-            for days in overlap(&overlap(std::slice::from_ref(days), &unpinned), &ordered) {
-                outcome
-                    .findings
-                    .push(pin_clipped(scope, b, &variable.pid, pin, Some(name), &days));
-            }
+        let lost = overlap(&overlap(&days, &unpinned), &ordered);
+        if let Some(pin) = &binding.classification
+            && !lost.is_empty()
+        {
+            outcome
+                .findings
+                .push(pin_clipped(scope, b, &variable.pid, pin, Some(name), &lost));
         }
         let had = merge([own, unpinned].concat());
-        let missing = overlap(&gaps(std::slice::from_ref(days), had), &ordered);
-        for days in &missing {
+        let missing = overlap(&gaps(&days, had), &ordered);
+        if !missing.is_empty() {
             let message = format!(
                 "There is no data on {} in the release \"{name}\" of {} for {}. Only the \
                  other named releases deliver it there.",
                 variable.pid,
                 scope.table,
-                span(scope.server, days)
+                words::plain(&periods(scope.server, &missing))
             );
             outcome.findings.push(at.clipped(
-                days,
+                &missing,
                 message,
-                covering(&at, days, Some(name))?,
+                covering(&at, &missing, Some(name))?,
                 "this release of ",
             ));
         }
     }
     let undotted = binding.filter.is_some() && undotted(scope, &variable.pid)?;
+    outcome.clear = gaps(
+        &days_of(&pieces, |p| p.state != "ambiguous"),
+        days_of(&pieces, |p| p.state == "ambiguous"),
+    );
     outcome.coding = pieces
         .iter()
         .map(|p| Coding {
@@ -581,19 +598,35 @@ pub(super) fn clip(
     }
 }
 
-/// The `period_clipped` for `days` that `pin`, binding `b`'s classification, removes from
-/// `variable`, from the named release `release` when only that file loses them.
+/// `issue` on `days`: its `period` where they are one stretch, else its `stretches`, as a
+/// hull would claim the years between.
+fn dated(mut issue: Issue, server: &Server, days: &[Interval]) -> Issue {
+    let mut stretches = periods(server, days);
+    if stretches.len() == 1 {
+        issue.period = stretches.pop();
+    } else {
+        issue.stretches = stretches;
+    }
+    issue
+}
+
+/// The one `period_clipped` for the `days` that `pin`, binding `b`'s classification,
+/// removes from `variable`, from the named release `release` when only that file loses them.
 fn pin_clipped(
     scope: &Scope,
     b: usize,
     variable: &str,
     pin: &str,
     release: Option<&str>,
-    days: &Interval,
+    days: &[Interval],
 ) -> Issue {
     let (table, then) = release.map_or_else(
         || {
-            let then = "That part of the period is not ordered; remove the pin to order it.";
+            let then = if days.len() == 1 {
+                "That part of the period is not ordered; remove the pin to order it."
+            } else {
+                "Those parts of the period are not ordered; remove the pin to order them."
+            };
             (scope.table.to_owned(), then)
         },
         |name| {
@@ -602,11 +635,10 @@ fn pin_clipped(
             (format!("the release \"{name}\" of {}", scope.table), then)
         },
     );
-    Issue {
+    let issue = Issue {
         source: Some(scope.source.name.clone()),
         variable: Some(variable.to_owned()),
         table: Some(scope.table.to_owned()),
-        period: Some(period(scope.server, days)),
         ..Issue::new(
             IssueLevel::Info,
             "period_clipped",
@@ -614,10 +646,11 @@ fn pin_clipped(
             format!(
                 "{variable} has data in {table} for {} without codes from {pin}, the \
                  classification pinned on this column. {then}",
-                span(scope.server, days)
+                words::plain(&periods(scope.server, days))
             ),
         )
-    }
+    };
+    dated(issue, scope.server, days)
 }
 
 /// `binding_type_differs`: one per entry whose catalog type is known and is not the
@@ -685,10 +718,11 @@ impl Located<'_> {
     }
 
     /// A `period_clipped` finding on `days`: `message`, then each variable that has data
-    /// there (`covering`, in `where_` its table), named in prose and in `related_fqids`.
+    /// there (`covering`, in `where_` its table) with the days it has, named in prose and in
+    /// `related_fqids`.
     fn clipped(
         &self,
-        days: &Interval,
+        days: &[Interval],
         mut message: String,
         covering: Vec<(String, String, Vec<Interval>)>,
         where_: &str,
@@ -702,16 +736,17 @@ impl Located<'_> {
                 related.push(other);
             }
         }
-        Issue {
+        let issue = Issue {
             related_fqids: related,
             ..self.issue(
                 IssueLevel::Info,
                 "period_clipped",
                 self.scope.table,
-                Some(days),
+                None,
                 message,
             )
-        }
+        };
+        dated(issue, self.scope.server, days)
     }
 
     /// The pid of serving table `k`.
@@ -860,30 +895,55 @@ fn piece(serving: usize, row: &Row) -> rusqlite::Result<Piece> {
     })
 }
 
-/// The window findings: the blocking kind (an ambiguous piece), the preliminary warning
-/// and open ends, one per run of adjacent pieces in one table. A preliminary piece is one
-/// only a preliminary release covers (final wins where both exist); it orders, warned.
+/// The days of the pieces that pass `test`, merged.
+fn days_of(pieces: &[Piece], test: impl Fn(&Piece) -> bool) -> Vec<Interval> {
+    merge(
+        pieces
+            .iter()
+            .filter(|p| test(p))
+            .map(|p| p.days.clone())
+            .collect(),
+    )
+}
+
+/// The window findings: the blocking kind (an ambiguous piece) and the preliminary
+/// warning, one per table over all its days of that kind, and open ends, one per stretch
+/// (the source groups them by days). A preliminary piece is one only a preliminary
+/// release covers (final wins where both exist); it orders, warned.
 fn windows(at: &Located, pieces: &[Piece]) -> Vec<Issue> {
     let scope = at.scope;
     let pid = &at.variable.pid;
     let mut found = Vec::new();
     let mut each =
         |test: &dyn Fn(&Piece) -> bool, level, code, message: &dyn Fn(&str, &str) -> String| {
-            for (k, days) in runs(pieces, test) {
-                let table = at.table_of(k);
-                let text = message(table, &span(scope.server, &days));
-                found.push(at.issue(level, code, table, Some(&days), text));
+            for k in 0..scope.serving.len() {
+                let days = periods(
+                    scope.server,
+                    &days_of(pieces, |p| p.serving == k && test(p)),
+                );
+                let per_finding = if code == "coverage_end_unstated" {
+                    1
+                } else {
+                    days.len().max(1)
+                };
+                for part in days.chunks(per_finding) {
+                    let table = at.table_of(k);
+                    let text = message(table, &words::plain(part));
+                    let mut issue = at.issue(level, code, table, None, text);
+                    // Several stretches have no one period: a hull would claim the years
+                    // between.
+                    if let [one] = part {
+                        issue.period = Some(one.clone());
+                    }
+                    found.push(issue);
+                }
             }
         };
     each(
         &|p| p.state == "ambiguous",
         IssueLevel::Error,
         "ambiguous_window",
-        &|t, p| {
-            format!(
-                "{pid} shares its column with another variable in {t} for {p}; pick a shorter period or ask the maintainer"
-            )
-        },
+        &|t, p| format!("{pid} shares its column with another variable in {t} for {p}"),
     );
     each(
         &|p| p.state == "preliminary",
@@ -902,30 +962,6 @@ fn windows(at: &Located, pieces: &[Piece]) -> Vec<Issue> {
         },
     );
     found
-}
-
-/// The runs of adjacent pieces in one table and one release's entries that pass `test`,
-/// as (serving index, days), each once.
-fn runs(pieces: &[Piece], test: &dyn Fn(&Piece) -> bool) -> Vec<(usize, Interval)> {
-    let mut passing: Vec<&Piece> = pieces.iter().filter(|p| test(p)).collect();
-    passing.sort_by(|a, b| (&a.lane, a.serving, &a.days).cmp(&(&b.lane, b.serving, &b.days)));
-    let mut runs: Vec<(Option<&String>, usize, Interval)> = Vec::new();
-    for p in passing {
-        match runs.last_mut() {
-            Some((lane, k, days))
-                if *lane == p.lane.as_ref()
-                    && *k == p.serving
-                    && next_iso_day(&days.1) == p.days.0 =>
-            {
-                days.1.clone_from(&p.days.1);
-            }
-            _ => runs.push((p.lane.as_ref(), p.serving, p.days.clone())),
-        }
-    }
-    let mut runs: Vec<(usize, Interval)> = runs.into_iter().map(|(_, k, d)| (k, d)).collect();
-    runs.sort_by(|a, b| (&a.1, a.0).cmp(&(&b.1, b.0)));
-    runs.dedup();
-    runs
 }
 
 /// `edition_disagreement`: reg-resolve's F7 marks a release
@@ -1045,7 +1081,7 @@ fn replaced(at: &Located) -> Result<Vec<Issue>, Error> {
                 scope.table,
                 days.as_ref(),
                 format!(
-                    "{} is continued by {successor}{from}{caveat}",
+                    "{} is replaced by {successor}{from}{caveat}",
                     at.variable.pid
                 ),
             );
@@ -1083,7 +1119,7 @@ fn linked(scope: &Scope, id: i64) -> Result<Vec<(i64, String)>, Error> {
 /// and release by materialization, which this check does not repeat.
 fn covering(
     at: &Located,
-    days: &Interval,
+    days: &[Interval],
     lane: Option<&str>,
 ) -> Result<Vec<(String, String, Vec<Interval>)>, Error> {
     let scope = at.scope;
@@ -1102,7 +1138,7 @@ fn covering(
          WHERE f.folded IN (SELECT value FROM json_each(?1)) AND s.table_id = ?2";
     let mut found = Vec::new();
     for (k, s) in scope.serving.iter().enumerate() {
-        let here = overlap(&s.requested, std::slice::from_ref(days));
+        let here = overlap(&s.requested, days);
         if here.is_empty() {
             continue;
         }

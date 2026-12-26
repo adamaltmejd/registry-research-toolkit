@@ -138,6 +138,12 @@ function FindingTitle(props: {
   );
 }
 
+const SEVERAL_STRETCHES: ReadonlySet<string> = new Set([
+  "ambiguous_window",
+  "period_clipped",
+  "preliminary_data",
+]);
+
 /** A finding's place and words, with the catalog's names for its ids and the
  * server's where the catalog has none to give. */
 function createFindingText(
@@ -163,6 +169,9 @@ function createFindingText(
     period: (includeSource = true) => {
       const period = issue().period;
       if (period) return catalogPeriodLabel(period);
+      // One of these without a period covers separate stretches, which its message
+      // names: the source's years would claim the ones between.
+      if (SEVERAL_STRETCHES.has(issue().code)) return null;
       const at = place().period;
       return at === undefined || !includeSource ? null : sourcePeriodLabel(at);
     },

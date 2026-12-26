@@ -1179,3 +1179,15 @@ kind = "set"
 subject = "var:tidigaste-invandringsdatum"
 fields = { "special_values" = [{ code = "0", label = "Har inte invandrat" }] }
 evidence = "Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:anpassad-grundskola-kursplan"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Anpassad grundskola kursplan\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utbildningsform"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Utbildningsform\". SCB's export states it not sensitive; that flag answers a different question."

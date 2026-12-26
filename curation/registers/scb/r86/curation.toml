@@ -13679,3 +13679,57 @@ kind = "set"
 subject = "hushall-1999-2001: {PKOEN2,PKOEN3,PKOEN4,PKOEN5,PKOEN6,PKOEN7,PKOEN8} @1999..2001"
 fields = { value_set_drop = ["K", "M"] }
 evidence = "COS decision 2026-12-24 (#3107). SCB attaches its union list 'Kön alfa-num' to a float(53) column, which cannot hold K or M. The list keeps 1 = man, 2 = kvinna and the empty code for a missing value."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-annan-halsokopplad-vard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Utgift för Annan hälsokopplad vård, t.ex. hos optiker, kiropraktor, psykolog, vaccinationsmottagning\", so a positive value states that health care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-hemtjanst"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Utgift för Hemtjänst, hemsjukvård eller färdtjänst\", so a positive value states that social or health care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-lakar-och-sjukhusvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The household's \"Utgift för Läkar- och sjukhusvård\", so a positive value states that doctor or hospital care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-lakarvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The household's \"Utgift för Läkarvård\", so a positive value states that doctor's care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-lakarvard-och-tandvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Sum of \"Utgift för Läkarvård\" and \"Utgift för Tandvård\", so a positive value states that health or dental care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-medicin"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value is the household's spending on medicine, so a positive value states that drugs were bought. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-medicin-och-medicinliknande-produkter"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value is the household's spending on medicine and medicine-like products, so a positive value states that drugs or the like were bought. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-social-hemhjalp"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The household's \"Utgift för social hemhjälp\", so a positive value states that social home care was received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utgift-for-tandvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The household's \"Utgift för Tandvård\", so a positive value states that dental care was received. SCB's export states it not sensitive; that flag answers a different question."

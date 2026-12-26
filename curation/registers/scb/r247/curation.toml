@@ -1668,3 +1668,81 @@ kind = "set"
 subject = "set:foraldrars-yrke"
 fields = { "description" = "Yrkesuppgift på 3-siffernivå för förälderns huvudsakliga sysselsättning under november, för pappan respektive mamman." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda har samma yrkestext och skiljer sig bara på förälder.\ncatalog:variable_text:33415:13514:13695\ncatalog:variable_text:33416:13514:13695"
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-funktionshinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-etnisk-bakgrund"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of ethnic origin. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-sexuell-laggning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of sexual orientation. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:brist-pa-pengar-avstatt-lakarbesok"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer whether the student forwent a doctor's visit for lack of money (\"Brist på pengar - avstått läkarbesök\", 1=Ja). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:brist-pa-pengar-avstatt-medicin"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer whether the student forwent medicine for lack of money (\"Brist på pengar - avstått medicin\", 1=Ja). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:brist-pa-pengar-avstatt-optikerbesok"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer whether the student forwent an optician's visit for lack of money (\"Brist på pengar - avstått optikerbesök\", 1=Ja). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:brist-pa-pengar-avstatt-tandlakarbesok"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer whether the student forwent a dentist's visit for lack of money (\"Brist på pengar - avstått tandläkarbesök\", 1=Ja). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjning-sjukpenning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States whether the student was supported by sickness benefit or sickness compensation (\"Försörjning - sjukpenning/sjukersättning\", 1=Ja). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:under-terminen-haft-huvudvark"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States how often the student had headache during the term (\"Under terminen - haft huvudvärk\", 6-7 days a week to never). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:under-terminen-haft-ont-i-magen"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States how often the student had stomach ache during the term (\"haft ont i magen\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:under-terminen-haft-svart-att-sova"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States how often the student had trouble sleeping during the term (\"haft svårt att sova\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:under-terminen-kant-sig-stressad"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States how often the student felt stressed during the term (\"känt sig stressad\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:under-terminen-kant-sig-trott"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States how often the student felt tired during the term (\"känt sig trött\"). SCB's export states it not sensitive; that flag answers a different question."

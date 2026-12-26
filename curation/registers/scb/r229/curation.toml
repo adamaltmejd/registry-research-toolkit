@@ -5059,3 +5059,39 @@ kind = "set"
 subject = "halvarsvis: HReg @2006-01-01..2006-06-30"
 fields = { type = "text" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). H-region codes are H1-H9 and **; float(53) cannot hold them."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorganisation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:anknytningsgrad"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 7 is \"EX, sjuk minst 1 år framåt eller intagen för vård minst 1 år framåt\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:anknytningsgrad-aku"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 7 is \"EX, sjuk minst 1 år framåt eller intagen för vård minst 1 år framåt\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:resultatkod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Non-response codes include \"41=Sjukdom (tillfällig)\" and \"43=Fys-/psykiskt hinder\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:person-som-aku-intervjuare-kontaktade"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. A code of its own says a carer or care staff answered for the person, which states that the person receives care. Column label: \"Person som AKU-intervjuare kontaktade\". SCB's export states it not sensitive; that flag answers a different question."

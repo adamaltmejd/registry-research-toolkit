@@ -22,7 +22,28 @@
       "variable_name": "Värde",
       "period": {
         "start": "2019-01-01",
-        "end": "2021-01-01"
+        "end": "2020-01-01"
+      },
+      "spelling": "Y",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    },
+    {
+      "source": "s",
+      "binding": 0,
+      "provider": "demo",
+      "register": "demo/opn",
+      "table": "demo/opn",
+      "table_name": "Öppna registret",
+      "delivered_table": "Öppna registret",
+      "release": null,
+      "variable": "demo/opn/y",
+      "variable_name": "Värde",
+      "period": {
+        "start": "2021-01-01",
+        "end": "2022-01-01"
       },
       "spelling": "Y",
       "type": "integer",
@@ -43,7 +64,28 @@
       "variable_name": "Antal",
       "period": {
         "start": "2019-01-01",
-        "end": "2021-01-01"
+        "end": "2020-01-01"
+      },
+      "spelling": "Z",
+      "type": "integer",
+      "length": null,
+      "value_set": null,
+      "classification": null
+    },
+    {
+      "source": "s",
+      "binding": 1,
+      "provider": "demo",
+      "register": "demo/opn",
+      "table": "demo/opn",
+      "table_name": "Öppna registret",
+      "delivered_table": "Öppna registret",
+      "release": null,
+      "variable": "demo/opn/z",
+      "variable_name": "Antal",
+      "period": {
+        "start": "2021-01-01",
+        "end": "2022-01-01"
       },
       "spelling": "Z",
       "type": "integer",
@@ -62,7 +104,7 @@
       "code": "coverage_end_unstated",
       "columns": ["Y", "Z"],
       "path": "/sources/0",
-      "message": "demo/opn: the provider states no end year, so data for 2019 to 2020 is not confirmed",
+      "message": "demo/opn: the provider states no end year, so data for 2019 is not confirmed",
       "source": "s",
       "variable": null,
       "variable_name": null,
@@ -70,7 +112,29 @@
       "table_name": "Öppna registret",
       "period": {
         "start": "2019-01-01",
-        "end": "2021-01-01"
+        "end": "2020-01-01"
+      },
+      "successor_fqid": null,
+      "successor_name": null,
+      "related_fqids": [
+        "demo/opn/y",
+        "demo/opn/z"
+      ]
+    },
+    {
+      "level": "info",
+      "code": "coverage_end_unstated",
+      "columns": ["Y", "Z"],
+      "path": "/sources/0",
+      "message": "demo/opn: the provider states no end year, so data for 2021 is not confirmed",
+      "source": "s",
+      "variable": null,
+      "variable_name": null,
+      "table": "demo/opn",
+      "table_name": "Öppna registret",
+      "period": {
+        "start": "2021-01-01",
+        "end": "2022-01-01"
       },
       "successor_fqid": null,
       "successor_name": null,

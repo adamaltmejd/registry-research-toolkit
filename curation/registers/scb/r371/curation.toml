@@ -32722,12 +32722,6 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 
 [[statement]]
 kind = "set"
-subject = "var:befkarens"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
 subject = "var:beraknad-avtalsersattning-lakemedel"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states health care, dental care, medicine or social care that was received, needed or forgone. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
@@ -33095,8 +33089,8 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 [[statement]]
 kind = "set"
 subject = "var:karenstid-sjukforsakringsavgift-bkarens"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the waiting period for sickness benefit; SCB marks the FASIT column on some deliveries, and the same content takes the same mark. The source marks it sensitive on some of its tables or years only; one variable takes one mark."
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Waiting days are a term of insurance that a person chooses or holds; they state no sickness (COS answer of 2026-12-26). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BKARENS. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
@@ -33259,3 +33253,191 @@ kind = "set"
 subject = "var:zjustse"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a disability, or a benefit or pension granted for sickness or disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:avgift-till-trossamfund"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the fee to a religious community, so it states membership of one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2007"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2007, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2008"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2008, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2009"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2009, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2010"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2010, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2011"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2011, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2012"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2012, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2013"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2013, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2014"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2014, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2015"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2015, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2016"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2016, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2017"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2017, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2018"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2018, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-2019"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee for tax year 2019, exclusive of the burial fee, as a rate (unit Procent). The church fee falls only on members of the Church of Sweden, and SCB marks the person-level rate AKYRK in IOT. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-inklusive-begravningsavgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The sum includes a fee only members of the Church of Sweden pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforeningstillhorighet-enligt-ku"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Codes 1 to 4 give the confederation of the person's union and code 5 is \"Ej fackligt ansluten\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ar-for-tandvarden"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Year the dental care case took place ('Beskriver vilket år tandvårdsärendet ägde rum'), a care date. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:arsinkomst-enligt-vilken-avtalsersattningen-vid-sjukdom"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is the income a sickness compensation is computed on, so it states that compensation. Column label: \"Årsinkomst enligt vilken avtalsersättningen vid sjukdom beräknas\". SCB's export states it not sensitive; that flag answers a different question."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:begravningsavgift-skattesats"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The burial fee is paid by members and non-members of the Church of Sweden alike (the columns start in 2000), so its rate or sum tells no membership. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ABEGR. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:betald-begravningsavgift"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The burial fee is paid by members and non-members of the Church of Sweden alike (the columns start in 2000), so its rate or sum tells no membership. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SBEGR. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:fk-ersattning-annat-forvarvsarbete"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum paid by Försäkringskassan that does not say what it was for tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NSJUKPF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattefri"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:pension-och-livranta-skattepliktig"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:skattefri-del-livranta-pension"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:skattefri-del-livranta-pension-3"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PSLSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:privat-pensionsforsakring-livranta"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: The sum joins private pensions with annuities and does not say which was paid, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP and PSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:forsakringstyp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A waiting period or insurance category chosen or held as a term of insurance; it states no sickness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BSJATYP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:period-for-berakning-av-tandvardssubvention"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A waiting period or insurance category chosen or held as a term of insurance; it states no sickness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BTVPER. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:avgangsbidrag-och-dylikt-engangsbelopp-enligt-tfa-m-fl"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TTFA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:avgiftsfri-ags-avgangsbidrag-agb-engangsbelopp-enligt-tfa-m"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TTFAA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:rehabpenning-och-aktivitetsstod"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TREHAKT. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."

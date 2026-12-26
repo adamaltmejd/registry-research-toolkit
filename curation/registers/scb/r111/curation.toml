@@ -13578,3 +13578,15 @@ kind = "set"
 subject = "hogskolestuderande: UtlSvBakg_grov @2017-01-01..2021-06-30"
 fields = { sentinels = ["-"] }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). - is labelled 'Ospecificerad': a missing marker, not a background category."
+
+[[statement]]
+kind = "set"
+subject = "var:huvarb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main activity in the reference week; code 14 is \"Sjukskriven\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-sysselsattning-hogskoleexaminerade-matveckan"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main activity in the reference week; code 12 is \"Långtidssjukskriven (>3 månader)\". SCB's export states it not sensitive; that flag answers a different question."

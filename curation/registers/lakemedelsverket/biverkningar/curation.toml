@@ -62,6 +62,12 @@ evidence = "Fältet anger den rapporterade misstänkta biverkningen.\ncatalog:oc
 [[statement]]
 kind = "set"
 subject = "var:fodelsedatum"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: the toolkit's transcription marks DateOfBirth sensitive, carried over from the pre-cutover builder's provider file; Läkemedelsverket's field list is not in the inputs, so whether it states the mark is unverified. A date of birth is in neither article; FK's birth date and birth month columns are not marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, and being in a health or assessment register does not by itself make a variable sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:fodelsedatum"
 fields = { "sets" = [] }
 evidence = "Födelsedatum är en demografisk uppgift.\ncatalog:occurrence:1011"
 
@@ -168,3 +174,9 @@ kind = "set"
 subject = "var:atc-kod-4-pos"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:daystoonset"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 'Antal dagar mellan vaccination och rapporterad biverkning' states that and when the person had an adverse reaction. The holder's transcribed variable list states it not sensitive."

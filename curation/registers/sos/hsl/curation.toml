@@ -557,3 +557,33 @@ kind = "set"
 subject = "var:hade-hsl-december"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states whether the person received municipal health care in the month. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkesbeteckning-1"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Kod för yrkesbeteckning 1\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkesbeteckning-2"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Kod för yrkesbeteckning 2\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkesbeteckning-3"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Kod för yrkesbeteckning 3\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkesbeteckning-4"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Kod för yrkesbeteckning 4\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yrkesbeteckning-5"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Kod för yrkesbeteckning 5\". Socialstyrelsen states no sensitivity."

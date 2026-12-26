@@ -63,6 +63,10 @@ pub struct Issue {
     pub table: Option<String>,
     #[cfg_attr(feature = "openapi", schema(required = true))]
     pub period: Option<Period>,
+    /// The days of a `period_clipped` whose `period` is null because they are several
+    /// stretches. The message names them; a steward's holdings stage reads them here.
+    #[serde(skip)]
+    pub stretches: Vec<Period>,
     /// The successor a `variable_replaced` finding names, or the successor table of an
     /// undated succession (`table_succession_undated`).
     #[cfg_attr(feature = "openapi", schema(required = true))]
@@ -97,6 +101,7 @@ impl Issue {
             variable: None,
             table: None,
             period: None,
+            stretches: Vec::new(),
             successor_fqid: None,
             related_fqids: Vec::new(),
             columns: Vec::new(),

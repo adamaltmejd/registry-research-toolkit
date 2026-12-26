@@ -1332,3 +1332,15 @@ kind = "set"
 subject = "var:tidigaste-invandringsdatum"
 fields = { "special_values" = [{ code = "0", label = "Inget invandringsdatum registrerat" }] }
 evidence = "Operationell definition: \"Beräknat från Befolkningsregistret. Värdet '0' betyder att personen inte har något invandringsdatum registrerat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsmarknadsstatus-far"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The father's labour market status; code 5 is \"Registerbaserad sjuk\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsmarknadsstatus-mor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The mother's labour market status; code 5 is \"Registerbaserad sjuk\". SCB's export states it not sensitive; that flag answers a different question."

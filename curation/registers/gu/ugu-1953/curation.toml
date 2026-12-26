@@ -1941,3 +1941,9 @@ kind = "set"
 subject = "var:rsyear"
 fields = { "sets" = ["year-and-month-of-birth"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year and month of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:1275:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs6spupil2"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"SCALE: PUPIL ANXIETY FOR SCHOOL\". The codebook transcription states no mark."

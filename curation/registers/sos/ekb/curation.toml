@@ -7014,3 +7014,729 @@ kind = "set"
 subject = "var:personnr-yngsta-sokande-2"
 fields.identifier = true
 evidence = "Identifier: Personnummer yngsta sökande (SOKYNGSTPNR) holds a person's personnummer; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Personnummer yngsta sökande\""
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-april-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-augusti-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-december-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-februari-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-januari-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-juli-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-juni-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-maj-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-mars-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-november-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-oktober-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:aldstes-hinder-september-sok1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forsorjningshinder-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:halso-sjukvard-belopp"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Amount of social assistance paid for the household's health care, so it states care received: \"Utbetald belopp avseende hälso och sjukvård\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hinder-sokande-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hinder-sokande-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hsbelopp"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Amount of social assistance paid for the household's health care, so it states care received: \"Utbetalt belopp i ekonomiskt bistånd för livsföringen i övrigt avseende hälso och sjukvård för månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, april\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, augusti\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, december\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, februari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, januari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, juli\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, juni\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, maj\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, mars\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, november\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, oktober\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:livsforing-halso-sjukvard-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Belopp för livsföring i övrigt, kategorin, hälso- och sjukvård, september\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:medsokhinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, april\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, augusti\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, december\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, februari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, januari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, juli\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, juni\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, maj\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, mars\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, november\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, oktober\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ovrigt-halso-sjukvard-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for health care in the month, so it states care received: \"Utbetalning finns för livsföring i övrigt, kategorin hälso- och sjukvård, september\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:regledhinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sok2-hinder-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sokaldsthinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sokyngsthinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, april\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, augusti\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i april.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i augusti.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i december.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i februari.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i januari.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i juli.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i juni.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i maj.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i mars.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i november.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i oktober.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-belopp-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalt belopp i kronor (positivt tal) i ekonomiskt bistånd för livsföringen i övrigt, kategorin tandvård, i september.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, december\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, februari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, januari\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, juli\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, juni\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, maj\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, mars\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, november\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, oktober\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvard-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care in the month, so it states dental care received: \"Utbetalning finns för livsföring i övrigt, kategorin tandvård, september\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvbel"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care, so it states dental care received: \"Utbetald belopp tandvård\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvbelopp"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care, so it states dental care received: \"Utbetalt belopp i ekonomiskt bistånd för livsföringen i övrigt avseende tandvård i månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:tandvind"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Social assistance paid for dental care, so it states dental care received: \"Livsföringen i övrigt avseende tandvård\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utbetalning-livsforing-ovrigt"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Monthly flag that assistance was paid \"avseende hälso- och sjukvård\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-april"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-augusti"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-december"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-februari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-januari"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-juli"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-juni"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-maj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-mars"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-november"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-oktober"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:yngstes-hinder-september"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason the household needs assistance (\"försörjningshinder\", 3-digit code, EKB bilaga 4 not in the catalog); the same code list in scb/fasit/bhinder has 021-023 \"Sjukskriven med läkarintyg\" and 031-032 \"Sjuk- eller aktivitetsersättning\". Socialstyrelsen states no sensitivity."
