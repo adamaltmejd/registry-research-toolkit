@@ -13,6 +13,47 @@ use serde::Deserialize;
 use crate::curation::Lines;
 use crate::{ReadError, error};
 
+/// Drops each quality note of `frames` that is a `listed` text as a whole.
+///
+/// # Errors
+/// A listed text that is no frame's quality note.
+pub fn drop_quality_notes<'a>(
+    frames: impl Iterator<Item = &'a mut Frame>,
+    listed: &[String],
+) -> Result<(), ReadError> {
+    let listed: BTreeSet<&str> = listed.iter().map(String::as_str).collect();
+    let mut unused = listed.clone();
+    for frame in frames {
+        let mut changed = false;
+        for record in &mut frame.records {
+            let Record::Occurrence(o) = record else {
+                continue;
+            };
+            if let Some(note) = o
+                .quality_note
+                .take_if(|note| listed.contains(note.as_str()))
+            {
+                unused.remove(note.as_str());
+                changed = true;
+            }
+        }
+        if changed {
+            *frame = Frame::new(std::mem::take(&mut frame.records));
+        }
+    }
+    if unused.is_empty() {
+        return Ok(());
+    }
+    // Unlike the cleaning list, these are published texts, so the refusal quotes them.
+    Err(error(
+        "inputs.toml",
+        format!(
+            "quality-note-drop-unused: no input states the quality note {unused:?}; update or \
+             remove the entry in drop_quality_notes"
+        ),
+    ))
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
