@@ -1586,11 +1586,11 @@ grow new visual language meanwhile.
   there are two or more: "18 quality notes" on the card, "Warning: Sluten vård: 18
   quality notes" in the list (maintainer, 2026-12-26). "Errors and other warnings come
   first" (maintainer, 2026-12-26); info findings come after the line (proposed by the
-  implementer). It is a disclosure, a `warn` `StatusRow` on the
-  card. Opened, each note is headed by its column pills and years over the server's
-  message; in the list the heading is the link to the note on the card, and opens the
-  card's line. The notes carry no title of their own, so no code tooltip. One note
-  alone is shown as any finding (proposed by the implementer).
+  implementer). It is a disclosure, a `warn` `StatusRow` on the card. Opened, each note is
+  headed by its column pills and years over the server's message; in the list the heading
+  is the link to the note on the card, and opens the card's line. The notes carry no
+  title of their own, so no code tooltip. One note alone is shown as any finding
+  (proposed by the implementer).
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
   with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
   ghost "Discard", which asks first in a `Dialog` ("Download project_data.json first…", or
