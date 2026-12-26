@@ -469,7 +469,7 @@ export function QualityNoteGroup(props: {
     return `Warning: ${name ? `${name}: ` : ""}${notes}`;
   };
   const Notes = () => (
-    <ul class={[styles.notes, { [styles.listNotes]: props.inList }]}>
+    <ul class={styles.notes}>
       <For each={props.issues} keyed={issueId}>
         {(issue) => (
           <QualityNote

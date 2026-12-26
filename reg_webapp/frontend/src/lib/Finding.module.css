@@ -60,12 +60,9 @@ button.groupButton svg {
   flex-direction: column;
   gap: var(--space-3);
   margin: 0;
-  padding: var(--space-2) 0 0;
+  /* Under the line's words rather than its chevron. */
+  padding: var(--space-2) 0 0 calc(12px + var(--space-2));
   list-style: none;
-}
-/* In the list of links, under the line's words rather than its chevron. */
-.listNotes {
-  padding-left: calc(12px + var(--space-2));
 }
 /* The underline is the heading's width, not the pane's. */
 .noteLink {

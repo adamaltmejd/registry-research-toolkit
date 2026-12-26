@@ -1584,8 +1584,9 @@ grow new visual language meanwhile.
   register, under its name (new rule, proposed by the implementer).
 - **A table's quality notes** are one line, on its card and in the list of links, when
   there are two or more: "18 quality notes" on the card, "Warning: Sluten vård: 18
-  quality notes" in the list. Errors and other warnings come before it, notes (level
-  info) after (maintainer, 2026-12-26). It is a disclosure, a `warn` `StatusRow` on the
+  quality notes" in the list (maintainer, 2026-12-26). "Errors and other warnings come
+  first" (maintainer, 2026-12-26); info findings come after the line (proposed by the
+  implementer). It is a disclosure, a `warn` `StatusRow` on the
   card. Opened, each note is headed by its column pills and years over the server's
   message; in the list the heading is the link to the note on the card, and opens the
   card's line. The notes carry no title of their own, so no code tooltip. One note
