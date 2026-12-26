@@ -208,11 +208,8 @@ function SomeSensitive(props: {
   const years = (member: CoverageSubject) =>
     afterName(segmentYears(rows(member)));
   const differ = () => new Set(props.marked.map(years)).size > 1;
-  const all = () => (
-    <span class={styles.years}>
-      {afterName(segmentYears(props.marked.flatMap(rows)))}
-    </span>
-  );
+  const pooled = () => afterName(segmentYears(props.marked.flatMap(rows)));
+  const nameYears = [styles.years, styles.named];
   const long = () =>
     props.marked.length > 4 ||
     props.marked
@@ -226,7 +223,7 @@ function SomeSensitive(props: {
       <MemberName member={member} of={props.members} />
       <Show when={differ()}>
         {" "}
-        <span class={styles.years}>{years(member)}</span>
+        <span class={nameYears}>{years(member)}</span>
       </Show>
     </>
   );
@@ -244,21 +241,25 @@ function SomeSensitive(props: {
               </>
             )}
           </For>
-          <Show when={!differ()}>, {all()}</Show>
+          <Show when={!differ() && pooled()}>
+            , <span class={nameYears}>{pooled()}</span>
+          </Show>
         </>
       }
     >
       <Disclosure
-        buttonClass={[pageStyles.disclosureButton, styles.inRow]}
+        buttonClass={pageStyles.disclosureButton}
         label={
           <span>
-            Yes: {props.marked.length} of {props.members.length} variables{" "}
-            {all()}
+            Yes: {props.marked.length} of {props.members.length} variables
+            <Show when={pooled()}>
+              , <span class={nameYears}>{pooled()}</span>
+            </Show>
           </span>
         }
       >
         {() => (
-          <ul class={pageStyles.plainList}>
+          <ul class={[pageStyles.plainList, styles.members]}>
             <For each={props.marked}>
               {(member) => <li>{entry(member)}</li>}
             </For>

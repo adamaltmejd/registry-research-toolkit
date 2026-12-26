@@ -10,8 +10,10 @@
   font-variant-numeric: normal;
 }
 
-/* A disclosure as a fact's value: it keeps its target size without setting the
-   row apart from the other facts. */
-button.inRow {
-  margin-block: calc(-1 * var(--space-2));
+/* The names a disclosure opens: apart from each other, since a long one wraps,
+   and under the button's words rather than its 12px chevron. */
+ul.members {
+  display: grid;
+  gap: var(--space-1);
+  padding-inline-start: calc(12px + var(--space-2));
 }
