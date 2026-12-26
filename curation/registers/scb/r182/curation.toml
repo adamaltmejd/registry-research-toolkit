@@ -36,17 +36,41 @@ caveat = "Exact source limitations for this native family; applies only to annot
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V551 @1999,2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V551 @1999,2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V551", "definition" = "V551" } }
 evidence = "private:ev-0485"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 1999 round; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V552 @1999,2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V551 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-0485"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V551 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-europeiska-unionen-ramprogram-for-fou" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0551 in 2003 'finansieringskälla: Europeiska Unionen: Ramprogram för FoU' (1000-tal kronor); row 551 of SCB's company form reads 'EU:s ramprogram för FoU' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 1999 or 2017, which stay."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V552 @1999,2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V552", "definition" = "V552" } }
 evidence = "private:ev-0486"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 1999 round; the value is not stated here."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V552 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-0486"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V552 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-europeiska-unionen-ovriga-medel-fran-eu" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0552 in 2003 'finansieringskälla: Europeiska Unionen: Övriga medel från EU' (1000-tal kronor); row 552 of SCB's company form reads 'EU-medel exkl. ramprogram för FoU' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 1999 or 2017, which stay."
 
 [[statement]]
 kind = "assert"
@@ -6412,15 +6436,39 @@ evidence = "private:ev-1440"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V200 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V200 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V200", "definition" = "V200" } }
 evidence = "private:ev-1441"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V203 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V200 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1441"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V200 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "arbetskraftskostnader" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0200 in 2003 'Arbetskraftskostnader' (1000-tal kronor); row 200 of SCB's company form reads 'Arbetskraftskostnader' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V203 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V203", "definition" = "V203" } }
 evidence = "private:ev-1442"
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V203 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1442"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V203 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "konsultarvoden" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0203 in 2003 'konsultarvoden' (1000-tal kronor); row 203 of SCB's company form reads 'Konsultarvoden' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
 
 [[statement]]
 kind = "assert"
@@ -6976,21 +7024,57 @@ evidence = "private:ev-1534"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V531 @1999,2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V531 @1999,2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V531", "definition" = "V531" } }
 evidence = "private:ev-1535"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V536 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V531 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1535"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V531 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-sjalvfinansiering-aven-krediter-for-fou" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0531 in 2003 'finansieringskälla: Självfinansiering (även krediter för FoU-verksamhet)' (1000-tal kronor); row 531 of SCB's company form reads 'Självfinansiering (även krediter för FoU-verksamhet beviljade av banker, fonder, institut, myndigheter etc.)' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 1999 or 2017, which stay."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V536 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V536", "definition" = "V536" } }
 evidence = "private:ev-1536"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V537 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V536 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1536"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V536 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-militara-myndigheter" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0536 in 2003 'finansieringskälla: Militära myndigheter' (1000-tal kronor); row 536 of SCB's company form reads 'Försvarsmyndigheter (t.ex. Försvarsmakten, FMV, FOI)' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V537 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V537", "definition" = "V537" } }
 evidence = "private:ev-1537"
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V537 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1537"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V537 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-svenska-foretag-foretag-inom-egen-koncern" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0537 in 2003 'finansieringskälla: Svenska företag: Företag inom egen koncern' (1000-tal kronor); row 537 of SCB's company form reads 'Företag inom egen koncern i Sverige' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
 
 [[statement]]
 kind = "assert"
@@ -7012,15 +7096,39 @@ evidence = "private:ev-1540"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V554 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V554 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V554", "definition" = "V554" } }
 evidence = "private:ev-1541"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V555 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V554 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1541"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V554 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-utlandska-statliga-enheter" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0554 in 2003 'finansieringskälla: Utländska statliga enheter' (1000-tal kronor); row 554 of SCB's company form reads 'Statliga enheter i utlandet' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V555 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V555", "definition" = "V555" } }
 evidence = "private:ev-1542"
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V555 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1542"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V555 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-utlandska-enheter-foretag-inom-egen" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0555 in 2003 'finansieringskälla: Utländska enheter: Företag inom egen koncern' (1000-tal kronor); row 555 of SCB's company form reads 'Företag inom egen koncern i utlandet' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
 
 [[statement]]
 kind = "assert"
@@ -7036,9 +7144,21 @@ evidence = "private:ev-1544"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V561 @1999,2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V561 @1999,2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V561", "definition" = "V561" } }
 evidence = "private:ev-1545"
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V561 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1545"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V561 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "summa-fou-utgifter" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0561 in 2003 'Summa FoU-utgifter' (1000-tal kronor); row 561 of SCB's company form reads 'Summa FoU-utgifter för verksamhet som bedrivits av det egna företaget' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). From 2013 the total also holds the software investment row 0321. No form states 1999 or 2017, which stay."
 
 [[statement]]
 kind = "assert"
@@ -7054,9 +7174,21 @@ evidence = "private:ev-1547"
 
 [[statement]]
 kind = "assert"
-subject = "foretagssektorn: V565 @2005,2007,2009,2011,2013,2015,2017"
+subject = "foretagssektorn: V565 @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "V565", "definition" = "V565" } }
 evidence = "private:ev-1548"
+
+[[statement]]
+kind = "assert"
+subject = "foretagssektorn: V565 @2005,2007,2009,2011,2013,2015"
+fact = { "entity" = "occurrence", "fields" = { "type" = "text" } }
+evidence = "private:ev-1548"
+
+[[statement]]
+kind = "set"
+subject = "foretagssektorn: V565 @2005,2007,2009,2011,2013,2015"
+fields = { "variable" = "finansieringskalla-ovriga-internationella-organisationer" }
+evidence = "COS ruling 2026-12-25 (FoU zero-padded column pairs): one variable only where question text, unit and years fit.\nSCB's variable list labels v0565 in 2003 'finansieringskälla: Övriga internationella organisationer' (1000-tal kronor); row 565 of SCB's company form reads 'Internationella organisationer exkl. EU' (tusental kronor) in 2007, 2011, 2013 and 2015 (SCBDOK uf0301_do_<year>.pdf, https://www.scb.se/contentassets/8e4fb961de804d73886e0eb98a2b9085/). 2009 is taken from the identical 2007 and 2011 forms, and 2005 from the same question on both sides (2003 list, 2007 form). No form states 2017, which stays."
 
 [[statement]]
 kind = "assert"
