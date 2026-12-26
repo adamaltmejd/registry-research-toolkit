@@ -1,9 +1,11 @@
 import type { JSX } from "@solidjs/web";
 import {
   type Accessor,
+  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
+  For,
   Show,
 } from "solid-js";
 import {
@@ -32,20 +34,24 @@ import { LaneGraph } from "./LaneGraph";
 import type { LaneBreak } from "./lane_model";
 import { PeriodThumbs } from "./PeriodThumbs";
 import { sameYearWindow, yearWindowLabel } from "./period";
-import type { ProjectStudyWindow } from "./project_data";
+import { quiet } from "./project_check";
+import type { ProjectData, ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import {
   createCatalogRead,
   createProject,
   createReloadReset,
+  createResource,
   distinct,
 } from "./reactive";
+import { orderRefusals, type Probe } from "./refusals";
 import { yearSpan } from "./study_window";
 import addBarStyles from "./ui/AddBar.module.css";
 import { Button, buttonClass } from "./ui/Button";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import styles from "./VariableCoverage.module.css";
+import type { ValidationIssue } from "./validation";
 
 const failed = (reads: Record<string, Read<unknown>>) =>
   Object.values(reads).some((read) => !read.loading && read.value === null);
@@ -157,6 +163,11 @@ export function VariableCoverage(props: {
     Object.entries(sharedDays()).flatMap(([table, read]) =>
       !read.loading && read.value === null ? [table] : [],
     );
+  /** The last answer of what the order refuses, kept while the next is asked,
+   * so a moving thumb does not flash the columns back. */
+  const [refused, setRefused] = createSignal<
+    ReadonlyMap<string, ValidationIssue[]>
+  >(new Map());
   const model = createMemo(() =>
     coverageModel({
       subjects: props.subjects,
@@ -177,8 +188,27 @@ export function VariableCoverage(props: {
       selected: selected(),
       period: period(),
       fileOf: props.fileOf,
+      refused: refused(),
     }),
   );
+  const [attempt, setAttempt] = createSignal(0);
+  const check = createResource(
+    () => {
+      const { draft } = project();
+      if (!model().live || !draft || !props.tables || props.loading)
+        return null;
+      const probes = model().probes(draft);
+      return probes.length ? JSON.stringify([draft, probes, attempt()]) : null;
+    },
+    async (signal, key) => {
+      await quiet(signal);
+      const [draft, probes] = JSON.parse(key) as [ProjectData, Probe[]];
+      return orderRefusals(draft, probes, signal);
+    },
+  );
+  createEffect(check, ({ loading, data }) => {
+    if (!loading) setRefused(data ?? new Map());
+  });
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
     setSelected(model().keepStaged(next));
@@ -330,8 +360,34 @@ export function VariableCoverage(props: {
             }
             focus={props.focus}
             breaks={props.breaks}
+            below={(lane) => (
+              <For each={model().reasons.get(lane)}>
+                {(reason) => <p class={styles.refused}>{reason}</p>}
+              </For>
+            )}
             onToggle={props.context === null ? undefined : toggle}
           />
+          <Show when={check().error}>
+            {(reason) => (
+              <StatusRow
+                tone="warn"
+                live="status"
+                action={
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      setAttempt((n) => n + 1);
+                      timeline?.focus();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {`Could not check which columns can be ordered. ${reason()}`}
+              </StatusRow>
+            )}
+          </Show>
           <Show when={unreadable().length > 0}>
             <StatusRow
               tone="error"
@@ -444,6 +500,7 @@ export function VariableCoverage(props: {
           removes={model().removeKeys.length > 0}
           removesDeliveries={model().removesDeliveries}
           held={model().held}
+          checking={check().loading}
           note={model().removalNote}
           onAdd={() => commit("added")}
           onRemove={() => commit("removed")}
@@ -471,6 +528,8 @@ function AddBar(props: {
   removesDeliveries: number;
   /** Deliveries of the staged change are still unread: no press yet. */
   held: boolean;
+  /** The order's refusals are still being asked: no add yet. */
+  checking: boolean;
   /** What else a removal takes, said before the press. */
   note: string | null;
   onAdd: () => void;
@@ -510,7 +569,7 @@ function AddBar(props: {
         <Show when={props.adds > 0 || props.addsDeliveries > 0}>
           <Button
             variant="primary"
-            inert={props.held}
+            inert={props.held || props.checking}
             aria-describedby={props.addNote ? addNoteId : undefined}
             onPress={() => props.onAdd()}
           >

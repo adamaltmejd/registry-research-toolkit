@@ -36,6 +36,12 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/* Under a lane whose columns the order would refuse. */
+.refused {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
 /* The no-project line: the reason, then the action that removes it. */
 .create {
   display: flex;

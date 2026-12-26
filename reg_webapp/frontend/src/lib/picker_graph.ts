@@ -34,6 +34,8 @@ export interface PickerSpan extends LaneSpanModel {
    * a removal, of the variable from the table where the key is `binding`, else
    * of this file. */
   pick: { key: string; removes: boolean };
+  /** A press can add it, unless the order refuses that add. */
+  offers: boolean;
 }
 
 /** A row's drawn parts over the whole years their table's deliveries give
@@ -75,6 +77,7 @@ export function variableSpans({
   displayed,
   widen,
   fileOf,
+  refused = new Set(),
 }: {
   columns: readonly VariableColumn[];
   variable: Pick<VariableShow, "fqid" | "name">;
@@ -103,6 +106,8 @@ export function variableSpans({
   widen: Widen;
   /** Each parallel file of a table is a lane of its own, under the table's. */
   fileOf: FileOf;
+  /** The add keys (`PickerSpan.pick`) the order would refuse. */
+  refused?: ReadonlySet<string>;
 }): PickerSpan[] {
   const study = project?.window ?? null;
   const tables = [...new Set(columns.map((column) => column.table))];
@@ -314,7 +319,20 @@ export function variableSpans({
       };
     };
     const rows = [...files].flatMap(([file, drawn]) => {
-      const picked = pickOf(file);
+      const asked = pickOf(file);
+      const offers = asked.selectable && !asked.pick.removes;
+      const cannot = !asked.pick.removes && refused.has(asked.pick.key);
+      const picked = {
+        ...asked,
+        offers,
+        cannot,
+        ...(cannot && {
+          note: "cannot be added",
+          selectable: false,
+          isSelected: false,
+          staged: null,
+        }),
+      };
       return columnRows(drawn, displayed).map((row, index) => ({
         row,
         file,
@@ -337,6 +355,8 @@ export function variableSpans({
         isSelected,
         staged,
         blocked,
+        offers,
+        cannot,
       } = drawnRow;
       /** The parts of the row's columns the database has, or those it lacks. */
       const partsDrawn = (absent: boolean) =>
@@ -370,6 +390,10 @@ export function variableSpans({
         ...widen(table, database, partsDrawn(false)),
         ...widen(table, null, partsDrawn(true)),
       ].sort((a, b) => a.from - b.from);
+      // Greyed: only what the project takes already keeps its own look.
+      if (cannot)
+        for (const segment of segments)
+          if (segment.state !== "in") segment.state = "out";
       if (!segments.length) return [];
       // One name per spelling: releases that share years repeat it.
       const spellings = [...new Set(row.map((column) => column.spelling))];
@@ -381,6 +405,7 @@ export function variableSpans({
           binding,
           file,
           pick,
+          offers,
           name: spellings.join(", "),
           from: Math.min(...segments.map((segment) => segment.from)),
           to: Math.max(...segments.map((segment) => segment.to)),

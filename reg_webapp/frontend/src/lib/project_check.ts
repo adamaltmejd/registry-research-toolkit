@@ -32,6 +32,21 @@ const layoutOf = (draft: ProjectData) =>
     ]),
   );
 
+/** The wait after an edit before asking the server: resolves unless a newer
+ * question aborts `signal` first. */
+export const quiet = (signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, 350);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer);
+        reject(signal.reason);
+      },
+      { once: true },
+    );
+  });
+
 /** The project's one catalog check, shared by the page and the banner across
  * route changes: `order`, 350 ms after the last edit WASM accepted. */
 export function createProjectCheck(
@@ -53,17 +68,7 @@ export function createProjectCheck(
     async (signal) => {
       // The draft the key names, before the wait lets another in.
       const { draft } = projectStore.getSnapshot();
-      await new Promise<void>((resolve, reject) => {
-        const timer = setTimeout(resolve, 350);
-        signal.addEventListener(
-          "abort",
-          () => {
-            clearTimeout(timer);
-            reject(signal.reason);
-          },
-          { once: true },
-        );
-      });
+      await quiet(signal);
       if (!draft) throw new Error("Open a project before checking it");
       return checkProjectOrder(draft, { signal });
     },
