@@ -297,7 +297,7 @@ whose releases share years (SCB's CIS waves): its project card offers the releas
 that share the source's years, by the name `show` gives them, since an order must name
 them (new rule, proposed by the implementer). A fact that is not stated has
 no row. A yes/no fact (identifier, sensitive) shows only when yes: an identifier as
-its Type pill, a sensitive variable as its pill and marker (Components → Sensitive).
+its Type pill, a sensitive variable as its pill (Components → Sensitive).
 
 ## Colors
 
@@ -726,7 +726,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   one that leaves the group is a link
   below the `Timeline` (see Time). The facts are Table (above), Type,
   Classification and Topics (maintainer 2026-11-04); sensitive is a pill beside the Type
-  pills and a marker by the variable's name in the `Timeline` (Components → Sensitive); how a date is written and its special values are in the
+  pills, and on a group only some of whose members are sensitive, a marker by their names
+  in the `Timeline` (Components → Sensitive); how a date is written and its special values are in the
   Values panel (see Time). Role, coding, state, temporality, storage and period are not
   shown. They sit in the page's head on both pages, never in a lane (#2319). Type is one
   `TypePill` per type the columns are written as, with the years inside only where it
@@ -1771,18 +1772,20 @@ grow new visual language meanwhile.
   or a table ("If a variable is sensitive all its years are sensitive", maintainer
   ruling, 2026-12-26), so it has no row in the facts and no years.
   Two forms of one glyph, a shield with an exclamation mark in `info`, the blue of the
-  order's "Sensitive personal data" note, since `warn` means a warning elsewhere (COS,
-  2026-12-26): the shape and the words carry it, never the colour alone. The **pill** follows the Type pills in a
-  variable's or group's head: "Sensitive" on a variable's page and where every member of a
-  group is marked, "Some sensitive" where only some are, none where none is (maintainer
-  ruling 2026-12-26, relayed in the COS's brief). The **marker** ("Can't we get all this
-  into the timeline view with a tiny marker?", maintainer, 2026-12-26) is the glyph alone in a 24 px target, after the variable's
-  name in its `Timeline`: after the coverage row's name on a variable's page (the pane
-  and stacked heading alike), after each marked member's name on a group's page. Both open
-  one tooltip, "Sensitive personal data (GDPR articles 9 and 10)", on hover, on focus and
-  on a press (a `toggleable` UI SDK `Tooltip`, so a touch screen opens it too); the
-  words are the marker's accessible name, and on a group's page the member's name describes
-  it. No legend. A project's cards show neither.
+  order's "Sensitive personal data" note, since `warn` means a warning elsewhere
+  (maintainer ruling 2026-12-26, relayed in the COS's brief): the shape and the words
+  carry it, never the colour alone. The **pill** follows the Type pills in a variable's or
+  group's head: "Sensitive" on a variable's page and where every member of a group is
+  marked, "Some sensitive" where only some are, none where none is. The **marker** is the
+  glyph alone in a 24 px target, after the name of each marked member in the `Timeline`
+  of a "Some sensitive" group, and nowhere else: where every member is marked, and on a
+  variable's page, the pill says it (maintainer ruling 2026-12-26, relayed in the COS's
+  brief). It stays with the name's last word, never on a line alone; a word with no room for
+  both runs past the name column, as a longer word does. Both open one
+  tooltip, "Sensitive personal data (GDPR articles 9 and 10)", on hover, on focus and on a
+  press (a `toggleable` UI SDK `Tooltip`, so a touch screen opens it too); the words are
+  the marker's accessible name, and the member's name describes it. No legend. A
+  project's cards show neither.
 - **FilterChip:** a real checkbox whose face is the pill it filters by: a register's
   table or database pill at the pill's size, which it keeps when on (#2110), neutral at rest (`surface`, `border`, the hue on the
   glyph alone) and `accent-bg` with an `accent` border and `accent-ink` text when on, so

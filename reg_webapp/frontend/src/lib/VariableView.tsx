@@ -344,6 +344,11 @@ export function GroupView(props: {
 }) {
   const [attempt, setAttempt] = createSignal(0);
   const group = createMemo(() => groupLanes(props.node));
+  /** A marker tells members apart: none where all are sensitive, which the
+   * pill says. */
+  const mixed = createMemo(
+    () => !group().lanes.every(({ member }) => isSensitive(member.segments)),
+  );
   const subjects = createMemo((): CoverageSubject[] =>
     group().lanes.map(({ member, title, sub }) => ({
       fqid: member.fqid,
@@ -352,7 +357,7 @@ export function GroupView(props: {
       lane: {
         name: title,
         sub,
-        sensitive: isSensitive(member.segments),
+        sensitive: mixed() && isSensitive(member.segments),
         // A member's name and line wrap whether or not it has a description.
         wrap: true,
         // One that only repeats the name is not shown twice.

@@ -24,11 +24,12 @@ function Words() {
   );
 }
 
-/** The marker by a sensitive variable's name (DESIGN.md → Components →
- * Sensitive): the glyph alone, named by the words. */
+/** The marker by a sensitive member's name, on a group only some of whose
+ * members are (DESIGN.md → Components → Sensitive): the glyph alone, named by the
+ * words. */
 export function SensitiveMark(props: {
-  /** The id of the variable's name, where the page marks several. */
-  of?: string;
+  /** The id of the member's name. */
+  of: string;
 }) {
   return (
     <Tooltip toggleable delay={0} type="label">

@@ -51,7 +51,6 @@ import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import styles from "./VariableCoverage.module.css";
 import type { ValidationIssue } from "./validation";
-import { isSensitive } from "./variable_facts";
 
 const failed = (reads: Record<string, Read<unknown>>) =>
   Object.values(reads).some((read) => !read.loading && read.value === null);
@@ -341,11 +340,6 @@ export function VariableCoverage(props: {
                 props.subjects.length === 1 && !props.subjects[0].lane
                   ? props.subjects[0].name
                   : undefined,
-              // A group's members carry their marks on their own lanes.
-              sensitive:
-                props.subjects.length === 1 &&
-                !props.subjects[0].lane &&
-                isSensitive(props.subjects[0].segments),
             }}
             above={
               <Show when={model().live && model().differs}>

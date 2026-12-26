@@ -282,11 +282,8 @@ export function LaneGraph(props: Props) {
         )}
       </Show>
       <Show when={geometry()?.stacked && props.coverage?.caption}>
-        <p class={[styles.stackedCaption, styles.nameLine]}>
-          <span aria-hidden="true">{props.coverage?.caption}</span>
-          <Show when={props.coverage?.sensitive}>
-            <SensitiveMark />
-          </Show>
+        <p class={styles.stackedCaption} aria-hidden="true">
+          {props.coverage?.caption}
         </p>
       </Show>
       <div
@@ -309,32 +306,6 @@ export function LaneGraph(props: Props) {
                 width={width()}
                 breaks={breaks().map((mark) => mark.at)}
               />
-              <Show when={!g().stacked && g().coverageY !== null}>
-                <span
-                  class={styles.coverageCaption}
-                  style={{
-                    top: `${g().coverageY}px`,
-                    height: `${COVERAGE_HEIGHT}px`,
-                    width: `${g().nameWidth}px`,
-                  }}
-                >
-                  <Show
-                    when={props.coverage?.caption}
-                    fallback={<span aria-hidden="true">Years</span>}
-                  >
-                    <span
-                      class={styles.named}
-                      title={props.coverage?.caption}
-                      aria-hidden="true"
-                    >
-                      {props.coverage?.caption}
-                    </span>
-                  </Show>
-                  <Show when={props.coverage?.sensitive}>
-                    <SensitiveMark />
-                  </Show>
-                </span>
-              </Show>
               {/* Two conditions: a read of the overlay with the geometry would build
                   the slider again on every step. */}
               <Show when={g().coverageY !== null}>
@@ -363,6 +334,23 @@ export function LaneGraph(props: Props) {
                   />
                 )}
               </For>
+              <Show when={!g().stacked && g().coverageY !== null}>
+                <span
+                  class={styles.coverageCaption}
+                  style={{
+                    top: `${g().coverageY}px`,
+                    height: `${COVERAGE_HEIGHT}px`,
+                    width: `${g().nameWidth}px`,
+                  }}
+                  aria-hidden="true"
+                >
+                  <Show when={props.coverage?.caption} fallback="Years">
+                    <span class={styles.named} title={props.coverage?.caption}>
+                      {props.coverage?.caption}
+                    </span>
+                  </Show>
+                </span>
+              </Show>
               <Show when={props.single} fallback={lanes(g)}>
                 <RadioGroup
                   aria-label={props.label}
@@ -752,6 +740,8 @@ function LaneText(props: {
               )}
             </Show>
             <Show when={props.lane.sensitive}>
+              {/* U+2060, a word joiner: no line breaks between name and marker. */}
+              {"\u2060"}
               <SensitiveMark of={nameId} />
             </Show>
           </span>

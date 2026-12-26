@@ -195,12 +195,10 @@
   white-space: nowrap;
 }
 
-/* A variable's name and the marker after it. */
-.nameLine {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-1);
-  min-width: 0;
+/* A group member's name, focused when the page opens at its address. */
+.nameText[tabindex] {
+  align-self: flex-start;
+  max-width: 100%;
 }
 
 .nameText:focus-visible {
@@ -211,6 +209,8 @@
 
 /* The lane's name opens the variable: a plain link (`link`), hugging its text. */
 a.nameText {
+  align-self: flex-start;
+  max-width: 100%;
   text-decoration: none;
 }
 
@@ -238,18 +238,26 @@ a.nameText {
   white-space: normal;
 }
 
-/* A marker follows the last word of a name that wraps, not the column's edge. */
-.detailed > .nameLine:has(> button) {
+/* A box only where a marker follows the name. */
+.nameLine {
+  display: contents;
+}
+
+/* The marker stays with the name's last word. The line itself cannot break,
+   so none falls between the name and the marker; the name still wraps between
+   its words. A last word with no room for both runs past the column, as a word
+   longer than the column does. */
+.nameLine:has(> button) {
   display: block;
   /* The name's own line, so a marked row is no taller than another. */
   font-size: var(--text-sm);
   line-height: 1.3;
+  white-space: nowrap;
 }
-.detailed > .nameLine:has(> button) > .nameText {
+.nameLine:has(> button) > .nameText {
   display: inline;
-  margin-inline-end: var(--space-1);
 }
-.detailed > .nameLine > button {
+.nameLine > button {
   vertical-align: middle;
 }
 
@@ -410,7 +418,6 @@ a.nameText {
   left: 0;
   display: flex;
   align-items: center;
-  gap: var(--space-1);
   color: var(--text-muted);
   font-size: var(--text-micro);
   font-weight: 500;
