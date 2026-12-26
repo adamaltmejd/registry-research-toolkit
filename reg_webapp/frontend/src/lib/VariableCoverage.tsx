@@ -164,7 +164,8 @@ export function VariableCoverage(props: {
       !read.loading && read.value === null ? [table] : [],
     );
   /** The last answer of what the order refuses, kept while the next is asked,
-   * so a moving thumb does not flash the columns back. */
+   * so a moving thumb does not flash the columns back. A signal, since the
+   * model that reads it also says what to ask next. */
   const [refused, setRefused] = createSignal<
     ReadonlyMap<string, ValidationIssue[]>
   >(new Map());
@@ -192,6 +193,9 @@ export function VariableCoverage(props: {
     }),
   );
   const [attempt, setAttempt] = createSignal(0);
+  /** The first question is asked at once: until its answer a refused column
+   * looks like any other. */
+  let answered = false;
   const check = createResource(
     () => {
       const { draft } = project();
@@ -201,14 +205,31 @@ export function VariableCoverage(props: {
       return probes.length ? JSON.stringify([draft, probes, attempt()]) : null;
     },
     async (signal, key) => {
-      await quiet(signal);
+      if (answered) await quiet(signal);
       const [draft, probes] = JSON.parse(key) as [ProjectData, Probe[]];
       return orderRefusals(draft, probes, signal);
     },
   );
-  createEffect(check, ({ loading, data }) => {
-    if (!loading) setRefused(data ?? new Map());
-  });
+  createEffect(
+    () => ({ ...check(), fqids: props.subjects.map((each) => each.fqid) }),
+    ({ loading, data, fqids }) => {
+      if (loading) return;
+      setRefused(data ?? new Map());
+      if (!data) return;
+      answered = true;
+      // A staged add the order refuses is dropped, as one with no years left is.
+      const picks = new Set(
+        fqids.flatMap((fqid) =>
+          [...data.keys()].flatMap((key) =>
+            key.startsWith(`${fqid} `) ? [key.slice(fqid.length + 1)] : [],
+          ),
+        ),
+      );
+      setSelected(
+        (previous) => new Set([...previous].filter((pick) => !picks.has(pick))),
+      );
+    },
+  );
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
     setSelected(model().keepStaged(next));

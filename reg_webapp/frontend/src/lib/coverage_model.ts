@@ -650,11 +650,20 @@ export function coverageModel({
       let sources: ProjectCatalogSource[];
       if (span.offers) {
         const files = span.pick.key === binding.key ? [] : [span.file];
+        // A press writes among the table's sources only; the rest of the
+        // project would be copied and checked for every add on every move.
+        const here = {
+          ...current,
+          panels: undefined,
+          sources: current.sources.filter(
+            (source) => isCatalogSource(source) && source.table === table,
+          ),
+        };
         try {
-          sources = write(current, [
+          sources = write(here, [
             { binding, bound, files },
           ]).project.sources.flatMap((source) => {
-            if (!isCatalogSource(source) || source.table !== table) return [];
+            if (!isCatalogSource(source)) return [];
             const own = catalogBindings(source).filter(
               (each) => each.variable === subject.fqid,
             );

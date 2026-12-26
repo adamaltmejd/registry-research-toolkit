@@ -1,7 +1,7 @@
 /** Which of the picker's adds the order would refuse. The picker asks the server
  * with what each press would write, so there is one rule, the server's
  * (maintainer ruling, 2026-12-25). */
-import { checkProjectOrder } from "./api";
+import { validateProject } from "./api";
 import type { ProjectCatalogSource, ProjectData } from "./project_data";
 import type { ValidationIssue } from "./validation";
 
@@ -27,7 +27,7 @@ export async function orderRefusals(
     sources.map((source) => ({ key, source })),
   );
   while (left.length > 0) {
-    const { order, issues } = await checkProjectOrder(
+    const { ok, issues } = await validateProject(
       {
         ...project,
         sources: left.map(({ source }, i) => ({
@@ -47,7 +47,7 @@ export async function orderRefusals(
       const { key } = left[index];
       refused.set(key, [...(refused.get(key) ?? []), issue]);
     }
-    if (order || failed.size === 0) break;
+    if (ok || failed.size === 0) break;
     left = left.filter((_, index) => !failed.has(index));
   }
   return refused;
