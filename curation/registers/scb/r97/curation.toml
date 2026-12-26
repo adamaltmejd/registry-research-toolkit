@@ -33636,3 +33636,51 @@ kind = "set"
 subject = "individregister: smsktot @1975 where key = 'v42827'"
 fields = { "variable" = "marginalskatt-procent-total" }
 evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nSMSKTOT is one column for the total marginal tax rate, state and municipal, with the same definition.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/hek/marginalskatt-total:1826:2191\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9131:9862\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:9862:14245\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14245:14610\ncatalog:variable_text:scb/hek/marginalskatt-procent-total:14610:16071"
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-inklusive-begravningsavgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The church fee falls only on members, so the value states membership of the Church of Sweden. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fardtjanst-utgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value is what was paid for färdtjänst trips. Färdtjänst is granted for a disability, and the columns on its use and grant are marked. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value says whether the person lived in 'särskilt boende'. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value says whether someone in the household lived in 'särskilt boende'. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uhyrsbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The value is the monthly fee for 'särskilt boende', asked only of households with someone there. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bhjasbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether aids and consumables are included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bsjusbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether health care is included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:btansbo"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability and social care received are sensitive. The question, whether dental care is included in the fee for 'särskilt boende', is asked only of those living there, so an answer states that. 'Särskilt boende' is care housing: BTYPSBO lists old-age home, nursing home, group home and other housing with round-the-clock care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

@@ -4395,3 +4395,75 @@ kind = "set"
 subject = "var:qt611"
 fields = { "sets" = ["year-and-month-of-birth"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year and month of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:7743:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qs622a"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622b"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622c"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622d"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622e"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622f"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622g"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622h"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622i"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622j"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs622k"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value says how often the pupil has had a health complaint in the past six months, the question marked in UGU 1998 and 2004 (QS1221). The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs616g"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value is the pupil's own rating of their health. The transcription of the codebook states no mark."

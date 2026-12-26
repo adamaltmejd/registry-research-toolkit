@@ -2,126 +2,126 @@
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDA @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte kunna börja arbeta", "definition" = "Du sa tidigare att du <<’har sökt arbete´ om Arbl3=1>><<kommer att börja arbeta inom 3 månader’ om Arbl2=1>><<’vill arbeta’ om Arbl4=1>> men inte kunde arbeta under <<vecka>> eller börja arbeta inom 14 dagar>>. Var anledningen till att du inte kunde börja arbeta på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte kunna börja arbeta", "definition" = "Du sa tidigare att du <<’har sökt arbete´ om Arbl3=1>><<kommer att börja arbeta inom 3 månader’ om Arbl2=1>><<’vill arbeta’ om Arbl4=1>> men inte kunde arbeta under <<vecka>> eller börja arbeta inom 14 dagar>>. Var anledningen till att du inte kunde börja arbeta på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0009"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDAEJ2 @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "definition" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "definition" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0010"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDDEL @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "definition" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "definition" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0011"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDE @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "definition" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "definition" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0012"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDEJSOK @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte söka arbete, trots möjlighet att arbeta", "definition" = "Du sa tidigare att du hade kunnat arbeta under <<vecka>> (om du haft ett arbete) men att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte söka arbete, trots möjlighet att arbeta", "definition" = "Du sa tidigare att du hade kunnat arbeta under <<vecka>> (om du haft ett arbete) men att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0013"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDFMH @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "definition" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "definition" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0014"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDFMHB @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "definition" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "definition" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0015"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDHEM @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "definition" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "definition" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0016"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-januari-2021: COVIDTARB @2021,2022"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "definition" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "definition" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0017"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDA @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte kunna börja arbeta", "definition" = "Du sa tidigare att du <<’har sökt arbete´ om Arbl3=1>><<kommer att börja arbeta inom 3 månader’ om Arbl2=1>><<’vill arbeta’ om Arbl4=1>> men inte kunde arbeta under <<vecka>> eller börja arbeta inom 14 dagar>>. Var anledningen till att du inte kunde börja arbeta på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte kunna börja arbeta", "definition" = "Du sa tidigare att du <<’har sökt arbete´ om Arbl3=1>><<kommer att börja arbeta inom 3 månader’ om Arbl2=1>><<’vill arbeta’ om Arbl4=1>> men inte kunde arbeta under <<vecka>> eller börja arbeta inom 14 dagar>>. Var anledningen till att du inte kunde börja arbeta på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0018"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDAEJ2 @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "definition" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "definition" = "Du sa tidigare också att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0019"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDDEL @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "definition" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "definition" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0020"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDE @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "definition" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "definition" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0021"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDEJSOK @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte söka arbete, trots möjlighet att arbeta", "definition" = "Du sa tidigare att du hade kunnat arbeta under <<vecka>> (om du haft ett arbete) men att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte söka arbete, trots möjlighet att arbeta", "definition" = "Du sa tidigare att du hade kunnat arbeta under <<vecka>> (om du haft ett arbete) men att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0022"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDFMH @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "definition" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "definition" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0023"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDFMHB @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "definition" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "definition" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0024"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDHEM @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "definition" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "definition" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0025"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDTARB @2020"
-fact = { "entity" = "occurrence", "fields" = { "label" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "definition" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "type" = "decimal", "sensitive" = true, "identifier" = false } }
+fact = { "entity" = "occurrence", "fields" = { "label" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "definition" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0026"
 caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
 
@@ -18710,3 +18710,561 @@ kind = "set"
 subject = "aku-1987-mars-2005: BiNYK83 @1996"
 fields = { type = "text" }
 evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097). The delivery's codes include X1-X3 (militärt arbete, ej identifierbara yrken, studerande) and zero-padded NYK83 codes; the other years of the column are char(2). SCB's Datatyp for 1996 is wrong."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal3"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal4"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal5"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal7"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal8"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskal9"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:delfranskalhuv"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran21"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran22"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran23"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran24"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran25"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran26"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran27"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dfran28"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller besök hos läkare/tandläkare\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:helfranskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran31"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran32"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran33"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran34"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran35"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran36"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran37"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hfran38"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Egen sjukdom, skada eller sjukskrivning av annan orsak\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:franvaroskal-1-huvudsyssla-referensvecka-anstallda"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:franvaroskal-2-huvudsyssla-referensvecka-anstallda"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huat2b"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufat6a1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufat6a2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufat6b"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufranskal1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufranskal2"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:franvaroskal-1-huvudsyssla-foretagare-ursprungligt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:franvaroskal-nr-1-i-huvudsysslan-for-anstallda-ursprungligt"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huf1franskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huf2franskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hua1franskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\", later \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hua2franskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 1 is \"sjuk\", later \"Sjuk/läkarbesök/tandläkarbesök\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hsdelskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 2 is \"Egen sjukdom/nedsatt arbetsförmåga\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hudelskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 2 is \"Egen sjukdom/nedsatt arbetsförmåga\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ejkanskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Codes 5 and 10 are own sickness, 10 a temporary one, and code 8 is \"intagen för vård\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ejvillskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 3 is \"Hälsoskäl\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:slutskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 5 is \"Hälsoskäl\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uarbarbl6"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 8 is \"Hälsoskäl\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uarbejkanskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes include \"Egen sjukdom/nedsatt arbetsförmåga\" and \"Egen sjukdom eller handikapp\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysejarbmerskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes include \"Egen sjukdom/nedsatt arbetsförmåga\" and \"Egen sjukdom eller handikapp\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uarbejsokskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes include \"Egen sjukdom/nedsatt arbetsförmåga\" and \"Hälsoskäl\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uarbejvillskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes include \"Egen sjukdom/nedsatt arbetsförmåga\" and \"Hälsoskäl\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:uarbslutskal"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes include \"Hälsoskäl\" and \"Egen sjukdom eller nedsatt arbetsförmåga\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:anknytningsgrad"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 7 is \"EX, sjuk minst 1 år framåt eller intagen för vård minst 1 år framåt\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsmarknadsanknytning-foregaende-intervju"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 7 is \"EX, sjuk minst 1 år framåt eller intagen för vård minst 1 år framåt\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grad-aku-aldre"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 7 is \"EX, sjuk minst 1 år framåt eller intagen för vård minst 1 år framåt\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ejsysgrp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Codes 8 and 9 are short and long sickness, codes 10 and 11 being in care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-verksamhet-2010"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Codes 8 and 9 are sickness under and over a year ahead, codes 10 and 11 being in care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:verks1"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Codes 8 and 9 are sickness under and over a year ahead, codes 10 and 11 being in care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysgrp"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 4 is \"Förtidspensionär\", a pension for reduced work capacity. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-verksamhet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 4 is \"Kan inte arbeta på grund av långvariga hälsoproblem\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsyssla-for-ett-ar-sedan"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 8 is \"Sjuk/sjukersättning/förtidspension\" and code 9 \"Intagen för vård\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:verkspen"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 2 is \"Långvariga hälsoproblem\", against code 1 for an old-age or contractual pension. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetskraftsstatus-aldre"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Code 5 is \"Ej i AK (grad EX)\", the long-term sick or those in care; before April 2005 its label also counts people abroad. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:langvarigt-sjuk"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. The value answers \"Ja\" or \"Nej\" to whether the person will stay long-term sick or in care. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:resultatkod"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): a status or reason variable with a code of its own for sickness, disability or care is sensitive. Its codes for why no interview was made include \"Sjukdom (tillfällig)\", \"Fys-/psykiskt hinder\" and \"Institution\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:dagfransjuk"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufat7b"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hufranveckdel"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:veckor-deltidsfranvaro-huvudsyssla-sjukdom-anstallda"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ejaksjukveck"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:verks2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sickness absence and its counts are sensitive. The value counts days or weeks of the person's absence or sickness. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjalvskattad-halsa-allmant"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value is the person's own answer about their health. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjalvskattad-halsa-langvarighet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value is the person's own answer about their health. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjalvskattad-halsa-svarigheter"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value is the person's own answer about their health. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:inte-arbetat-alls-veckan-coronapandemin-2020"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDE the answers \"Ja\" and \"Nej\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:inte-arbetat-alls-veckan-coronapandemin-2021-2022"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDE the answers \"Ja\" and \"Nej\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsfranvaro-del-av-veckan-coronapandemin-2020"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDDEL the answers \"Ja\" and \"Nej\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsfranvaro-del-av-veckan-coronapandemin-2021-2022"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDDEL the answers \"Ja\" and \"Nej\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:upplevt-mindre-att-gora-coronapandemin-2020"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDFMH the answers 1 \"Ja, mycket mindre\", 2 \"Ja, lite mindre\", 3 \"Nej, oförändrat\" and 4 \"Nej, har fått mer att göra\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:upplevt-mindre-att-gora-coronapandemin-2021-2022"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDFMH the answers 1 \"Ja, mycket mindre\", 2 \"Ja, lite mindre\", 3 \"Nej, oförändrat\" and 4 \"Nej, har fått mer att göra\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:under-vecka-vecka-arbetade-du-ju-mindre-an-vad-covidfmhb-2"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDFMHB the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:under-vecka-vecka-arbetade-du-ju-mindre-an-vad-covidfmhb-3"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDFMHB the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:coronapandemi-inte-kunna-borja-arbeta-till-2020"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDA the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:coronapandemi-inte-kunna-borja-arbeta-fran-2021"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDA the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:coronapandemin-som-skal-till-att-inte-soka-covidejsok-2"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDEJSOK the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:coronapandemin-som-skal-till-att-inte-soka-covidejsok-3"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDEJSOK the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:du-sa-tidigare-ocksa-att-du-inte-har-sokt-arbete-covidaej2"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) routes a \"Nej\" on COVIDA to COVIDAEJ2, whose answers it does not list; the question asks only whether not looking for work was linked to the pandemic. A yes states a link to the pandemic and names no sickness, risk group or quarantine. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:inte-sokt-arbete-coronapandemin-2021-2022"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) routes a \"Nej\" on COVIDA to COVIDAEJ2, whose answers it does not list; the question asks only whether not looking for work was linked to the pandemic. A yes states a link to the pandemic and names no sickness, risk group or quarantine. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:nyligen-slutat-arbete-coronapandemin-2020"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDTARB the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:nyligen-slutat-arbete-coronapandemin-2021-2022"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDTARB the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:just-nu-ar-det-manga-som-jobbar-hemifran-pa-grund-covidhem-2"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDHEM the answers 1 to 4 \"Ja\" (more than, about or less than half of the workdays, or as usual) and 5 \"Nej, arbetade inte hemma\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:just-nu-ar-det-manga-som-jobbar-hemifran-pa-grund-covidhem-3"
+fields = { "sensitive" = false }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDHEM the answers 1 to 4 \"Ja\" (more than, about or less than half of the workdays, or as usual) and 5 \"Nej, arbetade inte hemma\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."

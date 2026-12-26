@@ -20875,3 +20875,9 @@ object = "scb/linda/naringsgren-bngr-sni2002"
 at = "2007-01-01.."
 evidence = "crates/DESIGN.md: a material change in meaning requires a separate variable; succession over time is a continues link with an evidenced at.\nBNGR changes industry classification from SNI2002 to SNI2007.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2002:12053:13514\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:13514:14245\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:14245:16071\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:16436:16801\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:16801:17167\ncatalog:variable_text:scb/linda/naringsgren-bngr-sni2007:17167:17897"
 caveat = "Näringsgrenen kodas enligt SNI2002 före 2007 och enligt SNI2007 från 2007. Koderna är inte direkt jämförbara."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-inklusive-begravningsavgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The church fee falls only on members, so the value states membership of the Church of Sweden. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

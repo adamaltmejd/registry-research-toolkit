@@ -123368,3 +123368,87 @@ kind = "set"
 subject = "finansbolag: vg51 @2017.. where key = 'v38023'"
 fields = { "variable" = "ovriga-forandringar" }
 evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nVG51 is one column for other changes in equity in the finance-company table, like the other VG columns in kSEK.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/frida/ovriga-forandringar-2:17167:18628\ncatalog:variable_text:scb/frida/ovriga-forandringar-2:18993:20089\ncatalog:variable_text:scb/frida/ovriga-forandringar:13879:16436"
+
+[[statement]]
+kind = "set"
+subject = "var:avgift-forsta-samfundet"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the fee to a religious community, so it states membership of one. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk00"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2000, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk01"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2001, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk02"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2002, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk03"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2003, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk04"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2004, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk05"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2005, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk06"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2006, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk07"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2007, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk08"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2008, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk09"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2009, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk10"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2010, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-exkl-begravningsavgift-akyrk11"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The column holds the church fee for tax year 2011, exclusive of the burial fee (SCB gives kronor, for AKYRK05 per cent). The church fee falls only on members of the Church of Sweden, and SCB marks the sibling AKYRK, both where it is an amount and where it is a rate. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kyrkoavgift-inklusive-begravningsavgift"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The church fee falls only on members, so the value states membership of the Church of Sweden. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

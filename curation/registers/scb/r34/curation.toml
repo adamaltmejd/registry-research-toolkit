@@ -26168,3 +26168,15 @@ kind = "set"
 subject = "var:tfforpeng-ndag"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states temporary parental benefit, which is paid for the care of a sick child, also when the child's ordinary carer is ill. The source marks it sensitive on some of its tables or years only; one variable takes one mark."
+
+[[statement]]
+kind = "set"
+subject = "var:aktivitetsersattning-bruttomanader"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability benefit and its counts are sensitive. The value counts months with activity compensation (aktivitetsersättning); its day counts and the month counts of sickness compensation are marked. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question. SCB's LISA variable list has no row for the column."
+
+[[statement]]
+kind = "set"
+subject = "var:aktivitetsersattning-nettomanader"
+fields = { "sensitive" = true }
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): disability benefit and its counts are sensitive. The value counts months with activity compensation (aktivitetsersättning); its day counts and the month counts of sickness compensation are marked. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question. SCB's LISA variable list has no row for the column."
