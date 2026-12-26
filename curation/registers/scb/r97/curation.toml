@@ -33702,21 +33702,3 @@ kind = "set"
 subject = "var:bvhem7z"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Code 1 is \"Hemförsäkring ingår i fackföreningsavgift\", which only a union member can answer. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:bstrat"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The panel/stratum code states a disability benefit, with codes 305/408 \"Personer med handikappersättning\" and 306/407 \"Personer med vårdbidrag\" (and 307/308 likewise) in the value sets for 1999 and 2002-2003. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:stratum"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The sample person's stratum states a disability benefit, with codes \"Individer med handikappersättning\" and \"Individer med vårdbidrag\" (5/6 in 1999, 7/8 in 2002-2009). SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:stratum-urvalsram-vuxna-individer"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The sampling-frame stratum states a disability benefit, with codes \"Personer med handikappersättning\" and \"Personer med vårdbidrag\" (5/6 in 1999, 7/8 \"Individer med ...\" in 2002-2003). SCB's export states it not sensitive; that flag answers a different question."

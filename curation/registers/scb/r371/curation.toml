@@ -33361,9 +33361,3 @@ kind = "set"
 subject = "var:ar-for-tandvarden"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Year the dental care case took place ('Beskriver vilket år tandvårdsärendet ägde rum'), a care date. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:boendetyp-i-fasit"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing type of a home-care recipient ('om en hemtjänsttagare bor i ordinärt, särskilt eller annat boende'); a value states the person receives home care. SCB's export states it not sensitive; that flag answers a different question."

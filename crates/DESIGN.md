@@ -457,9 +457,7 @@ included, the dates and monthly flags in PAR, MFR and HSL that say care was give
 category and support, height, weight, tobacco, pregnancy and birth outcomes, survey answers
 about health and about health, dental or social care received or forgone, a medical
 certificate's measures, benefits for a sick child or a pregnancy, and a status or reason
-variable with a code of its own for sickness, disability or care. So is a follow-up question
-asked only of people who reported a complaint, an injury or care received: any answer to it
-tells that. So are values that state
+variable with a code of its own for sickness, disability or care. So are values that state
 trade union membership or activity, a fee or answer that tells membership and a question on
 membership, meetings or activity that joins a union with farmers', business or student
 organisations included; religious belief, membership of a faith community or activity in it, the

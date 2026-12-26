@@ -6512,21 +6512,3 @@ kind = "set"
 subject = "var:huvudsaklig-sysselsattning"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main activity during the year has own code 500 'Sjukdom'. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:syss"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Employment status has code 5 'avbrott för sjukdom och BB-ledighet / sjukdom och invaliditet'. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattning-bostadsforestandare"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Employment status has code 5 'avbrott för sjukdom och BB-ledighet / sjukdom och invaliditet'. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:sysselsattning-bostadsforestandarens-maka"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Employment status has code 5 'avbrott för sjukdom och BB-ledighet / sjukdom och invaliditet'. SCB's export states it not sensitive; that flag answers a different question."
