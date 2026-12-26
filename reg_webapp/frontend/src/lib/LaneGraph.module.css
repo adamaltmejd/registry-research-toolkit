@@ -195,10 +195,12 @@
   white-space: nowrap;
 }
 
-/* A group member's name, focused when the page opens at its address. */
-.nameText[tabindex] {
-  align-self: flex-start;
-  max-width: 100%;
+/* A variable's name and the marker after it, on the name's first line. */
+.nameLine {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 0;
 }
 
 .nameText:focus-visible {
@@ -209,8 +211,6 @@
 
 /* The lane's name opens the variable: a plain link (`link`), hugging its text. */
 a.nameText {
-  align-self: flex-start;
-  max-width: 100%;
   text-decoration: none;
 }
 
@@ -233,7 +233,7 @@ a.nameText {
 
 /* Its lane grows, so a long name and its line wrap instead of cutting
    members of one long name to the same few words. */
-.detailed > .nameText,
+.detailed .nameText,
 .detailed > .sub {
   white-space: normal;
 }
@@ -395,6 +395,7 @@ a.nameText {
   left: 0;
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   color: var(--text-muted);
   font-size: var(--text-micro);
   font-weight: 500;

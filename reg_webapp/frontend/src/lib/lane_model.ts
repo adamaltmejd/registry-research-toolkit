@@ -8,6 +8,8 @@ import type { ColumnState } from "./ui/types";
 export interface LaneModel {
   id: string;
   name: string;
+  /** The variable is sensitive: the marker by its name. */
+  sensitive?: boolean;
   /** The line under the name: what tells this lane from its neighbours. */
   sub?: { text: string; mono?: boolean } | null;
   /** A second line: which databases have a one-table group member. */
@@ -87,6 +89,8 @@ export interface LaneCoverage {
   /** What the row is the coverage of, in place of "Years": the variable on
    * its own page, which heads the drawing. Stacked, it sits over the drawing. */
   caption?: string;
+  /** The captioned variable is sensitive: the marker by its name. */
+  sensitive?: boolean;
 }
 
 /** A dated series break: its first day (ISO) and what it says, in words. */

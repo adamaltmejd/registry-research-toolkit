@@ -1,0 +1,54 @@
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
+import { Pill } from "./Pill";
+import { rise } from "./rise";
+import styles from "./Sensitive.module.css";
+
+const WORDS = "Sensitive personal data (GDPR articles 9 and 10)";
+
+/** A shield with an exclamation mark, on the pill's 14 px box: the shape says it
+ * without the colour. */
+const glyph = () => (
+  <>
+    <path d="M7 1.5 12 3.5V7c0 2.7-2 4.6-5 5.5C4 11.6 2 9.7 2 7V3.5z" />
+    <path d="M7 4.5v3M7 9.5v.1" />
+  </>
+);
+
+/** The words, on hover and focus, and on a press, which is how a touch screen
+ * opens them. */
+function Words() {
+  return (
+    <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
+      {WORDS}
+    </TooltipContent>
+  );
+}
+
+/** The marker by a sensitive variable's name (DESIGN.md → Components →
+ * Sensitive): the glyph alone, named by the words. */
+export function SensitiveMark() {
+  return (
+    <Tooltip toggleable delay={0}>
+      <TooltipTrigger class={styles.mark} aria-label={WORDS}>
+        <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
+          {glyph()}
+        </svg>
+      </TooltipTrigger>
+      <Words />
+    </Tooltip>
+  );
+}
+
+/** The pill in a page's head: all of its variables are sensitive, or `some`. */
+export function SensitivePill(props: { some: boolean }) {
+  return (
+    <Tooltip toggleable delay={0}>
+      <TooltipTrigger class={styles.pillButton}>
+        <Pill tone="sensitive" glyph={glyph()} kind>
+          {props.some ? "Some sensitive" : "Sensitive"}
+        </Pill>
+      </TooltipTrigger>
+      <Words />
+    </Tooltip>
+  );
+}

@@ -1,0 +1,49 @@
+/* The sensitive marker and pill (DESIGN.md → Components → Sensitive). */
+.mark,
+.pillButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: help;
+}
+
+/* A 24 px target that does not make the line it stands on taller. */
+.mark {
+  width: 24px;
+  height: 24px;
+  margin-block: -3px;
+  border-radius: var(--radius-sm);
+  color: var(--warn);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+}
+.mark:focus-visible {
+  outline: none;
+  /* Inset: a lane name's overflow (the ellipsis) would clip a ring. */
+  box-shadow: var(--focus-ring-inset);
+}
+
+.pillButton {
+  border-radius: var(--radius-sm);
+}
+.pillButton:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.tooltip {
+  composes: float from global;
+  max-width: min(32rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-1) var(--space-2);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  font-weight: 400;
+}
