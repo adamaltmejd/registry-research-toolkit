@@ -2,9 +2,9 @@
 {"kind":"table","provider":"demo","register":"flags","table":"t","name":"T"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"D","source_key":"v1","label":"Care form","from":"2010-01-01","to":"2010-12-31"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"D","source_key":"v1","label":"Absence marker","from":"2010-01-01","to":"2010-12-31"}
-{"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"E","source_key":"v2","label":"E","sensitive":false,"from":"2009-01-01","to":"2009-12-31"}
+{"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"E","source_key":"v2","label":"E","from":"2009-01-01","to":"2009-12-31"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"M","source_key":"v2","label":"E","sensitive":false,"from":"2010-01-01","to":"2010-12-31"}
-{"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"E","source_key":"v2","label":"E","sensitive":false,"from":"2011-01-01","to":"2011-12-31"}
+{"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"E","source_key":"v2","label":"E","from":"2011-01-01","to":"2011-12-31"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"M","source_key":"v3","label":"M","from":"2009-01-01","to":"2009-12-31"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"M","source_key":"v3","label":"M","from":"2010-01-01","to":"2010-12-31"}
 {"kind":"occurrence","provider":"demo","register":"flags","table":"t","column":"M","source_key":"v3","label":"M","from":"2011-01-01","to":"2011-12-31"}
