@@ -4,9 +4,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use reg_core::IssueLevel;
 use reg_core::days::{Span, merge, overlap};
 use reg_core::issue::{ListedColumns, OrderQualityNote};
+use reg_core::{IssueLevel, natural_cmp};
 use rusqlite::{Connection, params};
 
 use super::{Issue, words};
@@ -82,8 +82,9 @@ pub(super) fn findings<'a>(
         .collect())
 }
 
-fn issue(server: &Server, source: usize, table: &str, text: &str, found: Met) -> Issue {
-    // Columns met on the same days are named together.
+fn issue(server: &Server, source: usize, table: &str, text: &str, mut found: Met) -> Issue {
+    found.columns.sort_by(|(a, _), (b, _)| natural_cmp(a, b));
+    // Columns met on the same days are named together, number-aware.
     let mut alike: Vec<(Vec<Span>, Vec<String>)> = Vec::new();
     let (mut first, mut last) = (i64::MAX, i64::MIN);
     for (column, days) in found.columns {
