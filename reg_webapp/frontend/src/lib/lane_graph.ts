@@ -1,12 +1,12 @@
 /**
  * The geometry of a `LaneGraph` (DESIGN.md → Time): lanes stacked down the
- * page, spans placed on one shared year axis, edges between span ends. Pure:
+ * page, spans placed on one shared year axis. Pure:
  * the component measures its width and draws what this returns, so the same
  * input at the same width always lays out the same way.
  *
  * A span keeps its true years. Its name sits inside it, cut with an ellipsis
- * where the span is too narrow. A one-year box may name itself in free space
- * immediately to its right.
+ * where the span is too narrow. A box too narrow for any of it may name itself in
+ * free space immediately beside it.
  * Spans of one lane that would collide move to a further row of that lane.
  */
 
@@ -34,17 +34,6 @@ export interface LaneSpanGeometryInput {
   segments?: LaneSegment[];
 }
 
-/** A succession between two lanes; a rename inside one lane is shown by the
- * spans sharing that lane, with no mark (maintainer, 2026-11-17). */
-interface LaneEdgeInput {
-  id: string;
-  from: string;
-  to: string;
-  /** The year the succession takes effect: where the arrow is drawn when the
-   * two spans overlap. Unknown, the arrow drops where they start to overlap. */
-  year?: number | null;
-}
-
 /** A lane's row: the default lane, a group member's heading row with no
  * track, a table's row headed by its table pill (#2399), or under it one of the
  * table's parallel files, headed by its name. */
@@ -53,7 +42,6 @@ export type LaneRow = "lane" | "heading" | "table" | "file";
 interface LaneGeometryInput {
   lanes: readonly { id: string; row?: LaneRow }[];
   spans: readonly LaneSpanGeometryInput[];
-  edges: readonly LaneEdgeInput[];
   /** Inclusive first and last year of the axis. */
   axis: [number, number];
   window: [number, number] | null;
@@ -90,8 +78,10 @@ interface PlacedSegment {
   /** Relative to the span's own left edge. */
   x: number;
   width: number;
-  /** A one-year box's name, only when it fits in free track to its right. */
+  /** A bare box's name, only when it fits in free track beside it: to its
+   * right, else (`before`) to its left. */
   beside?: string;
+  before?: boolean;
 }
 
 export interface PlacedSpan {
@@ -132,13 +122,6 @@ export interface LaneGeometry {
     x: number;
     inWindow: boolean;
     label?: string;
-  }[];
-  /** Drawn from a span's end to the next one's start. */
-  edges: {
-    id: string;
-    from: string;
-    to: string;
-    d: string;
   }[];
 }
 
@@ -268,10 +251,6 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
           glyph: false,
           x: segLeft,
           width: Math.max(x(segment.to) - left - segLeft, MIN_SPAN),
-          beside:
-            segment.to - segment.from === 1
-              ? (segment.name ?? span.name)
-              : undefined,
         };
       });
       // Every part carries its column name: the parts of one name are the
@@ -286,7 +265,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         // stub such as "a…" says nothing.
         segment.label =
           segment.cut && segment.width < labelWidth("xxx…") ? "" : name;
-        if (segment.label) segment.beside = undefined;
+        segment.beside = segment.label ? undefined : (name ?? undefined);
         segment.glyph =
           !!(segment.name ?? span.name) &&
           (segment.label !== "" || segment.width >= GLYPH_WIDTH);
@@ -354,19 +333,36 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       y: at.y,
     })),
   );
+  // In a row's order, so a name set to the left sees what the box before it took.
   for (const box of boxes) {
     const name = box.segment.beside;
     if (!name) continue;
+    const room = PACK_GAP + labelWidth(name);
     // simplify: O(n^2) neighbour scan; index rows above a few thousand spans.
+    const row = boxes.filter((other) => other.y === box.y);
     const end = Math.min(
       input.width,
-      ...boxes
-        .filter((other) => other.y === box.y && other.x > box.x)
+      ...row
+        .filter((other) => other.x > box.x)
         .map((other) => other.x - PACK_GAP),
     );
-    if (box.x + box.segment.width + PACK_GAP + labelWidth(name) > end)
-      box.segment.beside = undefined;
-    else box.segment.cut = false;
+    const start = Math.max(
+      trackX,
+      ...row
+        .filter((other) => other.x < box.x)
+        .map(({ x, segment: { width, beside, before } }) => {
+          const named = beside && !before ? PACK_GAP + labelWidth(beside) : 0;
+          return x + width + named + PACK_GAP;
+        }),
+    );
+    if (box.x + box.segment.width + room > end) {
+      if (box.x - room < start) {
+        box.segment.beside = undefined;
+        continue;
+      }
+      box.segment.before = true;
+    }
+    box.segment.cut = false;
   }
 
   const inWindow = (year: number) =>
@@ -427,44 +423,6 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     ...fixed,
   ].sort((a, b) => a.x - b.x);
 
-  const curve = (x1: number, y1: number, x2: number, y2: number) => {
-    const bend = Math.max(Math.abs(x2 - x1) / 2, 24);
-    return `M${x1},${y1} C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`;
-  };
-  const edges: LaneGeometry["edges"] = input.edges.flatMap((edge) => {
-    const from = placed.get(edge.from);
-    const to = placed.get(edge.to);
-    if (!from || !to) return [];
-    const fromEnd = from.x + from.width;
-    if (to.x < fromEnd - 1) {
-      // The successor starts before its predecessor ends (overlapping
-      // deliveries): a forward curve would loop back, so drop straight from
-      // the predecessor to the successor, at the year the succession takes
-      // effect (#1901), else where the overlap begins.
-      const lo = Math.max(from.x, to.x);
-      const hi = Math.min(fromEnd, to.x + to.width);
-      const at =
-        edge.year != null ? x(edge.year) : Math.min(lo + 12, (lo + hi) / 2);
-      // Kept on both spans, so the line never hangs in empty track.
-      const drop =
-        hi - lo > 4 ? Math.min(Math.max(at, lo + 2), hi - 2) : (lo + hi) / 2;
-      const down = to.y > from.y;
-      const y1 = down ? from.y + SPAN_HEIGHT : from.y;
-      const y2 = down ? to.y : to.y + SPAN_HEIGHT;
-      return [{ ...edge, d: `M${drop},${y1} L${drop},${y2}` }];
-    }
-    return [
-      {
-        ...edge,
-        d: curve(
-          fromEnd,
-          from.y + SPAN_HEIGHT / 2,
-          to.x,
-          to.y + SPAN_HEIGHT / 2,
-        ),
-      },
-    ];
-  });
   return {
     stacked,
     nameWidth,
@@ -477,6 +435,5 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
     lanes,
     spans: placed,
     ticks,
-    edges,
   };
 }

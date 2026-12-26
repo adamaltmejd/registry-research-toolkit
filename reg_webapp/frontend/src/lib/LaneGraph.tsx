@@ -29,7 +29,6 @@ import {
   joinParts,
   type LaneBreak,
   type LaneCoverage,
-  type LaneEdgeModel,
   type LaneModel,
   type LaneSpanModel,
 } from "./lane_model";
@@ -44,7 +43,6 @@ interface Props {
   label: string;
   lanes: LaneModel[];
   spans: LaneSpanModel[];
-  edges: LaneEdgeModel[];
   /** Inclusive first and last year. */
   axis: Axis;
   /** The study window, drawn as the band; null draws none. */
@@ -139,8 +137,6 @@ function createHeightObserver(
 export function LaneGraph(props: Props) {
   let graph!: HTMLDivElement;
   const [width, setWidth] = createSignal(0);
-  // The span under the pointer or the focus, whose succession edges stand out.
-  const [active, setActive] = createSignal<string | null>(null);
   const [below, onBelowHeight] = createHeights();
   const [nameHeights, onNameHeight] = createHeights();
   const touch = createCoarsePointer();
@@ -162,7 +158,6 @@ export function LaneGraph(props: Props) {
       : laneGeometry({
           lanes: props.lanes,
           spans: spans(),
-          edges: props.edges,
           axis: props.axis,
           window: props.addWindow ?? props.window,
           width: width(),
@@ -208,13 +203,15 @@ export function LaneGraph(props: Props) {
                   // beside the track only a name that wraps grows the lane.
                   measured={
                     lane().row === "table" ||
+                    !!lane().relations?.length ||
                     !!lane().description ||
                     !!lane().wrap ||
                     !!g().stacked
                   }
                   onHeight={(height) => onNameHeight(placed().id, height)}
                   focus={placed().id === props.focus}
-                  top={placed().y}
+                  // Its bottom, which moves too while the lane itself measures.
+                  top={placed().y + placed().height}
                   action={props.action}
                 />
                 <ul class={styles.spans}>
@@ -239,7 +236,6 @@ export function LaneGraph(props: Props) {
                               at={place()}
                               disabled={!!props.disabled}
                               onToggle={props.onToggle}
-                              onActive={setActive}
                               focus={span().id === props.focusSpan}
                               single={!!props.single}
                             />
@@ -307,7 +303,6 @@ export function LaneGraph(props: Props) {
                 addWindow={props.addWindow ?? null}
                 coverage={props.coverage}
                 width={width()}
-                active={active()}
                 breaks={breaks().map((mark) => mark.at)}
               />
               {/* Two conditions: a read of the overlay with the geometry would build
@@ -388,11 +383,9 @@ function Marks(props: {
   addWindow: Axis | null;
   coverage: LaneCoverage | undefined;
   width: number;
-  active: string | null;
   /** The series breaks' places on the axis, in years. */
   breaks: readonly number[];
 }) {
-  const marker = `${createUniqueId()}-arrow`;
   // A break's line ends at the last lane, not past it.
   const lanesEnd = () =>
     Math.max(
@@ -429,18 +422,26 @@ function Marks(props: {
       : null;
   });
   /** A divider between variables only, never between a variable's tables or
-   * files: a heading row's above it, a plain lane's above and, unless its files
-   * follow, below. */
+   * files, nor inside a block of members that replace one another: a heading
+   * row's above it, a plain lane's above and, unless its files follow, below. */
   const rules = createMemo(() => {
-    const rowOf = (id: string | undefined) =>
-      props.lanes.find((lane) => lane.id === id)?.row ?? "lane";
-    return props.geometry.lanes.flatMap((lane, index, lanes) => {
-      const row = rowOf(lane.id);
-      if (row === "table" || row === "file") return [];
-      return row === "heading" || rowOf(lanes[index + 1]?.id) === "file"
-        ? [lane.y]
-        : [lane.y, lane.y + lane.height];
-    });
+    const laneOf = (id: string | undefined) =>
+      props.lanes.find((lane) => lane.id === id);
+    const rowOf = (id: string | undefined) => laneOf(id)?.row ?? "lane";
+    const joined = new Set(
+      props.geometry.lanes.flatMap((lane) =>
+        laneOf(lane.id)?.joined ? [lane.y] : [],
+      ),
+    );
+    return props.geometry.lanes
+      .flatMap((lane, index, lanes) => {
+        const row = rowOf(lane.id);
+        if (row === "table" || row === "file") return [];
+        return row === "heading" || rowOf(lanes[index + 1]?.id) === "file"
+          ? [lane.y]
+          : [lane.y, lane.y + lane.height];
+      })
+      .filter((y) => !joined.has(y));
   });
   const band = (w: () => Axis | null, name: string) => (
     <Show when={shade(w())}>
@@ -465,19 +466,6 @@ function Marks(props: {
       height={props.geometry.height}
       aria-hidden="true"
     >
-      <defs>
-        <marker
-          id={marker}
-          viewBox="0 0 8 8"
-          refX="7"
-          refY="4"
-          markerWidth="6"
-          markerHeight="6"
-          orient="auto"
-        >
-          <path d="M0,0 L8,4 L0,8 z" class={styles.arrowhead} />
-        </marker>
-      </defs>
       {band(() => props.window, styles.band)}
       {band(() => props.addWindow, styles.addBand)}
       <Show when={marks()}>
@@ -553,22 +541,6 @@ function Marks(props: {
             x2={x(year())}
             y1={props.geometry.axisY}
             y2={lanesEnd()}
-          />
-        )}
-      </For>
-      <For each={props.geometry.edges} keyed={(edge) => edge.id}>
-        {(edge) => (
-          <path
-            class={[
-              styles.edge,
-              {
-                [styles.edgeActive]:
-                  props.active !== null &&
-                  (edge().from === props.active || edge().to === props.active),
-              },
-            ]}
-            d={edge().d}
-            marker-end={`url(#${marker})`}
           />
         )}
       </For>
@@ -662,8 +634,8 @@ function LaneName(props: {
   onHeight?: (height: number) => void;
   action?: (lane: string) => JSX.Element;
   focus?: boolean;
-  /** The lane's place in the drawing, which moves while the lanes above measure
-   * their names. */
+  /** Where the lane ends in the drawing, which moves while it and the lanes
+   * above measure their names. */
   top?: number;
 }) {
   let element!: HTMLElement;
@@ -720,7 +692,10 @@ function LaneText(props: {
       class={[
         styles.name,
         {
-          [styles.detailed]: !!props.lane.description || !!props.lane.wrap,
+          [styles.detailed]:
+            !!props.lane.description ||
+            !!props.lane.wrap ||
+            !!props.lane.relations?.length,
           [styles.nested]: !!props.lane.nested,
         },
       ]}
@@ -801,11 +776,18 @@ function LaneText(props: {
       <Show when={props.lane.description}>
         {(text) => <Description text={text()} />}
       </Show>
-      <Show when={props.lane.relations?.length}>
-        <span class="visually-hidden">
-          {`${props.lane.relations?.join(". ")}.`}
-        </span>
-      </Show>
+      <For each={props.lane.relations} keyed={false}>
+        {(relation) => (
+          <div class={styles.replaces}>
+            <p class={styles.description} data-open="">
+              {relation().sentence}
+            </p>
+            <Show when={relation().note}>
+              {(note) => <Description text={note()} />}
+            </Show>
+          </div>
+        )}
+      </For>
     </div>
   );
 }
@@ -883,7 +865,12 @@ function createFocusOnce(
           "--top-bar-height",
         ),
       ) || 0;
-    const { top: y, bottom } = focused.getBoundingClientRect();
+    // A member's table is the row after its name.
+    const lane = focused.closest("li");
+    const end =
+      lane?.dataset.row === "heading" ? lane.nextElementSibling : lane;
+    const { top: y } = focused.getBoundingClientRect();
+    const { bottom } = (end ?? focused).getBoundingClientRect();
     if (y < bar || bottom > window.innerHeight)
       focused.scrollIntoView({ block: "center" });
   });
@@ -894,7 +881,6 @@ function Span(props: {
   at: PlacedSpan;
   disabled: boolean;
   onToggle?: (id: string) => void;
-  onActive: (id: string | null) => void;
   focus: boolean;
   single: boolean;
 }) {
@@ -976,7 +962,13 @@ function Span(props: {
             />
             <Show when={segment().beside}>
               {(name) => (
-                <span class={styles.beside} aria-hidden="true">
+                <span
+                  class={[styles.beside, { [styles.before]: segment().before }]}
+                  data-state={
+                    props.span.segments?.[i]?.state ?? props.span.state
+                  }
+                  aria-hidden="true"
+                >
                   {name()}
                 </span>
               )}
@@ -1009,12 +1001,6 @@ function Span(props: {
     "data-staged": props.span.staged ?? undefined,
     "data-blocked": props.span.blocked ? "" : undefined,
   });
-  const activity = {
-    onPointerEnter: () => props.onActive(props.span.id),
-    onPointerLeave: () => props.onActive(null),
-    onFocusIn: () => props.onActive(props.span.id),
-    onFocusOut: () => props.onActive(null),
-  };
   return (
     <Tooltip
       type="description"
@@ -1027,7 +1013,6 @@ function Span(props: {
       }}
     >
       <TooltipTrigger
-        {...activity}
         render={(trigger) => (
           <Show
             when={props.span.selectable && props.onToggle}

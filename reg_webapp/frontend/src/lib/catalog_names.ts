@@ -192,11 +192,6 @@ export function registerRead(ref: string): Read<RegisterShow> {
   return read(`register:${ref}`, () => loadRegister(ref));
 }
 
-/** A variable's whole per-period list. */
-export function segmentsRead(ref: string): Read<CatalogSegment[]> {
-  return read(`segments:${ref}`, () => getSegments(ref));
-}
-
 /** The variables a table read names at once. Requests and server work pull apart: the
  * edge counts requests (at least rows / 200, the page size), while the server rebuilds
  * a read's whole row set for each page it serves. On a 107-column LISA individer-16plus
@@ -475,8 +470,7 @@ function loadedClassificationNames(): ReadonlyMap<string, string> {
   if (cached) return cached;
   const names = new Map<string, string>();
   for (const [key, read] of Object.entries(reads)) {
-    if (!key.startsWith("segments:") && !key.startsWith("table-segments:"))
-      continue;
+    if (!key.startsWith("table-segments:")) continue;
     for (const row of (read.value as CatalogSegment[] | null) ?? [])
       if (row.classification && row.classification_name)
         names.set(row.classification, row.classification_name);

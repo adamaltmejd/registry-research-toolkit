@@ -29,9 +29,11 @@ export interface LaneModel {
    * `description`: a long name rather than an ellipsis (a classification's
    * lanes, named by its parts or its own long name). */
   wrap?: boolean;
-  /** Its relations as sentences, for a screen reader: the edges are drawn
-   * only. */
-  relations?: string[];
+  /** What this group member replaces among the others, a visible line each
+   * with the source's note. */
+  relations?: { sentence: string; note: string | null }[];
+  /** In one block with the member above: no divider between them. */
+  joined?: boolean;
   /** A control beside the name that acts on this lane alone (the /project
    * source timeline's per-column remove). */
   action?: boolean;
@@ -63,8 +65,6 @@ export interface LaneSpanModel extends LaneSpanGeometryInput {
   /** A checkbox when true; a mark to read otherwise. */
   selectable: boolean;
   isSelected?: boolean;
-  /** The table's fqid: which span of a variable a relation anchors on. */
-  tableRef?: string;
   /** Starts with the column name, then the variable, the years and the
    * state. */
   accessibleName: string;
@@ -74,16 +74,9 @@ export interface LaneSpanModel extends LaneSpanGeometryInput {
   label?: string;
 }
 
-export interface LaneEdgeModel {
-  id: string;
-  from: string;
-  to: string;
-  /** The year the succession takes effect: where an overlap's arrow drops. */
-  year?: number | null;
-}
-
 /** The variable page's coverage row (DESIGN.md → Time → Timeline), drawn
  * between the axis and the lanes. */
+
 export interface LaneCoverage {
   /** The coverage edges, open ends resolved; null when unknown. */
   covered: ProjectStudyWindow | null;

@@ -34,19 +34,14 @@ import {
   inDatabase,
   stewardDatabases,
 } from "./databases";
-import type { LaneEdgeModel, LaneModel, LaneSpanModel } from "./lane_model";
+import type { LaneModel } from "./lane_model";
 import {
   clampYearWindow,
   dataAxis,
   sameYearWindow,
   uncoveredYears,
 } from "./period";
-import {
-  fileLane,
-  successionLanes,
-  variableSpans,
-  type Widen,
-} from "./picker_graph";
+import { fileLane, variableSpans, type Widen } from "./picker_graph";
 import {
   catalogBindings,
   isCatalogSource,
@@ -71,7 +66,7 @@ export interface CoverageSubject {
   segments: readonly CatalogSegment[];
   /** A group member: its heading row, over one lane per table. Without it
    * (the variable page) the tables' lanes are the lanes. */
-  lane?: Omit<LaneModel, "id" | "relations">;
+  lane?: Omit<LaneModel, "id" | "relations" | "joined">;
 }
 
 export interface CoverageInput {
@@ -81,10 +76,7 @@ export interface CoverageInput {
   tables: readonly TablePeriodMetadata[] | null;
   validation: OrderCheck | null;
   successions: readonly Graph[];
-  neighbourColumns: ReadonlyMap<string, readonly VariableColumn[]>;
-  /** The neighbours' other registers' tables, for their cadence. */
-  neighbourTables: readonly TablePeriodMetadata[];
-  /** What the page's and the neighbours' registers' tables deliver. */
+  /** What the register's tables deliver. */
   coverage: Coverage["tables"];
   /** The shared days of the bound tables and of those with parallel files, by
    * table; a table is missing until its days are read. */
@@ -111,8 +103,6 @@ export function coverageModel({
   tables,
   validation,
   successions,
-  neighbourColumns,
-  neighbourTables,
   coverage,
   sharedDays,
   unreadable,
@@ -165,20 +155,11 @@ export function coverageModel({
     binding.columns.filter((column) =>
       deliveredInWindow(offered(column), window),
     );
-  // What every lane, row and the axis draw a segment over, the page's and its
-  // neighbours' alike, from each table's cadence; the years to add stay on
-  // the delivered days.
-  const drawnSegments = [
-    ...subjects.flatMap((subject) => subject.segments),
-    ...[...neighbourColumns.values()].flatMap((columns) =>
-      columns.flatMap((column) => column.segments),
-    ),
-  ];
+  // What every lane, row and the axis draw a segment over, from each table's
+  // cadence; the years to add stay on the delivered days.
+  const drawnSegments = subjects.flatMap((subject) => subject.segments);
   const cadences = new Map(
-    [...(tables ?? []), ...neighbourTables].map((table) => [
-      table.fqid,
-      table.cadence,
-    ]),
+    (tables ?? []).map((table) => [table.fqid, table.cadence]),
   );
   const displayed = displayedPeriods(drawnSegments, (table) =>
     cadences.get(table),
@@ -265,13 +246,12 @@ export function coverageModel({
         fileOf,
         variable: subject,
         names,
-        project: draft,
+        project: live ? draft : null,
         selection: active,
         axis,
         catalogBounds,
         selected,
         idPrefix: prefix(subject),
-        readOnly: !allowAdd,
         database,
         sharedDays,
         unreadable,
@@ -350,23 +330,7 @@ export function coverageModel({
       subjects.flatMap((subject) => subject.segments),
       fileOf,
     );
-  const neighbours = mergeSuccession(
-    successions.map((graph) =>
-      successionLanes({
-        focusSpans: spansOf.get(graph.focus) ?? [],
-        members: new Map([...spansOf].filter(([fqid]) => fqid !== graph.focus)),
-        graph,
-        neighbourColumns,
-        names,
-        project: draft,
-        axis,
-        catalogBounds,
-        displayed,
-        widen,
-        fileOf,
-      }),
-    ),
-  );
+  const links = memberLinks(subjects, successions);
   const years = runs.flatMap((run) =>
     Array.from({ length: run.to - run.from + 1 }, (_, i) => run.from + i),
   );
@@ -660,74 +624,85 @@ export function coverageModel({
       .sort(([a, x], [b, y]) => x.localeCompare(y) || svCollator.compare(a, b))
       .map(([file]) => file);
   };
-  const lanes = [
-    ...subjects.flatMap((subject): LaneModel[] => {
-      // A lane per table, titled by the table; a group member heads its tables
-      // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
-      // #2395). A table's parallel files are lanes under it, each named.
-      const columns = columnsOf.get(subject.fqid) ?? [];
-      const own = [...new Set(columns.map((column) => column.table))].flatMap(
-        (table): LaneModel[] => {
-          const id = `${prefix(subject)}${table}`;
-          const onTable = subject.segments.filter(
-            (segment) => segment.table === table,
-          );
-          const line = databasesLine(onTable, databases, database);
-          // The years beside a stacked row's name: that row's own.
-          const yearsOf = (segments: readonly CatalogSegment[]) => {
-            const held = inDatabase(segments, database);
-            return segmentYears(held.length ? held : segments);
-          };
-          const unnamed = onTable.filter((segment) => !fileOf(segment));
-          const files = filesOf(
-            columns.filter((column) => column.table === table),
-          ).map(
-            (file): LaneModel => ({
-              id: fileLane(id, file),
-              name: file,
-              years: yearsOf(
-                onTable.filter((segment) => fileOf(segment) === file),
-              ),
-              wrap: true,
-              row: "file",
-              nested: !!subject.lane,
-              relations: neighbours.relations.get(fileLane(id, file)),
-            }),
-          );
-          // The member's own lane draws the unnamed file.
-          if (ownLane.has(id)) return files;
-          const tableLane: LaneModel = {
-            id,
-            name: names.get(table) ?? "Table name unavailable",
-            years: yearsOf(unnamed.length ? unnamed : onTable),
-            // Which databases have the table's rows (#2344): the line wraps,
-            // since a name cut off would hide a database.
-            sub: line ? { text: line } : null,
-            wrap: !!line,
-            row: "table",
+  /** The lines a member shows under its name, one for each it replaces. */
+  const replaced = (subject: CoverageSubject) =>
+    links
+      .filter((link) => link.from === subject.fqid)
+      .map((link) => {
+        const older = subjects.find((each) => each.fqid === link.to);
+        // One name for two members says which by its years.
+        const shared =
+          subjects.filter((each) => each.name === older?.name).length > 1;
+        const years = shared && older ? segmentYears(older.segments) : "";
+        const name = `${older?.name}${years ? ` (${years})` : ""}`;
+        const year = link.at?.start?.slice(0, 4);
+        const sentence = `Replaces ${name}${year ? ` from ${year}` : ""}.`;
+        return { sentence, note: link.caveat };
+      });
+  const lanesOf = (subject: CoverageSubject, joined: boolean): LaneModel[] => {
+    // A lane per table, titled by the table; a group member heads its tables
+    // with its own row, which draws no spans (maintainer ruling, 2026-11-10,
+    // #2395). A table's parallel files are lanes under it, each named.
+    const columns = columnsOf.get(subject.fqid) ?? [];
+    const own = [...new Set(columns.map((column) => column.table))].flatMap(
+      (table): LaneModel[] => {
+        const id = `${prefix(subject)}${table}`;
+        const onTable = subject.segments.filter(
+          (segment) => segment.table === table,
+        );
+        const line = databasesLine(onTable, databases, database);
+        // The years beside a stacked row's name: that row's own.
+        const yearsOf = (segments: readonly CatalogSegment[]) => {
+          const held = inDatabase(segments, database);
+          return segmentYears(held.length ? held : segments);
+        };
+        const unnamed = onTable.filter((segment) => !fileOf(segment));
+        const files = filesOf(
+          columns.filter((column) => column.table === table),
+        ).map(
+          (file): LaneModel => ({
+            id: fileLane(id, file),
+            name: file,
+            years: yearsOf(
+              onTable.filter((segment) => fileOf(segment) === file),
+            ),
+            wrap: true,
+            row: "file",
             nested: !!subject.lane,
-            relations: neighbours.relations.get(id),
-          };
-          return [tableLane, ...files];
-        },
-      );
-      if (!subject.lane) return own;
-      const binding = bindings.find((each) => each.subject === subject);
-      if (!binding || !ownLane.has(binding.key))
-        return [{ ...subject.lane, id: subject.fqid, row: "heading" }, ...own];
-      const line = databasesLine(subject.segments, databases, database);
-      return [
-        {
-          ...subject.lane,
-          id: subject.fqid,
-          note: line ?? undefined,
-          relations: neighbours.relations.get(subject.fqid),
-        },
-        ...own,
-      ];
-    }),
-    ...neighbours.lanes,
-  ];
+          }),
+        );
+        // The member's own lane draws the unnamed file.
+        if (ownLane.has(id)) return files;
+        const tableLane: LaneModel = {
+          id,
+          name: names.get(table) ?? "Table name unavailable",
+          years: yearsOf(unnamed.length ? unnamed : onTable),
+          // Which databases have the table's rows (#2344): the line wraps,
+          // since a name cut off would hide a database.
+          sub: line ? { text: line } : null,
+          wrap: !!line,
+          row: "table",
+          nested: !!subject.lane,
+        };
+        return [tableLane, ...files];
+      },
+    );
+    if (!subject.lane) return own;
+    const member = {
+      ...subject.lane,
+      id: subject.fqid,
+      joined,
+      relations: replaced(subject),
+    };
+    const binding = bindings.find((each) => each.subject === subject);
+    if (!binding || !ownLane.has(binding.key))
+      return [{ ...member, row: "heading" }, ...own];
+    const line = databasesLine(subject.segments, databases, database);
+    return [{ ...member, note: line ?? undefined }, ...own];
+  };
+  const lanes = memberBlocks(subjects, links).flatMap((block) =>
+    block.flatMap((subject, index) => lanesOf(subject, index > 0)),
+  );
   return {
     live,
     study,
@@ -740,8 +715,7 @@ export function coverageModel({
     outside,
     delivered,
     lanes,
-    spans: [...spans, ...neighbours.spans],
-    edges: neighbours.edges,
+    spans,
     toggle,
     empty: bindings.length === 0,
     /** The variables a press would add, and the deliveries it would add for
@@ -804,33 +778,61 @@ const namedDeliveries = (files: readonly string[]) =>
 const listNames = (items: readonly string[]) =>
   new Intl.ListFormat("en-GB").format(items);
 
-/** One page's succession merged over its variables' graphs: a neighbour two
- * members share is one lane, and a relation between two members, which both
- * their graphs carry, one arrow. */
-function mergeSuccession(parts: readonly ReturnType<typeof successionLanes>[]) {
-  const lanes = new Map<string, LaneModel>();
-  const spans = new Map<string, LaneSpanModel>();
-  const edges = new Map<string, LaneEdgeModel>();
-  const relations = new Map<string, string[]>();
-  for (const part of parts) {
-    for (const lane of part.lanes)
-      if (!lanes.has(lane.id)) lanes.set(lane.id, lane);
-    for (const span of part.spans)
-      if (!spans.has(span.id)) spans.set(span.id, span);
-    for (const edge of part.edges)
-      if (!edges.has(edge.id)) edges.set(edge.id, edge);
-    for (const [lane, sentences] of part.relations)
-      relations.set(lane, [
-        ...new Set([...(relations.get(lane) ?? []), ...sentences]),
-      ]);
-  }
-  return {
-    lanes: [...lanes.values()].map((lane) => ({
-      ...lane,
-      relations: relations.get(lane.id),
-    })),
-    spans: [...spans.values()],
-    edges: [...edges.values()],
-    relations,
-  };
+/** The `continues` relations between two of the page's variables, once each
+ * (both ends' graphs carry one), the earliest first. */
+function memberLinks(
+  subjects: readonly CoverageSubject[],
+  graphs: readonly Graph[],
+): Graph["edges"] {
+  const own = new Set(subjects.map((subject) => subject.fqid));
+  const links = new Map(
+    graphs.flatMap((graph) =>
+      graph.edges.flatMap((edge) =>
+        edge.kind === "continues" && own.has(edge.from) && own.has(edge.to)
+          ? [[`${edge.from}|${edge.to}|${edge.at?.start ?? ""}`, edge] as const]
+          : [],
+      ),
+    ),
+  );
+  return [...links.values()].sort((a, b) =>
+    (a.at?.start ?? "").localeCompare(b.at?.start ?? ""),
+  );
+}
+
+/** The page's variables with those `links` joins in one block, where the
+ * block's first one stood: each below every member it replaces, and otherwise
+ * the earlier first dated start first. API subjects (`from`) are the newer end. */
+function memberBlocks(
+  subjects: readonly CoverageSubject[],
+  links: Graph["edges"],
+): CoverageSubject[][] {
+  const first = (subject: CoverageSubject) =>
+    subject.segments
+      .map((segment) => segment.period.start ?? "9999")
+      .sort()[0] ?? "9999";
+  const replaces = (a: CoverageSubject, b: CoverageSubject) =>
+    links.some((link) => link.from === a.fqid && link.to === b.fqid);
+  const placed = new Set<CoverageSubject>();
+  return subjects.flatMap((subject) => {
+    if (placed.has(subject)) return [];
+    const block = new Set([subject]);
+    // A set grows while it is walked, so a chain or a split is gathered whole.
+    for (const member of block)
+      for (const other of subjects)
+        if (replaces(member, other) || replaces(other, member))
+          block.add(other);
+    const waiting = subjects
+      .filter((each) => block.has(each))
+      .toSorted((a, b) => first(a).localeCompare(first(b)));
+    const ordered: CoverageSubject[] = [];
+    while (waiting.length > 0) {
+      // The earliest that replaces nothing still waiting; the first in a cycle.
+      const at = waiting.findIndex(
+        (each) => !waiting.some((other) => replaces(each, other)),
+      );
+      ordered.push(...waiting.splice(Math.max(at, 0), 1));
+    }
+    for (const each of ordered) placed.add(each);
+    return [ordered];
+  });
 }

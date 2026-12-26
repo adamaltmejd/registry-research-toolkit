@@ -130,7 +130,6 @@ export function ClassificationView(props: {
         label="Versions"
         lanes={lanes()}
         spans={spans()}
-        edges={[]}
         axis={axis()}
         window={yearSpan(study())}
         focusSpan={props.focus}

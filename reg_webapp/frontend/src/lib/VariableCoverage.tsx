@@ -10,8 +10,6 @@ import {
   bindingSources,
   type FileOf,
   type TablePeriodMetadata,
-  type VariableColumn,
-  variableColumns,
 } from "./add_columns";
 import {
   type Context,
@@ -22,14 +20,11 @@ import {
 } from "./api";
 import { count, registerOf } from "./catalog";
 import {
-  coverageRead,
   graphRead,
   groupGraphReads,
   type Read,
   registerRead,
-  registerSubjectNames,
   retrySharedDaysRead,
-  segmentsRead,
   sharedDaysReads,
 } from "./catalog_names";
 import { type CoverageSubject, coverageModel } from "./coverage_model";
@@ -57,9 +52,8 @@ const failed = (reads: Record<string, Read<unknown>>) =>
 const readAll = <T,>(refs: readonly string[], read: (ref: string) => Read<T>) =>
   Object.fromEntries(refs.map((ref) => [ref, read(ref)]));
 
-/** The one-hop succession of the page's variables: their graphs, the columns
- * of the neighbours outside them, and the names of the neighbours' other
- * registers. A group's one read answers for every member. */
+/** The one-hop succession of the page's variables: their graphs, and the names
+ * of other registers they reach. A group's one read answers for every member. */
 export function createSuccession(
   fqids: Accessor<readonly string[]>,
   register: Accessor<string>,
@@ -69,70 +63,41 @@ export function createSuccession(
     const ref = group();
     return ref ? groupGraphReads(ref, fqids()) : readAll(fqids(), graphRead);
   });
-  const neighbours = createCatalogRead(() => {
-    const own = new Set(fqids());
-    return readAll(
+  const registers = createCatalogRead(() =>
+    readAll(
       distinct(
         Object.values(graphs()).flatMap((read) =>
           (read.value?.nodes ?? [])
-            .filter(
-              (entry) => entry.kind === "variable" && !own.has(entry.fqid),
-            )
-            .map((entry) => entry.fqid),
+            .map((node) => registerOf(node.fqid))
+            .filter((ref) => ref !== register()),
         ),
       ),
-      segmentsRead,
-    );
-  });
-  const otherRegisters = () =>
-    distinct(
-      Object.keys(neighbours())
-        .map(registerOf)
-        .filter((ref) => ref !== register()),
-    );
-  const registers = createCatalogRead(() =>
-    readAll(otherRegisters(), registerRead),
-  );
-  const coverages = createCatalogRead(() =>
-    readAll(otherRegisters(), coverageRead),
+      registerRead,
+    ),
   );
   return createMemo(() => ({
     graphs: Object.values(graphs()).flatMap((read) =>
       read.value ? [read.value] : [],
     ),
-    columns: new Map<string, readonly VariableColumn[]>(
-      Object.entries(neighbours()).map(([fqid, read]) => [
-        fqid,
-        variableColumns(read.value ?? []),
-      ]),
+    registerNames: new Map(
+      // Empty while it loads.
+      Object.entries(registers()).flatMap(([ref, read]) =>
+        read.value || read.loading
+          ? [[ref, read.value?.name ?? ""] as const]
+          : [],
+      ),
     ),
-    names: Object.values(registers()).flatMap((read) => [
-      ...registerSubjectNames(read.value),
-    ]),
-    tables: Object.values(registers()).flatMap(
-      (read): readonly TablePeriodMetadata[] => read.value?.tables ?? [],
-    ),
-    coverage: Object.values(coverages()).flatMap(
-      (read) => read.value?.tables ?? [],
-    ),
-    loading: [graphs(), neighbours(), registers(), coverages()].some((reads) =>
-      Object.values(reads).some((read) => read.loading),
-    ),
+    loading: Object.values(graphs()).some((read) => read.loading),
     error: failed(graphs())
-      ? "Succession relations did not load."
-      : failed(neighbours())
-        ? "Neighbour columns did not load."
-        : failed(registers())
-          ? "Neighbour register names did not load."
-          : failed(coverages())
-            ? "Neighbour table years did not load."
-            : null,
+      ? "Replacements did not load."
+      : failed(registers())
+        ? "Register names did not load."
+        : null,
   }));
 }
 
-/** The page's columns and their read-only succession neighbours on one axis, with
- * the add flow over them: one subject on a variable page, every member on a group
- * page. */
+/** The page's columns on one axis, with the add flow over them: one subject on a
+ * variable page, every member on a group page. */
 export function VariableCoverage(props: {
   subjects: readonly CoverageSubject[];
   /** The drawing's accessible name. */
@@ -200,9 +165,7 @@ export function VariableCoverage(props: {
       tables: props.tables,
       validation: props.validation,
       successions: props.succession.graphs,
-      neighbourColumns: props.succession.columns,
-      neighbourTables: props.succession.tables,
-      coverage: [...props.coverage, ...props.succession.coverage],
+      coverage: props.coverage,
       sharedDays: new Map(
         Object.entries(sharedDays()).flatMap(([table, read]) =>
           read.value ? [[table, read.value] as const] : [],
@@ -299,7 +262,6 @@ export function VariableCoverage(props: {
             label={props.label}
             lanes={model().lanes}
             spans={model().spans}
-            edges={model().edges}
             axis={model().axis}
             window={yearSpan(model().study)}
             addWindow={
@@ -426,7 +388,12 @@ export function VariableCoverage(props: {
           props.loading || props.succession.loading ? "true" : undefined
         }
       >
-        <Show when={!props.loading} fallback={<Skeleton count={2} />}>
+        {/* A group orders its members by their relations: not before these
+            are read. */}
+        <Show
+          when={!props.loading && !(props.group && props.succession.loading)}
+          fallback={<Skeleton count={2} />}
+        >
           <Show when={props.failed} fallback={drawing()}>
             <StatusRow
               tone="error"
