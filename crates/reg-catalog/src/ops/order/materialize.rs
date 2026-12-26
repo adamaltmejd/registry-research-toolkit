@@ -554,14 +554,19 @@ fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], is
         "coverage_gap",
         "column_window_unavailable",
     ];
-    let (true, Some(period), Some(variable)) = (
+    let missing: Vec<Span> = issue
+        .period
+        .iter()
+        .chain(&issue.stretches)
+        .map(|p| p.days(server.open))
+        .collect();
+    let (true, false, Some(variable)) = (
         gap.contains(&issue.code.as_str()),
-        &issue.period,
+        missing.is_empty(),
         &issue.variable,
     ) else {
         return;
     };
-    let missing = [period.days(server.open)];
     let pinned = pins.iter().any(|c| {
         issue.source.as_ref() == Some(&c.source)
             && issue.path.ends_with(&format!("/bindings/{}", c.binding))
@@ -572,26 +577,30 @@ fn say_still_held(server: &Server, unordered: &Unordered, pins: &[OrderClip], is
             continue;
         }
         let read = merge(files.iter().flat_map(|(days, _)| days.clone()).collect());
-        let still = overlap(&read, &missing);
-        if !still.is_empty() {
-            let own = pinned
-                && files
-                    .iter()
-                    .all(|(days, owners)| owners.alone(variable, &overlap(days, &still)));
-            let holds = if own {
-                "their codes are not the pinned classification's".to_owned()
-            } else {
-                format!(
-                    "what it holds then is not ordered as {variable} and may be another \
-                     variable's values"
+        // Judged stretch by stretch: the column can be the variable's alone in one and
+        // not in another.
+        let (own, other): (Vec<Span>, Vec<Span>) =
+            overlap(&read, &missing).into_iter().partition(|&still| {
+                pinned
+                    && files
+                        .iter()
+                        .all(|(days, owners)| owners.alone(variable, &overlap(days, &[still])))
+            });
+        let others = format!(
+            "what it holds then is not ordered as {variable} and may be another variable's values"
+        );
+        for (still, holds) in [
+            (own, "their codes are not the pinned classification's"),
+            (other, others.as_str()),
+        ] {
+            if !still.is_empty() {
+                write!(
+                    issue.message,
+                    " The order still has the column {column} with rows from {}; {holds}.",
+                    plain(server, &still)
                 )
-            };
-            write!(
-                issue.message,
-                " The order still has the column {column} with rows from {}; {holds}.",
-                plain(server, &still)
-            )
-            .expect("a String write");
+                .expect("a String write");
+            }
         }
     }
 }

@@ -14,7 +14,7 @@
       "requested": [
         {
           "end": "2021-01-01",
-          "start": "2018-01-01"
+          "start": "2017-01-01"
         }
       ],
       "source": "s",
@@ -49,12 +49,9 @@
     {
       "code": "period_clipped",
       "level": "info",
-      "message": "There is no data on demo/byt/ers in demo/byt for 2020. That part of the period will not be delivered. demo/byt/ers-2 has data in demo/byt for 2020. demo/byt/status has data in demo/byt for 2020.",
+      "message": "There is no data on demo/byt/ers in demo/byt for 2017 and 2020. Those parts of the period will not be delivered. demo/byt/ers-2 has data in demo/byt for 2020. demo/byt/status has data in demo/byt for 2017 and 2020.",
       "path": "/sources/0/bindings/0",
-      "period": {
-        "end": "2021-01-01",
-        "start": "2020-01-01"
-      },
+      "period": null,
       "related_fqids": [
         "demo/byt/ers-2",
         "demo/byt/status"

@@ -418,23 +418,28 @@ fn materialize(
     let removed = merge([absent.as_slice(), pinned.as_slice()].concat());
     if !removed.is_empty() {
         outcome.clip = Some(clip(scope, b, &variable.pid, &ordered, &pinned));
-        if let Some(pin) = &binding.classification {
-            for days in &pinned {
-                outcome
-                    .findings
-                    .push(pin_clipped(scope, b, &variable.pid, pin, None, days));
-            }
+        if let Some(pin) = &binding.classification
+            && !pinned.is_empty()
+        {
+            outcome
+                .findings
+                .push(pin_clipped(scope, b, &variable.pid, pin, None, &pinned));
         }
-        for days in &absent {
+        if !absent.is_empty() {
+            let part = if absent.len() == 1 {
+                "That part"
+            } else {
+                "Those parts"
+            };
             let message = format!(
-                "There is no data on {} in {} for {}. That part of the period will not be delivered.",
+                "There is no data on {} in {} for {}. {part} of the period will not be delivered.",
                 variable.pid,
                 scope.table,
-                span(scope.server, days)
+                words::plain(&periods(scope.server, &absent))
             );
             outcome
                 .findings
-                .push(at.clipped(days, message, covering(&at, days, None)?, ""));
+                .push(at.clipped(&absent, message, covering(&at, &absent, None)?, ""));
         }
     }
     // The clips are final here, so the files of their days need no lookup.
@@ -443,7 +448,12 @@ fn materialize(
         super::absent::files(scope, variable.id, &variable.pid, &wanted, &settled, &lanes)?;
     // Coverage per named release: a shared day another release serves would hide this
     // one's gap in the union above (days none serves are clipped there already).
+    let mut shared: BTreeMap<&String, Vec<Interval>> = BTreeMap::new();
     for (name, days) in &lanes {
+        shared.entry(name).or_default().push(days.clone());
+    }
+    for (name, days) in shared {
+        let days = merge(days);
         let in_lane = |pieces: &[Piece]| {
             merge(
                 pieces
@@ -456,27 +466,28 @@ fn materialize(
         let own = in_lane(&pieces);
         // This release has these days only under a version the pin leaves out.
         let unpinned = gaps(&in_lane(&dropped), own.clone());
-        if let Some(pin) = &binding.classification {
-            for days in overlap(&overlap(std::slice::from_ref(days), &unpinned), &ordered) {
-                outcome
-                    .findings
-                    .push(pin_clipped(scope, b, &variable.pid, pin, Some(name), &days));
-            }
+        let lost = overlap(&overlap(&days, &unpinned), &ordered);
+        if let Some(pin) = &binding.classification
+            && !lost.is_empty()
+        {
+            outcome
+                .findings
+                .push(pin_clipped(scope, b, &variable.pid, pin, Some(name), &lost));
         }
         let had = merge([own, unpinned].concat());
-        let missing = overlap(&gaps(std::slice::from_ref(days), had), &ordered);
-        for days in &missing {
+        let missing = overlap(&gaps(&days, had), &ordered);
+        if !missing.is_empty() {
             let message = format!(
                 "There is no data on {} in the release \"{name}\" of {} for {}. Only the \
                  other named releases deliver it there.",
                 variable.pid,
                 scope.table,
-                span(scope.server, days)
+                words::plain(&periods(scope.server, &missing))
             );
             outcome.findings.push(at.clipped(
-                days,
+                &missing,
                 message,
-                covering(&at, days, Some(name))?,
+                covering(&at, &missing, Some(name))?,
                 "this release of ",
             ));
         }
@@ -587,19 +598,35 @@ pub(super) fn clip(
     }
 }
 
-/// The `period_clipped` for `days` that `pin`, binding `b`'s classification, removes from
-/// `variable`, from the named release `release` when only that file loses them.
+/// `issue` on `days`: its `period` where they are one stretch, else its `stretches`, as a
+/// hull would claim the years between.
+fn dated(mut issue: Issue, server: &Server, days: &[Interval]) -> Issue {
+    let mut stretches = periods(server, days);
+    if stretches.len() == 1 {
+        issue.period = stretches.pop();
+    } else {
+        issue.stretches = stretches;
+    }
+    issue
+}
+
+/// The one `period_clipped` for the `days` that `pin`, binding `b`'s classification,
+/// removes from `variable`, from the named release `release` when only that file loses them.
 fn pin_clipped(
     scope: &Scope,
     b: usize,
     variable: &str,
     pin: &str,
     release: Option<&str>,
-    days: &Interval,
+    days: &[Interval],
 ) -> Issue {
     let (table, then) = release.map_or_else(
         || {
-            let then = "That part of the period is not ordered; remove the pin to order it.";
+            let then = if days.len() == 1 {
+                "That part of the period is not ordered; remove the pin to order it."
+            } else {
+                "Those parts of the period are not ordered; remove the pin to order them."
+            };
             (scope.table.to_owned(), then)
         },
         |name| {
@@ -608,11 +635,10 @@ fn pin_clipped(
             (format!("the release \"{name}\" of {}", scope.table), then)
         },
     );
-    Issue {
+    let issue = Issue {
         source: Some(scope.source.name.clone()),
         variable: Some(variable.to_owned()),
         table: Some(scope.table.to_owned()),
-        period: Some(period(scope.server, days)),
         ..Issue::new(
             IssueLevel::Info,
             "period_clipped",
@@ -620,10 +646,11 @@ fn pin_clipped(
             format!(
                 "{variable} has data in {table} for {} without codes from {pin}, the \
                  classification pinned on this column. {then}",
-                span(scope.server, days)
+                words::plain(&periods(scope.server, days))
             ),
         )
-    }
+    };
+    dated(issue, scope.server, days)
 }
 
 /// `binding_type_differs`: one per entry whose catalog type is known and is not the
@@ -691,10 +718,11 @@ impl Located<'_> {
     }
 
     /// A `period_clipped` finding on `days`: `message`, then each variable that has data
-    /// there (`covering`, in `where_` its table), named in prose and in `related_fqids`.
+    /// there (`covering`, in `where_` its table) with the days it has, named in prose and in
+    /// `related_fqids`.
     fn clipped(
         &self,
-        days: &Interval,
+        days: &[Interval],
         mut message: String,
         covering: Vec<(String, String, Vec<Interval>)>,
         where_: &str,
@@ -708,16 +736,17 @@ impl Located<'_> {
                 related.push(other);
             }
         }
-        Issue {
+        let issue = Issue {
             related_fqids: related,
             ..self.issue(
                 IssueLevel::Info,
                 "period_clipped",
                 self.scope.table,
-                Some(days),
+                None,
                 message,
             )
-        }
+        };
+        dated(issue, self.scope.server, days)
     }
 
     /// The pid of serving table `k`.
@@ -1090,7 +1119,7 @@ fn linked(scope: &Scope, id: i64) -> Result<Vec<(i64, String)>, Error> {
 /// and release by materialization, which this check does not repeat.
 fn covering(
     at: &Located,
-    days: &Interval,
+    days: &[Interval],
     lane: Option<&str>,
 ) -> Result<Vec<(String, String, Vec<Interval>)>, Error> {
     let scope = at.scope;
@@ -1109,7 +1138,7 @@ fn covering(
          WHERE f.folded IN (SELECT value FROM json_each(?1)) AND s.table_id = ?2";
     let mut found = Vec::new();
     for (k, s) in scope.serving.iter().enumerate() {
-        let here = overlap(&s.requested, std::slice::from_ref(days));
+        let here = overlap(&s.requested, days);
         if here.is_empty() {
             continue;
         }

@@ -1824,7 +1824,7 @@ but carries no row key for (maintainer ruling 2026-11-14), and
 `sensitive_variables` one info on every order. Each is an `Issue` whose `path`
 points at the source, binding or panel and whose `source`, `variable`, `table` and
 `period` say what it is about (`null` for a whole-project finding, and `period` also
-where a window finding covers separate years). The conditions are
+where a window finding or a clip covers separate years). The conditions are
 the order check's to state in its own tests; the rules that shape them:
 
 - A retired id reports "retired in <version>" and names no successor; no operation
@@ -1890,6 +1890,8 @@ the order check's to state in its own tests; the rules that shape them:
 - Variables are register-scoped, so members of different registers never share a row-key
   variable. Which keys join is the researcher's call; the catalog stores no identifier
   kind, so the order check does not compare panel members' keys.
+- A `period_clipped` is one per binding and reason (no data, or a pin; each named
+  release apart), over all its years, with `period` as for a window finding.
 - A request partly outside availability is a clip (`period_clipped`), never silent and
   never an error. Only availability empty across the whole request blocks. A gap inside
   a calendar year the request covers whole and the binding delivers on some day is not
