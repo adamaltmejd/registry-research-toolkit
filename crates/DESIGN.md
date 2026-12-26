@@ -458,13 +458,13 @@ category and support, height, weight, tobacco, pregnancy and birth outcomes, sur
 about health and about health, dental or social care received or forgone, a medical
 certificate's measures, benefits for a sick child or a pregnancy, and a status or reason
 variable with a code of its own for sickness, disability or care. So are values that state
-trade union membership or activity, a fee or answer that tells membership and a question that
-joins a union with farmers', business or student organisations included; religious belief,
-membership of a faith community or activity in it, the church fee, alone or summed with the
-burial fee, and a burial fee that tells membership included; political opinion, meaning party
-membership or sympathy, an elected representative's party, voting choice, activity in a
-political organisation and attitudes on political issues; a discrimination answer that names
-ethnic origin, religion, disability or sexual orientation as its ground; a same-sex couple or
+trade union membership or activity, a fee or answer that tells membership and a question on
+membership, meetings or activity that joins a union with farmers', business or student
+organisations included; religious belief, membership of a faith community or activity in it, the
+church fee, alone or summed with the burial fee, and a burial fee that tells membership
+included; political opinion, meaning party membership or sympathy, an elected representative's
+party, voting choice, activity in a political organisation and attitudes on political issues; a
+discrimination answer that names ethnic origin, religion, disability or sexual orientation as its ground; a same-sex couple or
 family that the value itself states; and a suspected criminal offence. Country of birth,
 citizenship, foreign background, interest in politics, whether someone voted and an aggregate
 such as an election result state none of these and stay unmarked. So do a union fee summed
