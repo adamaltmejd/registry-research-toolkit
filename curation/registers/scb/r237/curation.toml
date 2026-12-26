@@ -160751,3 +160751,15 @@ kind = "set"
 subject = "var:uppdrag-handikappforening"
 fields = { "sensitive" = true }
 evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states membership, office or activity in a disability or patient association. Column label: \"Uppdrag handikappförening\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:intervjuperson-vid-indirekt-intervju"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. A code of its own says a carer or care staff answered for the person, which states that the person receives care. Column label: \"Intervjuperson vid indirekt intervju\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:intervjuperson-vid-indirekt-intervju-1984"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. A code of its own says a carer or care staff answered for the person, which states that the person receives care. Column label: \"Intervjuperson vid indirekt intervju (1984–2001, 2006)\". SCB's export states it not sensitive; that flag answers a different question."

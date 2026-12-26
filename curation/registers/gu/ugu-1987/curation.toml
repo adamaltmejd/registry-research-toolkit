@@ -4323,3 +4323,15 @@ kind = "set"
 subject = "var:qs920g"
 fields = { "sensitive" = true }
 evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"Do the following statements correspond with your situation in your school? Feel excluded\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs12a38d"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states that grades make the pupil feel stressed or bad, as the marked items of later cohorts do. Column label: \"rush me\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs12a38k"
+fields = { "sensitive" = true }
+evidence = "Delta check of the health sweep and OPS decisions, 2026-12-26 (sensitive marks). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states that grades make the pupil feel stressed or bad, as the marked items of later cohorts do. Column label: \"makes me feel bad\". The codebook transcription states no mark."

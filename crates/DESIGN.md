@@ -462,11 +462,11 @@ care benefit, height, weight, tobacco, the person's own drinking, pregnancy and 
 outcomes, survey answers about health (own stress, worry, loneliness, low mood,
 concentration and sleep trouble included) and about health, dental or social care received
 or forgone, free text on why someone was absent from work, a medical certificate's
-measures, benefits for a sick child or a pregnancy, a variable that says a pupil attends a
-school for intellectual or other disability or a person takes part in a course or
-programme meant for persons with disabilities, and a status or reason variable with a code
-of its own for sickness, disability or care. So are values that state trade union
-membership or activity, a fee or answer that tells membership and a question on
+measures, benefits for a sick child or a pregnancy, a variable that says a pupil attends
+or attended a school for intellectual or other disability or a person takes part in a
+course or programme meant for persons with disabilities, and a status or reason variable
+with a code of its own for sickness, disability or care. So are values that state trade
+union membership or activity, a fee or answer that tells membership and a question on
 membership, meetings or activity that joins a union with farmers', business or student
 organisations included; religious belief, membership of a faith community or activity in
 it, the church fee, alone or summed with the burial fee, and a burial fee that tells
