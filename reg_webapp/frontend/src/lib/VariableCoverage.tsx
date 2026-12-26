@@ -209,29 +209,37 @@ export function VariableCoverage(props: {
   const check = createResource(question, async (signal, key) => {
     if (answered) await quiet(signal);
     const [asked, probes] = JSON.parse(key) as [ProjectData, Probe[]];
-    const refusals = await orderRefusals(asked, probes, signal);
+    const answer = await orderRefusals(asked, probes, signal);
     signal.throwIfAborted();
     answered = true;
     // A staged add the order refuses is dropped, as one with no years left is.
     const picks = probes.flatMap((probe) =>
-      refusals.has(probe.key) ? [probe.pick] : [],
+      answer.refused.has(probe.key) ? [probe.pick] : [],
     );
     setSelected((previous) =>
       picks.some((pick) => previous.has(pick))
         ? new Set([...previous].filter((pick) => !picks.includes(pick)))
         : previous,
     );
-    return refusals;
+    return answer;
   });
   /** The last answer, kept while the next is asked, so a moving thumb does not
    * flash the columns back (`Probe.key` says what it still answers). */
   const refused = createMemo<ReadonlyMap<string, ValidationIssue[]>>((kept) => {
     const { loading, data } = check();
-    return (loading || reading() ? kept : data) ?? new Map();
+    return (loading || reading() ? kept : data?.refused) ?? new Map();
   });
   const model = createMemo(() =>
     coverageModel({ ...inputs(), selected: selected(), refused: refused() }),
   );
+  /** What to say when some column shows as open without an answer. */
+  const notChecked = () => {
+    const { data, error } = check();
+    if (error) return `Could not check which columns can be ordered. ${error}`;
+    return data?.unchecked
+      ? "Not every column was checked for whether it can be ordered: there have been many checks in a short time. Wait a moment, then retry."
+      : null;
+  };
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
     setSelected(model().keepStaged(next));
@@ -390,8 +398,8 @@ export function VariableCoverage(props: {
             )}
             onToggle={props.context === null ? undefined : toggle}
           />
-          <Show when={check().error}>
-            {(reason) => (
+          <Show when={notChecked()}>
+            {(words) => (
               <StatusRow
                 tone="warn"
                 live="status"
@@ -407,7 +415,7 @@ export function VariableCoverage(props: {
                   </Button>
                 }
               >
-                {`Could not check which columns can be ordered. ${reason()}`}
+                {words()}
               </StatusRow>
             )}
           </Show>

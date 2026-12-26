@@ -31,6 +31,34 @@ const OF_ONE_SOURCE: ReadonlySet<string> = new Set([
   "not_in_database",
 ]);
 
+/** The picker's share of the write limit (`limit.rs`: 200 POSTs an address, one
+ * back a second), which the reader's own check, order and `materialize` draw on
+ * too: at most `SHARE` requests at once and one back every `EARN_MS`, so that
+ * browsing leaves them the rest. Kept in localStorage: reloads and tabs spend
+ * one share. */
+const SHARE = 40;
+const EARN_MS = 2000;
+const SHARE_KEY = "reg_webapp:picker_requests";
+
+/** Take one request from the share; false when it is spent. */
+function spend(): boolean {
+  const now = Date.now();
+  const [saved, at] = JSON.parse(
+    localStorage.getItem(SHARE_KEY) ?? "[0, 0]",
+  ) as [number, number];
+  const left = Math.min(SHARE, saved + Math.max(0, now - at) / EARN_MS);
+  if (left < 1) return false;
+  localStorage.setItem(SHARE_KEY, JSON.stringify([left - 1, now]));
+  return true;
+}
+
+export interface Refusals {
+  /** The findings that refuse each probe, by its key. */
+  refused: Map<string, ValidationIssue[]>;
+  /** The share ran out, so some probes were not answered. */
+  unchecked: boolean;
+}
+
 /** The findings that refuse each probe, by its key: none that the order would not
  * give the probe alone. All probes are asked as one project, and one is asked
  * again alone only where the others could have caused its refusal. A steward
@@ -41,9 +69,10 @@ export async function orderRefusals(
   project: ProjectData,
   probes: readonly Probe[],
   signal: AbortSignal,
-): Promise<Map<string, ValidationIssue[]>> {
-  /** Each asked probe's errors, by key. */
+): Promise<Refusals> {
+  /** Each asked probe's errors, by key; null when the share is spent. */
   const ask = async (asked: readonly Probe[], signal: AbortSignal) => {
+    if (!spend()) return null;
     const sources = asked.flatMap(({ key, sources }) =>
       sources.map((source) => ({ key, source })),
     );
@@ -70,8 +99,10 @@ export async function orderRefusals(
     issues.filter((issue) => issue.code !== "release_ambiguous");
   const refused = new Map<string, ValidationIssue[]>();
   let left = probes;
+  let unchecked = false;
   while (left.length > 0) {
     const errors = await ask(left, signal);
+    if (!errors) return { refused, unchecked: true };
     if (errors.size === 0) break;
     const together = left.length > 1;
     // One request refused (the write limit) ends the question: the others
@@ -85,8 +116,14 @@ export async function orderRefusals(
         if (
           together &&
           refusing(issues).some((issue) => !OF_ONE_SOURCE.has(issue.code))
-        )
-          issues = (await ask([probe], either)).get(probe.key) ?? [];
+        ) {
+          const alone = await ask([probe], either);
+          if (!alone) {
+            unchecked = true;
+            return;
+          }
+          issues = alone.get(probe.key) ?? [];
+        }
         const found = refusing(issues);
         if (found.length > 0) refused.set(probe.key, found);
       }),
@@ -96,5 +133,5 @@ export async function orderRefusals(
     });
     left = left.filter((probe) => !errors.has(probe.key));
   }
-  return refused;
+  return { refused, unchecked };
 }

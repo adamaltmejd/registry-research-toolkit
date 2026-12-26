@@ -84,6 +84,10 @@ dropped and the rest asked again. An answer is read only while the study years, 
 database and the table's sources are those it was asked about. The add button waits for
 the answer, and a staged add that is refused is dropped. A request that did not run greys
 nothing and shows a Retry, and the project's own check still reports the problem.
+These requests come out of the write limit (Cost protection, below) that the reader's own check
+and order draw on, so the picker spends a share of it: 40 requests at once and one back every
+two seconds, kept in localStorage for every tab. When the share is spent the columns not yet
+answered are not greyed, and a line says that not every column was checked.
 
 The project page shows the logical order under the tables as "What will be delivered",
 grouped by project table and catalog table: columns and years, the years a column cannot
