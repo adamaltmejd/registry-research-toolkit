@@ -27,11 +27,17 @@ export function EntityPill(props: {
   cutTitle?: boolean;
   /** False for a lane span too narrow for the glyph. */
   glyph?: boolean;
+  /** In place of the entity's glyph: a column's type, in a timeline's bar. */
+  icon?: () => JSX.Element;
 }) {
   return (
     <Pill
       tone={ENTITIES[props.entity].tone}
-      glyph={props.glyph === false ? undefined : ENTITIES[props.entity].glyph()}
+      glyph={
+        props.glyph === false
+          ? undefined
+          : (props.icon ?? ENTITIES[props.entity].glyph)()
+      }
       years={props.years}
       href={props.href}
       state={props.state}

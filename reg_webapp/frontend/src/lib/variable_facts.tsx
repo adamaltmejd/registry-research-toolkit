@@ -6,7 +6,6 @@ import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
 import { catalogLastDate, segmentYears } from "./catalog_period";
 import type { Definition } from "./ui/Definitions";
-import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
 
 /** One fact of a segment, keyed so equal values group; null when the catalog
@@ -156,36 +155,6 @@ export function FactYears(props: {
  * alike. */
 export const isSensitive = (segments: readonly CatalogSegment[]) =>
   segments.some((segment) => segment.sensitive === true);
-
-/** A segment's type as the catalog states it, or null where it states none (no
- * pill). An identifier column shows as Identifier whatever it is stored as
- * (maintainer 2026-11-04: an identifier is its Type pill). */
-function segmentType(segment: CatalogSegment): ColumnType | null {
-  if (segment.identifier === true) return "identifier";
-  return isColumnType(segment.type) ? segment.type : null;
-}
-
-/** One pill per catalog type of the columns, with its years
- * inside only where the type changes over time (maintainer 2026-11-04); a
- * column whose type the catalog does not state adds no pill, but the stated
- * type then carries its years, so it never reads as the whole history. */
-export function TypePills(props: { segments: readonly CatalogSegment[] }) {
-  const types = () => {
-    const { groups, unstated } = groupFact(props.segments, (row) => {
-      const type = segmentType(row);
-      return type && { key: type, value: type };
-    });
-    return groups.map(([, { value, segments }]) => ({
-      type: value,
-      years: groups.length > 1 || unstated ? segmentYears(segments) : undefined,
-    }));
-  };
-  return (
-    <For each={types()} keyed={(entry) => entry.type}>
-      {(entry) => <TypePill type={entry().type} years={entry().years} />}
-    </For>
-  );
-}
 
 /** The facts of a variable's or a group's segments (DESIGN.md → Detail pane):
  * a fact every segment states alike is one value; one that differs lists each

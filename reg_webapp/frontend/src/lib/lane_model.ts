@@ -1,3 +1,4 @@
+import { type ColumnType, type SpanType, sharedGlyph } from "./column_type";
 import type { LaneRow, LaneSegment, LaneSpanGeometryInput } from "./lane_graph";
 import type { ProjectStudyWindow } from "./project_data";
 import { axisPosition } from "./study_window";
@@ -49,6 +50,8 @@ export interface LaneModel {
 export interface LaneSpanSegment extends LaneSegment {
   state?: ColumnState;
   staged?: boolean;
+  /** The types its bar draws; none where the bar keeps the column glyph. */
+  types?: ColumnType[];
 }
 
 export interface LaneSpanModel extends LaneSpanGeometryInput {
@@ -58,6 +61,8 @@ export interface LaneSpanModel extends LaneSpanGeometryInput {
   /** A span over several columns: each one's name and years, for its
    * tooltip, in place of `name` and `years`. */
   columns?: { name: string; years: string }[];
+  /** The types its bars draw, each with its years, for the tooltip. */
+  types?: SpanType[];
   state: ColumnState;
   /** A pending change to the project, shown until committed: the "+" of an
    * add, the "−" of a removal (#2408). */
@@ -106,10 +111,11 @@ export const STATE_RANK: Record<ColumnState, number> = {
 
 /** A span's parts as the runs it draws. Parts lie over one another where a year
  * file and its term files hold one column: each stretch of days is drawn once,
- * as the strongest part over it (by state, then staged). Abutting parts that
- * share a name, state and staging are then one: a column delivered in a file a
- * year (SCB's yearly releases) is one run, so its name sits once across the
- * run, not cut in every year. */
+ * as the strongest part over it (by state, then staged), with the types of
+ * every part of its name there. Abutting parts that share a name, state,
+ * staging and type glyph are then one: a column delivered in a file a year
+ * (SCB's yearly releases) is one run, so its name sits once across the run,
+ * not cut in every year, and splits only where the glyph changes. */
 export function joinParts(span: LaneSpanModel): LaneSpanModel {
   const { segments } = span;
   if (!segments || segments.length < 2) return span;
@@ -121,21 +127,34 @@ export function joinParts(span: LaneSpanModel): LaneSpanModel {
   const parts: LaneSpanSegment[] = [];
   cuts.slice(1).forEach((to, i) => {
     const from = cuts[i];
-    const [top] = segments
-      .filter((part) => part.from <= from && part.to >= to)
-      .sort((a, b) => strength(b) - strength(a));
+    const over = segments.filter((part) => part.from <= from && part.to >= to);
+    const [top] = [...over].sort((a, b) => strength(b) - strength(a));
     if (!top) return;
+    const types = [
+      ...new Set(
+        over.flatMap((part) =>
+          (part.name ?? span.name) === (top.name ?? span.name)
+            ? (part.types ?? [])
+            : [],
+        ),
+      ),
+    ];
     const last = parts.at(-1);
     if (
       last &&
       from - last.to < 1e-6 &&
       (last.name ?? span.name) === (top.name ?? span.name) &&
       last.state === top.state &&
-      last.staged === top.staged
+      last.staged === top.staged &&
+      sharedGlyph(last.types ?? []) === sharedGlyph(types)
     ) {
-      parts[parts.length - 1] = { ...last, to };
+      parts[parts.length - 1] = {
+        ...last,
+        to,
+        types: [...new Set([...(last.types ?? []), ...types])],
+      };
     } else {
-      parts.push({ ...top, from, to });
+      parts.push({ ...top, from, to, types });
     }
   });
   return { ...span, segments: parts };

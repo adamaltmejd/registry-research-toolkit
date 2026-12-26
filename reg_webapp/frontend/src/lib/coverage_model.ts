@@ -28,6 +28,7 @@ import {
   segmentYears,
   sourcePeriodLabel,
 } from "./catalog_period";
+import { onlyType, segmentType } from "./column_type";
 import {
   chosenDatabase,
   databasesLine,
@@ -105,6 +106,11 @@ export interface CoverageInput {
   /** The adds the order refuses, by `Probe.key`. */
   refused?: ReadonlyMap<string, readonly ValidationIssue[]>;
 }
+
+/** TRIAL (maintainer 2026-12-26), for the maintainer to choose: which
+ * timelines draw a column's type glyph in place of the column glyph. "always"
+ * is variant A; "differing" is variant B, only the pages whose types differ. */
+const TYPE_GLYPHS: "always" | "differing" = "always";
 
 /** The coverage drawing and its add flow, from the page's reads, the project and
  * what the reader has staged: everything VariableCoverage shows, with no view
@@ -280,6 +286,10 @@ export function coverageModel({
         (source) => isCatalogSource(source) && source.table === table,
       ),
     ]);
+  const typeOf =
+    TYPE_GLYPHS === "always" || onlyType(drawnSegments) === null
+      ? segmentType
+      : () => null;
   const spansOf = new Map(
     subjects.map((subject) => [
       subject.fqid,
@@ -288,6 +298,7 @@ export function coverageModel({
         displayed,
         widen,
         fileOf,
+        typeOf,
         variable: subject,
         names,
         project: live ? draft : null,

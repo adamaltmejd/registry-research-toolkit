@@ -13,6 +13,7 @@ import {
 } from "./add_columns";
 import type { CatalogPeriod, CatalogSegment, VariableShow } from "./api";
 import { segmentYears, sourcePeriodLabel } from "./catalog_period";
+import { type ColumnType, spanTypes, typeWords } from "./column_type";
 import { inDatabase, type Space } from "./databases";
 import {
   type LaneSpanModel,
@@ -78,6 +79,7 @@ export function variableSpans({
   widen,
   fileOf,
   refused = new Set(),
+  typeOf,
 }: {
   columns: readonly VariableColumn[];
   variable: Pick<VariableShow, "fqid" | "name">;
@@ -108,6 +110,8 @@ export function variableSpans({
   fileOf: FileOf;
   /** The add keys (`PickerSpan.pick`) the order would refuse. */
   refused?: ReadonlySet<string>;
+  /** The type a segment's bar draws, or null for the column glyph. */
+  typeOf: (segment: CatalogSegment) => ColumnType | null;
 }): PickerSpan[] {
   const study = project?.window ?? null;
   const tables = [...new Set(columns.map((column) => column.table))];
@@ -371,17 +375,22 @@ export function variableSpans({
               : !unknown && part.inside && (!source || (adds && selectable))
                 ? "default"
                 : "out";
-          return columnDateRuns(
-            column.segments.map((segment) => ({ period: displayed(segment) })),
-            catalogBounds,
-            axis[0],
-          ).map((run) => ({
-            name: column.spelling,
-            ...run,
-            state,
-            // The columns the staged change takes in or out.
-            staged: staged === "add" ? part.inside : part.taken,
-          }));
+          // Apart by type, so a bar can split where the type changes.
+          return [...Map.groupBy(column.segments, typeOf)].flatMap(
+            ([type, segments]) =>
+              columnDateRuns(
+                segments.map((segment) => ({ period: displayed(segment) })),
+                catalogBounds,
+                axis[0],
+              ).map((run) => ({
+                name: column.spelling,
+                ...run,
+                state,
+                // The columns the staged change takes in or out.
+                staged: staged === "add" ? part.inside : part.taken,
+                types: type ? [type] : [],
+              })),
+          );
         });
       // Columns the database lacks draw their own years, over every database's,
       // and are widened against every database's deliveries. In date order, so
@@ -397,7 +406,9 @@ export function variableSpans({
       if (!segments.length) return [];
       // One name per spelling: releases that share years repeat it.
       const spellings = [...new Set(row.map((column) => column.spelling))];
-      const years = segmentYears(row.flatMap((column) => column.segments));
+      const rowSegments = row.flatMap((column) => column.segments);
+      const years = segmentYears(rowSegments);
+      const types = spanTypes(rowSegments, typeOf);
       return [
         {
           id: `${lane}#${index}`,
@@ -411,6 +422,7 @@ export function variableSpans({
           to: Math.max(...segments.map((segment) => segment.to)),
           segments,
           years,
+          types,
           // One line per spelling, over all its columns' years.
           columns:
             spellings.length > 1
@@ -446,6 +458,7 @@ export function variableSpans({
             names.get(table) ?? "Table name unavailable",
             file,
             years,
+            ...types.map((type) => typeWords(type, years ?? "")),
             note,
           ]
             .filter(Boolean)

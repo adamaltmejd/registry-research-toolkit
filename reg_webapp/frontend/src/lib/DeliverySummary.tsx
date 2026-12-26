@@ -3,13 +3,14 @@ import { createMemo, For, Show } from "solid-js";
 import type { LogicalOrder } from "./api";
 import { catalogHref } from "./catalog";
 import { catalogNameRead } from "./catalog_names";
+import type { ColumnType } from "./column_type";
 import styles from "./DeliverySummary.module.css";
 import { type DeliveryColumn, deliveryTables } from "./delivery_model";
 import { MANUAL_LABEL } from "./manual_items";
 import { createCatalogNames, createCatalogRead, distinct } from "./reactive";
 import { EntityPill } from "./ui/EntityPill";
 import { NameSkeleton } from "./ui/Skeleton";
-import { type ColumnType, TypePill } from "./ui/TypePill";
+import { TypePill } from "./ui/TypePill";
 
 /** What the order would deliver (the logical order, maintainer ruling Q1,
  * 2026-11-04): per table its columns and years, the years a column does not
