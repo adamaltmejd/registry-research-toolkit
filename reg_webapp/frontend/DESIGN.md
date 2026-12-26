@@ -335,14 +335,14 @@ pure role remaps.
 - **Status (`err`, `warn`, `info`, `ok` and their `-bg` tints):** the only other
   chromatic chrome, each paired with a glyph and text. A timeline marks no coding
   change ("Drop them", maintainer, dogfood 2026-11-05, #2319). Never use a `-bg` tint as a text color, and never use a status
-  hue for emphasis, selection, or brand. `warn` also marks sensitive personal data
-  (Components → Sensitive), a caution like any warning.
+  hue for emphasis, selection, or brand. Sensitive personal data is marked in `info`,
+  as the order's note about it is (Components → Sensitive).
 - **Categorical (`cat-reg` teal, `cat-table` moss, `cat-var` indigo; `cat-id` sienna,
   `cat-type` slate):** the `Pill` hues. An entity's: a register teal, a table moss, a
   variable and a variable group one indigo, told apart only by the kind pill's word
   ("Variable", "Variable group"); a column has no hue, it is the white pill
   (maintainer, #2399, approved 2026-11-11). `cat-id` is an identifier's Type pill and `cat-type` every other column
-  type's (maintainer ruling 2026-11-10, quoted in PR #2391). The sensitive pill takes `warn`, the
+  type's (maintainer ruling 2026-11-10, quoted in PR #2391). The sensitive pill takes `info`, the
   one status hue on a pill. Fill and border take the
   raw hue (10 % and 35 %), the glyph its `-ink` stop; the text is always `text`, on
   every hued pill, and a pill link's underline is the text colour (maintainer, #2399, approved 2026-11-11).
@@ -1770,8 +1770,9 @@ grow new visual language meanwhile.
 - **Sensitive (`ui/Sensitive`):** sensitive is a fact of the variable, never of a year
   or a table ("If a variable is sensitive all its years are sensitive", maintainer
   ruling, 2026-12-26), so it has no row in the facts and no years.
-  Two forms of one glyph, a shield with an exclamation mark in `warn`: the shape and the
-  words carry it, never the colour alone. The **pill** follows the Type pills in a
+  Two forms of one glyph, a shield with an exclamation mark in `info`, the blue of the
+  order's "Sensitive personal data" note, since `warn` means a warning elsewhere (COS,
+  2026-12-26): the shape and the words carry it, never the colour alone. The **pill** follows the Type pills in a
   variable's or group's head: "Sensitive" on a variable's page and where every member of a
   group is marked, "Some sensitive" where only some are, none where none is (maintainer
   ruling 2026-12-26, relayed in the COS's brief). The **marker** ("Can't we get all this

@@ -19,7 +19,7 @@
   height: 24px;
   margin-block: -4px;
   border-radius: var(--radius-sm);
-  color: var(--warn);
+  color: var(--info);
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;
