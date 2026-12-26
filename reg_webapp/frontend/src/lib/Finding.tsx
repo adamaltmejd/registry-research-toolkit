@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
 import pageStyles from "./CatalogNodeView.module.css";
-import { catalogHref, registerOf } from "./catalog";
+import { catalogHref, count, registerOf } from "./catalog";
 import { catalogNameRead } from "./catalog_names";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
@@ -205,7 +205,7 @@ function RelatedVariables(props: {
       >
         <Disclosure
           buttonClass={pageStyles.disclosureButton}
-          label={`${props.refs.length} ${props.refs.length === 1 ? "variable" : "variables"}`}
+          label={count(props.refs.length, "variable")}
         >
           {() => (
             <>
