@@ -38,7 +38,7 @@
   "provenance": {
     "catalog": {
       "release": "dev",
-      "schema": "22"
+      "schema": "23"
     },
     "holdings": {
       "owner": "fixture"

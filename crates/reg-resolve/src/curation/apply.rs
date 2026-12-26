@@ -30,6 +30,8 @@ pub struct Change {
     /// An adopted `set type = "decimal"`, which the integer-code rule leaves alone. An
     /// `assert` states a delivery, so its type is read like a source record's.
     pub pins_type: bool,
+    /// A `set` statement's value for an occurrence, not a delivery an `assert` states.
+    pub by_set: bool,
 }
 
 /// A classification family's served facts, read from its versions' entries.
@@ -421,6 +423,7 @@ fn change(
         value: rendered(winning),
         source_value: rendered(losing),
         pins_type: false,
+        by_set: false,
     })
 }
 
@@ -566,6 +569,7 @@ pub fn apply(
                     value: rendered(&value),
                     source_value: None,
                     pins_type: false,
+                    by_set: false,
                 });
             }
         }
@@ -829,6 +833,7 @@ pub fn apply(
                                 value: rendered(&winning),
                                 source_value: None,
                                 pins_type: false,
+                                by_set: false,
                             });
                         }
                     } else {
@@ -1643,6 +1648,7 @@ fn apply_fields(
             if winning != losing || resolves_conflict || pins {
                 let mut claim = change(context, &after, field, &winning, &losing, period.clone())?;
                 claim.pins_type = pins;
+                claim.by_set = true;
                 out.changes.push(claim);
             }
         }

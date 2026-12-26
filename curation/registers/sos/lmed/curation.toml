@@ -8,21 +8,15 @@ evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_
 
 [[statement]]
 kind = "set"
-subject = "lmed: varunr"
+subject = "var:varunr"
 fields = { "identifier" = false }
-evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!45. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier."
+evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!45. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier.\n\ncatalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!136. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier."
 
 [[statement]]
 kind = "set"
-subject = "lmed-vara: atc"
+subject = "var:atc"
 fields = { "identifier" = false }
 evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!62. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier."
-
-[[statement]]
-kind = "set"
-subject = "lmed-vara: varunr"
-fields = { "identifier" = false }
-evidence = "catalog/source/Socialstyrelsen/Metadata Läkemedelsregistret (LMED)_webb.xlsx#Metadata_variabler!136. Kopplingsvariabel marks a product/code linkage, not a person identifier: the definition describes a drug classification code or item number. Preserve its source linkage evidence; do not classify the occurrence as a personal identifier."
 
 [[statement]]
 kind = "assert"
@@ -1548,15 +1542,15 @@ evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). M
 
 [[statement]]
 kind = "set"
-subject = "lmed: nplpackid"
+subject = "var:nplpackid"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. `lmed-vara` lists the same variable, so the mark stands there too: sensitive is a fact of the variable (maintainer ruling 2026-12-26). `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"
-subject = "lmed: varuid"
+subject = "var:varuid"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. `lmed-vara` lists the same variable, so the mark stands there too: sensitive is a fact of the variable (maintainer ruling 2026-12-26). `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"
@@ -1566,9 +1560,9 @@ evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). M
 
 [[statement]]
 kind = "set"
-subject = "lmed: varunr"
+subject = "var:varunr"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. Marked on the dispensing table only: `lmed-vara` lists products and describes no person. `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
+evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug. Socialstyrelsen states no sensitivity. `lmed-vara` lists the same variable, so the mark stands there too: sensitive is a fact of the variable (maintainer ruling 2026-12-26). `atc` is held on `lmed-vara` alone, so it is not marked (COS decision 2026-12-25, what stays unmarked after #3112)."
 
 [[statement]]
 kind = "set"

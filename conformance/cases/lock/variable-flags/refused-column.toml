@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "t: E"
+fields = { sensitive = true }
+evidence = "A flag on a column."

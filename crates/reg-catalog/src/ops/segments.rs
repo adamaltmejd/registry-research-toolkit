@@ -140,9 +140,13 @@ pub struct Segment {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     coded: Option<String>,
+    /// Sensitive personal data (GDPR articles 9 and 10), the same on every row of the
+    /// variable; absent when nothing states it.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     sensitive: Option<bool>,
+    /// The variable names a unit, the same on every row of it; absent when nothing
+    /// states it.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     identifier: Option<bool>,
@@ -435,10 +439,13 @@ fn listed(
     // After the held rows, so years no catalog segment covers carry them too.
     let special = special_values(origins, variable)?;
     let spelling = code_spelling(origins.iter(), variable)?;
+    let (sensitive, identifier) = flags(origins, variable)?;
     for row in &mut rows {
         variable.clone_into(&mut row.segment.variable);
         row.segment.special_values.clone_from(&special);
         row.segment.code_spelling = spelling;
+        row.segment.sensitive = sensitive;
+        row.segment.identifier = identifier;
     }
     Ok(with_wording(&runs, rows))
 }
@@ -491,6 +498,28 @@ pub(super) fn code_spelling<'a>(
         }
     }
     Ok(None)
+}
+
+/// The variable's `(sensitive, identifier)` over every origin, the marked side winning.
+pub(super) fn flags(
+    origins: &[Connection],
+    variable: &str,
+) -> Result<(Option<bool>, Option<bool>), Error> {
+    let (mut sensitive, mut identifier) = (None, None);
+    for conn in origins {
+        let stated = conn
+            .query_row(
+                "SELECT sensitive, identifier FROM variable WHERE pid = ?",
+                [variable],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()?;
+        if let Some((s, i)) = stated {
+            sensitive = sensitive.max(s);
+            identifier = identifier.max(i);
+        }
+    }
+    Ok((sensitive, identifier))
 }
 
 /// The public id of the `table` narrowing, checked to be in the variable's register.
@@ -552,8 +581,7 @@ fn segment_rows(
     table: Option<&str>,
 ) -> Result<Vec<Row>, Error> {
     let sql = "SELECT s.id, t.pid, s.start, s.end, sp.exact, s.dtype, s.length, s.date_encoding,
-                s.valueset_id, cv.pid, s.coded, s.sensitive, s.identifier,
-                s.role, s.state,
+                s.valueset_id, cv.pid, s.coded, s.role, s.state,
                 n.body, nullif(r.qualifier, '')
          FROM segment s
            JOIN tbl t ON t.id = s.table_id
@@ -586,12 +614,10 @@ fn segment_rows(
                         .map(|e| Encoding::parse(&e).expect("an admitted encoding")),
                     classification: row.get(9)?,
                     coded: stated(row.get(10)?, "unknown"),
-                    sensitive: row.get(11)?,
-                    identifier: row.get(12)?,
-                    role: row.get(13)?,
-                    state: stated(row.get(14)?, "clear"),
-                    release: row.get(15)?,
-                    release_qualifier: row.get(16)?,
+                    role: row.get(11)?,
+                    state: stated(row.get(12)?, "clear"),
+                    release: row.get(13)?,
+                    release_qualifier: row.get(14)?,
                     ..Segment::default()
                 },
             })

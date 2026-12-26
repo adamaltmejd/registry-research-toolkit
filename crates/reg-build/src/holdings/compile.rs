@@ -32,7 +32,7 @@ pub(super) struct Segment {
 pub(super) fn segments(db: &Connection) -> Result<Vec<Segment>> {
     rows(
         db,
-        "SELECT t.pid,v.pid,s.start,s.end,sp.exact,s.role,s.state,s.dtype,s.length,t.timeless,n.body,s.identifier
+        "SELECT t.pid,v.pid,s.start,s.end,sp.exact,s.role,s.state,s.dtype,s.length,t.timeless,n.body,v.identifier
       FROM segment s JOIN tbl t ON t.id=s.table_id JOIN variable v ON v.id=s.variable_id
       JOIN spelling sp ON sp.id=s.spelling_id LEFT JOIN release r ON r.id=s.release_id
       LEFT JOIN text n ON n.id=r.name_text ORDER BY t.pid,v.pid,s.start,n.body",

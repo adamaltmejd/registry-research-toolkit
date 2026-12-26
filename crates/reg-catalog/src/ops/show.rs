@@ -371,6 +371,15 @@ pub enum Show {
         #[serde(skip_serializing_if = "Option::is_none")]
         #[schema(nullable = false)]
         code_spelling: Option<CodeSpelling>,
+        /// Sensitive personal data (GDPR articles 9 and 10), as its `segments` rows
+        /// have it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schema(nullable = false)]
+        sensitive: Option<bool>,
+        /// Names a unit, as its `segments` rows have it.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        #[schema(nullable = false)]
+        identifier: Option<bool>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         sets: Vec<ShowMembership>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -2062,6 +2071,7 @@ fn variable(
     let origins = server.catalog.origins()?;
     let special_values = segments::special_values(&origins, &entity.pid)?;
     let code_spelling = segments::code_spelling(&origins, &entity.pid)?;
+    let (sensitive, identifier) = segments::flags(&origins, &entity.pid)?;
     Ok(Show::Variable {
         fqid: entity.pid.clone(),
         name,
@@ -2070,6 +2080,8 @@ fn variable(
         description,
         special_values,
         code_spelling,
+        sensitive,
+        identifier,
         sets: memberships(conn, entity.id, "set")?
             .into_iter()
             .filter(|set| server.catalog.serves("set", &set.fqid))

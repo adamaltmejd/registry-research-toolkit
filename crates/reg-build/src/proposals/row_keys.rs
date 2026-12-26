@@ -45,7 +45,10 @@ pub(super) fn generate(registers: &mut [Resolved]) -> Result<(), String> {
                 .collect();
             partial(r, t, &keyed, &mut findings);
             let identifiers: Vec<usize> = (0..r.variables.len())
-                .filter(|&v| in_table(&r.variables[v], t).any(|s| s.identifier == Some(true)))
+                .filter(|&v| {
+                    r.variables[v].identifier == Some(true)
+                        && in_table(&r.variables[v], t).next().is_some()
+                })
                 .collect();
             if identifiers.is_empty() {
                 continue;
@@ -67,9 +70,14 @@ pub(super) fn generate(registers: &mut [Resolved]) -> Result<(), String> {
                 };
                 // Only an identifier key covers a period: a keyed period column (id plus
                 // time) must not hide years whose unit id is unkeyed.
+                let keyed_identifiers: Vec<usize> = keyed
+                    .iter()
+                    .copied()
+                    .filter(|v| identifiers.contains(v))
+                    .collect();
                 let unkeyed = gaps(
-                    &periods(&identifiers, |s| s.identifier == Some(true)),
-                    periods(&keyed, |s| s.row_key && s.identifier == Some(true)),
+                    &periods(&identifiers, |_| true),
+                    periods(&keyed_identifiers, |s| s.row_key),
                 );
                 if !unkeyed.is_empty() {
                     findings.push(Finding {

@@ -96,14 +96,13 @@ pub(crate) fn apply(
             continue;
         };
         let decimal = dtype == "decimal";
-        let qualifies = segment.identifier != Some(true)
+        let qualifies = variables[v].identifier != Some(true)
             && segment.classification.is_none()
             && members.iter().all(|&i| {
                 let o = &resolved[i].occurrence;
                 o.dtype.as_deref() == Some(dtype)
                     && o.coded != Some(false)
                     && o.classification.is_none()
-                    && o.identifier != Some(true)
                     && !(decimal && pinned(&resolved[i]))
                     && o.valueset.as_deref().is_some_and(|hash| {
                         valuesets.get(hash).is_some_and(|set| {

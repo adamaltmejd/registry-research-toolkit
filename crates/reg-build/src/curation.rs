@@ -905,6 +905,7 @@ fn inventory(root: &Path, records: &[Record]) -> Result<Applied> {
                     value: reg_resolve::curation::apply::rendered(&value),
                     source_value: None,
                     pins_type: false,
+                    by_set: false,
                 },
                 statement: statement.hash.clone(),
             });

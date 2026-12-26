@@ -2392,9 +2392,9 @@ evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). M
 
 [[statement]]
 kind = "set"
-subject = "par-tv: ar"
+subject = "var:ar"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. PAR_TV defines it as the year the compulsory care period ended. Socialstyrelsen states no sensitivity."
+evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. PAR_TV defines it as the year the compulsory care period ended; PAR_SV states the discharge year and PAR_OV the visit year of the same variable. Each says in which year care was given, as the care dates do (maintainer ruling 2026-12-25), and sensitive is a fact of the variable (maintainer ruling 2026-12-26). Socialstyrelsen states no sensitivity."
 
 [[statement]]
 kind = "set"
@@ -2422,25 +2422,7 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 
 [[statement]]
 kind = "set"
-subject = "par-tv: typ where label = 'Markör för avvikning'"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
-
-[[statement]]
-kind = "set"
-subject = "par-tv: typ where label = 'Markör för permission'"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
-
-[[statement]]
-kind = "set"
-subject = "par-tv: typ where label = 'Markör för yttre orsakskod'"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
-
-[[statement]]
-kind = "set"
-subject = "par-tv: typ where label = 'Psykiatrisk vårdform'"
+subject = "var:typ"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states compulsory psychiatric care or care under LVM: its form, grounds, dates or course. Socialstyrelsen states no sensitivity."
 

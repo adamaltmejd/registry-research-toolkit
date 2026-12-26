@@ -522,9 +522,7 @@ struct Seg {
     valueset: String,
     state: String,
     coded: String,
-    sensitive: Option<i64>,
     date_encoding: Option<String>,
-    identifier: Option<i64>,
     role: String,
     row_key: bool,
 }
@@ -534,15 +532,13 @@ impl Seg {
         json!({"table": self.table, "release": self.release,
                "start": iso_day(self.start), "end": iso_day(self.end),
                "spelling": self.spelling, "dtype": self.dtype, "valueset": self.valueset,
-               "state": self.state, "coded": self.coded, "sensitive": self.sensitive,
-               "identifier": self.identifier, "role": self.role,
+               "state": self.state, "coded": self.coded, "role": self.role,
                "row_key": self.row_key, "date_encoding": self.date_encoding})
     }
 
     fn text(&self) -> String {
-        let flag = |v: Option<i64>| v.map_or_else(|| "-".to_owned(), |v| v.to_string());
         format!(
-            "{}{} {} {} dtype={} vs={} {} coded={} sensitive={} identifier={} {} row_key={} date_encoding={}",
+            "{}{} {} {} dtype={} vs={} {} coded={} {} row_key={} date_encoding={}",
             self.table,
             self.release
                 .as_deref()
@@ -553,8 +549,6 @@ impl Seg {
             self.valueset.get(..12).unwrap_or(&self.valueset),
             self.state,
             self.coded,
-            flag(self.sensitive),
-            flag(self.identifier),
             self.role,
             u8::from(self.row_key),
             self.date_encoding.as_deref().unwrap_or("-")
@@ -596,7 +590,7 @@ fn segments(conn: &Connection) -> Result<BTreeMap<String, BTreeSet<Seg>>> {
         conn,
         &format!(
             "SELECT v.pid, t.pid, s.start, s.end, sp.exact, s.dtype, coalesce(vs.hash, ''),
-                    s.state, s.coded, s.sensitive, s.identifier, s.role, {row_key}, {release},
+                    s.state, s.coded, s.role, {row_key}, {release},
                     {encoding}
              FROM segment s
              JOIN variable v ON v.id = s.variable_id
@@ -616,12 +610,10 @@ fn segments(conn: &Connection) -> Result<BTreeMap<String, BTreeSet<Seg>>> {
                     valueset: r.get(6)?,
                     state: r.get(7)?,
                     coded: r.get(8)?,
-                    sensitive: r.get(9)?,
-                    identifier: r.get(10)?,
-                    role: r.get(11)?,
-                    row_key: r.get(12)?,
-                    release: r.get(13)?,
-                    date_encoding: r.get(14)?,
+                    role: r.get(9)?,
+                    row_key: r.get(10)?,
+                    release: r.get(11)?,
+                    date_encoding: r.get(12)?,
                 },
             ))
         },
@@ -895,6 +887,27 @@ fn spellings(conn: &Connection) -> Result<BTreeMap<String, String>> {
     Ok(rows.into_iter().collect())
 }
 
+/// Each variable's `(sensitive, identifier)`.
+type Flags = BTreeMap<String, (Option<i64>, Option<i64>)>;
+
+/// Before schema 23 each segment stated its
+/// own, and a variable was marked where any of its segments was.
+fn flags(conn: &Connection) -> Result<Flags> {
+    let stated: bool = conn.query_row(
+        "SELECT count(*) = 1 FROM pragma_table_info('variable') WHERE name = 'sensitive'",
+        [],
+        |r| r.get(0),
+    )?;
+    let sql = if stated {
+        "SELECT pid, sensitive, identifier FROM variable"
+    } else {
+        "SELECT v.pid, max(s.sensitive), max(s.identifier)
+         FROM variable v JOIN segment s ON s.variable_id = v.id GROUP BY v.pid"
+    };
+    let rows = query(conn, sql, |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?))))?;
+    Ok(rows.into_iter().collect())
+}
+
 /// Each described variable's description, and whether curation wrote it. One a rule took
 /// from the provider's text (`description-default`) is printed by `--json` only.
 fn descriptions(conn: &Connection) -> Result<BTreeMap<String, (String, bool)>> {
@@ -926,6 +939,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
     let (old_descriptions, new_descriptions) = (descriptions(&p.old)?, descriptions(&p.new)?);
     let (old_specials, new_specials) = (specials(&p.old)?, specials(&p.new)?);
     let (old_spellings, new_spellings) = (spellings(&p.old)?, spellings(&p.new)?);
+    let (old_flags, new_flags) = (flags(&p.old)?, flags(&p.new)?);
     let rows = row_texts(&p.old)?.zip(row_texts(&p.new)?);
     let notes = quality_notes(&p.old)?.zip(quality_notes(&p.new)?);
     let (no_segs, no_runs) = (BTreeSet::new(), BTreeSet::new());
@@ -993,6 +1007,17 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
         if old != new {
             facets.insert("code_spelling".into(), json!({"old": old, "new": new}));
             lines.push(format!("  code_spelling: {} → {}", show(old), show(new)));
+        }
+        let flag = |v: Option<i64>| v.map_or_else(|| "-".to_owned(), |v| v.to_string());
+        let (old, new) = (
+            old_flags.get(pid).copied().unwrap_or_default(),
+            new_flags.get(pid).copied().unwrap_or_default(),
+        );
+        for (name, old, new) in [("sensitive", old.0, new.0), ("identifier", old.1, new.1)] {
+            if old != new {
+                facets.insert(name.into(), json!({"old": old, "new": new}));
+                lines.push(format!("  {name}: {} → {}", flag(old), flag(new)));
+            }
         }
         if !run_old.is_empty() || !run_new.is_empty() {
             let n = run_old.len().max(run_new.len());

@@ -885,6 +885,38 @@ fn states_value_set(
     })
 }
 
+/// A `var:` `set` of `sensitive` and `identifier` alone. Every occurrence takes such a fact,
+/// so which of two differently labelled ones it means is no question.
+fn states_variable_flags(statement: &Statement) -> bool {
+    matches!(
+        statement,
+        Statement::Set { subject: Address::Variable(_), fields, .. }
+            if stated_fields(fields)
+                .keys()
+                .all(|field| matches!(field.as_str(), "sensitive" | "identifier"))
+    )
+}
+
+/// An `assert` and a `var:` statement of one flag that say the same do not overlap: the
+/// statement is about the variable, the asserted delivery one of its occurrences. Saying
+/// the opposite, they do.
+fn restates_asserted_flag(statement: &Statement, claim: &apply::Change) -> bool {
+    let Statement::Set {
+        subject: Address::Variable(_),
+        fields,
+        ..
+    } = statement
+    else {
+        return false;
+    };
+    let stated = match claim.field.as_str() {
+        "sensitive" => fields.sensitive,
+        "identifier" => fields.identifier,
+        _ => None,
+    };
+    !claim.by_set && stated.is_some_and(|flag| claim.value == Some(flag.to_string()))
+}
+
 fn effects(statement: &Statement) -> BTreeSet<String> {
     match statement {
         // Breaks add up like links: two on one subject overlap only with the same text.
@@ -1111,7 +1143,10 @@ pub fn applied_conflicts(
         let field = BTreeSet::from([claim.field.clone()]);
         for &(index, row) in by_locator.get(&claim.locator).into_iter().flatten() {
             let (effects, sources) = &evaluated[index];
-            if index == statement || effects.is_disjoint(&field) {
+            if index == statement
+                || effects.is_disjoint(&field)
+                || restates_asserted_flag(statements[index].0, claim)
+            {
                 continue;
             }
             let (selected, spans) = &sources[row];
@@ -1894,7 +1929,8 @@ pub fn resolve(
                     subject: Address::Variable(_),
                     ..
                 }
-            ) {
+            ) && !states_variable_flags(statement)
+            {
                 let addresses_variable = matches!(
                     address,
                     Address::Variable(_) | Address::TableVariable { .. }

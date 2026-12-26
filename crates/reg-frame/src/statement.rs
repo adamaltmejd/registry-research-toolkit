@@ -369,6 +369,14 @@ impl SetFields {
         } else if self.axes.is_some() {
             return Err("set-axes-subject: axes require a set: subject".into());
         }
+        if (self.sensitive.is_some() || self.identifier.is_some())
+            && !matches!(subject, Address::Variable(_))
+        {
+            return Err(
+                "set-flag-subject: sensitive and identifier are facts of a variable; state them on var:<id>"
+                    .into(),
+            );
+        }
         if let Some(series_break) = &self.series_break {
             if !only(&["series_break"]) {
                 return Err(

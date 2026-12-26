@@ -159,7 +159,11 @@ CREATE TABLE variable (
   definition_text INTEGER REFERENCES text(id),
   description_text INTEGER REFERENCES text(id),       -- one curated variable description
   code_spelling   TEXT CHECK (code_spelling = 'undotted'), -- curated; NULL: unknown
-  start           INTEGER NOT NULL,       -- hull of its segments
+  -- Facts of the variable, over all its occurrences; NULL: nothing states them.
+  -- What each source said is on occurrence (and its override's source_value).
+  sensitive       INTEGER CHECK (sensitive IN (0,1)),
+  identifier      INTEGER CHECK (identifier IN (0,1)),
+  start          INTEGER NOT NULL,       -- hull of its segments
   end             INTEGER NOT NULL,
   CHECK (start < end)
 ) STRICT;
@@ -263,8 +267,6 @@ CREATE TABLE segment (
   valueset_id      INTEGER REFERENCES valueset(id),
   class_version_id INTEGER REFERENCES class_version(id),
   coded            TEXT NOT NULL CHECK (coded IN ('yes','no','unknown')),
-  sensitive        INTEGER CHECK (sensitive IN (0,1)),
-  identifier       INTEGER CHECK (identifier IN (0,1)),
   role             TEXT NOT NULL CHECK (role IN ('time_start','time_stop','time_point','measure','code','label')),
   row_key          INTEGER NOT NULL CHECK (row_key IN (0,1)),  -- curated (`set row_key`); never from identifier
   state            TEXT NOT NULL CHECK (state IN ('clear','ambiguous','preliminary')),

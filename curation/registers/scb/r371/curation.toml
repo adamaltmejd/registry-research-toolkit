@@ -33441,3 +33441,15 @@ kind = "set"
 subject = "var:rehabpenning-och-aktivitetsstod"
 fields = { "sensitive" = false }
 evidence = "Not sensitive: A sum that joins a sickness, disability or work-injury payment with others tells no illness (COS answer of 2026-12-26 on sums such as TARBUT). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TREHAKT. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "individregister: SREDSA @2018 where key = 'v29587'"
+fields = { "variable" = "skattereduktion-sjuk-aktivitet" }
+evidence = "FASIT 2018 (release r15736) lists SREDSA under VarId 29587 \"Skattereduktion för gåva\", which SCB marks sensitive there and in no other year. From 2019 FASIT delivers the gift reduction as SREDGAVA and SREDSA as VarId 39337 \"Skattereduktion för sjuk- och aktivitetsersättning\", a reduction that began in 2018 and that IOT and LINDA deliver as SREDSA that year. The 2018 column is the sickness and activity compensation reduction under the wrong VarId: two meanings, so it leaves the gift variable (maintainer ruling 2026-12-26)."
+
+[[statement]]
+kind = "set"
+subject = "individregister: SREDSA @2018 where key = 'v29587'"
+fields = { "label" = "Skattereduktion för sjuk- och aktivitetsersättning", "definition" = "Skattereduktion för personer med sjuk- och aktivitetsersättning." }
+evidence = "The 2018 column is the reduction SCB names so from 2019 (VarId 39337); its 2018 listing carries the gift reduction's texts."

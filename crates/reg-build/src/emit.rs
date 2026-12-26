@@ -906,6 +906,8 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     variable
                         .code_spelling
                         .map_or(Cell::Null, |s| Cell::Str(s.as_str().into())),
+                    flag(variable.sensitive),
+                    flag(variable.identifier),
                     Cell::Int(start(&variable.hull.0)),
                     Cell::Int(end(&variable.hull.1)),
                 ],
@@ -978,8 +980,6 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                         opt_int(segment.valueset.as_deref().map(|h| valueset_id[h])),
                         opt_int(segment.classification.as_deref().map(classification_id)),
                         Cell::Str(segment.coded.into()),
-                        flag(segment.sensitive),
-                        flag(segment.identifier),
                         Cell::Str(segment.role.into()),
                         Cell::Int(i64::from(segment.row_key)),
                         Cell::Str(segment.state.into()),

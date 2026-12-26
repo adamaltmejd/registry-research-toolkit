@@ -4946,7 +4946,8 @@
             "description": "On a data holder's catalog, the file the holder has the column in."
           },
           "identifier": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "The variable names a unit, the same on every row of it; absent when nothing\nstates it."
           },
           "length": {
             "type": "integer",
@@ -4967,7 +4968,8 @@
             "type": "string"
           },
           "sensitive": {
-            "type": "boolean"
+            "type": "boolean",
+            "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it."
           },
           "space": {
             "type": "string",
@@ -5404,6 +5406,10 @@
               "fqid": {
                 "type": "string"
               },
+              "identifier": {
+                "type": "boolean",
+                "description": "Names a unit, as its `segments` rows have it."
+              },
               "kind": {
                 "type": "string",
                 "enum": [
@@ -5427,6 +5433,10 @@
               "register": {
                 "type": "string",
                 "description": "The register's fqid."
+              },
+              "sensitive": {
+                "type": "boolean",
+                "description": "Sensitive personal data (GDPR articles 9 and 10), as its `segments` rows\nhave it."
               },
               "series_breaks": {
                 "type": "array",

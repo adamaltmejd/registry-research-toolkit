@@ -6570,12 +6570,6 @@ evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\")
 
 [[statement]]
 kind = "set"
-subject = "arbetsorsakade-besvar: ANMALVA where key = 'v17410' and release = 'r3065'"
-fields = { "sensitive" = true }
-evidence = "The 2010 column of anmalan-senaste-12-manader, listed as ANMALVA in the export and moved here by its spelling statement, which the var: statement does not reach. Same ruling and reason as that statement: a variable is marked in every year or in none."
-
-[[statement]]
-kind = "set"
 subject = "var:anmalan-till-forsakringskassan-har-gjorts-eller-om-nej-orsak"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value is about an accident or work injury behind the person's complaints, or its report to Försäkringskassan, so it states the injury or complaint. Column label: \"Anmälan till försäkringskassan har gjorts eller om nej orsak till varför inte gjorts\". SCB's export states it not sensitive; that flag answers a different question."
