@@ -1030,3 +1030,15 @@ kind = "set"
 subject = "var:forsta-behorighetsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum för körkort ursprungligen utfärdat. Första behörighetsdatum för körkort (alla nivåer), ÅÅÅÅMMDD\""
+
+[[statement]]
+kind = "set"
+subject = "var:alkohol"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data relating to criminal offences. The value states whether a driver in the accident was suspected of being under the influence of alcohol or another substance. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kod-for-personskada"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The codes give the person's injury: dead, seriously injured, slightly injured or uninjured. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
