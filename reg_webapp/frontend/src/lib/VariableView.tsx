@@ -147,8 +147,13 @@ function VariablePage(props: {
   };
   const names = createMemo(() => registerSubjectNames(register().data));
   const rows = () => props.segments ?? [];
+  // A variable is served its flag with the page, so the pill does not wait for
+  // its years. A group's members carry theirs on their rows, served with it.
   const sensitive = () =>
-    props.subjects.filter((subject) => isSensitive(subject.segments)).length;
+    props.node.kind === "variable"
+      ? Number(props.node.sensitive === true)
+      : props.subjects.filter((subject) => isSensitive(subject.segments))
+          .length;
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
   // which names none.

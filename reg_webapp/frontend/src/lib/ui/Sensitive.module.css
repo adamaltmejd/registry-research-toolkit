@@ -23,11 +23,11 @@
   fill: none;
   stroke: currentColor;
   stroke-width: 1.2;
-  stroke-linecap: round;
 }
 .mark:focus-visible {
   outline: none;
-  /* Inset: a lane name's overflow (the ellipsis) would clip a ring. */
+  /* Inset: the target meets the name, whose last letter an outer ring would
+     cross. */
   box-shadow: var(--focus-ring-inset);
 }
 
@@ -46,4 +46,6 @@
   font-family: var(--font-ui);
   font-size: var(--text-sm);
   font-weight: 400;
+  /* The marker's tooltip stands in the name's line, which does not wrap. */
+  white-space: normal;
 }

@@ -707,7 +707,7 @@ function LaneText(props: {
       <Show
         when={props.lane.row === "table" || props.lane.row === "file"}
         fallback={
-          <span class={styles.nameLine}>
+          <div class={styles.nameLine}>
             <Show
               when={props.lane.href}
               fallback={
@@ -744,7 +744,7 @@ function LaneText(props: {
               {"\u2060"}
               <SensitiveMark of={nameId} />
             </Show>
-          </span>
+          </div>
         }
       >
         <span class={styles.tableHead}>

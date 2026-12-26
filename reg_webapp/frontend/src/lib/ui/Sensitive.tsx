@@ -10,7 +10,7 @@ const WORDS = "Sensitive personal data (GDPR articles 9 and 10)";
 const glyph = () => (
   <>
     <path d="M7 1.5 12 3.5V7c0 2.7-2 4.6-5 5.5C4 11.6 2 9.7 2 7V3.5z" />
-    <path d="M7 4.5v3M7 9.5v.1" />
+    <path d="M7 4.5v3M7 9.5v.1" stroke-linecap="round" />
   </>
 );
 
