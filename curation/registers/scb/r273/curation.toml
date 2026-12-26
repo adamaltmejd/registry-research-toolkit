@@ -6137,3 +6137,23 @@ kind = "set"
 subject = "var:orsak-till-deltid-enligt-beslut-om-ratt-till-etableringsplan"
 fields = { "sensitive" = true }
 evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Code 1 is prevented under 5 § förordning (2010:409), which names illness or reduced capacity; child care has its own code. Column label: \"Orsak till deltid enligt beslut om rätt till etableringsplan\". SCB's export states it not sensitive; that flag answers a different question."
+
+# Source marks on values outside GDPR articles 9 and 10, cleared 2026-12-26.
+
+[[statement]]
+kind = "set"
+subject = "var:afaktgar"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Activity support at training or the activity guarantee is a labour-market programme; it states no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AfAktGar. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktivitetsstod-belopp"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Activity support at training or the activity guarantee is a labour-market programme; it states no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AkStod_Belopp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:aktivitetsstod-dagar"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Activity support at training or the activity guarantee is a labour-market programme; it states no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AkStod_Dag. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
