@@ -1,7 +1,6 @@
 import type { JSX } from "@solidjs/web";
 import {
   type Accessor,
-  createEffect,
   createMemo,
   createSignal,
   createUniqueId,
@@ -134,12 +133,16 @@ export function VariableCoverage(props: {
   const [period, setPeriod] = createSignal<ProjectStudyWindow | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [done, setDone] = createSignal<"added" | "removed" | null>(null);
+  /** The first question is asked at once: until its answer a refused column
+   * looks like any other. */
+  let answered = false;
   // A column staged to add is staged to remove once another tab has added it.
   createReloadReset(() => {
     setSelected(new Set<string>());
     setPeriod(null);
     setError(null);
     setDone(null);
+    answered = false;
   });
   // A bound table is read whole for the days its releases share: there a source
   // takes only the releases it names, releaseless rows included. A table with
@@ -163,72 +166,71 @@ export function VariableCoverage(props: {
     Object.entries(sharedDays()).flatMap(([table, read]) =>
       !read.loading && read.value === null ? [table] : [],
     );
-  /** The last answer of what the order refuses, kept while the next is asked,
-   * so a moving thumb does not flash the columns back. A signal, since the
-   * model that reads it also says what to ask next. */
-  const [refused, setRefused] = createSignal<
-    ReadonlyMap<string, ValidationIssue[]>
-  >(new Map());
-  const model = createMemo(() =>
-    coverageModel({
-      subjects: props.subjects,
-      names: props.names,
-      context: props.context,
-      tables: props.tables,
-      validation: props.validation,
-      successions: props.succession.graphs,
-      coverage: props.coverage,
-      sharedDays: new Map(
-        Object.entries(sharedDays()).flatMap(([table, read]) =>
-          read.value ? [[table, read.value] as const] : [],
-        ),
+  /** What the drawing is made of, apart from what is staged and refused. */
+  const inputs = () => ({
+    subjects: props.subjects,
+    names: props.names,
+    context: props.context,
+    tables: props.tables,
+    validation: props.validation,
+    successions: props.succession.graphs,
+    coverage: props.coverage,
+    sharedDays: new Map(
+      Object.entries(sharedDays()).flatMap(([table, read]) =>
+        read.value ? [[table, read.value] as const] : [],
       ),
-      unreadable: new Set(unreadable()),
-      draft: project().draft,
-      allowAdd: props.context !== null,
-      selected: selected(),
-      period: period(),
-      fileOf: props.fileOf,
-      refused: refused(),
-    }),
-  );
+    ),
+    unreadable: new Set(unreadable()),
+    draft: project().draft,
+    allowAdd: props.context !== null,
+    period: period(),
+    fileOf: props.fileOf,
+  });
+  /** A probe names a parallel file's releases, so it waits for their days. */
+  const reading = () =>
+    Object.values(sharedDays()).some((read) => read.loading);
   const [attempt, setAttempt] = createSignal(0);
-  /** The first question is asked at once: until its answer a refused column
-   * looks like any other. */
-  let answered = false;
-  const check = createResource(
-    () => {
-      const { draft } = project();
-      if (!model().live || !draft || !props.tables || props.loading)
-        return null;
-      const probes = model().probes(draft);
-      return probes.length ? JSON.stringify([draft, probes, attempt()]) : null;
-    },
-    async (signal, key) => {
-      if (answered) await quiet(signal);
-      const [draft, probes] = JSON.parse(key) as [ProjectData, Probe[]];
-      return orderRefusals(draft, probes, signal);
-    },
-  );
-  createEffect(
-    () => ({ ...check(), fqids: props.subjects.map((each) => each.fqid) }),
-    ({ loading, data, fqids }) => {
-      if (loading) return;
-      setRefused(data ?? new Map());
-      if (!data) return;
-      answered = true;
-      // A staged add the order refuses is dropped, as one with no years left is.
-      const picks = new Set(
-        fqids.flatMap((fqid) =>
-          [...data.keys()].flatMap((key) =>
-            key.startsWith(`${fqid} `) ? [key.slice(fqid.length + 1)] : [],
-          ),
-        ),
-      );
-      setSelected(
-        (previous) => new Set([...previous].filter((pick) => !picks.has(pick))),
-      );
-    },
+  /** What to ask the order about, from a drawing with nothing staged or
+   * refused: the drawing on screen reads the answer. */
+  const question = createMemo(() => {
+    const { draft } = project();
+    if (!draft || !props.tables || props.loading || reading()) return null;
+    const open = coverageModel({ ...inputs(), selected: new Set() });
+    const probes = open.live ? open.probes(draft) : [];
+    // The probes carry their sources, so an edit elsewhere asks nothing.
+    return probes.length
+      ? JSON.stringify([
+          { ...draft, sources: [], panels: undefined },
+          probes,
+          attempt(),
+        ])
+      : null;
+  });
+  const check = createResource(question, async (signal, key) => {
+    if (answered) await quiet(signal);
+    const [asked, probes] = JSON.parse(key) as [ProjectData, Probe[]];
+    const refusals = await orderRefusals(asked, probes, signal);
+    signal.throwIfAborted();
+    answered = true;
+    // A staged add the order refuses is dropped, as one with no years left is.
+    const picks = probes.flatMap((probe) =>
+      refusals.has(probe.key) ? [probe.pick] : [],
+    );
+    setSelected((previous) =>
+      picks.some((pick) => previous.has(pick))
+        ? new Set([...previous].filter((pick) => !picks.includes(pick)))
+        : previous,
+    );
+    return refusals;
+  });
+  /** The last answer, kept while the next is asked, so a moving thumb does not
+   * flash the columns back (`Probe.key` says what it still answers). */
+  const refused = createMemo<ReadonlyMap<string, ValidationIssue[]>>((kept) => {
+    const { loading, data } = check();
+    return (loading || reading() ? kept : data) ?? new Map();
+  });
+  const model = createMemo(() =>
+    coverageModel({ ...inputs(), selected: selected(), refused: refused() }),
   );
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
@@ -521,7 +523,7 @@ export function VariableCoverage(props: {
           removes={model().removeKeys.length > 0}
           removesDeliveries={model().removesDeliveries}
           held={model().held}
-          checking={check().loading}
+          checking={check().loading || reading()}
           note={model().removalNote}
           onAdd={() => commit("added")}
           onRemove={() => commit("removed")}

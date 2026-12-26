@@ -263,9 +263,23 @@ export function coverageModel({
       .sort(([a, x], [b, y]) => x.localeCompare(y) || svCollator.compare(a, b))
       .map(([file]) => file);
   };
-  // A variable's add in one table or file, as `Probe.key` names it.
-  const addKey = (subject: CoverageSubject, pick: string) =>
-    `${subject.fqid} ${pick}`;
+  // A variable's add in one table or file, as `Probe.key` names it: with what
+  // the order's answer to it rests on, apart from the years to add, so an
+  // answer is not read once the study years or the table's sources changed.
+  const addKey = (
+    { subject, table }: { subject: CoverageSubject; table: string },
+    pick: string,
+  ) =>
+    JSON.stringify([
+      subject.fqid,
+      pick,
+      draft?.catalog,
+      draft?.window,
+      draft?.linkage,
+      draft?.sources.filter(
+        (source) => isCatalogSource(source) && source.table === table,
+      ),
+    ]);
   const spansOf = new Map(
     subjects.map((subject) => [
       subject.fqid,
@@ -293,7 +307,7 @@ export function coverageModel({
                   ...filesOf(binding.columns).map((file) =>
                     fileLane(binding.key, file),
                   ),
-                ].filter((pick) => refused.has(addKey(subject, pick)))
+                ].filter((pick) => refused.has(addKey(binding, pick)))
               : [],
           ),
         ),
@@ -351,7 +365,7 @@ export function coverageModel({
       files.length > 0 ||
       (!bound &&
         selected.has(binding.key) &&
-        !refused.has(addKey(binding.subject, binding.key)));
+        !refused.has(addKey(binding, binding.key)));
     return pressed && taking(binding, files, active).length > 0
       ? [{ binding, bound, files }]
       : [];
@@ -589,8 +603,12 @@ export function coverageModel({
       next.delete(span.binding);
     return next;
   };
-  /** `current` with `writes` added, and the variables new to it. */
-  const write = (current: ProjectData, writes: typeof adds) => {
+  /** `current` with `writes` added over `years`, and the variables new to it. */
+  const write = (
+    current: ProjectData,
+    writes: typeof adds,
+    years: ProjectStudyWindow,
+  ) => {
     if (!tables)
       throw new Error(
         "Table availability is not loaded. Reload the page and try again.",
@@ -602,7 +620,7 @@ export function coverageModel({
     for (const subject of subjects) {
       const own = writes.filter(({ binding }) => binding.subject === subject);
       const adding = own.flatMap(({ binding, files }) =>
-        taking(binding, files, active),
+        taking(binding, files, years),
       );
       if (adding.length === 0) continue;
       const deliveries = own.flatMap(
@@ -626,7 +644,7 @@ export function coverageModel({
         project,
         subject.fqid,
         adding,
-        active,
+        years,
         tables,
         new Map(deliveries),
       );
@@ -635,7 +653,7 @@ export function coverageModel({
     return { project, picks };
   };
   /** What to ask the order about: each add a press can make, as it would write
-   * it. A table the press takes nothing of is asked over the study years, so
+   * it. A column the press takes nothing of is asked over the study years, so
    * one with no data there says so. */
   const probes = (current: ProjectData): Probe[] => {
     const studied = study && studyWindowInterval(study);
@@ -644,12 +662,25 @@ export function coverageModel({
       const binding = bindings.find((each) => each.key === span.binding);
       if (!binding || span.pick.removes) continue;
       const { subject, table } = binding;
-      const key = addKey(subject, span.pick.key);
+      const pick = span.pick.key;
+      const key = addKey(binding, pick);
       const bound = binding.sources.length > 0;
       if (out.has(key) || (bound && !span.offers)) continue;
+      const files = pick === binding.key ? [] : [span.file];
+      // A column the chosen database lacks takes no press and says so already.
+      const inChosen = binding.columns.some((column) =>
+        offered(column).segments.some(
+          (segment) => !files.length || files.includes(fileOf(segment)),
+        ),
+      );
+      if (!inChosen) continue;
+      const years = span.offers
+        ? active
+        : study && taking(binding, files, study).length > 0
+          ? study
+          : null;
       let sources: ProjectCatalogSource[];
-      if (span.offers) {
-        const files = span.pick.key === binding.key ? [] : [span.file];
+      if (years) {
         // A press writes among the table's sources only; the rest of the
         // project would be copied and checked for every add on every move.
         const here = {
@@ -660,9 +691,11 @@ export function coverageModel({
           ),
         };
         try {
-          sources = write(here, [
-            { binding, bound, files },
-          ]).project.sources.flatMap((source) => {
+          sources = write(
+            here,
+            [{ binding, bound, files }],
+            years,
+          ).project.sources.flatMap((source) => {
             if (!isCatalogSource(source)) return [];
             const own = catalogBindings(source).filter(
               (each) => each.variable === subject.fqid,
@@ -688,7 +721,7 @@ export function coverageModel({
           },
         ];
       }
-      out.set(key, { key, sources });
+      out.set(key, { key, pick, sources });
     }
     return [...out.values()];
   };
@@ -720,7 +753,7 @@ export function coverageModel({
   for (const span of spans) {
     const binding = bindings.find((each) => each.key === span.binding);
     if (!binding || span.pick.removes) continue;
-    const issues = refused.get(addKey(binding.subject, span.pick.key));
+    const issues = refused.get(addKey(binding, span.pick.key));
     if (!issues) continue;
     const files = span.pick.key === binding.key ? [] : [span.file];
     const studied = study && yearWindowLabel(study);
@@ -875,7 +908,7 @@ export function coverageModel({
      * variable goes. */
     removesDeliveries: removes.length ? 0 : deliveryCount(drops),
     keepStaged,
-    added: (current: ProjectData) => write(current, adds),
+    added: (current: ProjectData) => write(current, adds, active),
     removed,
   };
 }
