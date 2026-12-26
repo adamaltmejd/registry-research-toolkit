@@ -94,6 +94,8 @@ fn issue(server: &Server, source: usize, table: &str, text: &str, found: Met) ->
             None => alike.push((days, vec![column.to_owned()])),
         }
     }
+    // In the order the message names them.
+    let columns = alike.iter().flat_map(|(_, c)| c.clone()).collect();
     let described: Vec<String> = alike
         .into_iter()
         .map(|(days, columns)| {
@@ -109,6 +111,7 @@ fn issue(server: &Server, source: usize, table: &str, text: &str, found: Met) ->
         table: Some(table.to_owned()),
         period: Some(server.period(first, last)),
         related_fqids: found.variables.into_iter().map(str::to_owned).collect(),
+        columns,
         ..Issue::new(
             IssueLevel::Warning,
             "quality_note",

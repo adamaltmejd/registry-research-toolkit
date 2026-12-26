@@ -70,11 +70,11 @@ fn check_case(case: &Path) -> Result<(), String> {
         }
         // Fails if steward `order` drops the holdings stage's warnings (a
         // `mapping_caveat`) that the order file carries. `order` names them; the order
-        // file carries the bare finding.
+        // file carries the bare finding, without names or `columns`.
         if ordered != 200 {
             return Err(format!("order: {ordered} {logical}"));
         }
-        let names = ["variable_name", "table_name", "successor_name"];
+        let served = ["variable_name", "table_name", "successor_name", "columns"];
         let bare: Vec<Value> = logical["data"]["findings"]
             .as_array()
             .into_iter()
@@ -84,7 +84,7 @@ fn check_case(case: &Path) -> Result<(), String> {
             .map(|finding| {
                 let mut finding = finding.clone();
                 if let Some(map) = finding.as_object_mut() {
-                    map.retain(|key, _| !names.contains(&key.as_str()));
+                    map.retain(|key, _| !served.contains(&key.as_str()));
                 }
                 finding
             })

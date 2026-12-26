@@ -11,6 +11,7 @@ import {
   createCatalogRead,
 } from "./reactive";
 import { Disclosure } from "./ui/Disclosure";
+import { EntityPill } from "./ui/EntityPill";
 import { rise } from "./ui/rise";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
@@ -29,15 +30,57 @@ import {
 // of the table card it concerns, or under the project's verdict when it has no
 // card (#1906). A notice, so a StatusRow in the finding's tone.
 
-/** The finding's title. Its stable code, the identifier people cite, is in a
- * tooltip that opens on hover after a delay or at once on focus; pressing the
- * title copies the code. */
-function FindingTitle(props: { title: string; code: string | null }) {
+/** The columns of a finding about several, by the names a researcher types: all
+ * of up to four, else three and how many more, so a list of findings scans. */
+function ColumnNames(props: { columns: readonly string[] }) {
+  const shown = () =>
+    props.columns.length > 4 ? props.columns.slice(0, 3) : props.columns;
+  const more = () => props.columns.length - shown().length;
+  return (
+    <>
+      <For each={shown()}>
+        {(column) => (
+          <>
+            {" "}
+            <EntityPill entity="column" name={column} />
+          </>
+        )}
+      </For>
+      {more() > 0 ? ` and ${more()} more` : ""}
+    </>
+  );
+}
+
+/** The finding's title, with the columns it is about. Its stable code, the
+ * identifier people cite, is in a tooltip that opens on hover after a delay or
+ * at once on focus; pressing the title copies the code. */
+function FindingTitle(props: {
+  title: string;
+  columns: readonly string[] | undefined;
+  code: string | null;
+}) {
   const [copied, setCopied] = createSignal(false);
+  const Words = () => (
+    <>
+      {props.title}
+      <Show when={props.columns}>
+        {(columns) => (
+          <>
+            {":"}
+            <ColumnNames columns={columns()} />
+          </>
+        )}
+      </Show>
+    </>
+  );
   return (
     <Show
       when={props.code}
-      fallback={<strong class={styles.title}>{props.title}</strong>}
+      fallback={
+        <strong class={styles.title}>
+          <Words />
+        </strong>
+      }
     >
       {(code) => (
         <>
@@ -66,7 +109,7 @@ function FindingTitle(props: { title: string; code: string | null }) {
                 );
               }}
             >
-              {props.title}
+              <Words />
             </TooltipTrigger>
             <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
               <code class={styles.code}>{code()}</code>
@@ -177,7 +220,16 @@ export function IssueLink(props: {
         ]
           .filter(Boolean)
           .map((part) => `${part}: `)
-          .join("") + plain(issueTitle(props.issue))}
+          .join("")}
+        <Show when={props.issue.columns}>
+          {(columns) => (
+            <>
+              <ColumnNames columns={columns()} />
+              {": "}
+            </>
+          )}
+        </Show>
+        {plain(issueTitle(props.issue))}
         {/* One finding per filter entry under one title: the entry tells
           their links apart. */}
         <Show when={place().entry}>
@@ -220,6 +272,7 @@ export function LocatedIssue(props: {
         <div class={styles.body}>
           <FindingTitle
             title={plain(issueTitle(props.issue))}
+            columns={props.issue.columns}
             code={props.issue.code}
           />
           {/* A project table is named by the catalog table it reads, as on

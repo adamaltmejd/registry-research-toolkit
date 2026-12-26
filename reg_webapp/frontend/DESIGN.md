@@ -1541,7 +1541,11 @@ grow new visual language meanwhile.
   change no verdict and get no link. A finding that covers several of a table's columns
   names them ("Variable:" for one), more than four behind an "N variables" disclosure;
   until the names land it shows a `Skeleton`, then "Name unavailable" for one still
-  missing (new rule, proposed by the implementer).
+  missing (new rule, proposed by the implementer). A finding the server gives `columns`
+  (a quality note, an unconfirmed end of coverage) names them in column pills, in its
+  title after a colon and in its link between the table and the title: up to four, else
+  the first three and "and N more", so a list of links can be scanned (new rule, proposed
+  by the implementer).
 - **Project page** (`/project`, maintainer ruling Q1, 2026-11-04): the `h1` "Project"
   with no breadcrumb repeating it, the name field, then "Download project_data.json" and a
   ghost "Discard", which asks first in a `Dialog` ("Download project_data.json first…", or

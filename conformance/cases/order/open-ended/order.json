@@ -60,6 +60,7 @@
     {
       "level": "info",
       "code": "coverage_end_unstated",
+      "columns": ["Y", "Z"],
       "path": "/sources/0",
       "message": "demo/opn: the provider states no end year, so data for 2019 to 2020 is not confirmed",
       "source": "s",

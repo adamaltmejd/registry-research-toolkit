@@ -496,7 +496,13 @@ pub struct NamedIssue {
     variable_name: Option<String>,
     table_name: Option<String>,
     successor_name: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    columns: Vec<String>,
 }
+
+/// What `columns` holds in a served finding.
+const COLUMNS: &str = "The column names, as the order gives them, that a \
+    `coverage_end_unstated` or a `quality_note` is about. Absent when none.";
 
 /// `NamedIssue`'s fields and their descriptions, after `Issue`'s.
 const ISSUE_NAMES: [(&str, &str); 3] = [
@@ -527,7 +533,7 @@ const RELATED: &str = "The other variables a finding is about: those a `period_c
 /// `additionalProperties: false` (`deny_unknown_fields`) would refuse the names.
 impl utoipa::PartialSchema for NamedIssue {
     fn schema() -> RefOr<Schema> {
-        use utoipa::openapi::schema::{ObjectBuilder, SchemaType, Type};
+        use utoipa::openapi::schema::{ArrayBuilder, ObjectBuilder, SchemaType, Type};
         let RefOr::T(Schema::Object(mut object)) = Issue::schema() else {
             unreachable!("Issue's schema is an inline object");
         };
@@ -551,6 +557,13 @@ impl utoipa::PartialSchema for NamedIssue {
             );
             object.required.push(name.into());
         }
+        object.properties.insert(
+            "columns".into(),
+            ArrayBuilder::new()
+                .items(ObjectBuilder::new().schema_type(Type::String))
+                .description(Some(COLUMNS))
+                .into(),
+        );
         RefOr::T(Schema::Object(object))
     }
 }
@@ -569,10 +582,11 @@ impl NamedIssue {
             variable_name: None,
             table_name: None,
             successor_name: None,
+            columns: Vec::new(),
         }
     }
 
-    fn name(issue: Issue, names: &Names) -> Self {
+    fn name(mut issue: Issue, names: &Names) -> Self {
         let of = |kind, fqid: &Option<String>| fqid.as_ref().and_then(|f| names.get(kind, f));
         Self {
             variable_name: of(Named::Variable, &issue.variable),
@@ -580,6 +594,7 @@ impl NamedIssue {
             // A replaced variable's successor, or an undated succession's table.
             successor_name: of(Named::Variable, &issue.successor_fqid)
                 .or_else(|| of(Named::Table, &issue.successor_fqid)),
+            columns: std::mem::take(&mut issue.columns),
             issue,
         }
     }
@@ -1259,15 +1274,19 @@ fn check_source(
         own_count += added;
         checked.findings[..own_count].sort_by_key(Issue::key);
     }
-    group_unstated(&mut checked.findings, own_count);
+    group_unstated(server, &mut checked, own_count);
     checked.row_keys = row_keys;
     Ok(checked)
 }
 
 /// One `coverage_end_unstated` per table and days, among the source's own findings (the
-/// first `own`), naming its variables in `related_fqids`: an open provider end is a fact
-/// about the table, met by every column ordered from it.
-fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
+/// first `own`), naming its variables in `related_fqids` and their ordered columns in
+/// `columns`: an open provider end is a fact about the table, met by every column ordered
+/// from it.
+fn group_unstated(server: &Server, checked: &mut Checked, own: usize) {
+    let Checked {
+        findings, entries, ..
+    } = checked;
     let mut rest = Vec::with_capacity(findings.len());
     let mut grouped: Vec<Issue> = Vec::new();
     for mut finding in findings.split_off(own) {
@@ -1300,6 +1319,25 @@ fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
         }
         finding.related_fqids = vec![variable];
         grouped.push(finding);
+    }
+    for group in &mut grouped {
+        let days = group
+            .period
+            .as_ref()
+            .expect("a window's days")
+            .days(server.open);
+        for variable in &group.related_fqids {
+            for entry in entries.iter() {
+                if entry.variable == *variable
+                    && group.table.as_ref() == Some(&entry.table)
+                    && !reg_core::days::overlap(&[entry.period.days(server.open)], &[days])
+                        .is_empty()
+                    && !group.columns.contains(&entry.spelling)
+                {
+                    group.columns.push(entry.spelling.clone());
+                }
+            }
+        }
     }
     if !grouped.is_empty() {
         findings.extend(grouped);
