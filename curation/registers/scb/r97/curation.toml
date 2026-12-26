@@ -33743,12 +33743,6 @@ evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tell
 
 [[statement]]
 kind = "set"
-subject = "var:livranta-harledd"
-fields = { "sensitive" = false }
-evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PLIVRTA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
-
-[[statement]]
-kind = "set"
 subject = "var:pension-och-livranta-skattefri"
 fields = { "sensitive" = false }
 evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tells no illness or disability. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PPENSSF. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
@@ -33769,7 +33763,7 @@ evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tell
 kind = "set"
 subject = "var:privat-pensionsforsakring-livranta"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: A private pension or annuity tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: The sum joins private pensions with annuities and does not say which was paid, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"

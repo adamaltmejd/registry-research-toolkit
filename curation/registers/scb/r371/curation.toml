@@ -33095,8 +33095,8 @@ evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintaine
 [[statement]]
 kind = "set"
 subject = "var:karenstid-sjukforsakringsavgift-bkarens"
-fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states the waiting period for sickness benefit; SCB marks the FASIT column on some deliveries, and the same content takes the same mark. The source marks it sensitive on some of its tables or years only; one variable takes one mark."
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Waiting days are a term of insurance that a person chooses or holds; they state no sickness (COS answer of 2026-12-26). SCB's UnikaRegisterVariabler states KansligVariabel = 1 on BKARENS. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
@@ -33404,7 +33404,7 @@ evidence = "Not sensitive: A sum of pensions, or of pensions and annuities, tell
 kind = "set"
 subject = "var:privat-pensionsforsakring-livranta"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: A private pension or annuity tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP and PSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: The sum joins private pensions with annuities and does not say which was paid, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on PKUSLSP and PSLSP. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"

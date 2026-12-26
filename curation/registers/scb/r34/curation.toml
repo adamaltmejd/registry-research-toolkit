@@ -5540,12 +5540,6 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: karens_foretagare @..2009"
-fields = { "sensitive" = true }
-evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A519\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
-
-[[statement]]
-kind = "set"
 subject = "individer: arbskers @..2009"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A506\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
@@ -26230,3 +26224,9 @@ kind = "set"
 subject = "var:tillfalligt-franvarande"
 fields = { "sensitive" = false }
 evidence = "Not sensitive: The value says that the person counts as temporarily absent on a Försäkringskassan payment of any of several kinds, parental and sickness benefit among them; it does not say which, so it tells no illness. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on TFranv and BTFranv. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+
+[[statement]]
+kind = "set"
+subject = "var:karens-foretagare"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: Waiting days are a term of insurance that a person chooses or holds; they state no sickness (COS answer of 2026-12-26). SCB's LISA variable list (lisa-variabellista-total-t-o-m-2024-2025.xlsx, Individ!A519) marks Karens_Foretagare \"Ja\" under Känslig1. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Karens_Foretagare. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
