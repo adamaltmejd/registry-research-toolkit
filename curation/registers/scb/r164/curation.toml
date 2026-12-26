@@ -3018,3 +3018,39 @@ kind = "set"
 subject = "var:eurosympat-foregaende-undersokning"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states how the person voted, or would vote, in a referendum. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:eu-sympati"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the person is for or against Swedish membership of the EU. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:eu-sympati-foregaende-undersokning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the person is for or against Swedish membership of the EU. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:installning-till-nato"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states the person's view on Swedish membership of Nato. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:asikt-sveriges-coronastrategi"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states the person's view on Sweden's coronavirus strategy. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sveriges-utveckling"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the person thinks Sweden is heading the right or the wrong way. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:nojd-med-valresultatet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the person is satisfied with the result of the parliamentary election. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

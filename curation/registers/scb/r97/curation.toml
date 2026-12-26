@@ -33641,7 +33641,7 @@ evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys
 kind = "set"
 subject = "var:kyrkoavgift-inklusive-begravningsavgift"
 fields = { "sensitive" = true }
-evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The church fee falls only on members, so the value states membership of the Church of Sweden. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the church fee and the burial fee together. The sum includes a fee only members of the Church of Sweden pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
 
 [[statement]]
 kind = "set"
@@ -33702,15 +33702,3 @@ kind = "set"
 subject = "var:bvhem7z"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Code 1 is \"Hemförsäkring ingår i fackföreningsavgift\", which only a union member can answer. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ufackav"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. SCB's texts give the amount as the year's fee to a union and an unemployment fund. The union part falls only on members, so the value tells membership, as the church and burial fee sum does. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:partnerskap"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning a person's sexual orientation. Code 3 is Partnerskap: registered partnership was open only to couples of the same sex. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

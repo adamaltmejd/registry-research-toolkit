@@ -19412,9 +19412,3 @@ kind = "set"
 subject = "var:kfack2"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who were not union members at the last interview: whether they are now. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:kassa"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The question is \"Om ej fackligt ansluten: Tillhör du erkänd arbetslöshetskassa?\": it is asked of those who are not union members, so an answer states that the person is not one, as the fee for people outside the church states non-membership. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

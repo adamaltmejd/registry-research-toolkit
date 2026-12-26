@@ -13679,9 +13679,3 @@ kind = "set"
 subject = "hushall-1999-2001: {PKOEN2,PKOEN3,PKOEN4,PKOEN5,PKOEN6,PKOEN7,PKOEN8} @1999..2001"
 fields = { value_set_drop = ["K", "M"] }
 evidence = "COS decision 2026-12-24 (#3107). SCB attaches its union list 'Kön alfa-num' to a float(53) column, which cannot hold K or M. The list keeps 1 = man, 2 = kvinna and the empty code for a missing value."
-
-[[statement]]
-kind = "set"
-subject = "var:utgift-fackavg-a-kassa"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the household's expense for union fees and unemployment fund fees. The union part falls only on members, so the value tells membership, as the church and burial fee sum does. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

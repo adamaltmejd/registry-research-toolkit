@@ -8791,15 +8791,3 @@ kind = "set"
 subject = "var:utvandringsdatum"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the variable's own text states the encoding. Operationell definition: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD\""
-
-[[statement]]
-kind = "set"
-subject = "var:civilstandsdatum-partnerdatum"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning a person's sexual orientation. The column holds the date of a registered partnership, so a value states one: registered partnership was open only to couples of the same sex. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:alder-vid-handelsen-partneralder"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning a person's sexual orientation. The column holds the partner's age at a registered partnership, so a value states one: registered partnership was open only to couples of the same sex. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
