@@ -17,7 +17,7 @@
 .mark {
   width: 24px;
   height: 24px;
-  margin-block: -3px;
+  margin-block: -4px;
   border-radius: var(--radius-sm);
   color: var(--warn);
   fill: none;

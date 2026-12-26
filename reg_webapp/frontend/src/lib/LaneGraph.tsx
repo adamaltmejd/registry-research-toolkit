@@ -309,6 +309,32 @@ export function LaneGraph(props: Props) {
                 width={width()}
                 breaks={breaks().map((mark) => mark.at)}
               />
+              <Show when={!g().stacked && g().coverageY !== null}>
+                <span
+                  class={styles.coverageCaption}
+                  style={{
+                    top: `${g().coverageY}px`,
+                    height: `${COVERAGE_HEIGHT}px`,
+                    width: `${g().nameWidth}px`,
+                  }}
+                >
+                  <Show
+                    when={props.coverage?.caption}
+                    fallback={<span aria-hidden="true">Years</span>}
+                  >
+                    <span
+                      class={styles.named}
+                      title={props.coverage?.caption}
+                      aria-hidden="true"
+                    >
+                      {props.coverage?.caption}
+                    </span>
+                  </Show>
+                  <Show when={props.coverage?.sensitive}>
+                    <SensitiveMark />
+                  </Show>
+                </span>
+              </Show>
               {/* Two conditions: a read of the overlay with the geometry would build
                   the slider again on every step. */}
               <Show when={g().coverageY !== null}>
@@ -337,32 +363,6 @@ export function LaneGraph(props: Props) {
                   />
                 )}
               </For>
-              <Show when={!g().stacked && g().coverageY !== null}>
-                <span
-                  class={styles.coverageCaption}
-                  style={{
-                    top: `${g().coverageY}px`,
-                    height: `${COVERAGE_HEIGHT}px`,
-                    width: `${g().nameWidth}px`,
-                  }}
-                >
-                  <Show
-                    when={props.coverage?.caption}
-                    fallback={<span aria-hidden="true">Years</span>}
-                  >
-                    <span
-                      class={styles.named}
-                      title={props.coverage?.caption}
-                      aria-hidden="true"
-                    >
-                      {props.coverage?.caption}
-                    </span>
-                  </Show>
-                  <Show when={props.coverage?.sensitive}>
-                    <SensitiveMark />
-                  </Show>
-                </span>
-              </Show>
               <Show when={props.single} fallback={lanes(g)}>
                 <RadioGroup
                   aria-label={props.label}
@@ -693,6 +693,7 @@ function LaneText(props: {
   top?: number;
 }) {
   const subId = createUniqueId();
+  const nameId = createUniqueId();
   let name: HTMLElement | undefined;
   createFocusOnce(
     () => name,
@@ -726,6 +727,7 @@ function LaneText(props: {
                   ref={(node) => {
                     name = node;
                   }}
+                  id={nameId}
                   class={styles.nameText}
                   title={props.lane.name}
                   // The focus target of a member's address, said in words.
@@ -738,6 +740,7 @@ function LaneText(props: {
             >
               {(href) => (
                 <a
+                  id={nameId}
                   class={["link", styles.nameText]}
                   href={href()}
                   // The line under the name tells lanes of one name apart.
@@ -749,7 +752,7 @@ function LaneText(props: {
               )}
             </Show>
             <Show when={props.lane.sensitive}>
-              <SensitiveMark />
+              <SensitiveMark of={nameId} />
             </Show>
           </span>
         }

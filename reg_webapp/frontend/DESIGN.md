@@ -1768,17 +1768,20 @@ grow new visual language meanwhile.
     words ("Words"; #2071). An identifier takes `cat-id`, every other type `cat-type`
     (maintainer ruling 2026-11-10, quoted in PR #2391).
 - **Sensitive (`ui/Sensitive`):** sensitive is a fact of the variable, never of a year
-  or a table (maintainer ruling 2026-12-26), so it has no row in the facts and no years.
+  or a table ("If a variable is sensitive all its years are sensitive", maintainer
+  ruling, 2026-12-26), so it has no row in the facts and no years.
   Two forms of one glyph, a shield with an exclamation mark in `warn`: the shape and the
   words carry it, never the colour alone. The **pill** follows the Type pills in a
   variable's or group's head: "Sensitive" on a variable's page and where every member of a
-  group is marked, "Some sensitive" where only some are, none where none is (maintainer,
-  2026-12-26). The **marker** is the glyph alone in a 24 px target, after the variable's
+  group is marked, "Some sensitive" where only some are, none where none is (maintainer
+  ruling 2026-12-26, relayed in the COS's brief). The **marker** ("Can't we get all this
+  into the timeline view with a tiny marker?", maintainer, 2026-12-26) is the glyph alone in a 24 px target, after the variable's
   name in its `Timeline`: after the coverage row's name on a variable's page (the pane
   and stacked heading alike), after each marked member's name on a group's page. Both open
   one tooltip, "Sensitive personal data (GDPR articles 9 and 10)", on hover, on focus and
   on a press (a `toggleable` UI SDK `Tooltip`, so a touch screen opens it too); the
-  words are the marker's accessible name. No legend. A project's cards show neither.
+  words are the marker's accessible name, and on a group's page the member's name describes
+  it. No legend. A project's cards show neither.
 - **FilterChip:** a real checkbox whose face is the pill it filters by: a register's
   table or database pill at the pill's size, which it keeps when on (#2110), neutral at rest (`surface`, `border`, the hue on the
   glyph alone) and `accent-bg` with an `accent` border and `accent-ink` text when on, so

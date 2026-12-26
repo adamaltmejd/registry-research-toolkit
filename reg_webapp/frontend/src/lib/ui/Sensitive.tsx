@@ -26,10 +26,13 @@ function Words() {
 
 /** The marker by a sensitive variable's name (DESIGN.md → Components →
  * Sensitive): the glyph alone, named by the words. */
-export function SensitiveMark() {
+export function SensitiveMark(props: {
+  /** The id of the variable's name, where the page marks several. */
+  of?: string;
+}) {
   return (
-    <Tooltip toggleable delay={0}>
-      <TooltipTrigger class={styles.mark} aria-label={WORDS}>
+    <Tooltip toggleable delay={0} type="label">
+      <TooltipTrigger class={styles.mark} aria-describedby={props.of}>
         <svg viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
           {glyph()}
         </svg>
