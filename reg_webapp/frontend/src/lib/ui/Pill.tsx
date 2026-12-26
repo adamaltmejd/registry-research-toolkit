@@ -4,10 +4,10 @@ import styles from "./Pill.module.css";
 import type { ColumnState } from "./types";
 
 /** The pill hues: an entity's (register, table, variable, the white column),
- * a column type's (identifier, every other type), and a steward's database's
- * (no hue). #2391, #2399, #2110. */
+ * a column type's (identifier, every other type), a steward's database's
+ * (no hue) and the sensitive mark's. #2391, #2399, #2110. */
 export type PillTone =
-  "reg" | "table" | "var" | "column" | "id" | "type" | "database";
+  "reg" | "table" | "var" | "column" | "id" | "type" | "database" | "sensitive";
 
 /**
  * The one pill (DESIGN.md → Components → Pill): a glyph in its hue's ink, the

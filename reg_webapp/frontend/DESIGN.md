@@ -296,7 +296,8 @@ releases, and a table's row keys (Operator Q2, #2252). The one exception is a ta
 whose releases share years (SCB's CIS waves): its project card offers the releases
 that share the source's years, by the name `show` gives them, since an order must name
 them (new rule, proposed by the implementer). A fact that is not stated has
-no row. A yes/no fact (identifier, sensitive) shows only when yes.
+no row. A yes/no fact (identifier, sensitive) shows only when yes: an identifier as
+its Type pill, a sensitive variable as its pill (Components → Sensitive).
 
 ## Colors
 
@@ -334,13 +335,15 @@ pure role remaps.
 - **Status (`err`, `warn`, `info`, `ok` and their `-bg` tints):** the only other
   chromatic chrome, each paired with a glyph and text. A timeline marks no coding
   change ("Drop them", maintainer, dogfood 2026-11-05, #2319). Never use a `-bg` tint as a text color, and never use a status
-  hue for emphasis, selection, or brand.
+  hue for emphasis, selection, or brand. Sensitive personal data is marked in `info`,
+  as the order's note about it is (Components → Sensitive).
 - **Categorical (`cat-reg` teal, `cat-table` moss, `cat-var` indigo; `cat-id` sienna,
   `cat-type` slate):** the `Pill` hues. An entity's: a register teal, a table moss, a
   variable and a variable group one indigo, told apart only by the kind pill's word
   ("Variable", "Variable group"); a column has no hue, it is the white pill
   (maintainer, #2399, approved 2026-11-11). `cat-id` is an identifier's Type pill and `cat-type` every other column
-  type's (maintainer ruling 2026-11-10, quoted in PR #2391). Fill and border take the
+  type's (maintainer ruling 2026-11-10, quoted in PR #2391). The sensitive pill takes `info`, the
+  one status hue on a pill. Fill and border take the
   raw hue (10 % and 35 %), the glyph its `-ink` stop; the text is always `text`, on
   every hued pill, and a pill link's underline is the text colour (maintainer, #2399, approved 2026-11-11).
 - **Graph marks:** no line or arrow joins spans or lanes (→ Time). A
@@ -665,7 +668,8 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   its address (new rule, proposed by the implementer). Then, on a register's,
   variable's, group's or classification's page one row of same-size pills under the
   breadcrumb: the kind ("Register", "Variable", "Variable group", each with its glyph),
-  then on a variable's or group's page its Type pills; a classification's page has no kind pill
+  then on a variable's or group's page its Type pills and its sensitive pill; a
+  classification's page has no kind pill
   (#2317). Then the `h1`, with no member-of line: the breadcrumb names the register
   (#2317). Then facets as a labelled row, the actions row, then definitions, then the
   `Timeline`, then the list of variables or columns, then source documents. A catalog
@@ -721,8 +725,9 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   between two members stands them in one block, with a line under the newer one's name;
   one that leaves the group is a link
   below the `Timeline` (see Time). The facts are Table (above), Type,
-  Classification, Sensitive (only when yes; an identifier is its Type pill) and Topics
-  (maintainer 2026-11-04); how a date is written and its special values are in the
+  Classification and Topics (maintainer 2026-11-04); sensitive is a pill beside the Type
+  pills, and on a group only some of whose members are sensitive, a marker by their names
+  in the `Timeline` (Components → Sensitive); how a date is written and its special values are in the
   Values panel (see Time). Role, coding, state, temporality, storage and period are not
   shown. They sit in the page's head on both pages, never in a lane (#2319). Type is one
   `TypePill` per type the columns are written as, with the years inside only where it
@@ -1763,6 +1768,24 @@ grow new visual language meanwhile.
     only where the type changes over time. The words are the catalog types in plain
     words ("Words"; #2071). An identifier takes `cat-id`, every other type `cat-type`
     (maintainer ruling 2026-11-10, quoted in PR #2391).
+- **Sensitive (`ui/Sensitive`):** sensitive is a fact of the variable, never of a year
+  or a table ("If a variable is sensitive all its years are sensitive", maintainer
+  ruling, 2026-12-26), so it has no row in the facts and no years.
+  Two forms of one glyph, a shield with an exclamation mark in `info`, the blue of the
+  order's "Sensitive personal data" note, since `warn` means a warning elsewhere
+  (maintainer ruling 2026-12-26, relayed in the COS's brief): the shape and the words
+  carry it, never the colour alone. The **pill** follows the Type pills in a variable's or
+  group's head: "Sensitive" on a variable's page and where every member of a group is
+  marked, "Some sensitive" where only some are, none where none is. The **marker** is the
+  glyph alone in a 24 px target, after the name of each marked member in the `Timeline`
+  of a "Some sensitive" group, and nowhere else: where every member is marked, and on a
+  variable's page, the pill says it (maintainer ruling 2026-12-26, relayed in the COS's
+  brief). It stays with the name's last word, never on a line alone; a word with no room for
+  both runs past the name column, as a longer word does. Both open one
+  tooltip, "Sensitive personal data (GDPR articles 9 and 10)", on hover, on focus and on a
+  press (a `toggleable` UI SDK `Tooltip`, so a touch screen opens it too); the words are
+  the marker's accessible name, and the member's name describes it. No legend. A
+  project's cards show neither.
 - **FilterChip:** a real checkbox whose face is the pill it filters by: a register's
   table or database pill at the pill's size, which it keeps when on (#2110), neutral at rest (`surface`, `border`, the hue on the
   glyph alone) and `accent-bg` with an `accent` border and `accent-ink` text when on, so

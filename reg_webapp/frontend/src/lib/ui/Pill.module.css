@@ -95,6 +95,13 @@ a.pill:focus-visible {
   --tone-ink: var(--cat-type-ink);
 }
 
+/* A sensitive variable: the hue of the order's note about it, with its glyph
+   and word. */
+.sensitive {
+  --tone-hue: var(--info);
+  --tone-ink: var(--info);
+}
+
 /* A steward's database (#2110, maintainer 2026-11-11, approved in the held
    summary mock-up): no entity hue, since a database is where a table is held,
    not a catalog entity; `surface` and `border`, the name muted at weight 400. */

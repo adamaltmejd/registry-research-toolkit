@@ -233,9 +233,32 @@ a.nameText {
 
 /* Its lane grows, so a long name and its line wrap instead of cutting
    members of one long name to the same few words. */
-.detailed > .nameText,
+.detailed .nameText,
 .detailed > .sub {
   white-space: normal;
+}
+
+/* A box only where a marker follows the name. */
+.nameLine {
+  display: contents;
+}
+
+/* The marker stays with the name's last word. The line itself cannot break,
+   so none falls between the name and the marker; the name still wraps between
+   its words. A last word with no room for both runs past the column, as a word
+   longer than the column does. */
+.nameLine:has(> button) {
+  display: block;
+  /* The name's own line, so a marked row is no taller than another. */
+  font-size: var(--text-sm);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.nameLine:has(> button) > .nameText {
+  display: inline;
+}
+.nameLine > button {
+  vertical-align: middle;
 }
 
 .mono {
@@ -472,7 +495,8 @@ a.nameText {
   padding-top: var(--space-2);
 }
 
-.graph[data-stacked] .name[data-row="heading"] .nameText {
+.graph[data-stacked] .name[data-row="heading"] .nameText,
+.graph[data-stacked] .name[data-row="heading"] .nameLine:has(> button) {
   font-size: var(--text-h3);
 }
 

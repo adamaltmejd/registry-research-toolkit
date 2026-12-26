@@ -36,6 +36,7 @@ import { coverageMarks } from "./period";
 import type { ProjectStudyWindow } from "./project_data";
 import { EntityPill } from "./ui/EntityPill";
 import { rise } from "./ui/rise";
+import { SensitiveMark } from "./ui/Sensitive";
 
 type Axis = [number, number];
 
@@ -680,6 +681,7 @@ function LaneText(props: {
   top?: number;
 }) {
   const subId = createUniqueId();
+  const nameId = createUniqueId();
   let name: HTMLElement | undefined;
   createFocusOnce(
     () => name,
@@ -705,35 +707,44 @@ function LaneText(props: {
       <Show
         when={props.lane.row === "table" || props.lane.row === "file"}
         fallback={
-          <Show
-            when={props.lane.href}
-            fallback={
-              <span
-                ref={(node) => {
-                  name = node;
-                }}
-                class={styles.nameText}
-                title={props.lane.name}
-                // The focus target of a member's address, said in words.
-                tabindex={props.focus ? -1 : undefined}
-                aria-current={props.focus ? "true" : undefined}
-              >
-                {props.lane.name}
-              </span>
-            }
-          >
-            {(href) => (
-              <a
-                class={["link", styles.nameText]}
-                href={href()}
-                // The line under the name tells lanes of one name apart.
-                aria-describedby={props.lane.sub ? subId : undefined}
-                title={props.lane.name}
-              >
-                {props.lane.name}
-              </a>
-            )}
-          </Show>
+          <div class={styles.nameLine}>
+            <Show
+              when={props.lane.href}
+              fallback={
+                <span
+                  ref={(node) => {
+                    name = node;
+                  }}
+                  id={nameId}
+                  class={styles.nameText}
+                  title={props.lane.name}
+                  // The focus target of a member's address, said in words.
+                  tabindex={props.focus ? -1 : undefined}
+                  aria-current={props.focus ? "true" : undefined}
+                >
+                  {props.lane.name}
+                </span>
+              }
+            >
+              {(href) => (
+                <a
+                  id={nameId}
+                  class={["link", styles.nameText]}
+                  href={href()}
+                  // The line under the name tells lanes of one name apart.
+                  aria-describedby={props.lane.sub ? subId : undefined}
+                  title={props.lane.name}
+                >
+                  {props.lane.name}
+                </a>
+              )}
+            </Show>
+            <Show when={props.lane.sensitive}>
+              {/* U+2060, a word joiner: no line breaks between name and marker. */}
+              {"\u2060"}
+              <SensitiveMark of={nameId} />
+            </Show>
+          </div>
         }
       >
         <span class={styles.tableHead}>

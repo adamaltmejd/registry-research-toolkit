@@ -24,11 +24,7 @@ const facts = (
   term: string;
   of: (row: CatalogSegment) => SegmentFact<() => JSX.Element>;
 }[] => [
-  // An identifier shows as the Identifier type pill, so it has no row here.
-  {
-    term: "Sensitive",
-    of: (row) => (row.sensitive ? { key: "yes", value: () => "Yes" } : null),
-  },
+  // An identifier and a sensitive variable show as pills, so neither has a row.
   // The codes themselves have their own section; only the classification
   // they code is a fact here: its family once, whose page lists the versions
   // (#2319), else the version, by the name the server serves (never derived
@@ -155,6 +151,11 @@ export function FactYears(props: {
     </span>
   );
 }
+
+/** Whether the variable these rows are of is sensitive, which every row says
+ * alike. */
+export const isSensitive = (segments: readonly CatalogSegment[]) =>
+  segments.some((segment) => segment.sensitive === true);
 
 /** A segment's type as the catalog states it, or null where it states none (no
  * pill). An identifier column shows as Identifier whatever it is stored as

@@ -8,6 +8,8 @@ import type { ColumnState } from "./ui/types";
 export interface LaneModel {
   id: string;
   name: string;
+  /** A sensitive member of a group that has others too: the marker by its name. */
+  sensitive?: boolean;
   /** The line under the name: what tells this lane from its neighbours. */
   sub?: { text: string; mono?: boolean } | null;
   /** A second line: which databases have a one-table group member. */

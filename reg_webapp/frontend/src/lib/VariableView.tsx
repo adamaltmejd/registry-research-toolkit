@@ -32,6 +32,7 @@ import { laneBreaks, type PlacedBreak, placeBreaks } from "./series_breaks";
 import { Definitions } from "./ui/Definitions";
 import { EntityPill } from "./ui/EntityPill";
 import { Panel } from "./ui/Panel";
+import { SensitivePill } from "./ui/Sensitive";
 import { ValuesPanel } from "./ValuesPanel";
 import { createSuccession, VariableCoverage } from "./VariableCoverage";
 import variableStyles from "./VariableView.module.css";
@@ -39,6 +40,7 @@ import {
   type ClassFamilies,
   FactYears,
   groupFact,
+  isSensitive,
   segmentFacts,
   TypePills,
 } from "./variable_facts";
@@ -105,7 +107,7 @@ function createClassFamilies() {
 }
 
 /** The one page of a variable and of a group (DESIGN.md → Detail pane, #2319):
- * the kind and Type pills, the `h1`, the facts of every column, the
+ * the kind, Type and sensitive pills, the `h1`, the facts of every column, the
  * description, the coverage drawing with the add flow, the values and the
  * documents. Only the kind pill and the address tell the two apart. */
 function VariablePage(props: {
@@ -145,6 +147,13 @@ function VariablePage(props: {
   };
   const names = createMemo(() => registerSubjectNames(register().data));
   const rows = () => props.segments ?? [];
+  // A variable is served its flag with the page, so the pill does not wait for
+  // its years. A group's members carry theirs on their rows, served with it.
+  const sensitive = () =>
+    props.node.kind === "variable"
+      ? Number(props.node.sensitive === true)
+      : props.subjects.filter((subject) => isSensitive(subject.segments))
+          .length;
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
   // which names none.
@@ -207,7 +216,14 @@ function VariablePage(props: {
     <article class={styles.page}>
       <Definitions
         kind={props.node.kind === "set" ? "group" : "variable"}
-        pills={<TypePills segments={rows()} />}
+        pills={
+          <>
+            <TypePills segments={rows()} />
+            <Show when={sensitive() > 0}>
+              <SensitivePill some={sensitive() < props.subjects.length} />
+            </Show>
+          </>
+        }
         title={props.node.name}
         facets={props.facets}
         definitions={definitions()}
@@ -333,6 +349,11 @@ export function GroupView(props: {
 }) {
   const [attempt, setAttempt] = createSignal(0);
   const group = createMemo(() => groupLanes(props.node));
+  /** A marker tells members apart: none where all are sensitive, which the
+   * pill says. */
+  const mixed = createMemo(
+    () => !group().lanes.every(({ member }) => isSensitive(member.segments)),
+  );
   const subjects = createMemo((): CoverageSubject[] =>
     group().lanes.map(({ member, title, sub }) => ({
       fqid: member.fqid,
@@ -341,6 +362,7 @@ export function GroupView(props: {
       lane: {
         name: title,
         sub,
+        sensitive: mixed() && isSensitive(member.segments),
         // A member's name and line wrap whether or not it has a description.
         wrap: true,
         // One that only repeats the name is not shown twice.
