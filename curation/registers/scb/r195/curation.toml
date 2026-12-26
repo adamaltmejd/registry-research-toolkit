@@ -2092,247 +2092,247 @@ evidence = "COS decision 2026-12-24 (numeric columns with category codes, #3097)
 kind = "set"
 subject = "var:aktuellt-antal-anstallda"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AnstAE. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on AnstAE. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-anstje"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on anstJe. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on anstJe. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-syssa"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SyssA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SyssA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-syssa98"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-syssa98u"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssa98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-syssf"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:aktuellt-antal-anstallda-syssf98"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on syssf98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:arbetsstalle-storleksklass"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SGrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SGrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:arbetsstallets-storleksklass-stkl"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Stkl. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Stkl. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:bransch"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:grov-sektorindelning"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on privoff. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on privoff. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:institutionell-sektor"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Inst. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Inst. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-astlan"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on astlan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on astlan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-ksjulan"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjulan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjulan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-lan"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-lan98"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-lan98t"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-lan98u"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lan98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lan-lanf"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lanf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lanf. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:lansgrupp"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lgrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on lgrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1_2007. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1_2007. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-2siffer"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bransch. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-bgr98"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-bgr98n"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98n. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98n. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-bgr98t"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98t. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-bgr98u"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98u. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-bgr98x"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98x. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on bgr98x. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-ng1"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NG1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-nggr1"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-nggr1-2002"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-nggr2"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgGr2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-nggr2-2002"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on nggr2_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on nggr2_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-ngs1"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NGS1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NGS1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-ngs1-2002"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgS1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on NgS1_2002. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-rams"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjusni. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Ksjusni. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-sni1"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Sni1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on Sni1. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-sni2"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sni2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sni2. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgren-snia"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SniA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on SniA. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgrupp"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ngrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on ngrp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:naringsgrupp-snigrupp"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on snigrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on snigrupp. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
 subject = "var:sektor-organisation"
 fields = { "sensitive" = false }
-evidence = "Not sensitive: An industry, sector, size, county or head count of an employer or workplace says nothing about a person. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sektor. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
+evidence = "Not sensitive: A county, industry, sector, workplace size or head count is in neither article. SCB's UnikaRegisterVariabler states KansligVariabel = 1 on sektor. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, being in a health register does not make a variable sensitive, and where a source states the flag otherwise a statement quotes it."
 
 [[statement]]
 kind = "set"
