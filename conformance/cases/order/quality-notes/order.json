@@ -106,6 +106,13 @@
       "period": { "end": "2020-01-01", "start": "2017-01-01" },
       "related_fqids": ["demo/kval/alfa", "demo/kval/beta"],
       "columns": ["Alfa", "Beta"],
+      "quality_note": {
+        "text": "Variabeln avrådes.\nSe bilagan.",
+        "listed": [
+          { "columns": ["Alfa"], "periods": [{ "end": "2019-01-01", "start": "2017-01-01" }] },
+          { "columns": ["Beta"], "periods": [{ "end": "2020-01-01", "start": "2018-01-01" }] }
+        ]
+      },
       "source": "s",
       "successor_fqid": null,
       "successor_name": null,
@@ -122,6 +129,12 @@
       "period": { "end": "2020-01-01", "start": "2019-01-01" },
       "related_fqids": ["demo/kval/alfa"],
       "columns": ["Alfa"],
+      "quality_note": {
+        "text": "Variabeln avrådes.\nSe bilagan.",
+        "listed": [
+          { "columns": ["Alfa"], "periods": [{ "end": "2020-01-01", "start": "2019-01-01" }] }
+        ]
+      },
       "source": "v",
       "successor_fqid": null,
       "successor_name": null,

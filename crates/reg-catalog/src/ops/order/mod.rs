@@ -42,8 +42,8 @@ use reg_core::project::{
 use reg_core::{Interval, IssueLevel, merge, overlap};
 use rusqlite::Connection;
 use serde::Serialize;
-use utoipa::ToSchema;
-use utoipa::openapi::{RefOr, Schema};
+use utoipa::{PartialSchema, ToSchema};
+use utoipa::openapi::{Ref, RefOr, Schema};
 
 use serde_json::Value;
 
@@ -490,6 +490,7 @@ fn blocked(server: &Server, findings: Vec<Issue>) -> Result<Error, Error> {
 }
 
 pub use reg_core::issue::Issue;
+use reg_core::issue::OrderQualityNote;
 
 /// A finding with the names of the catalog entities it is about, next to their ids.
 /// The MONA order file carries the bare `Issue`: names are for readers.
@@ -502,6 +503,8 @@ pub struct NamedIssue {
     successor_name: Option<String>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     columns: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    quality_note: Option<OrderQualityNote>,
 }
 
 /// What `columns` holds in a served finding.
@@ -570,6 +573,10 @@ impl utoipa::PartialSchema for NamedIssue {
                 .description(Some(COLUMNS))
                 .into(),
         );
+        object.properties.insert(
+            "quality_note".into(),
+            Ref::from_schema_name(OrderQualityNote::name()).into(),
+        );
         RefOr::T(Schema::Object(object))
     }
 }
@@ -577,6 +584,8 @@ impl utoipa::PartialSchema for NamedIssue {
 impl ToSchema for NamedIssue {
     fn schemas(schemas: &mut Vec<(String, RefOr<Schema>)>) {
         <Issue as ToSchema>::schemas(schemas);
+        schemas.push((OrderQualityNote::name().into(), OrderQualityNote::schema()));
+        <OrderQualityNote as ToSchema>::schemas(schemas);
     }
 }
 
@@ -589,6 +598,7 @@ impl NamedIssue {
             table_name: None,
             successor_name: None,
             columns: Vec::new(),
+            quality_note: None,
         }
     }
 
@@ -601,6 +611,7 @@ impl NamedIssue {
             successor_name: of(Named::Variable, &issue.successor_fqid)
                 .or_else(|| of(Named::Table, &issue.successor_fqid)),
             columns: std::mem::take(&mut issue.columns),
+            quality_note: issue.quality_note.take(),
             issue,
         }
     }

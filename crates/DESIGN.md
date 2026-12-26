@@ -4554,7 +4554,10 @@ judgement.
   `related_fqids`, its message naming each column with its met days, and `period` from the
   first to the last of them. Those are the ordered days the provider's row covers, never
   the years of a fault the text names, which the message must not suggest: it says the note
-  is "listed for" the column then, as the variable page does. On a data holder's catalog the
+  is "listed for" the column then, as the variable page does. The served finding also gives
+  the text apart from the message (`quality_note`: `text`, and `listed`, the columns grouped
+  by the days they were met), for a reader that shows a table's notes together; the order
+  file has only the message. On a data holder's catalog the
   holdings stage adds it from what the order file delivers, so it names held columns and
   days only, under the file's column names; an order the logical check blocks has none
   there.

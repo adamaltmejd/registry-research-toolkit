@@ -6,10 +6,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use reg_core::IssueLevel;
 use reg_core::days::{Span, merge, overlap};
+use reg_core::issue::{ListedColumns, OrderQualityNote};
 use rusqlite::{Connection, params};
 
 use super::{Issue, words};
-use crate::ops::{Period, Server};
+use crate::ops::Server;
 use crate::{Error, rows};
 
 /// One ordered column over some days.
@@ -95,24 +96,31 @@ fn issue(server: &Server, source: usize, table: &str, text: &str, found: Met) ->
             None => alike.push((days, vec![column.to_owned()])),
         }
     }
-    // In the order the message names them.
-    let columns = alike.iter().flat_map(|(_, c)| c.clone()).collect();
-    let described: Vec<String> = alike
+    let listed: Vec<ListedColumns> = alike
         .into_iter()
-        .map(|(days, columns)| {
-            let days: Vec<Period> = days
+        .map(|(days, columns)| ListedColumns {
+            columns,
+            periods: days
                 .into_iter()
                 .map(|(lo, hi)| server.period(lo, hi))
-                .collect();
-            format!("{} ({})", words::and(&columns), words::plain(&days))
+                .collect(),
         })
+        .collect();
+    let described: Vec<String> = listed
+        .iter()
+        .map(|l| format!("{} ({})", words::and(&l.columns), words::plain(&l.periods)))
         .collect();
     Issue {
         source: Some(found.source_name.to_owned()),
         table: Some(table.to_owned()),
         period: Some(server.period(first, last)),
         related_fqids: found.variables.into_iter().map(str::to_owned).collect(),
-        columns,
+        // In the order the message names them.
+        columns: listed.iter().flat_map(|l| l.columns.clone()).collect(),
+        quality_note: Some(OrderQualityNote {
+            text: text.to_owned(),
+            listed,
+        }),
         ..Issue::new(
             IssueLevel::Warning,
             "quality_note",

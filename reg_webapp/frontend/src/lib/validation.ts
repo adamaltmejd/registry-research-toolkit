@@ -8,7 +8,11 @@ export type ValidationIssue = components["schemas"]["Issue"] &
   Partial<
     Pick<
       components["schemas"]["NamedIssue"],
-      "variable_name" | "table_name" | "successor_name" | "columns"
+      | "variable_name"
+      | "table_name"
+      | "successor_name"
+      | "columns"
+      | "quality_note"
     >
   >;
 

@@ -59,15 +59,33 @@ button.groupButton svg {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  margin: 0;
   /* Under the line's words rather than its chevron; on the right, room for a
      wide link's focus ring inside the panel's clip. */
   padding: var(--space-2) var(--space-1) 0 calc(12px + var(--space-2));
+}
+.provider {
+  margin: 0;
+  color: var(--text-muted);
+}
+.noteList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
   list-style: none;
 }
 /* The underline is the heading's width, not the pane's. */
 .noteLink {
   align-self: flex-start;
+}
+/* Columns listed on other years than their neighbours' take their own line. */
+.listed {
+  display: block;
+}
+/* The provider's line breaks. */
+.noteText {
+  white-space: pre-line;
 }
 
 /* Server prose may carry a coordinate the catalog cannot name: it breaks in

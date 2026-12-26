@@ -2541,6 +2541,29 @@
           }
         }
       },
+      "ListedColumns": {
+        "type": "object",
+        "description": "Columns a quality note is listed for, and the ordered days it meets on them.",
+        "required": [
+          "columns",
+          "periods"
+        ],
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The column names, as the order gives them."
+          },
+          "periods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            }
+          }
+        }
+      },
       "LogicalOrder": {
         "type": "object",
         "required": [
@@ -2911,6 +2934,9 @@
                 "type": "null"
               }
             ]
+          },
+          "quality_note": {
+            "$ref": "#/components/schemas/OrderQualityNote"
           },
           "related_fqids": {
             "type": "array",
@@ -3295,6 +3321,27 @@
           },
           "schema_version": {
             "type": "string"
+          }
+        }
+      },
+      "OrderQualityNote": {
+        "type": "object",
+        "description": "A provider's quality note as an order meets it.",
+        "required": [
+          "text",
+          "listed"
+        ],
+        "properties": {
+          "listed": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ListedColumns"
+            },
+            "description": "The columns it is listed for, those met on the same days together."
+          },
+          "text": {
+            "type": "string",
+            "description": "The provider's note, verbatim."
           }
         }
       },
