@@ -1257,36 +1257,39 @@ fn check_source(
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);
-    // A data holder's catalog names only held columns and days: the holdings stage adds
-    // the notes there.
-    if server.catalog.steward().is_none() {
-        let ordered = checked.entries.iter().map(|e| notes::Ordered {
-            source: index,
-            source_name: &source.name,
-            variable: &e.variable,
-            table: &e.table,
-            days: e.period.days(server.open),
-            column: &e.spelling,
-        });
-        let noted = notes::findings(server, conn, ordered)?;
-        let added = noted.len();
-        checked.findings.splice(own_count..own_count, noted);
-        own_count += added;
-        checked.findings[..own_count].sort_by_key(Issue::key);
-    }
-    group_unstated(server, &mut checked, own_count);
+    // A data holder's catalog names only held columns and days: there the holdings stage
+    // adds the notes and the findings' column names.
+    let ordered: Vec<notes::Ordered> = if server.catalog.steward().is_some() {
+        Vec::new()
+    } else {
+        checked
+            .entries
+            .iter()
+            .map(|e| notes::Ordered {
+                source: index,
+                source_name: &source.name,
+                variable: &e.variable,
+                table: &e.table,
+                days: e.period.days(server.open),
+                column: &e.spelling,
+            })
+            .collect()
+    };
+    let noted = notes::findings(server, conn, ordered.iter().copied())?;
+    let added = noted.len();
+    checked.findings.splice(own_count..own_count, noted);
+    own_count += added;
+    checked.findings[..own_count].sort_by_key(Issue::key);
+    group_unstated(&mut checked.findings, own_count);
+    name_unstated(server, &mut checked.findings, &ordered);
     checked.row_keys = row_keys;
     Ok(checked)
 }
 
 /// One `coverage_end_unstated` per table and days, among the source's own findings (the
-/// first `own`), naming its variables in `related_fqids` and their ordered columns in
-/// `columns`: an open provider end is a fact about the table, met by every column ordered
-/// from it.
-fn group_unstated(server: &Server, checked: &mut Checked, own: usize) {
-    let Checked {
-        findings, entries, ..
-    } = checked;
+/// first `own`), naming its variables in `related_fqids`: an open provider end is a fact
+/// about the table, met by every column ordered from it.
+fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
     let mut rest = Vec::with_capacity(findings.len());
     let mut grouped: Vec<Issue> = Vec::new();
     for mut finding in findings.split_off(own) {
@@ -1320,30 +1323,38 @@ fn group_unstated(server: &Server, checked: &mut Checked, own: usize) {
         finding.related_fqids = vec![variable];
         grouped.push(finding);
     }
-    for group in &mut grouped {
-        let days = group
-            .period
-            .as_ref()
-            .expect("a window's days")
-            .days(server.open);
-        for variable in &group.related_fqids {
-            for entry in entries.iter() {
-                if entry.variable == *variable
-                    && group.table.as_ref() == Some(&entry.table)
-                    && !reg_core::days::overlap(&[entry.period.days(server.open)], &[days])
-                        .is_empty()
-                    && !group.columns.contains(&entry.spelling)
-                {
-                    group.columns.push(entry.spelling.clone());
-                }
-            }
-        }
-    }
     if !grouped.is_empty() {
         findings.extend(grouped);
         findings.sort_by_key(Issue::key);
     }
     findings.extend(rest);
+}
+
+/// Give each `coverage_end_unstated` its `columns`: the names `ordered` has for its
+/// variables in its source and table over its days, variable by variable.
+fn name_unstated(server: &Server, findings: &mut [Issue], ordered: &[notes::Ordered]) {
+    for finding in findings {
+        if finding.code != "coverage_end_unstated" {
+            continue;
+        }
+        let days = finding
+            .period
+            .as_ref()
+            .expect("a window's days")
+            .days(server.open);
+        for variable in &finding.related_fqids {
+            for one in ordered {
+                if one.variable == variable
+                    && finding.source.as_deref() == Some(one.source_name)
+                    && finding.table.as_deref() == Some(one.table)
+                    && !reg_core::days::overlap(&[one.days], &[days]).is_empty()
+                    && !finding.columns.iter().any(|c| c == one.column)
+                {
+                    finding.columns.push(one.column.to_owned());
+                }
+            }
+        }
+    }
 }
 
 /// The days of each period item (`None` when the table did not resolve; one item, the

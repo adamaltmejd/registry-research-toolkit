@@ -462,7 +462,7 @@ fn build(
     check_steward_delivery(project, &files, &mut findings);
     // Over what the files deliver, under their column names; a key column no binding
     // orders is none of the researcher's columns.
-    let ordered = files
+    let ordered: Vec<notes::Ordered> = files
         .iter()
         .flat_map(|(_, file)| &file.columns)
         .flat_map(|column| column.refs.iter().map(move |r| (&column.name, r)))
@@ -476,8 +476,9 @@ fn build(
                 days: r.period.days(open),
                 column,
             })
-        });
-    findings.extend(notes::findings(server, &base, ordered)?);
+        })
+        .collect();
+    findings.extend(notes::findings(server, &base, ordered.iter().copied())?);
     let mut physical: Vec<Issue> = findings;
     for issue in &mut physical {
         say_still_held(server, &unordered, &order.clips, issue);
@@ -495,6 +496,7 @@ fn build(
         }
     }
     all.extend(physical);
+    super::name_unstated(server, &mut all, &ordered);
     if all.iter().any(Issue::blocks) {
         return Ok(Err(all));
     }

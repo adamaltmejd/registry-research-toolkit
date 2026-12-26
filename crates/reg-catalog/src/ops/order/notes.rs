@@ -13,6 +13,7 @@ use crate::ops::{Period, Server};
 use crate::{Error, rows};
 
 /// One ordered column over some days.
+#[derive(Clone, Copy)]
 pub(super) struct Ordered<'a> {
     /// The source's index in the project.
     pub source: usize,

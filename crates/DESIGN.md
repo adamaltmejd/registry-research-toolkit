@@ -1613,8 +1613,10 @@ overlay's), so a reader needs no `show` per id: `search` hits have `name` and
 findings `table_name`, `variable_name` and `successor_name` (`NamedIssue`). One batched
 read per origin names a whole response (`refs::names`), never a read per row. A finding
 about several columns (`coverage_end_unstated`, `quality_note`) also lists their names, as
-the order gives them, in `columns`: only the check knows which columns it met. The MONA
-order file carries ids only.
+the order gives them, in `columns`: only the check knows which columns it met. On a data
+holder's catalog the holdings stage names them from what the files deliver, as it adds
+quality notes, so an order the logical check blocks lists none. The MONA order file
+carries ids only.
 
 `show(ref, evidence=true)` adds `evidence`: provider definition/operational-definition
 texts use the same containment rule within each occurrence, then identical normalized
