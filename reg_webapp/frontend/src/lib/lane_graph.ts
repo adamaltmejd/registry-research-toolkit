@@ -5,8 +5,8 @@
  * input at the same width always lays out the same way.
  *
  * A span keeps its true years. Its name sits inside it, cut with an ellipsis
- * where the span is too narrow. A one-year box may name itself in free space
- * immediately to its right.
+ * where the span is too narrow. A box too narrow for any of it may name itself in
+ * free space immediately beside it.
  * Spans of one lane that would collide move to a further row of that lane.
  */
 
@@ -33,7 +33,6 @@ export interface LaneSpanGeometryInput {
    * `from`..`to` when absent. */
   segments?: LaneSegment[];
 }
-
 
 /** A lane's row: the default lane, a group member's heading row with no
  * track, a table's row headed by its table pill (#2399), or under it one of the
@@ -79,8 +78,10 @@ interface PlacedSegment {
   /** Relative to the span's own left edge. */
   x: number;
   width: number;
-  /** A one-year box's name, only when it fits in free track to its right. */
+  /** A bare box's name, only when it fits in free track beside it: to its
+   * right, else (`before`) to its left. */
   beside?: string;
+  before?: boolean;
 }
 
 export interface PlacedSpan {
@@ -250,10 +251,6 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
           glyph: false,
           x: segLeft,
           width: Math.max(x(segment.to) - left - segLeft, MIN_SPAN),
-          beside:
-            segment.to - segment.from === 1
-              ? (segment.name ?? span.name)
-              : undefined,
         };
       });
       // Every part carries its column name: the parts of one name are the
@@ -268,7 +265,7 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
         // stub such as "a…" says nothing.
         segment.label =
           segment.cut && segment.width < labelWidth("xxx…") ? "" : name;
-        if (segment.label) segment.beside = undefined;
+        segment.beside = segment.label ? undefined : (name ?? undefined);
         segment.glyph =
           !!(segment.name ?? span.name) &&
           (segment.label !== "" || segment.width >= GLYPH_WIDTH);
@@ -336,19 +333,36 @@ export function laneGeometry(input: LaneGeometryInput): LaneGeometry {
       y: at.y,
     })),
   );
+  // In a row's order, so a name set to the left sees what the box before it took.
   for (const box of boxes) {
     const name = box.segment.beside;
     if (!name) continue;
+    const room = PACK_GAP + labelWidth(name);
     // simplify: O(n^2) neighbour scan; index rows above a few thousand spans.
+    const row = boxes.filter((other) => other.y === box.y);
     const end = Math.min(
       input.width,
-      ...boxes
-        .filter((other) => other.y === box.y && other.x > box.x)
+      ...row
+        .filter((other) => other.x > box.x)
         .map((other) => other.x - PACK_GAP),
     );
-    if (box.x + box.segment.width + PACK_GAP + labelWidth(name) > end)
-      box.segment.beside = undefined;
-    else box.segment.cut = false;
+    const start = Math.max(
+      trackX,
+      ...row
+        .filter((other) => other.x < box.x)
+        .map(({ x, segment: { width, beside, before } }) => {
+          const named = beside && !before ? PACK_GAP + labelWidth(beside) : 0;
+          return x + width + named + PACK_GAP;
+        }),
+    );
+    if (box.x + box.segment.width + room > end) {
+      if (box.x - room < start) {
+        box.segment.beside = undefined;
+        continue;
+      }
+      box.segment.before = true;
+    }
+    box.segment.cut = false;
   }
 
   const inWindow = (year: number) =>

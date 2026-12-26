@@ -259,6 +259,19 @@ a.nameText {
   pointer-events: none;
 }
 
+.beside[data-state="out"] {
+  color: var(--text-muted);
+}
+
+/* No room to the right: to the left, past the staged glyph where there is one. */
+.before {
+  right: calc(100% + var(--space-1));
+  left: auto;
+}
+.span:has(> .glyph) .before {
+  right: calc(100% + var(--space-4));
+}
+
 .span {
   position: relative;
   display: block;

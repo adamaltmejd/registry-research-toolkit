@@ -962,7 +962,13 @@ function Span(props: {
             />
             <Show when={segment().beside}>
               {(name) => (
-                <span class={styles.beside} aria-hidden="true">
+                <span
+                  class={[styles.beside, { [styles.before]: segment().before }]}
+                  data-state={
+                    props.span.segments?.[i]?.state ?? props.span.state
+                  }
+                  aria-hidden="true"
+                >
                   {name()}
                 </span>
               )}

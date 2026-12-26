@@ -1206,9 +1206,14 @@ are proposals approved through that instruction, rather than individual rulings.
   "never cut" rule of 2026-11-04. That a part too narrow for three letters and the ellipsis is a bare bar, since a stub such
   as "a…" names nothing; and that a bare bar wide enough for the glyph (26 px) keeps
   it, so it still reads as a column, while a narrower one is empty, are proposed by the
-  implementer. A named one-year part with no inside label shows its full
+  implementer. A named part with no inside label shows its full
   column name in `column` mono 4 px to its right only if it fits before the next box
-  on that visual row or the track's edge. The box and its click target keep their true
+  on that visual row or the track's edge, else to its left, 4 px or, past a staged
+  glyph, 16 px, if it fits after the box and name before it. A name beside a box
+  outside the years to add is `text-muted` (naming a part of more than one year, and the
+  left side, are new rules, proposed by the implementer: PAR's
+  Anestesikod, Öppen vård 2001–2005, and a column that starts near the axis end were
+  icons with no name). The box and its click target keep their true
   years. A fully visible name has no tooltip; otherwise the tooltip still names it
   (design-detail proposal approved 2026-12-23). No list of the
   files a column is delivered in: the lane already names the table (maintainer, dogfood
@@ -1216,7 +1221,7 @@ are proposals approved through that instruction, rather than individual rulings.
   padding, font and column glyph, the column name only; the axis gives the years, which
   stay in its accessible name (maintainer, #2399, approved 2026-11-11). Its 24 px slot
   keeps the target height; the 21 px pill sits centred in it. Names stay inside their
-  boxes except for the one-year labels above. A staged change's "+" or "−", or a blocked span's ✕, leads it, in
+  boxes except for the labels beside bare bars above. A staged change's "+" or "−", or a blocked span's ✕, leads it, in
   the gap before it. The graph is never wider than its column and never scrolls
   sideways: a span too narrow for its name is a bare bar. The maintainer, 2026-11-17:
   "there is clipping/scrolling inside the timeline view, instead of it fitting on the
