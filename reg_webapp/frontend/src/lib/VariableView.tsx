@@ -221,7 +221,7 @@ function VariablePage(props: {
           },
         ]
       : []),
-    ...segmentFacts(rows(), families()),
+    ...segmentFacts(rows(), families(), props.subjects),
     ...(props.node.tags?.length
       ? [
           {

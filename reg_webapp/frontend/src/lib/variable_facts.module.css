@@ -9,3 +9,9 @@
 .named {
   font-variant-numeric: normal;
 }
+
+/* A disclosure as a fact's value: it keeps its target size without setting the
+   row apart from the other facts. */
+button.inRow {
+  margin-block: calc(-1 * var(--space-2));
+}

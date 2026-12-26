@@ -729,7 +729,13 @@ The shell is a top bar and two browse columns beside a detail pane, not a rail.
   changes over time, in the pill row beside the kind pill rather than a definition row
   (#2317). The other facts are what the columns state: one value where every column
   states it alike, each value with its years where they differ, and no row where none
-  states it, never "Not stated" down the list. Classification names the classification
+  states it, never "Not stated" down the list. Where only some members of a group are
+  sensitive, the Sensitive row names them as their lanes are titled, then the years of
+  the marked columns ("Yes: Arbetsställekommun enligt justerad metod, 2003"); years that
+  differ between members follow each name. More than four names, or over 160 characters
+  as a "Where used" tag, stand behind a "Yes: 8 of 10 variables" disclosure with the
+  years, one name per line (new rule, proposed by the implementer). Classification names
+  the classification
   once, by its name, linking to its page, where the versions are; only a version the classifications list lacks is named by
   itself ("Family once", maintainer 2026-11-10, PR #2394 comment 6775423821: on the SWECOV Kommun group the members code
   28 versions of one classification). The `Timeline` states the years and carries the

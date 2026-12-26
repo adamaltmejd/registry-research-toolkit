@@ -1,11 +1,13 @@
 import type { JSX } from "@solidjs/web";
-import { For } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import type { FileOf } from "./add_columns";
 import type { CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
 import { catalogLastDate, segmentYears } from "./catalog_period";
+import type { CoverageSubject } from "./coverage_model";
 import type { Definition } from "./ui/Definitions";
+import { Disclosure } from "./ui/Disclosure";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
 
@@ -95,6 +97,10 @@ function nameSays(name: string, years: string, latest: number): boolean {
   return first === start && Number(last) >= latest - 1;
 }
 
+/** Years mid-sentence after a name: "Födda from 1961". */
+const afterName = (years: string) =>
+  years.replace(/From|Through/g, (word) => word.toLowerCase());
+
 /** The years of rows by where they are stated, first delivered first: each
  * table's by name where `all`, the variable's rows, lie in several, and each
  * parallel file's by name. Years stand alone only for a variable in one table
@@ -134,8 +140,7 @@ function placedYears(
         const years = segmentYears(rows) ?? "";
         const said = nameSays(tables.get(place) ?? "", years, latest);
         if (!place || said) return place || years;
-        // Mid-sentence after a name: "Födda from 1961".
-        return `${place} ${years.replace(/From|Through/g, (word) => word.toLowerCase())}`;
+        return `${place} ${afterName(years)}`;
       })
       .join("; ")
   );
@@ -153,6 +158,114 @@ export function FactYears(props: {
         ? placedYears(props.segments, props.within.rows, props.within.fileOf)
         : segmentYears(props.segments)}
     </span>
+  );
+}
+
+/** What the drawing calls a group's member: its lane's title, with the lane's
+ * second line where another of `of` shares the title. */
+function memberLines(member: CoverageSubject, of: readonly CoverageSubject[]) {
+  const title = (column: CoverageSubject) => column.lane?.name ?? column.name;
+  const shared =
+    of.filter((other) => title(other) === title(member)).length > 1;
+  return {
+    title: title(member),
+    second: shared ? member.lane?.sub : null,
+  };
+}
+
+export function MemberName(props: {
+  member: CoverageSubject;
+  of: readonly CoverageSubject[];
+}) {
+  const lines = createMemo(() => memberLines(props.member, props.of));
+  return (
+    <>
+      {lines().title}
+      <Show when={lines().second}>
+        {(line) => (
+          <>
+            {" ("}
+            <Show when={line().mono} fallback={line().text}>
+              <code>{line().text}</code>
+            </Show>
+            {")"}
+          </>
+        )}
+      </Show>
+    </>
+  );
+}
+
+/** "Yes" for a group where only some members are marked sensitive: which, and
+ * when. A member is never given another's years. A long list stands behind a
+ * disclosure, at the lengths a code's "Where used" does. */
+function SomeSensitive(props: {
+  marked: readonly CoverageSubject[];
+  members: readonly CoverageSubject[];
+}) {
+  const rows = (member: CoverageSubject) =>
+    member.segments.filter((row) => row.sensitive);
+  const years = (member: CoverageSubject) =>
+    afterName(segmentYears(rows(member)));
+  const differ = () => new Set(props.marked.map(years)).size > 1;
+  const all = () => (
+    <span class={styles.years}>
+      {afterName(segmentYears(props.marked.flatMap(rows)))}
+    </span>
+  );
+  const long = () =>
+    props.marked.length > 4 ||
+    props.marked
+      .map((member) => {
+        const { title, second } = memberLines(member, props.members);
+        return `${title}${second ? ` (${second.text})` : ""}${differ() ? ` ${years(member)}` : ""}`;
+      })
+      .join("; ").length > 160;
+  const entry = (member: CoverageSubject) => (
+    <>
+      <MemberName member={member} of={props.members} />
+      <Show when={differ()}>
+        {" "}
+        <span class={styles.years}>{years(member)}</span>
+      </Show>
+    </>
+  );
+  return (
+    <Show
+      when={long()}
+      fallback={
+        <>
+          Yes:{" "}
+          <For each={props.marked}>
+            {(member, index) => (
+              <>
+                {index() > 0 ? "; " : ""}
+                {entry(member)}
+              </>
+            )}
+          </For>
+          <Show when={!differ()}>, {all()}</Show>
+        </>
+      }
+    >
+      <Disclosure
+        buttonClass={[pageStyles.disclosureButton, styles.inRow]}
+        label={
+          <span>
+            Yes: {props.marked.length} of {props.members.length} variables{" "}
+            {all()}
+          </span>
+        }
+      >
+        {() => (
+          <ul class={pageStyles.plainList}>
+            <For each={props.marked}>
+              {(member) => <li>{entry(member)}</li>}
+            </For>
+          </ul>
+        )}
+      </Disclosure>
+    </Show>
   );
 }
 
@@ -188,12 +301,28 @@ export function TypePills(props: { segments: readonly CatalogSegment[] }) {
 
 /** The facts of a variable's or a group's segments (DESIGN.md → Detail pane):
  * a fact every segment states alike is one value; one that differs lists each
- * value with its years; a fact no segment states is left out. */
+ * value with its years; a fact no segment states is left out. Where only some
+ * of `members` are sensitive, the row names them. */
 export function segmentFacts(
   segments: readonly CatalogSegment[],
   families: ClassFamilies,
+  members: readonly CoverageSubject[],
 ): Definition[] {
+  const sensitive = members.filter((member) =>
+    member.segments.some((row) => row.sensitive),
+  );
   return facts(families).flatMap(({ term, of }) => {
+    if (
+      term === "Sensitive" &&
+      sensitive.length > 0 &&
+      sensitive.length < members.length
+    )
+      return [
+        {
+          term,
+          value: <SomeSensitive marked={sensitive} members={members} />,
+        },
+      ];
     const { groups, unstated } = groupFact(segments, of);
     if (groups.length === 0) return [];
     if (groups.length === 1 && !unstated)

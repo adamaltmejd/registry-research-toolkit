@@ -25,7 +25,7 @@ import { StatusRow } from "./ui/StatusRow";
 import { FamilyCodes, PAGE_SIZE, ValueSetCodes } from "./ValueSetCodes";
 import codeStyles from "./ValueSetCodes.module.css";
 import styles from "./ValuesPanel.module.css";
-import { groupFact } from "./variable_facts";
+import { groupFact, MemberName } from "./variable_facts";
 
 /** How each stated date encoding reads on screen. */
 const DATE_FORMATS: Record<
@@ -430,17 +430,11 @@ export function ValuesPanel(props: {
   );
 }
 
-/** The group members a special value is limited to, on their own line. Two
- * members with one title add the lane's second line, a column name in mono. */
+/** The group members a special value is limited to, on their own line. */
 function OnlyIn(props: {
   members: readonly CoverageSubject[];
   of: readonly CoverageSubject[];
 }) {
-  const title = (column: CoverageSubject) => column.lane?.name ?? column.name;
-  const second = (column: CoverageSubject) =>
-    props.of.filter((other) => title(other) === title(column)).length > 1
-      ? column.lane?.sub
-      : null;
   return (
     <span class={codeStyles.note}>
       Only in{" "}
@@ -448,18 +442,7 @@ function OnlyIn(props: {
         {(column, index) => (
           <>
             {index() > 0 ? "; " : ""}
-            {title(column)}
-            <Show when={second(column)}>
-              {(line) => (
-                <>
-                  {" ("}
-                  <Show when={line().mono} fallback={line().text}>
-                    <code>{line().text}</code>
-                  </Show>
-                  {")"}
-                </>
-              )}
-            </Show>
+            <MemberName member={column} of={props.of} />
           </>
         )}
       </For>
