@@ -2382,6 +2382,12 @@ evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläg
 
 [[statement]]
 kind = "set"
+subject = "var:land"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: the toolkit's transcription marks LAND sensitive, but Riksarkivet's layouts state no sensitivity mark. LAND is the country of an applicant's address, filled only when it is not Sweden, which is in neither article; the education country UTBLAND is not marked. An address is not sensitive (the same ruling). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, and being in a health or assessment register does not by itself make a variable sensitive."
+
+[[statement]]
+kind = "set"
 subject = "var:manuellt-inlagt-rangordn-tal-vid-alternativt-urval"
 fields = { "tags" = ["education"] }
 evidence = "Antagningsregistret A1 gäller anmälan och antagning till grundläggande högskoleutbildning.\nA1:s Postbeskrivning (A1_HTyy_VTyy.xls; HT89 och VT90: UHAE_A1_HT89.xls, UHAE_A1_VT90.xls); catalog/evidence/riksarkivet/a1/"

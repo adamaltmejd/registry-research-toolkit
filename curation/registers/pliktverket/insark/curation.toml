@@ -290,6 +290,12 @@ evidence = "Koden anger intresse av plikt.\ncatalog:variable_text:663:9862:14975
 [[statement]]
 kind = "set"
 subject = "var:kon"
+fields = { "sensitive" = false }
+evidence = "Not sensitive: the toolkit's transcription of pliktverket_variabler.xls marks kon sensitive, but the field list states no sensitivity mark, so the mark was assumed. Sex is in neither article; the sex columns of the FK, FoHM and Läkemedelsverket transcriptions are not marked. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive means GDPR articles 9 and 10, and being in a health or assessment register does not by itself make a variable sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:kon"
 fields = { "sets" = [] }
 evidence = "Variabeln anger kön.\ncatalog:variable_text:664:9862:14975"
 
