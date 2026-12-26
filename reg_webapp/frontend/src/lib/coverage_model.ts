@@ -665,6 +665,8 @@ export function coverageModel({
       const pick = span.pick.key;
       const key = addKey(binding, pick);
       const bound = binding.sources.length > 0;
+      // A table whose deliveries did not load says so, and takes no press.
+      if (unreadable?.has(table)) continue;
       if (out.has(key) || (bound && !span.offers)) continue;
       const files = pick === binding.key ? [] : [span.file];
       // A column the chosen database lacks takes no press and says so already.
@@ -674,11 +676,18 @@ export function coverageModel({
         ),
       );
       if (!inChosen) continue;
+      // Else over the study years where it has data there, and a parallel file
+      // without over all its years: a question that names no release is not
+      // about that file where the files share days.
       const years = span.offers
         ? active
-        : study && taking(binding, files, study).length > 0
-          ? study
-          : null;
+        : !study
+          ? null
+          : taking(binding, files, study).length > 0
+            ? study
+            : files.length
+              ? { from: bounds.min, to: bounds.max }
+              : null;
       let sources: ProjectCatalogSource[];
       if (years) {
         // A press writes among the table's sources only; the rest of the
@@ -758,22 +767,28 @@ export function coverageModel({
     const files = span.pick.key === binding.key ? [] : [span.file];
     const studied = study && yearWindowLabel(study);
     const noData = !!study && taking(binding, files, study).length === 0;
-    const sentences = issues.map((issue) => {
-      const outsideStudy = issue.code === "source_outside_window";
-      if (noData && (outsideStudy || issue.code === "outside_availability"))
-        return `No data in the study years (${studied}).`;
-      if (outsideStudy)
-        return `The years to add are outside the study years (${studied}).`;
-      return plainIssueText(
-        pageMessage(issue, false),
-        issueRefs(issue, null),
-        new Map([
-          ...names,
-          ...issueNames(issue),
-          ...subjects.map(({ fqid, name }) => [fqid, name] as const),
-        ]),
+    // With no data in the study years, what else holds outside them is moot.
+    const none =
+      noData &&
+      issues.some(
+        ({ code }) =>
+          code === "source_outside_window" || code === "outside_availability",
       );
-    });
+    const sentences = none
+      ? [`No data in the study years (${studied}).`]
+      : issues.map((issue) => {
+          if (issue.code === "source_outside_window")
+            return `The years to add are outside the study years (${studied}).`;
+          return plainIssueText(
+            pageMessage(issue, false),
+            issueRefs(issue, null),
+            new Map([
+              ...names,
+              ...issueNames(issue),
+              ...subjects.map(({ fqid, name }) => [fqid, name] as const),
+            ]),
+          );
+        });
     reasons.set(
       span.lane,
       unique([...(reasons.get(span.lane) ?? []), ...sentences]),

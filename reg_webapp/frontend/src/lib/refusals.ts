@@ -15,13 +15,20 @@ export interface Probe {
   sources: ProjectCatalogSource[];
 }
 
-/** Refusals the catalog check makes of one source by itself. Any other may come
- * from another probe: a steward server judges the sources that share a file
- * together. */
+/** Refusals the server makes of one source by itself. Any other may come from
+ * another probe: a steward server judges the sources that share a file
+ * together. A wrong entry greys a column the order accepts, so add a code only
+ * once every place that emits it is checked. */
 const OF_ONE_SOURCE: ReadonlySet<string> = new Set([
+  // The catalog check, run source by source (`check_source`, `outside_window`).
   "source_outside_window",
   "outside_availability",
   "ambiguous_window",
+  // The holdings stage, from one binding's own placements (`materialize.rs`:
+  // `gaps`, `clip`, `not_in_database`).
+  "mapping_missing",
+  "column_window_unavailable",
+  "not_in_database",
 ]);
 
 /** The findings that refuse each probe, by its key: none that the order would not
@@ -36,7 +43,7 @@ export async function orderRefusals(
   signal: AbortSignal,
 ): Promise<Map<string, ValidationIssue[]>> {
   /** Each asked probe's errors, by key. */
-  const ask = async (asked: readonly Probe[]) => {
+  const ask = async (asked: readonly Probe[], signal: AbortSignal) => {
     const sources = asked.flatMap(({ key, sources }) =>
       sources.map((source) => ({ key, source })),
     );
@@ -64,9 +71,13 @@ export async function orderRefusals(
   const refused = new Map<string, ValidationIssue[]>();
   let left = probes;
   while (left.length > 0) {
-    const errors = await ask(left);
+    const errors = await ask(left, signal);
     if (errors.size === 0) break;
     const together = left.length > 1;
+    // One request refused (the write limit) ends the question: the others
+    // would only spend more of the limit.
+    const failed = new AbortController();
+    const either = AbortSignal.any([signal, failed.signal]);
     await Promise.all(
       left.map(async (probe) => {
         let issues = errors.get(probe.key);
@@ -75,11 +86,14 @@ export async function orderRefusals(
           together &&
           refusing(issues).some((issue) => !OF_ONE_SOURCE.has(issue.code))
         )
-          issues = (await ask([probe])).get(probe.key) ?? [];
+          issues = (await ask([probe], either)).get(probe.key) ?? [];
         const found = refusing(issues);
         if (found.length > 0) refused.set(probe.key, found);
       }),
-    );
+    ).catch((error: unknown) => {
+      failed.abort();
+      throw error;
+    });
     left = left.filter((probe) => !errors.has(probe.key));
   }
   return refused;

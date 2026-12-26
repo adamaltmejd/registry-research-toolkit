@@ -72,17 +72,18 @@ the reason and cannot be added. One rule with the server's refusal, not a second
 It holds no rule of its own: for each add a press can make it builds the sources that
 press would write, with the added variable alone, and asks `validate` about all of them in
 one project (`lib/refusals.ts`); `validate` answers 200, so the question is not counted as
-a blocked order. A column the press takes nothing of is asked over the study years. Every
-error on a table or column of that project refuses its add, except `release_ambiguous`,
-which the table's card resolves after the add. A column the chosen database lacks is not
-asked about: it takes no press and says so already. Nothing is greyed that the order would
-accept on its own: a refusal that another add's sources could have caused (a steward
-server judges the sources that share a file together) is asked again alone. A steward
-server checks its files only once the catalog check passes, so the refused are dropped and
-the rest asked again. An answer is read only while the study years, the database and the
-table's sources are those it was asked about. The add button waits for the answer, and a
-staged add that is refused is dropped. A request that did not run greys nothing and shows a
-Retry, and the project's own check still reports the problem.
+a blocked order. A column the press takes nothing of is asked over the study years, and a
+parallel file with nothing there over its own. Every error on a table or column of that
+project refuses its add, except `release_ambiguous`, which the table's card resolves after
+the add. A column the chosen database lacks, or of a table whose deliveries did not load,
+is not asked about: it takes no press and says so already. Nothing is greyed that the
+order would accept on its own: a refusal that another add's sources could have caused (a
+steward server judges the sources that share a file together) is asked again alone. A
+steward server checks its files only once the catalog check passes, so the refused are
+dropped and the rest asked again. An answer is read only while the study years, the
+database and the table's sources are those it was asked about. The add button waits for
+the answer, and a staged add that is refused is dropped. A request that did not run greys
+nothing and shows a Retry, and the project's own check still reports the problem.
 
 The project page shows the logical order under the tables as "What will be delivered",
 grouped by project table and catalog table: columns and years, the years a column cannot
