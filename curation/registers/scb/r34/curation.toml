@@ -663,7 +663,7 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:456\n\nS
 kind = "assert"
 subject = "individer: TAE @1997"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Tillfällig avgångsersättning", "definition" = "Tillfällig avgångsersättning.", "type" = "decimal", "sensitive" = false, "identifier" = false } }
-evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:469\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents TAE for 1997–1997 — see inputs:catalog/docs/markdown/lisa/TAE.md — but SCB's Registerinformation export carries no row for the column on any version of this variant.\n\nNot sensitive: catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A654 marks TAE Känslig1 \"Nej\". A severance payment, which tells no illness or disability; no sibling column. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\")."
+evidence = "python-builder-pre-cutover:curation/registers/scb/lisa.toml:469\n\nSCB's LISA doc library (lisa-bakgrundsfakta-1990-2017) documents TAE for 1997–1997 — see inputs:catalog/docs/markdown/lisa/TAE.md — but SCB's Registerinformation export carries no row for the column on any version of this variant.\n\nNot sensitive: catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A654 marks TAE Känslig1 \"Nej\". The LISA document (section TAE) describes unemployment benefit or KAS until old-age pension, offered in 1997 to long-term unemployed people aged 60 to 64 and likened there to early retirement for labour-market reasons, which tells no illness or disability; no sibling column. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\")."
 
 [[statement]]
 kind = "assert"
