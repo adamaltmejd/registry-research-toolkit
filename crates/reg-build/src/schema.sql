@@ -301,6 +301,8 @@ CREATE TABLE occurrence (
   class_version_id INTEGER REFERENCES class_version(id),
   coded            TEXT NOT NULL CHECK (coded IN ('yes','no','unknown')),
   sensitive        INTEGER CHECK (sensitive IN (0,1)),
+  -- What the source's own metadata marks of the column; curation never changes it.
+  source_sensitive INTEGER CHECK (source_sensitive IN (0,1)),
   identifier       INTEGER CHECK (identifier IN (0,1)),
   role             TEXT NOT NULL CHECK (role IN ('time_start','time_stop','time_point','measure','code','label')),
   variable_id      INTEGER REFERENCES variable(id),   -- NULL when withheld, unplaced, or a

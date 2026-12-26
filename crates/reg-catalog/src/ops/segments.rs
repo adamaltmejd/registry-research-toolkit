@@ -1,7 +1,8 @@
 //! `segments`: a variable's segments, the reader's main row, with each
 //! segment's occurrences when `evidence` is asked for.
 
-use std::collections::HashSet;
+use std::collections::hash_map::Entry;
+use std::collections::{HashMap, HashSet};
 
 use reg_core::SpecialValue;
 use reg_core::manifest::{CodeSpelling, Encoding};
@@ -145,6 +146,12 @@ pub struct Segment {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schema(nullable = false)]
     sensitive: Option<bool>,
+    /// The source's own marking of sensitive personal data, only where it is
+    /// inconsistent: some of the variable's columns marked, others marked as not. The
+    /// same on every row of the variable; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[schema(nullable = false)]
+    source_sensitive: Option<SourceSensitive>,
     /// The variable names a unit, the same on every row of it; absent when nothing
     /// states it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -158,6 +165,14 @@ pub struct Segment {
     /// Present only when `evidence` is asked for.
     #[serde(skip_serializing_if = "Option::is_none")]
     evidence: Option<Vec<Occurrence>>,
+}
+
+/// The days a source's own metadata marks a variable's columns sensitive, and the days
+/// it marks them not; a column it states nothing on is in neither.
+#[derive(Clone, Serialize, ToSchema)]
+pub struct SourceSensitive {
+    marked: Vec<Period>,
+    unmarked: Vec<Period>,
 }
 
 /// One delivery behind this row.
@@ -363,6 +378,8 @@ fn served(
         }),
     )?;
     let mut items = Vec::with_capacity(rows.len());
+    // A fact of the variable, read once per variable of the page.
+    let mut marked: HashMap<String, Option<SourceSensitive>> = HashMap::new();
     for Row {
         id,
         origin,
@@ -380,6 +397,13 @@ fn served(
             .map(|c| names.of(refs::Named::ClassVersion, c))
             .transpose()?;
         segment.period = server.period(start, end);
+        segment.source_sensitive = match marked.entry(segment.variable.clone()) {
+            Entry::Occupied(read) => read.get().clone(),
+            Entry::Vacant(unread) => {
+                let read = source_sensitive(server, origins, unread.key())?;
+                unread.insert(read).clone()
+            }
+        };
         segment.value_set = valueset_id
             .map(|valueset| shape::value_set(conn, valueset))
             .transpose()?
@@ -448,6 +472,41 @@ fn listed(
         row.segment.identifier = identifier;
     }
     Ok(with_wording(&runs, rows))
+}
+
+/// The variable's [`SourceSensitive`] over every origin, or `None` where the source
+/// states one thing or nothing.
+fn source_sensitive(
+    server: &Server,
+    origins: &[Connection],
+    variable: &str,
+) -> Result<Option<SourceSensitive>, Error> {
+    let (mut marked, mut unmarked) = (Vec::new(), Vec::new());
+    for conn in origins {
+        let stated = rows(
+            conn,
+            "SELECT o.source_sensitive, o.start, o.end FROM variable v
+               JOIN occurrence o ON o.variable_id = v.id
+             WHERE v.pid = ? AND o.status = 'used' AND o.source_sensitive IS NOT NULL",
+            [variable],
+            |row| Ok((row.get::<_, bool>(0)?, (row.get(1)?, row.get(2)?))),
+        )?;
+        for (mark, span) in stated {
+            if mark { &mut marked } else { &mut unmarked }.push(span);
+        }
+    }
+    let periods = |spans| {
+        reg_core::days::merge(spans)
+            .into_iter()
+            .map(|(start, end)| server.period(start, end))
+            .collect()
+    };
+    Ok(
+        (!marked.is_empty() && !unmarked.is_empty()).then(|| SourceSensitive {
+            marked: periods(marked),
+            unmarked: periods(unmarked),
+        }),
+    )
 }
 
 /// The variable's special values, from the first origin that states any.

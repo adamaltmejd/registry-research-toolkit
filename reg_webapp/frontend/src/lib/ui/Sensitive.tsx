@@ -1,4 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
+import { For } from "solid-js";
 import { Pill } from "./Pill";
 import { rise } from "./rise";
 import styles from "./Sensitive.module.css";
@@ -14,22 +15,27 @@ const glyph = () => (
   </>
 );
 
-/** The words, on hover and focus, and on a press, which is how a touch screen
- * opens them. */
-function Words() {
+/** The words, then what the source's own marking says, on hover and focus, and
+ * on a press, which is how a touch screen opens them. */
+function Words(props: { sources: readonly string[] }) {
   return (
     <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
       {WORDS}
+      <For each={props.sources}>
+        {(source) => <span class={styles.source}>{source}</span>}
+      </For>
     </TooltipContent>
   );
 }
 
 /** The marker by a sensitive member's name, on a group only some of whose
  * members are (DESIGN.md → Components → Sensitive): the glyph alone, named by the
- * words. */
+ * tooltip's words. */
 export function SensitiveMark(props: {
   /** The id of the member's name. */
   of: string;
+  /** The sentence on the source's marking of this member, or null. */
+  source: string | null;
 }) {
   return (
     <Tooltip toggleable delay={0} type="label">
@@ -38,13 +44,17 @@ export function SensitiveMark(props: {
           {glyph()}
         </svg>
       </TooltipTrigger>
-      <Words />
+      <Words sources={props.source ? [props.source] : []} />
     </Tooltip>
   );
 }
 
 /** The pill in a page's head: all of its variables are sensitive, or `some`. */
-export function SensitivePill(props: { some: boolean }) {
+export function SensitivePill(props: {
+  some: boolean;
+  /** The sentences on the source's marking that no member's marker says. */
+  sources: readonly string[];
+}) {
   return (
     <Tooltip toggleable delay={0}>
       <TooltipTrigger class={styles.pillButton}>
@@ -52,7 +62,7 @@ export function SensitivePill(props: { some: boolean }) {
           {props.some ? "Some sensitive" : "Sensitive"}
         </Pill>
       </TooltipTrigger>
-      <Words />
+      <Words sources={props.sources} />
     </Tooltip>
   );
 }

@@ -1,10 +1,15 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import type { FileOf } from "./add_columns";
-import type { CatalogSegment } from "./api";
+import type { CatalogPeriod, CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
-import { catalogLastDate, segmentYears } from "./catalog_period";
+import {
+  catalogLastDate,
+  catalogPeriodRuns,
+  periodDays,
+  segmentYears,
+} from "./catalog_period";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -156,6 +161,38 @@ export function FactYears(props: {
  * alike. */
 export const isSensitive = (segments: readonly CatalogSegment[]) =>
   segments.some((segment) => segment.sensitive === true);
+
+/** The days of `period` in the grain its years are told in: whole calendar years,
+ * except a school year's, which read as one (`1999/2000`). */
+function toldDays(period: CatalogPeriod): readonly [string, string] {
+  const [first, last] = periodDays(period);
+  return first.endsWith("-07-01") && last.endsWith("-06-30")
+    ? [first, last]
+    : [`${first.slice(0, 4)}-01-01`, `${last.slice(0, 4)}-12-31`];
+}
+
+/** The sentence on SCB's own inconsistent marking of the variable these rows are
+ * of, calling it `name`; null where SCB states one thing or nothing (DESIGN.md →
+ * Components → Sensitive). Where marked and unmarked columns share years, "only
+ * for" them would be false, so it says that instead. */
+export function scbMarking(
+  segments: readonly CatalogSegment[],
+  name = "it",
+): string | null {
+  const stated = segments[0]?.source_sensitive;
+  if (!stated) return null;
+  const unmarked = stated.unmarked.map(toldDays);
+  const shared = stated.marked
+    .map(toldDays)
+    .some(([first, last]) =>
+      unmarked.some(([from, to]) => first <= to && from <= last),
+    );
+  const years = catalogPeriodRuns(stated.marked);
+  if (shared || years === null)
+    return `SCB marks ${name} in some columns and not in others, even for the same years.`;
+  const said = years.replace(/From|Through/g, (word) => word.toLowerCase());
+  return `SCB marks ${name} only ${/^(from|through)/.test(said) ? "" : "for "}${said}.`;
+}
 
 /** A segment's type as the catalog states it, or null where it states none (no
  * pill). An identifier column shows as Identifier whatever it is stored as

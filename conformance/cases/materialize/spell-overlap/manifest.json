@@ -107,7 +107,7 @@
   "provenance": {
     "catalog": {
       "release": "dev",
-      "schema": "23"
+      "schema": "24"
     },
     "holdings": {
       "owner": "fixture"

@@ -546,6 +546,7 @@ impl Context<'_> {
                 coded: None,
                 code_system: None,
                 sensitive: None,
+                source_sensitive: None,
                 identifier: identifier.map(|_| cell(row, identifier).is_some()),
                 locator: at,
                 also: Vec::new(),

@@ -1126,6 +1126,10 @@
               "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it.",
               "type": "boolean"
             },
+            "source_sensitive": {
+              "$ref": "#/$defs/SourceSensitive",
+              "description": "The source's own marking of sensitive personal data, only where it is\ninconsistent: some of the variable's columns marked, others marked as not. The\nsame on every row of the variable; absent otherwise."
+            },
             "space": {
               "description": "On a data holder with several databases, the id of the database the file is in.",
               "type": "string"
@@ -2422,6 +2426,28 @@
           ],
           "type": "object"
         },
+        "SourceSensitive": {
+          "description": "The days a source's own metadata marks a variable's columns sensitive, and the days\nit marks them not; a column it states nothing on is in neither.",
+          "properties": {
+            "marked": {
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "type": "array"
+            },
+            "unmarked": {
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "marked",
+            "unmarked"
+          ],
+          "type": "object"
+        },
         "SpecialValue": {
           "additionalProperties": false,
           "description": "A value a date variable may hold in place of a date, or a form for dates with an\nunknown part.",
@@ -3069,6 +3095,10 @@
               "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it.",
               "type": "boolean"
             },
+            "source_sensitive": {
+              "$ref": "#/$defs/SourceSensitive",
+              "description": "The source's own marking of sensitive personal data, only where it is\ninconsistent: some of the variable's columns marked, others marked as not. The\nsame on every row of the variable; absent otherwise."
+            },
             "space": {
               "description": "On a data holder with several databases, the id of the database the file is in.",
               "type": "string"
@@ -3153,6 +3183,28 @@
           "required": [
             "items",
             "next_cursor"
+          ],
+          "type": "object"
+        },
+        "SourceSensitive": {
+          "description": "The days a source's own metadata marks a variable's columns sensitive, and the days\nit marks them not; a column it states nothing on is in neither.",
+          "properties": {
+            "marked": {
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "type": "array"
+            },
+            "unmarked": {
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "marked",
+            "unmarked"
           ],
           "type": "object"
         },

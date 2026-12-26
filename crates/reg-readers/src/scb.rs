@@ -359,6 +359,7 @@ pub fn read(
             coded: None,
             code_system: None,
             sensitive: None,
+            source_sensitive: None,
             identifier: None,
             locator,
             also: Vec::new(),
@@ -759,6 +760,7 @@ fn flags(
             let o = occurrences.get_mut(k).expect("indexed occurrence");
             // A column stated twice is flagged if either statement flags it.
             o.sensitive = o.sensitive.max(sensitive);
+            o.source_sensitive = o.source_sensitive.max(sensitive);
             o.identifier = o.identifier.max(identifier);
         }
     }

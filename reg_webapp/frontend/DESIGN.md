@@ -1785,7 +1785,15 @@ grow new visual language meanwhile.
   tooltip, "Sensitive personal data (GDPR articles 9 and 10)", on hover, on focus and on a
   press (a `toggleable` UI SDK `Tooltip`, so a touch screen opens it too); the words are
   the marker's accessible name, and the member's name describes it. No legend. A
-  project's cards show neither.
+  project's cards show neither. Where SCB's own metadata marks some of a variable's
+  columns and not others (the rows' `source_sensitive`), a second line says so: "SCB
+  marks it only for 2000–2001." ("only from 2011", "only through 2001"), or, where marked
+  and unmarked columns share years, "SCB marks it in some columns and not in others, even
+  for the same years." (proposed by the implementer). Never where SCB only disagrees with
+  the mark. It is in the marker's tooltip, and so in its accessible name; where no marker
+  shows it is in the pill's, naming each member it is about by its lane's name on a group
+  page (maintainer ruling 2026-12-26, relayed in the COS's brief). A "Some sensitive"
+  pill says none: the markers do.
 - **FilterChip:** a real checkbox whose face is the pill it filters by: a register's
   table or database pill at the pill's size, which it keeps when on (#2110), neutral at rest (`surface`, `border`, the hue on the
   glyph alone) and `accent-bg` with an `accent` border and `accent-ink` text when on, so

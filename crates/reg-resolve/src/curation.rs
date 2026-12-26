@@ -194,8 +194,10 @@ fn sources(records: &[Record], ledger: &Ledger) -> Vec<Source> {
                 unreachable!("record is an object")
             };
             let mut fields: BTreeMap<_, _> = value.into_iter().collect();
-            // No statement reads or writes a quality note, so no premise holds one.
+            // No statement reads or writes a quality note or the source's own marking,
+            // so no premise holds either.
             fields.remove("quality_note");
+            fields.remove("source_sensitive");
             let items = match record {
                 Record::ValueSet(v) => {
                     fields.remove("items");
