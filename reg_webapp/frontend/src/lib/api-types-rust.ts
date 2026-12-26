@@ -1570,6 +1570,12 @@ export interface components {
              *     variable; absent when nothing states it.
              */
             sensitive?: boolean;
+            /**
+             * @description The source's own marking of sensitive personal data, only where it is
+             *     inconsistent: some of the variable's columns marked, others marked as not. The
+             *     same on every row of the variable; absent otherwise.
+             */
+            source_sensitive?: components["schemas"]["SourceSensitive"];
             /** @description On a data holder with several databases, the id of the database the file is in. */
             space?: string;
             /**
@@ -2039,6 +2045,14 @@ export interface components {
             family?: string | null;
             index: string;
             kind: string;
+        };
+        /**
+         * @description The days a source's own metadata marks a variable's columns sensitive, and the days
+         *     it marks them not; a column it states nothing on is in neither.
+         */
+        SourceSensitive: {
+            marked: components["schemas"]["Period"][];
+            unmarked: components["schemas"]["Period"][];
         };
         /** @description One of the data holder's databases: its tables share a person key. */
         Space: {

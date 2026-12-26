@@ -742,7 +742,10 @@ function LaneText(props: {
             <Show when={props.lane.sensitive}>
               {/* U+2060, a word joiner: no line breaks between name and marker. */}
               {"\u2060"}
-              <SensitiveMark of={nameId} />
+              <SensitiveMark
+                of={nameId}
+                source={props.lane.sensitive?.source ?? null}
+              />
             </Show>
           </div>
         }

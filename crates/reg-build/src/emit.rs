@@ -1030,6 +1030,7 @@ fn stage(mut catalog: Catalog, scratch: &Path, staged: &Path) -> Result<()> {
                     opt_int(x.classification.as_deref().map(classification_id)),
                     Cell::Str(reg_resolve::coded(x).into()),
                     flag(x.sensitive),
+                    flag(x.source_sensitive),
                     flag(x.identifier),
                     Cell::Str(reg_resolve::role(x).into()),
                     opt_int(occ.variable.map(|v| variable_id[&(ri, v)])),

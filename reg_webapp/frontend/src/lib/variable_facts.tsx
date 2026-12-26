@@ -1,10 +1,16 @@
 import type { JSX } from "@solidjs/web";
 import { For } from "solid-js";
 import type { FileOf } from "./add_columns";
-import type { CatalogSegment } from "./api";
+import type { CatalogPeriod, CatalogSegment } from "./api";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, svCollator } from "./catalog";
-import { catalogLastDate, segmentYears } from "./catalog_period";
+import {
+  catalogLastDate,
+  catalogPeriodRuns,
+  periodDays,
+  segmentYears,
+} from "./catalog_period";
+import { distinct } from "./reactive";
 import type { Definition } from "./ui/Definitions";
 import { type ColumnType, isColumnType, TypePill } from "./ui/TypePill";
 import styles from "./variable_facts.module.css";
@@ -156,6 +162,89 @@ export function FactYears(props: {
  * alike. */
 export const isSensitive = (segments: readonly CatalogSegment[]) =>
   segments.some((segment) => segment.sensitive === true);
+
+/** The days of `period` in the grain its years are told in: whole calendar years,
+ * except a school year's, which read as one (`1999/2000`). */
+function toldDays(period: CatalogPeriod): readonly [string, string] {
+  const [first, last] = periodDays(period);
+  return first.endsWith("-07-01") && last.endsWith("-06-30")
+    ? [first, last]
+    : [`${first.slice(0, 4)}-01-01`, `${last.slice(0, 4)}-12-31`];
+}
+
+/** Whether SCB's marked and unmarked columns share years, so that "only for"
+ * the marked ones would be false. */
+function sharesYears(
+  stated: NonNullable<CatalogSegment["source_sensitive"]>,
+): boolean {
+  const unmarked = stated.unmarked.map(toldDays);
+  return stated.marked
+    .map(toldDays)
+    .some(([first, last]) =>
+      unmarked.some(([from, to]) => first <= to && from <= last),
+    );
+}
+
+/** The sentence on SCB's own inconsistent marking of the variable these rows are
+ * of, calling it `name`; null where SCB states one thing or nothing (DESIGN.md →
+ * Components → Sensitive). Where marked and unmarked columns share years, it
+ * says that instead. */
+export function scbMarking(
+  segments: readonly CatalogSegment[],
+  name = "it",
+): string | null {
+  const stated = segments[0]?.source_sensitive;
+  if (!stated) return null;
+  const years = catalogPeriodRuns(stated.marked);
+  if (sharesYears(stated) || years === null)
+    return `SCB marks ${name} in some columns and not in others, even for the same years.`;
+  const said = years.replace(/From|Through/g, (word) => word.toLowerCase());
+  return `SCB marks ${name} only ${/^(from|through)/.test(said) ? "" : "for "}${said}.`;
+}
+
+const listed = (names: readonly string[]) =>
+  [...distinct(names)].sort(svCollator.compare).join(", ");
+
+/** A group member as its sentences name it. */
+interface Member {
+  name: string;
+  segments: readonly CatalogSegment[];
+  lane?: { name: string };
+}
+
+/** The sentence on SCB's marking of a group whose members are all sensitive, or
+ * null where it is consistent for each. One member it marks inconsistently is
+ * named; more are counted. A name other members share is told apart by the first
+ * of these that does: the lane's title, the column names, the table names, the
+ * years. Where none does, the sentence states no years. */
+export function groupMarking(members: readonly Member[]): string | null {
+  const marks = members.flatMap(({ segments }) => {
+    const stated = segments[0]?.source_sensitive;
+    return stated ? [stated] : [];
+  });
+  if (marks.length > 1) {
+    const only = marks.some(sharesYears)
+      ? "in some years or columns"
+      : "for some years";
+    return `SCB marks ${marks.length} of these variables only ${only}.`;
+  }
+  const member = members.find(({ segments }) => segments[0]?.source_sensitive);
+  if (!member) return null;
+  const namesakes = members.filter((other) => other.name === member.name);
+  if (namesakes.length === 1) return scbMarking(member.segments, member.name);
+  const tells: ((member: Member) => string | undefined)[] = [
+    ({ name, lane }) => (lane?.name === name ? undefined : lane?.name),
+    ({ segments }) => listed(segments.map((segment) => segment.column)),
+    ({ segments }) => listed(segments.map((segment) => segment.table_name)),
+    ({ segments }) => segmentYears(segments),
+  ];
+  for (const tell of tells) {
+    const told = tell(member);
+    if (told && namesakes.filter((other) => tell(other) === told).length === 1)
+      return scbMarking(member.segments, `${member.name} (${told})`);
+  }
+  return `SCB marks ${member.name} inconsistently.`;
+}
 
 /** A segment's type as the catalog states it, or null where it states none (no
  * pill). An identifier column shows as Identifier whatever it is stored as

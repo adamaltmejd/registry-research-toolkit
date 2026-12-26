@@ -436,6 +436,14 @@ disagreement shows two meanings, the variable is split. An occurrence keeps what
 source stated, in `override.source_value` where a statement replaced it. On a data
 holder's catalog a variable is marked where the base or the holdings database marks it.
 
+`occurrence.source_sensitive` is what a source's own metadata marks of the column, apart
+from `sensitive`: only the SCB export reader writes it, a transcription or a workbook
+does not, and curation never changes it, so no premise holds it. Where it marks some of a
+variable's used occurrences and marks others as not, `segments` serves the days of each
+as `source_sensitive` (`marked`, `unmarked`), the same on every row of the variable. An
+unstated occurrence is in neither and makes nothing inconsistent, and a source that only
+disagrees with the variable's flag is not served.
+
 **Identifier flags.** A source's `identifier` flag is carried as stated, and curation
 adds the flag to every variable that names a unit (maintainer ruling 2026-11-27, #2677).
 The maintainer ruling of 2026-12-22 narrows that:

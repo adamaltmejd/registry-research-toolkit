@@ -49,3 +49,8 @@
   /* The marker's tooltip stands in the name's line, which does not wrap. */
   white-space: normal;
 }
+
+.source {
+  display: block;
+  margin-top: var(--space-1);
+}

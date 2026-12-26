@@ -153,6 +153,7 @@ pub fn read(
                     coded: None,
                     code_system: field(&row, "code_system"),
                     sensitive: flag(&row, "sensitive", &at)?,
+                    source_sensitive: None,
                     identifier: flag(&row, "identifier", &at)?,
                     locator: at.clone(),
                     also: Vec::new(),

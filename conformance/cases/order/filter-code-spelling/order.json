@@ -1,5 +1,5 @@
 {
-  "catalog": {"catalog_version": "dev", "schema_version": "23"},
+  "catalog": {"catalog_version": "dev", "schema_version": "24"},
   "project": {"name": "Order case", "schema_version": "11.0.0", "regkit_version": "0.64.0"},
   "entries": [
     {

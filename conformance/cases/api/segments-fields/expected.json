@@ -13,7 +13,11 @@
             "end": "2022-01-01"
           },
           "role": "measure",
-          "sensitive": true
+          "sensitive": true,
+          "source_sensitive": {
+            "marked": [{ "start": "2020-01-01", "end": "2022-01-01" }],
+            "unmarked": [{ "start": "2018-01-01", "end": "2020-01-01" }]
+          }
         }
       ],
       "/data/next_cursor": null
@@ -24,6 +28,7 @@
         "period",
         "role",
         "sensitive",
+        "source_sensitive",
         "table",
         "table_name",
         "variable"

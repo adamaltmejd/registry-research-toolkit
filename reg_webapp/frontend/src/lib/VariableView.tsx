@@ -40,7 +40,9 @@ import {
   type ClassFamilies,
   FactYears,
   groupFact,
+  groupMarking,
   isSensitive,
+  scbMarking,
   segmentFacts,
   TypePills,
 } from "./variable_facts";
@@ -154,6 +156,12 @@ function VariablePage(props: {
       ? Number(props.node.sensitive === true)
       : props.subjects.filter((subject) => isSensitive(subject.segments))
           .length;
+  // Where every member is sensitive no marker shows, so the pill says what SCB
+  // marks of each.
+  const pillMarking = () => {
+    if (sensitive() < props.subjects.length) return null;
+    return group() ? groupMarking(props.subjects) : scbMarking(rows());
+  };
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
   // which names none.
@@ -220,7 +228,10 @@ function VariablePage(props: {
           <>
             <TypePills segments={rows()} />
             <Show when={sensitive() > 0}>
-              <SensitivePill some={sensitive() < props.subjects.length} />
+              <SensitivePill
+                some={sensitive() < props.subjects.length}
+                source={pillMarking()}
+              />
             </Show>
           </>
         }
@@ -362,7 +373,10 @@ export function GroupView(props: {
       lane: {
         name: title,
         sub,
-        sensitive: mixed() && isSensitive(member.segments),
+        sensitive:
+          mixed() && isSensitive(member.segments)
+            ? { source: scbMarking(member.segments) }
+            : undefined,
         // A member's name and line wrap whether or not it has a description.
         wrap: true,
         // One that only repeats the name is not shown twice.

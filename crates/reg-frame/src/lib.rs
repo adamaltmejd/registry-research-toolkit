@@ -224,6 +224,11 @@ pub struct Occurrence {
     /// classification name). Evidence only: classification references are curated.
     pub code_system: Option<String>,
     pub sensitive: Option<bool>,
+    /// What the source's own metadata marks of the column, kept apart from `sensitive`,
+    /// which curation sets: only the reader of such metadata writes it
+    /// (`crates/DESIGN.md`, "Variable flags").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_sensitive: Option<bool>,
     pub identifier: Option<bool>,
     pub locator: Locator,
     /// Other input rows stating the same occurrence, sorted.

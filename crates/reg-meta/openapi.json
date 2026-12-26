@@ -5018,6 +5018,10 @@
             "type": "boolean",
             "description": "Sensitive personal data (GDPR articles 9 and 10), the same on every row of the\nvariable; absent when nothing states it."
           },
+          "source_sensitive": {
+            "$ref": "#/components/schemas/SourceSensitive",
+            "description": "The source's own marking of sensitive personal data, only where it is\ninconsistent: some of the variable's columns marked, others marked as not. The\nsame on every row of the variable; absent otherwise."
+          },
           "space": {
             "type": "string",
             "description": "On a data holder with several databases, the id of the database the file is in."
@@ -6366,6 +6370,28 @@
           }
         },
         "additionalProperties": false
+      },
+      "SourceSensitive": {
+        "type": "object",
+        "description": "The days a source's own metadata marks a variable's columns sensitive, and the days\nit marks them not; a column it states nothing on is in neither.",
+        "required": [
+          "marked",
+          "unmarked"
+        ],
+        "properties": {
+          "marked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            }
+          },
+          "unmarked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Period"
+            }
+          }
+        }
       },
       "Space": {
         "type": "object",
