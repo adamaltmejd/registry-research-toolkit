@@ -6107,3 +6107,27 @@ kind = "set"
 subject = "var:orsak-kursavbrott-sfi"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value can state sickness, disability or care as a status or a reason. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:avbrottsorsak-for-beslut-om-etableringsplan"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for ending the establishment plan has code \"21=Prestationsförmåga under 25 procent\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-for-bosattning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Ground for residence has codes \"M5=Verkställighetshinder ... (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5 \"VANDELSANMÄRKNING\", T9 brottmål). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-for-bosattning-far"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Father's ground for residence has codes \"M5=... (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5, T9). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:grund-for-bosattning-mor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Mother's ground for residence has codes \"M5=... (medicinskt hinder)\" and \"T3=TIDSBEGR UT PGA HUMANITÄR/MEDICINSK GRUND\"; also offence-related codes (T2/V1-V5, T9). SCB's export states it not sensitive; that flag answers a different question."

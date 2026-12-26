@@ -2503,3 +2503,15 @@ kind = "set"
 subject = "var:invdatum"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-25 (care dates, monthly care flags and LVU grounds). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a date on which the patient was counted as admitted to geriatric or psychiatric inpatient care. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vardtid"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Length of inpatient stay in days (\"Utdatum - indatum, antal dagar\"). Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:verks-akut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Type of emergency care; code 3 is \"Psykiatrisk akutmottagning\". Socialstyrelsen states no sensitivity."

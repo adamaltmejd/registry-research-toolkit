@@ -1435,3 +1435,381 @@ kind = "set"
 subject = "var:startdatum-for-avslutat-bistand"
 fields = { "special_values" = [{ code = "88", label = "Ej tillämpligt" }, { code = "99", label = "Uppgift saknas" }] }
 evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR AVDAT: \"YYYY-MM-DD,  88=ej tillämpligt, 99=uppgift saknas. Bortfall förekommer. Värdet '99' skulle ha angetts. I ytterst få fall förekommer andra värden än datum på formen ÅÅÅ-MM-DD.\""
+
+[[statement]]
+kind = "set"
+subject = "var:aboform"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing form in a social-care record; code 2 is \"särskilt boende\" (receives care): \"Boendeform vid tidpunkten innan avslut av verkställt biståndsbeslutet\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:anhorigbidrag"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Anhörigbidrag\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annan-insats"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Annan insats\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-bistand-boende"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Med annat biståndsbeslutat boende enligt SoL avses här alla former av boenden enligt SoL, som inte är särskilt boende enligt definitionen ovan. Exempel på annat boende är hem med HVB-tillstånd och familjehem. Till annat boende räknas i detta fall också ...\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-bistand-vard-och-omsorg"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om annan vård- eller omsorgsinsats.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-bistand-vard-och-omsorg-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser annat bistånd inom vård- och omsorg.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-boende"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Med annat boende avses här alla former av boenden som inte är ordinärt boende eller särskilt boende enligt definitionerna ovan. Exempel på annat boende är HVB-hem oavsett driftsform, bostad med särskild service eller annan särskilt anpassad bostad enligt LSS, ...\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avlosning-av-anhorig-separat-beslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om avlösning av anhörig i hemmet som inte ingår i ett hemtjänstbeslut.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avlosning-av-anhorig-separat-beslut-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser separat biståndsbeslut om avlösning i hemmet.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a change in the person's care decision during the period: \"Förändringen avser avslut av verkställt biståndsbeslut under månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukarens biståndsbeslut avser\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då biståndsbeslut fattats enligt 4 kap 1 § SoL om berörd insats.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutsdatum-avslutat-bistand"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Beslutsdatum för avslutat bistånd, datum då det bistånd som nu avslutas beslutades\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:bistandsbeslutsdatum"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då besluts togs att brukaren ska få bistånd\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boendeform-vid-verkstallan"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing form in a social-care record; code 2 is \"särskilt boende\" (receives care): \"Boendeform vid påbörjan av biståndsbeslutet\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boendestod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Uppgift om biståndsbeslut om boendestöd.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boendestod-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser boendestöd.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boendestodstimmar"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Antal beviljade boendestödstimmar under månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boform"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing form in a social-care record; code 2 is \"särskilt boende\" (receives care): \"Brukarens permanentboende den sista dagen i månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dagverksamhet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Uppgift om biståndsbeslut om dagverksamhet.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dagverksamhet-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser dagverksamhet.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:datavreg"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum för SURV-händelsen. Tom då SURV = 1 eller 2\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:datum-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då beslut togs att avsluta brukarens bistånd\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:datum-for-avslut-utan-verkstallan"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Om ett biståndsbeslut om insats avslutas utan att insatsen har verkställts anges här datum då beslutet avslutades.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:datum-verkstallighet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då brukaren faktiskt erhåller insats för första gången efter att biståndsbeslut fattats för den aktuella insatsen. För insatsen särskilt boende eller annat boende enligt socialtjänstlagen avses det datum då brukaren får tillträde till bostaden oavsett ...\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:datum-verkstallighet-bistandsbeslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då biståndsbeslutet påbörjades\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forandring-perioden"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a change in the person's care decision during the period: \"Förändring under perioden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:forenklat"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Förenklat beslutsfattande har använts, med vilket menas att brukaren erbjudits hemtjänst utan föregående behovsprövning\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Uppgift om biståndsbeslut om hemtjänst.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avlosning-anhorig-verkstallighet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Indikator för att hemtjänstbeslutets verkställighet eller avslut avser avlösning av anhörig.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-avlosning-av-anhorig"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Beslutet om hemtjänst avser avlösning av anhörig i hemmet\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-ledsagning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Indikator för att hemtjänstbeslutets verkställighet eller avslut avser ledsagning.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-ledsagning-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Beslutet om hemtjänst avser ledsagning\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-matdistribution"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Beslutet om hemtjänst avser matdistribution\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-personlig-omvardnad"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Indikator för att hemtjänstbeslutets verkställighet eller avslut avser personlig omvårdnad.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-personlig-omvardnad-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Beslutet om hemtjänst avser personlig omvårdnad\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-service"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Indikator för att hemtjänstbeslutets verkställighet eller avslut avser service.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-service-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Beslutet om hemtjänst avser service\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjanst-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Verkställigheten/avslutet avser hemtjänst.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjansttimmar"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Antal beviljade eller beräknade hemtjänsttimmar per månad.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:hemtjansttimmar-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States home care the person receives: \"Om verkställigheten/avslutet avser hemtjänst: antal beviljade timmar per månad.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktfamilj"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om kontaktfamilj.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktfamilj-eller-kontaktperson"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Med kontaktperson/kontaktfamilj avses person/familj, utsedd av socialnämnd (eller motsvarande), med uppgift att stödja och hjälpa enskild person och dennes anhöriga i personliga angelägenheter. Kontaktperson enligt LSS ska inte registreras här.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktfamilj-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser kontaktfamilj.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktperson-kontp"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om kontaktperson.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kontaktperson-kontp-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser kontaktperson.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kortdag"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren erhöll korttidsvård/korttidsboende den sista dagen i månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:kortman"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Antal dygn med korttidsvård/korttidsboende som brukaren erhöll under månaden\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:korttid"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Uppgift om biståndsbeslut om korttidsvård eller korttidsboende.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:korttid-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser korttidsboende/korttidsvård.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ledsag"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om ledsagning som inte ingår i ett hemtjänstbeslut.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ledsag-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser separat biståndsbeslut om ledsagning.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:matdistribution-separat-beslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Brukaren har den sista dagen i månaden ett verkställt biståndsbeslut om matdistribution som inte ingår i ett hemtjänstbeslut.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:matdistribution-separat-beslut-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser separat biståndsbeslut om matdistribution.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:pomvtrygg"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Specifikation av trygghetslarm som del av hemtjänst i form av personlig omvårdnad\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sarskilt-boende"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten eller avslutet avser särskilt boende.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sarskilt-boende-bistandsbeslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Uppgift om biståndsbeslut om särskilt boende.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:sarskilt-boende-hemtjanst-dygnet-runt"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Beslutet om särskilt boende inkludera hemtjänst dygnet runt\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:servmatd"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Specifikation av matdistribution som del av hemtjänst i form av service\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:startdatum-for-avslutat-bistand"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Verkställighetsdatum för avslutat bistånd, datum då det bistånd som nu avslutas påbörjades\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:trygghetslarm"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Uppgift om biståndsbeslut om trygghetslarm.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:trygghetslarm-verkstallighet-avslut"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Verkställigheten/avslutet avser separat biståndsbeslut om trygghetslarm.\" Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:verkst"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a change in the person's care decision during the period: \"Förändringen avser verkställighet av biståndsbeslut under månaden\" Socialstyrelsen states no sensitivity."

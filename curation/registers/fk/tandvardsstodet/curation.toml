@@ -1404,3 +1404,69 @@ kind = "set"
 subject = "var:tpn-sekvnr-tandpos"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a medical or dental procedure or its date. Source definition: \"TANDPOSITION_KOD\". The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:akut-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger om behandlingen varit planerad eller akut vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:anledning-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger anledningen till varför patienten behandlats i ett annat land vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-arenden"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Count of dental visits, or dates, months or length of a dental care agreement: \"Antal beslutade patientbesök(ZRVO), EG fördragsvård (ZRV1), korrigeringsärende (ZRV3) och förhandsprövat besök (ZRV4) som har ett besöksdatum inom ersättningsperioden.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:antal-besok"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Count of dental visits, or dates, months or length of a dental care agreement: \"Antal beslutade patientbesök (ZRVO) och förhandsprövade besök (ZRV4) som har ett besöksdatum inom abonnemangsavtalet. Bara besök som använt abonnemangsavtalet räknas.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-anledning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger anledning till varför patienten behandlas i ett annat land vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-form"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger om behandlingen varit planerad eller akut (vårdform) vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:egfordragsvard-land"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger det land patienten fått vård i vid ärenden av typ EG fördragsvård (ZRV1). Övriga ärenden har Ej tillämplig.\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:ersattning-typ"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Payment type ATB, STB or HCP; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:land-fordragsvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care received abroad: whether acute or planned, why, or in which country: \"Anger det land patienten fått vård i vid ärenden av typ EG fördragsvård (ZRV1).\" The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:stb-ers"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. STB amount used or available; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."
+
+[[statement]]
+kind = "set"
+subject = "var:stb-tillgangligt"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. STB amount used or available; STB (särskilt tandvårdsbidrag) is only for people with certain illnesses or disabilities. The holder's transcribed variable list states it not sensitive."

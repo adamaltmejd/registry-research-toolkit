@@ -5649,3 +5649,15 @@ kind = "set"
 subject = "var:rsmyear"
 fields = { "sets" = ["year-and-month-of-birth"] }
 evidence = "Variable groups for gu: maintainer go 2026-12-23, COS rulings 2026-12-23 on the proposals, group rules in crates/DESIGN.md \"Sets and tags\". Texts cited from catalog v0.121.0.\n\nGroup \"Year and month of birth\": placed on the variable's label, codes and table.\ncatalog:variable_text:1779:-719162:2932897"
+
+[[statement]]
+kind = "set"
+subject = "var:qp612a"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The parent's employment code '7=Been away ill for several time' states sickness absence. The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qp612b"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The parent's employment code '7=Been away ill for several time' states sickness absence. The codebook transcription states no mark."

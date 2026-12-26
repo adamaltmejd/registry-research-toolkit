@@ -1289,3 +1289,21 @@ kind = "set"
 subject = "var:avdragsnummer"
 fields.identifier = true
 evidence = "Identifier: the number linking a repayment to its recovery claim. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Avdragsnummer kopplar samman en återbetalning med ett återkrav.\""
+
+[[statement]]
+kind = "set"
+subject = "var:arbetsvillkorskod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Qualifying-condition code has its own code 22 'Schablon för långtidssjukskrivna § 3a ALF' (long-term sick-listed). The source states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:beslutstyp-diverse"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Decision type includes code 10041 'Arb.lös.orsak före detta företagare: Hälsoskäl' (unemployed for health reasons). The source states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:kommande-arbetsvillkorets-kod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Qualifying-condition code has its own code 22 'Schablon för långtidssjukskrivna § 3a ALF' (long-term sick-listed). The source states no mark."

@@ -159965,3 +159965,1173 @@ kind = "set"
 subject = "var:mote-arbetstid"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who have been to such a meeting: whether it was in paid working hours or free time. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-satt-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:annat-satt-sjukhus-lakare-1978"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:artal-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:atgard-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 1 ('Besvär enligt HA0667'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 2 ('Besvär enligt HA0668'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 3 ('Besvär enligt HA0669'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 4 ('Besvär enligt HA0670'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 5 ('Besvär enligt HA0671'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:besvar-nyk-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. A value is the NYK occupation code of the job the respondent says caused complaint/diagnosis no. 6 ('Besvär enligt HA0672'; HA0667 asks whether the diagnosis 'beror på speciella arbetsförhållanden'); any code other than 0=Ej aktuell is asked only of persons with a work-attributed complaint. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bo1321"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 'Ja, trappor' to whether stairs or kerbs 'hindrar Dig att på egen hand ta Dig till eller från Din bostad' states a mobility impairment. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bo1322"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 'Ja, branta lutningar' to whether slopes 'hindrar Dig att på egen hand ta Dig till eller från Din bostad' states a mobility impairment. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bo1323"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 'Ja, starkt trafikerad väg' to whether a road 'hindrar Dig att på egen hand ta Dig till eller från Din bostad' states a mobility impairment. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bostadsproblem-huvudsaklig-orsak-till-bostadsproblem"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for having had no home of one's own has its own code 2=Hälsoproblem (also 6 = no home after a long institution stay). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:bostadsproblem-uttrade-ur-bostadsproblem"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. How the housing problem ended has its own code 2='Hanterade hälsoproblem' (also 4 = moved into supported housing). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ej-hinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 1=Nej to the same question (BO1324, whether anything 'hindrar Dig att på egen hand ta Dig' from home) states that the person has no such mobility hindrance. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 1 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 2 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 3 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 4 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 5 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-ej-vardkravande-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 6 'som gav synliga märken men inte krävde sjukvård eller tandvård'; asked only of those who reported violence leaving visible marks (TRVTYPC=1), so any value states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 1 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 2 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 3 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 4 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 5 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:en-eller-flera-forovare-vardkravande-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator count for violence event 6 'som krävde sjukvård eller tandvård'; asked only of those who reported violence with visible marks requiring care (TRVTYPA=1), so any value states an injury that needed care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ensam-och-overgiven"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Har du känt dig ensam och övergiven?\", an item of the mood battery on mental wellbeing. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:ensam-och-overgiven-ha1752"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Har du känt dig ensam och övergiven?\", an item of the mood battery on mental wellbeing. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:faderns-sysselsattning-nar-up-var-14"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Father's main activity when the respondent was about 14 has its own code 6='Kunde inte arbeta p.g.a. långvariga hälsoproblem' (a parent's health). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:felaktigt-behandlad-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-1-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 1 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-2-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 2 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-3-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 3 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-4-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 4 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-5-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 5 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:garningsman-6-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 6 \"enligt TR0011\"; asked only of those who report violence with injuries that required a visit to a doctor, dentist or nurse (TR0011), so any answer states such an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:handelse-1-garningsman-direkt-intervjuade"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of \"Händelse 1 enligt TR0012\" (TR1251); asked only of those who report violence that left visible marks or bodily injury without needing care, so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hjalp-av-annan-ma0220"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Ges denna hjälp eller tillsyn av ...?\", a follow-up on the help or supervision received (HA0322). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hjalp-av-hushallsmedlem-ma0216"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Ges denna hjälp eller tillsyn av ...?\", a follow-up on the help or supervision received (HA0322). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudsaklig-anledning-ej-kollektivtrafik"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not using public transport; code 3 is \"Det är fysiskt för svårt för mig att använda kollektivtrafik\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kommunal-harvard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Har Ni någon gång under de senaste tre månaderna anlitat kommunal service\" for hair care, so it states a municipal care service received. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kommunal-matservering"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Asks \"Har Ni någon gång under de senaste tre månaderna anlitat kommunal service i form av: Kommunal matservering\", social care received (sibling kommunal-fotvard is marked). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 1, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 2, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 3, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 4, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 5, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-ej-vardkravande-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 6, \"våld som gav synliga märken men inte krävde sjukvård\"; asked only of those reporting such violence (TRVTYPC=1), so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 1, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 2, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 3, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 4, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 5, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-pa-forovare-vardkravande-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator's sex in event 6, \"våld som krävde sjukvård eller tandvård\"; asked only of those who answered yes to violence requiring care (TRVTYPA=1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:moderns-sysselsattning-nar-up-var-14"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Code 6 is \"Kunde inte arbeta p.g.a. långvariga hälsoproblem\" as the main activity of the respondent's mother. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:muntlig-kont-ang-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:muntlig-kont-ang-sjukhus-lakare-1978"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:muntlig-kontakt-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:muntlig-kontakt-sjukhus-lakare-1978"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:orsak-ej-atgard-tander-protes"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Dental care forgone: asks \"Varför har Du inte åtgärdat det?\" after \"nej\" on HA2427 (teeth or dentures), with codes \"Har inte hittat någon tandläkare\" and \"Har inte råd\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:orsak-till-att-inte-spendera-mer-tid-med-barnen"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main reason for not spending more time with the children; code 4 is \"Hälsotillstånd\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:orsak-till-att-inte-spendera-mer-tid-med-barnen-utanfor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main reason for not spending more time with children outside the household; code 4 is \"Hälsotillstånd\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 1 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 2 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 3 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 4 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 5 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-ej-kravde-vard-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 2008–2013 event 6 place, asked of those \"utsatta för våld som ledde till synliga skador men inte var vårdkrävande\", so any answer states an injury. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 1, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-1-tr11var1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 1, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 2, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-2-tr11var2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 2, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 3, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-3-tr11var3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 3, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 4, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-4-tr11var4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 4, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 5, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-5-tr11var5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 5, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 6, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:plats-vald-som-kravde-vard-handelse-6-tr11var6"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 6, asked only of those subjected to violence that required care (\"våld som krävde vård\"). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-1-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 1 (TR1131), asked only per \"Händelse 1 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-2-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 2 (TR1132), asked only per \"Händelse 2 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-3-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 3 (TR1133), asked only per \"Händelse 3 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-4-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 4 (TR1134), asked only per \"Händelse 4 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-5-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 5 (TR1135), asked only per \"Händelse 5 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:polisanmalan-6-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 6 (TR1136), asked only per \"Händelse 6 enligt TR0011\", the violence that required medical or dental care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-1-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 1 (TR1121), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-1-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 1 (TR1221), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-2-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 2 (TR1122), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-2-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 2 (TR1222), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-3-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 3 (TR1123), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-3-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 3 (TR1223), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-4-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 4 (TR1124), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-4-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 4 (TR1224), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-5-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 5 (TR1125), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-5-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 5 (TR1225), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-6-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 6 (TR1126), asked only of those subjected to violence that required care (\"våld som krävde sjukvård eller tandvård\", routing TRVTYPA). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:poliskontakt-6-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police contact for event 6 (TR1226), asked only per TR0012 event, defined as \"våld som ledde till synliga märken eller kroppsskada men som ej krävde besök hos läkare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-eller-lakare-typ-av-atgard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-lakare-metod-1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-lakare-metod-2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-lakare-metod-3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-lakare-metod-4"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sjukhus-lakare-metod-5"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value concerns a complaint against, or wrong treatment by, a hospital or doctor, so it states that the person received health care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-1-ej-vard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Same column as skal-ej-poliskontakt-1-tr0012 (TR1241): reason for not contacting police after a non-care violence event (TR0012, visible marks; events without marks are the separate TR1341 column). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-1-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 1). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-1-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1221\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-2-ej-vard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Same column as skal-ej-poliskontakt-2-tr0012 (TR1242): reason for not contacting police after a non-care violence event (TR0012, visible marks; events without marks are the separate TR1342 column). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-2-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 2). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-2-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1222\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-3-ej-vard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Same column as skal-ej-poliskontakt-3-tr0012 (TR1243): reason for not contacting police after a non-care violence event (TR0012, visible marks; events without marks are the separate TR1343 column). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-3-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 3). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-3-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1223\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-4-ej-vard"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Same column as skal-ej-poliskontakt-4-tr0012 (TR1244): reason for not contacting police after a non-care violence event (TR0012, visible marks; events without marks are the separate TR1344 column). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-4-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 4). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-4-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1224\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-5-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 5). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-5-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1225\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-6-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after violence that required care (\"utsatt för våld som krävde vård\", event 6). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skal-ej-poliskontakt-6-tr0012"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Reason for not contacting police, asked only after \"Om nej på TR1226\", i.e. a TR0012 event of violence that left visible marks or bodily injury without requiring care. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skriftlig-kontakt-sjukhus-lakare"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 1=Ja states a written complaint against hospital or doctor, asked only of those wrongly treated by 'Sjukhus, läkare' who took action ('Om ja på SS0032'). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skriftlig-kontakt-sjukhus-lakare-1978"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 1=Ja states a written complaint against hospital or doctor, asked only of those wrongly treated by 'Sjukhus, läkare' who took action ('Om ja på SS0032'). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0301"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 1 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0302"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 2 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0303"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 3 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0304"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 4 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0305"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 5 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0306"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 6 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0311"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 1 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0312"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 2 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0313"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 3 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0314"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 4 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0315"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 5 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr0316"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of event 6 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1101"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 1, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1102"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 2, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1103"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 3, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1104"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 4, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1105"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 5, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1106"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of care-requiring violent event 6, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1111"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 1 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1112"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 2 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1113"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 3 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1114"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 4 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1115"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 5 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1116"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 6 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1201"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 1, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1202"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 2, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1203"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 3, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1204"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 4, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1205"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 5, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1206"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Place of injuring violent event 6, asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1211"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 1 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1212"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 2 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1213"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 3 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1214"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 4 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1215"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 5 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1216"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Area of violent event 6 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1231"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 1 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1232"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 2 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1233"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 3 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1234"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 4 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1235"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 5 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1236"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Police report for event 6 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1252"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 2 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1253"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 3 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1254"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 4 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1255"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 5 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1256"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Perpetrator of event 6 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1261"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 1 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1262"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 2 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1263"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 3 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1264"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 4 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1265"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 5 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:tr1266"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 6 'enligt TR0012', asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-1-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 1 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-2-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 2 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-3-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 3 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-4-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 4 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-5-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 5 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vapenhot-6-tr0011"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Weapon used in event 6 'enligt TR0011', asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-1-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 1 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-1-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 1, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-2-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 2 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-2-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 2, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-3-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 3 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-3-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 3, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-4-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 4 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-4-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 4, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-5-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 5 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-5-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 5, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-6-ej-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of violent event 6 based on the visible-marks series (TR0612B), asked only of those reporting violence that left visible marks or bodily injury without care (TR0012). SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:vem-var-forovaren-handelse-6-vardkravande"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Relation to the perpetrator of care-requiring violent event 6, asked only of those reporting violence that needed a doctor, dentist or nurse (TR0011). SCB's export states it not sensitive; that flag answers a different question."

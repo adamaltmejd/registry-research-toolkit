@@ -7679,3 +7679,15 @@ kind = "set"
 subject = "var:ovrigt-mote-med-politiskt-parti"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the child attended a meeting of a political party. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:hahumor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. \"Hur ofta barnet är på bra humör\", the derived mood item in the health block. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:halsa-bra-humor"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Survey answer on own mental wellbeing, \"Hur ofta är du på bra humör?\", in the health block beside the low-mood items. SCB's export states it not sensitive; that flag answers a different question."

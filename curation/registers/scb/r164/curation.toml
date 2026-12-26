@@ -3054,3 +3054,9 @@ kind = "set"
 subject = "var:nojd-med-valresultatet"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes political opinions. The value states whether the person is satisfied with the result of the parliamentary election. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:resultatkod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Non-response codes include \"41=Förhindrad medverkan, sjukdom (tillfällig)\" and \"43=Förhindrad medverkan, fysiska/psykiska hinder\". SCB's export states it not sensitive; that flag answers a different question."

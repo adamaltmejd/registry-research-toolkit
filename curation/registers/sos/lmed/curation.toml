@@ -1611,3 +1611,15 @@ kind = "set"
 subject = "var:startfp"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a drug treatment, its date, period or amount. Source definition: \"Anger om patienten har fått en startförpackning eller inte. En startförpackning är den minsta förpackningsstorleken av en viss läkemedelsprodukt, som en patient får för att prova ett läkemedel.\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:period"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Year and month the drug dispensing was invoiced (\"År och månad som expedieringen fakturerats\"), a monthly drug-care date. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:startdatum-for-aktuell-hogkostnadsperiod"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Date that starts the current high-cost period, set by a prescription-drug purchase (\"gjort uttag av förmånsläkemedel\"). Socialstyrelsen states no sensitivity."

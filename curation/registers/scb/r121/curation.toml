@@ -123458,3 +123458,9 @@ kind = "set"
 subject = "var:fackligt-ansluten"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The codes give the confederation of the person's union, or \"Ej fackligt ansluten\". SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skusoc"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Preliminary tax withheld on sickness pay ('Avser sjukpenning'); a non-zero value states the person had sickness pay. SCB's export states it not sensitive; that flag answers a different question."

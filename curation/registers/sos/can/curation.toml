@@ -606,3 +606,9 @@ kind = "set"
 subject = "var:tummornummer-maligna"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-24 (sensitive marks after the newcomer walk). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states a count of diagnoses. Source definition: \"Tumörnummer i kronologisk ordning, enbart maligna tumörer. (Om patienten diagnostiserats med flera tumörer).\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:ar"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Diagnosis year (\"Diagnosår\"), so a value states a cancer diagnosis. Socialstyrelsen states no sensitivity."

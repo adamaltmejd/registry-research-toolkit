@@ -13065,3 +13065,9 @@ kind = "set"
 subject = "var:qs1220a"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): survey answers about health are sensitive. The value is the pupil's own rating of their health. The transcription of the codebook states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsc21"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The value says whether a family member has had covid-19: asks \"Has anyone in your family been infected with the coronavirus?\". The codebook transcription states no mark."
