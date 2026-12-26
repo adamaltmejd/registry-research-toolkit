@@ -572,7 +572,7 @@ pub fn resolve(
     )
 }
 
-/// The value a statement put on `row`'s flag `field` in place of one its source stated.
+/// The value a `set` statement put on `row`'s flag `field`.
 // simplify: scans every claim, only for a variable whose occurrences disagree; index the
 // claims if the build report ever lists many such variables.
 fn replaced(claims: &[provenance::Claim], field: &str, row: &ResolvedOccurrence) -> Option<bool> {
@@ -582,7 +582,7 @@ fn replaced(claims: &[provenance::Claim], field: &str, row: &ResolvedOccurrence)
         .map(|claim| &claim.change)
         .find(|change| {
             change.field == field
-                && change.source_value.is_some()
+                && change.by_set
                 && change.identity.as_ref() == Some(&identity)
                 && row.occurrence.locators().any(|at| *at == change.locator)
         })
@@ -1528,7 +1528,7 @@ fn resolve_pass(
             }
         }
         // A flag holds if any occurrence states it: under-flagging is the dangerous
-        // direction. Where they disagree, a `var:` statement that replaced a stated value
+        // direction. Where they disagree, a `var:` statement that changed a value
         // settles it, also over a row it cannot reach: one a `spelling` statement rescues
         // from the neighbouring-owner rule.
         let mut flag = |name: &str, field: fn(&Occurrence) -> Option<bool>| {

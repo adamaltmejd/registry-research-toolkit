@@ -29,5 +29,23 @@
         "variable"
       ]
     }
+  },
+  {
+    "status": 200,
+    "json": {
+      "/data/kind": "variable",
+      "/data/fqid": "demo/sg/kanslig",
+      "/data/sensitive": true
+    },
+    "keys": {
+      "/data": [
+        "fqid",
+        "kind",
+        "name",
+        "period",
+        "register",
+        "sensitive"
+      ]
+    }
   }
 ]

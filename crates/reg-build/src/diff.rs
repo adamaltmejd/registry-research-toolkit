@@ -1016,7 +1016,7 @@ fn variables(p: &Pair) -> Result<(Section, Vec<HashChange>)> {
         for (name, old, new) in [("sensitive", old.0, new.0), ("identifier", old.1, new.1)] {
             if old != new {
                 facets.insert(name.into(), json!({"old": old, "new": new}));
-                lines.push(format!("  {name}: {} â {}", flag(old), flag(new)));
+                lines.push(format!("  {name}: {} → {}", flag(old), flag(new)));
             }
         }
         if !run_old.is_empty() || !run_new.is_empty() {

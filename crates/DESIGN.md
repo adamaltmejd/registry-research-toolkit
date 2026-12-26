@@ -426,7 +426,10 @@ every order (`row_keys`), `show` lists them and `schema` lines flag them.
 a table or a column: a variable has one meaning (maintainer ruling, 2026-12-26). It is
 marked when any of its occurrences states the flag, in all its years and tables. A
 statement sets a flag on `var:<id>` only (`set-flag-subject`), so it states it on every
-occurrence it selects, and where it replaced a stated value it settles the variable.
+occurrence it selects, and where it changed a value it settles the variable. Which of two
+differently labelled occurrences it means is no question, so it takes no `where` guard and
+is not `ambiguous`. An `assert` of the same value beside it is no `curation-overlap`; one
+of the opposite value is.
 Occurrences that disagree with no such statement leave the variable marked,
 under-marking being the dangerous direction, and raise `F6:source-conflict`. Where the
 disagreement shows two meanings, the variable is split. An occurrence keeps what its
@@ -690,7 +693,8 @@ both. The list is not complete, so an unmarked variable can still be sensitive.
   releases of one table are not a choice, and a releaseless occurrence counts as in
   every release whose days it meets. A subject that takes no guard (`var:`, `table:`,
   `set:`, or a sets or tags statement, which reaches the whole variable) is refused
-  with the differing fields instead of a guard suggestion.
+  with the differing fields instead of a guard suggestion. A `var:` statement of
+  `sensitive` or `identifier` alone is the exception ("Variable flags").
 - `label`, `definition`, `operational_definition`, `unit`, `value_set`, `coded`,
   `spelling`, `identifier`, `sensitive`, `type` and `date_encoding` belong to occurrences; text
   runs and segments derive from those occurrences. `identifier` and `sensitive` take a `var:`
@@ -2642,8 +2646,8 @@ is unchanged.
 
 The catalog still cannot decide the mark, but it can contradict it. For every marked column
 the holdings build (and `reg-build verify`, re-deriving it from the pinned config) looks
-at the catalog segments the compiler selects for its mappings (matched by spelling or declared, and served by the table's release), so another spelling's or a concurrent release's segment does not count. A segment whose identifier flag is explicitly
-false refuses: `config:lopnr=N: holdings_lopnr_not_identifier`, naming the entry by its
+at the catalog segments the compiler selects for its mappings (matched by spelling or declared, and served by the table's release), so another spelling's or a concurrent release's segment does not count. A segment of a variable whose identifier flag is
+explicitly false refuses: `config:lopnr=N: holdings_lopnr_not_identifier`, naming the entry by its
 position (the first entry that marks the column) and the variable by public id, never a physical name. A flag the catalog does
 not state (NULL) prints a `holdings_lopnr_identifier_unknown` warning, once per entry and
 variable. A marked column with no mapping passes, and so does an identifier column
@@ -4612,7 +4616,6 @@ terms describe its cross-provider meanings.
 
 Column names are universal English; values stay provider-native. Source names and
 spellings are evidence on occurrences; descriptive text varies over time in
-`variable_text`. Type, length, value set, sensitivity and identifier status belong to
-segments. Sensitivity follows the source per segment rather than a variable-wide flag.
-Population metadata belongs to stated releases. Holdings are a separate layer
+`variable_text`. Type, length and value set belong to segments; sensitivity and identifier
+status belong to the variable ("Variable flags"). Population metadata belongs to stated releases. Holdings are a separate layer
 ("Holdings").

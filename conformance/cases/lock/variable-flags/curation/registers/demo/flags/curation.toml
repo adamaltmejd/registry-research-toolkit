@@ -1,0 +1,23 @@
+[[statement]]
+kind = "assert"
+subject = "t: D @2011-01-01..2011-12-31 where key = 'v1'"
+fact = { entity = "occurrence", fields = { spelling = "D", identifier = false, sensitive = true } }
+evidence = "A delivery lists D in 2011, which the source lacks."
+
+[[statement]]
+kind = "set"
+subject = "var:d"
+fields = { sensitive = true }
+evidence = "Reaches both labels of 2010 and agrees with the asserted 2011."
+
+[[statement]]
+kind = "set"
+subject = "t: M @2010 where key = 'v2'"
+fields = { spelling = "E" }
+evidence = "The 2010 listing of E under M's name."
+
+[[statement]]
+kind = "set"
+subject = "var:e"
+fields = { sensitive = true }
+evidence = "Cannot reach the 2010 listing, which M's neighbours shadow until it is respelled."

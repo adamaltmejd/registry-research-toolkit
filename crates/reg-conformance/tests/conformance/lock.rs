@@ -609,3 +609,61 @@ fn classification_windows_lie_within_their_occurrence() {
     fs::copy(case.join("refused.toml"), &statements).unwrap();
     curated("lock", &inputs, &curation, &[]).refused(&[expected["refused"].as_str().unwrap()]);
 }
+
+#[test]
+fn flags_are_facts_of_the_variable() {
+    // Regression: a `var:` flag statement is refused `ambiguous` over two labels of one
+    // column or `curation-overlap` beside an `assert` that agrees, or leaves its variable
+    // disputed where a `spelling` statement moves in a listing it could not reach. Or the
+    // exemptions widen: a flag on a column, an `assert` of the opposite flag or another
+    // `var:` field over the two labels is accepted.
+    let case = cases().join("lock/variable-flags");
+    let expected = read_json(&case.join("expected.json")).unwrap();
+    let dir = scratch("variable-flags");
+    let curation = curation_copy(&case, dir.path());
+    let inputs = case.join("inputs");
+    let catalog = dir.path().join("catalog.db");
+    let findings = dir.path().join("findings.jsonl");
+    curated("lock", &inputs, &curation, &[]).ok();
+    curated(
+        "build",
+        &inputs,
+        &curation,
+        &[
+            "--out".as_ref(),
+            catalog.as_os_str(),
+            "--findings".as_ref(),
+            findings.as_os_str(),
+        ],
+    )
+    .ok();
+    let rows = |sql: &str| -> Value {
+        column(&catalog, sql)
+            .iter()
+            .map(|row| serde_json::from_str::<Value>(row).unwrap())
+            .collect()
+    };
+    assert_eq!(
+        rows("SELECT json_array(pid, sensitive, identifier) FROM variable ORDER BY pid"),
+        expected["variables"]
+    );
+    // The listing keeps what its source states: the variable's mark settles over it.
+    assert_eq!(
+        rows(
+            "SELECT json_array(v.pid, s.exact, o.sensitive) FROM occurrence o \
+             JOIN variable v ON v.id=o.variable_id JOIN spelling s ON s.id=o.spelling_id \
+             WHERE v.pid='demo/flags/e' AND o.start=unixepoch('2010-01-01')/86400"
+        ),
+        expected["unreached"]
+    );
+    let disputed = fs::read_to_string(&findings).unwrap();
+    assert!(!disputed.contains("F6:source-conflict"), "{disputed}");
+
+    let statements = curation.join("registers/demo/flags/curation.toml");
+    let allowed = read(&statements).unwrap();
+    for (name, refused) in expected["refused"].as_object().unwrap() {
+        let added = read(&case.join(format!("refused-{name}.toml"))).unwrap();
+        write(&statements, &(allowed.clone() + &added)).unwrap();
+        curated("lock", &inputs, &curation, &[]).refused(&[refused.as_str().unwrap()]);
+    }
+}

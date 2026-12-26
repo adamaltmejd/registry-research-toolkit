@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "var:d"
+fields = { label = "D" }
+evidence = "Any other var: statement still cannot choose between the two labels."

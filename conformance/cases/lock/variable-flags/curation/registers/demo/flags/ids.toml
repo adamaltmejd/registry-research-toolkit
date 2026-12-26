@@ -1,0 +1,6 @@
+[tables]
+t = "t"
+
+[variables]
+d = ["t: D"]
+e = ["t: E"]
