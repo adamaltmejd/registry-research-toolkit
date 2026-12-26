@@ -11,7 +11,8 @@ use crate::common::steward::edit;
 fn listed_texts_are_cleaned_before_storage() {
     // Fails if a listed definition, value label, or label of an occurrence with no column
     // is stored (also as a value set whose address no longer matches its items, which
-    // verify refuses), or if an entry that matches nothing is let through or quoted.
+    // verify refuses), or if an entry that matches nothing is let through or quoted. Fails
+    // too if a dropped quality note is stored, or a dropped note that none states passes.
     let fixture = cases().join("text-cleaning");
     let dir = Scratch::new("text-cleaning").unwrap();
     let (inputs, curation) = (dir.path().join("inputs"), fixture.join("curation"));
@@ -51,6 +52,15 @@ fn listed_texts_are_cleaned_before_storage() {
         ["Unit of the pupil.\nFrom 2010.", "Unit of the pupil."]
     );
 
+    // "Delete this" is listed to be dropped; the other row's note stays.
+    assert_eq!(
+        column(
+            &catalog,
+            "SELECT t.body FROM occurrence o JOIN text t ON t.id = o.quality_note_text",
+        ),
+        ["South pool"]
+    );
+
     // The longer definition is also the variable's default description, and one row has a
     // quality note. Against a catalog of the uncleaned texts, the text diff names both
     // changes and prints none of the texts.
@@ -73,6 +83,16 @@ fn listed_texts_are_cleaned_before_storage() {
         "{}",
         diff.stdout
     );
+
+    edit(
+        &raw.join("inputs.toml"),
+        "[\"Delete this\"]",
+        "[\"Delete this\", \"Absent note\"]",
+        false,
+    )
+    .unwrap();
+    curated("build", &inputs, &raw, &["--out".as_ref(), old.as_os_str()])
+        .refused(&["quality-note-drop-unused", "Absent note"]);
 
     let list = inputs.join("text-cleaning.toml");
     let mut text = fs::read_to_string(&list).unwrap();

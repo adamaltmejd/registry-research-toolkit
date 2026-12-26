@@ -4479,9 +4479,14 @@ quality sentences stay in the texts that hold them, since picking them out would
 judgement.
 
 - **Curation** cannot set a note, and no lock holds one: no statement reads or writes it,
-  so a new or reworded note reopens nothing. The text-cleaning list applies to it. It
-  replaces a text and cannot drop one, so a note with nothing for a reader (a drafting
-  leftover) is shown as the provider published it.
+  so a new or reworded note reopens nothing. The text-cleaning list applies to it.
+- **Dropped notes.** A note with nothing for a reader (a drafting leftover, "Ta bort")
+  would be published and would warn every order of its column, so `drop_quality_notes` in
+  `curation/inputs.toml` lists such notes and they are stored nowhere. An entry is a whole
+  note as it reads after cleaning, matched exactly, with no patterns. An entry that is no
+  input's note fails the read. The list is not the text-cleaning list: that one only
+  replaces, and it is private because it quotes persons' names, while these notes are
+  published texts that a review of this repository can read.
 - **`show`** on a variable, and on each member of a set, lists `quality_notes`: one item
   per distinct text with its places (table, column, the provider row's label, period),
   from the variable's used occurrences. The label is the provider's, not a curated one: it

@@ -1,6 +1,7 @@
 repo = "fixture"
 commit = "fixture"
 text_cleaning = "text-cleaning.toml"
+drop_quality_notes = ["Delete this"]
 
 [[provider]]
 pid = "demo"

@@ -3,6 +3,16 @@ commit = "d119f2a9654ffb52cae7b7930d0fcbd2ff819c19"
 # Provider texts are cleaned before storage.
 text_cleaning = "catalog/text-cleaning.toml"
 
+# Quality notes that are the provider's drafting leftovers, with nothing for a reader. Each
+# is one whole note as stored, listed by hand.
+drop_quality_notes = [
+  "Ta bort",
+  "OBS! Variabler att eventuellt ta bort",
+  "OBS! Variabler att gallra",
+  "Info om variabeln: bpnrq_fb",
+  "Bortfall, lägga in % och år där det är mer omfattande",
+]
+
 [[provider]]
 pid = "scb"
 name = "Statistiska Centralbyrån"

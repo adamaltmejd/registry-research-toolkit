@@ -60,7 +60,7 @@ use std::process::ExitCode;
 
 use crate::error::Result;
 use reg_frame::Record;
-use reg_readers::cleaning::Cleaning;
+use reg_readers::cleaning::{Cleaning, drop_quality_notes};
 use reg_readers::curation::Lines;
 use serde::{Deserialize, Serialize};
 
@@ -78,6 +78,9 @@ struct Manifest {
     commit: String,
     /// The text cleaning list, relative to the inputs root (`reg_readers::cleaning`).
     text_cleaning: Option<String>,
+    /// Whole quality notes that are stored nowhere (`crates/DESIGN.md`, "Quality notes").
+    #[serde(default)]
+    drop_quality_notes: Vec<String>,
     provider: Vec<Provider>,
     input: Vec<reg_readers::Input>,
 }
@@ -256,6 +259,11 @@ fn read_all(args: &Args, manifest: &Manifest) -> Result<Vec<reg_readers::ReadOut
         }
         cleaning.check_used(&used)?;
     }
+    // After cleaning, so an entry is the note as it would be stored.
+    drop_quality_notes(
+        outputs.iter_mut().map(|output| &mut output.frame),
+        &manifest.drop_quality_notes,
+    )?;
     Ok(outputs)
 }
 
