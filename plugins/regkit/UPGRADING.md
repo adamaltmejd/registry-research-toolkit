@@ -62,6 +62,7 @@ have their old meaning: leave the entry until that catalog moves.
 | `run.R` (MONA)                                                          | After 0.125.0: versions per result       |
 | a step staging statistics or coefficients, or a `describe_data.R`       | After 0.125.0: export gate 0.16.0        |
 | a steward's order to run, its `delivery.period` or period-column rules  | After 0.125.0: last year on every file   |
+| bindings under `scb/fou/` in `project_data.json`                        | After 0.125.0: FoU company form columns  |
 | the plugin added without `--sparse`                                     | Smaller plugin install (optional)        |
 
 Apply the entries that match in two passes. `reg-mock` refuses a project with an old
@@ -1663,6 +1664,27 @@ and still delivers the later years: make it again and replace it in `orders/`.
    missing date, while the extract keeps rows without one, so the pipeline must handle a
    missing date itself.
 3. Save the order file again (`reg-mock fetch`), then `compile` and `generate`.
+
+## After 0.125.0: FoU company form columns
+
+The business-sector R&D survey (`scb/fou`, `foretagssektorn`) held eleven columns twice: zero-padded
+under a labelled variable for 2001 and 2003 (`V0200`), and unpadded under a variable named after the
+column (`V200`). For 2005–2015 the unpadded column is now the labelled variable. A binding to the old
+id keeps only the other years (2017, and 1999 for `v531`, `v551`, `v552` and `v561`): split it by year.
+
+| Column | Old `binding.variable` suffix | New suffix for 2005–2015 |
+| --- | --- | --- |
+| `V200` | `v200` | `arbetskraftskostnader` |
+| `V203` | `v203` | `konsultarvoden` |
+| `V531` | `v531` | `finansieringskalla-sjalvfinansiering-aven-krediter-for-fou` |
+| `V536` | `v536` | `finansieringskalla-militara-myndigheter` |
+| `V537` | `v537` | `finansieringskalla-svenska-foretag-foretag-inom-egen-koncern` |
+| `V551` | `v551` | `finansieringskalla-europeiska-unionen-ramprogram-for-fou` |
+| `V552` | `v552` | `finansieringskalla-europeiska-unionen-ovriga-medel-fran-eu` |
+| `V554` | `v554` | `finansieringskalla-utlandska-statliga-enheter` |
+| `V555` | `v555` | `finansieringskalla-utlandska-enheter-foretag-inom-egen` |
+| `V561` | `v561` | `summa-fou-utgifter` |
+| `V565` | `v565` | `finansieringskalla-ovriga-internationella-organisationer` |
 
 ## Smaller plugin install (optional)
 
