@@ -66,6 +66,17 @@ the page is a link below the timeline, never another lane or an arrow (frontend/
 register rows link there, and both those rows and already-bound columns show in-project
 state without a checkbox.
 
+The picker greys out the adds the order would refuse and gives the reason (maintainer
+ruling 2026-12-25). It holds no rule of its own: for each add a press can make it builds
+the sources that press would write, with the added variable alone, and asks `order` about
+all of them in one project (`lib/refusals.ts`). A table the press takes nothing of is
+asked over the study years. Every error on a table or column of that project refuses its
+add, except `release_ambiguous`, which the table's card resolves after the add. A steward
+server checks its files only once the catalog check passes, so the refused sources are
+dropped and the rest asked again. The add button waits for the answer; a request that did
+not run greys nothing and shows a Retry, and the project's own check still reports the
+problem.
+
 The project page shows the logical order under the tables as "What will be delivered",
 grouped by project table and catalog table: columns and years, the years a column cannot
 deliver (clips) and the row identifier. There is no order page. A steward site whose
