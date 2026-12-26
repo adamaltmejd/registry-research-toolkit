@@ -40,8 +40,8 @@ import {
   type ClassFamilies,
   FactYears,
   groupFact,
+  groupMarking,
   isSensitive,
-  memberMarkings,
   scbMarking,
   segmentFacts,
   TypePills,
@@ -158,11 +158,9 @@ function VariablePage(props: {
           .length;
   // Where every member is sensitive no marker shows, so the pill says what SCB
   // marks of each.
-  const scbMarkings = () => {
-    if (sensitive() < props.subjects.length) return [];
-    if (group()) return memberMarkings(props.subjects);
-    const said = scbMarking(rows());
-    return said ? [said] : [];
+  const pillMarking = () => {
+    if (sensitive() < props.subjects.length) return null;
+    return group() ? groupMarking(props.subjects) : scbMarking(rows());
   };
   // Where a table's releases share days, its parallel files are told apart by
   // the releases in its `show`. An implicit table's address is its register's,
@@ -232,7 +230,7 @@ function VariablePage(props: {
             <Show when={sensitive() > 0}>
               <SensitivePill
                 some={sensitive() < props.subjects.length}
-                sources={scbMarkings()}
+                source={pillMarking()}
               />
             </Show>
           </>

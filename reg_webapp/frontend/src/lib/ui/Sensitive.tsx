@@ -1,5 +1,5 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
-import { For } from "solid-js";
+import { Show } from "solid-js";
 import { Pill } from "./Pill";
 import { rise } from "./rise";
 import styles from "./Sensitive.module.css";
@@ -17,13 +17,13 @@ const glyph = () => (
 
 /** The words, then what the source's own marking says, on hover and focus, and
  * on a press, which is how a touch screen opens them. */
-function Words(props: { sources: readonly string[] }) {
+function Words(props: { source: string | null }) {
   return (
     <TooltipContent sideOffset={6} class={rise(styles.tooltip)}>
       {WORDS}
-      <For each={props.sources} keyed={false}>
+      <Show when={props.source}>
         {(source) => <span class={styles.source}>{source()}</span>}
-      </For>
+      </Show>
     </TooltipContent>
   );
 }
@@ -44,7 +44,7 @@ export function SensitiveMark(props: {
           {glyph()}
         </svg>
       </TooltipTrigger>
-      <Words sources={props.source ? [props.source] : []} />
+      <Words source={props.source} />
     </Tooltip>
   );
 }
@@ -52,8 +52,9 @@ export function SensitiveMark(props: {
 /** The pill in a page's head: all of its variables are sensitive, or `some`. */
 export function SensitivePill(props: {
   some: boolean;
-  /** The sentences on the source's marking that no member's marker says. */
-  sources: readonly string[];
+  /** The sentence on the source's marking that no member's marker says, or
+   * null. */
+  source: string | null;
 }) {
   return (
     <Tooltip toggleable delay={0}>
@@ -62,7 +63,7 @@ export function SensitivePill(props: {
           {props.some ? "Some sensitive" : "Sensitive"}
         </Pill>
       </TooltipTrigger>
-      <Words sources={props.sources} />
+      <Words source={props.source} />
     </Tooltip>
   );
 }

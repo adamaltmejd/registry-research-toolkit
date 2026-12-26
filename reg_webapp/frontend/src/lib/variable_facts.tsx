@@ -172,24 +172,31 @@ function toldDays(period: CatalogPeriod): readonly [string, string] {
     : [`${first.slice(0, 4)}-01-01`, `${last.slice(0, 4)}-12-31`];
 }
 
+/** Whether SCB's marked and unmarked columns share years, so that "only for"
+ * the marked ones would be false. */
+function sharesYears(
+  stated: NonNullable<CatalogSegment["source_sensitive"]>,
+): boolean {
+  const unmarked = stated.unmarked.map(toldDays);
+  return stated.marked
+    .map(toldDays)
+    .some(([first, last]) =>
+      unmarked.some(([from, to]) => first <= to && from <= last),
+    );
+}
+
 /** The sentence on SCB's own inconsistent marking of the variable these rows are
  * of, calling it `name`; null where SCB states one thing or nothing (DESIGN.md →
- * Components → Sensitive). Where marked and unmarked columns share years, "only
- * for" them would be false, so it says that instead. */
+ * Components → Sensitive). Where marked and unmarked columns share years, it
+ * says that instead. */
 export function scbMarking(
   segments: readonly CatalogSegment[],
   name = "it",
 ): string | null {
   const stated = segments[0]?.source_sensitive;
   if (!stated) return null;
-  const unmarked = stated.unmarked.map(toldDays);
-  const shared = stated.marked
-    .map(toldDays)
-    .some(([first, last]) =>
-      unmarked.some(([from, to]) => first <= to && from <= last),
-    );
   const years = catalogPeriodRuns(stated.marked);
-  if (shared || years === null)
+  if (sharesYears(stated) || years === null)
     return `SCB marks ${name} in some columns and not in others, even for the same years.`;
   const said = years.replace(/From|Through/g, (word) => word.toLowerCase());
   return `SCB marks ${name} only ${/^(from|through)/.test(said) ? "" : "for "}${said}.`;
@@ -205,40 +212,38 @@ interface Member {
   lane?: { name: string };
 }
 
-/** The sentences on SCB's marking of a group's members, each calling its member
- * by the variable's name. Members that share a name are told apart by the first
+/** The sentence on SCB's marking of a group whose members are all sensitive, or
+ * null where it is consistent for each. One member it marks inconsistently is
+ * named; more are counted. A name other members share is told apart by the first
  * of these that does: the lane's title, the column names, the table names, the
- * years. Where none does, one sentence speaks for the name and states no years. */
-export function memberMarkings(members: readonly Member[]): readonly string[] {
+ * years. Where none does, the sentence states no years. */
+export function groupMarking(members: readonly Member[]): string | null {
+  const marks = members.flatMap(({ segments }) => {
+    const stated = segments[0]?.source_sensitive;
+    return stated ? [stated] : [];
+  });
+  if (marks.length > 1) {
+    const only = marks.some(sharesYears)
+      ? "in some years or columns"
+      : "for some years";
+    return `SCB marks ${marks.length} of these variables only ${only}.`;
+  }
+  const member = members.find(({ segments }) => segments[0]?.source_sensitive);
+  if (!member) return null;
+  const namesakes = members.filter((other) => other.name === member.name);
+  if (namesakes.length === 1) return scbMarking(member.segments, member.name);
   const tells: ((member: Member) => string | undefined)[] = [
     ({ name, lane }) => (lane?.name === name ? undefined : lane?.name),
     ({ segments }) => listed(segments.map((segment) => segment.column)),
     ({ segments }) => listed(segments.map((segment) => segment.table_name)),
     ({ segments }) => segmentYears(segments),
   ];
-  const called = (member: Member): string | null => {
-    const namesakes = members.filter((other) => other.name === member.name);
-    if (namesakes.length === 1) return member.name;
-    for (const tell of tells) {
-      const told = tell(member);
-      if (
-        told &&
-        namesakes.filter((other) => tell(other) === told).length === 1
-      )
-        return `${member.name} (${told})`;
-    }
-    return null;
-  };
-  return distinct(
-    members.flatMap((member) => {
-      const name = called(member);
-      const said = scbMarking(member.segments, name ?? undefined);
-      if (said === null) return [];
-      return [
-        name === null ? `SCB marks ${member.name} inconsistently.` : said,
-      ];
-    }),
-  );
+  for (const tell of tells) {
+    const told = tell(member);
+    if (told && namesakes.filter((other) => tell(other) === told).length === 1)
+      return scbMarking(member.segments, `${member.name} (${told})`);
+  }
+  return `SCB marks ${member.name} inconsistently.`;
 }
 
 /** A segment's type as the catalog states it, or null where it states none (no
