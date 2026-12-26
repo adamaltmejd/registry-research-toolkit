@@ -4048,3 +4048,15 @@ kind = "set"
 subject = "var:dodsorsak-position-9"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states where on the death certificate (row and place) the corresponding cause of death was written; the decision names the certificate positions. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodsorsak-inrapporteringssatt"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states how the cause of death was established, forensic examination included. Column label: \"Dödsorsaksintygets inrapporteringssätt\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:dodspl"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value is where the person died, hospital or nursing home included. Column label: \"Dödsplats\". Socialstyrelsen states no sensitivity."

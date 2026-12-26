@@ -9261,3 +9261,15 @@ kind = "set"
 subject = "var:qt617c"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"How do you experience your working situation? I feel pressurised in my work\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs69g"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"How do you feel in school? Feel excluded in school?\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs916g"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"Feel excluded\". The codebook transcription states no mark."

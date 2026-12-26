@@ -6345,3 +6345,15 @@ kind = "set"
 subject = "var:qs667"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Which clubs/societies are you a member of ?\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs346"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"Does it ever happen that you can be afraid of someone at school? (Questionnaire students 3rd grade)\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs643"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"Does it ever happen that you can be afraid of someone at school? (Questionnaire students 6th grade)\". The codebook transcription states no mark."

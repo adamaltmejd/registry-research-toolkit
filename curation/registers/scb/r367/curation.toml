@@ -9656,3 +9656,33 @@ kind = "set"
 subject = "var:stressad-under-bokforingsdagen"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Stressad under bokföringsdagen\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:biaktivitet"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Codes of their own state sickness, medical treatment, a care institution or a wheelchair. Column label: \"Biaktivitet\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:biaktivitet-omkodad-90-91"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Codes of their own state sickness, medical treatment, a care institution or a wheelchair. Column label: \"Biaktivitet (omkodad till 1990–91 års indelning)\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudaktivitet"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Codes of their own state sickness, medical treatment, a care institution or a wheelchair. Column label: \"Huvudaktivitet\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:huvudaktivitet-jamforbar-90-91"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Codes of their own state sickness, medical treatment, a care institution or a wheelchair. Column label: \"Huvudaktivitet jämförbar med 90/91\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:lage-fardmedel"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. Codes of their own state sickness, medical treatment, a care institution or a wheelchair. Column label: \"Läge/färdmedel\". SCB's export states it not sensitive; that flag answers a different question."

@@ -18576,3 +18576,15 @@ kind = "set"
 subject = "var:uppmarksammat-sexuellt-krankande"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning sex life, read widely. The value states whether the person met sexual harassment or abuse, or what they did after it. Column label: \"Uppmärksammat institutionen om sexuellt kränkande handlingar under utbildningen\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:f16-2"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states a course, project or employment meant for persons with disabilities. Column label: \"Arbetsmarknadspolitisk åtgärd - offentligt skyddat arbete\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:skalutb6"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states a course, project or employment meant for persons with disabilities. Column label: \"Skäl för utbildning - anpassning till funktionshinder\". SCB's export states it not sensitive; that flag answers a different question."

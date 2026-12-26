@@ -1320,3 +1320,15 @@ kind = "set"
 subject = "var:varddag-placering"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Number of days in a child-welfare intervention or placement (SoL/LVU care days): \"Antal vårddagar för placeringen\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:placeringskommun"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the child is placed, so a value states the placement. Column label: \"Kommun som barnet /den unga är placerad i\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:plackom"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the child is placed, so a value states the placement. Column label: \"Placeringskommun\". Socialstyrelsen states no sensitivity."

@@ -3529,3 +3529,9 @@ kind = "set"
 subject = "var:funktionsnedsattning"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. 'Deltagaren har flera funktionsnedsättningar' (yes/no), the participant's disability. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utbildningsgrupp"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states a course, project or employment meant for persons with disabilities. Column label: \"Utbildningsgrupp\". SCB's export states it not sensitive; that flag answers a different question."

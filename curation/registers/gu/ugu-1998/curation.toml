@@ -12507,3 +12507,39 @@ kind = "set"
 subject = "var:qt619b"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"I feel tired and overworked\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs69g"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"How do you feel in school? Feel excluded in school?\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs916i"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"Feel excluded?\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs916l"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"It is difficult to keep up with everything I must do at school?\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs919d"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"How often do you feel like this at school and in your spare time? I have feelings and thoughts that I do not understand\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs919e"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"How often do you feel like this at school and in your spare time? I have feelings that I do not want to feel\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs919g"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own feeling or symptom: anxiety, fear, exclusion, strain, low mood or withdrawal. Column label: \"How often do you feel like this at school and in your spare time? I think what I do is meaningsless\". The codebook transcription states no mark."

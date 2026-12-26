@@ -801,54 +801,6 @@ evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\")
 
 [[statement]]
 kind = "set"
-subject = "var:ej-sysselsatt-anpassad-arbetstid"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether adapted working hours would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-anpassade-arbetsuppgifter"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether adapted tasks would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-anpassat-arbetstempo"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether an adapted work pace would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-nagon-annan-anpassning"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether some other adaptation would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-nagon-annan-anpassning-vad"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether another adaptation (free text) would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-personligt-anpassade-hjalpmedel"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether personally adapted aids would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-sarskild-lokalanpassning"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether adapted premises would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
-subject = "var:ej-sysselsatt-sarskilt-utsedd-person-som-stottar"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether a designated support person would help a non-employed person work (\"Tror du att det skulle hjälpa dig att utföra ett arbete\"); routing inferred from the disability-support block (column FUNKSTOEJ*, blank=inte tillfrågad), asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."
-
-[[statement]]
-kind = "set"
 subject = "var:fritext-annat-behov-for-att-kunna-utfora-arbetet"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Says whether the person's disability creates a need for another adaptation (free text): asks \"Medför din funktionsnedsättning att du har behov av något av följande\", asked only of persons with a disability. SCB's export states it not sensitive; that flag answers a different question."

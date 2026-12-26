@@ -7751,3 +7751,9 @@ kind = "set"
 subject = "var:orkar"
 fields = { "sensitive" = true }
 evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"orkar göra mycket\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:relationer-pratar-skolskoterska"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states a contact with health care or a counsellor, or its form. Column label: \"Relationer: pratar med skolsköterska/kurator\". SCB's export states it not sensitive; that flag answers a different question."

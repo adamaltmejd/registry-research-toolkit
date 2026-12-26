@@ -1438,12 +1438,6 @@ evidence = "Socialstyrelsen SoL workbook, Värdemängd cell SOL_INCR AVDAT: \"YY
 
 [[statement]]
 kind = "set"
-subject = "var:aboform"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing form in a social-care record; code 2 is \"särskilt boende\" (receives care): \"Boendeform vid tidpunkten innan avslut av verkställt biståndsbeslutet\" Socialstyrelsen states no sensitivity."
-
-[[statement]]
-kind = "set"
 subject = "var:anhorigbidrag"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. States a social-care decision, service or support the person receives (elderly and disability care): \"Anhörigbidrag\" Socialstyrelsen states no sensitivity."
@@ -1519,12 +1513,6 @@ kind = "set"
 subject = "var:bistandsbeslutsdatum"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Care decision, start or end date: \"Datum då besluts togs att brukaren ska få bistånd\" Socialstyrelsen states no sensitivity."
-
-[[statement]]
-kind = "set"
-subject = "var:boendeform-vid-verkstallan"
-fields = { "sensitive" = true }
-evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Housing form in a social-care record; code 2 is \"särskilt boende\" (receives care): \"Boendeform vid påbörjan av biståndsbeslutet\" Socialstyrelsen states no sensitivity."
 
 [[statement]]
 kind = "set"

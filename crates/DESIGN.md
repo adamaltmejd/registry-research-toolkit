@@ -451,40 +451,46 @@ make a variable sensitive. Where a source states the flag otherwise, a
 
 `set sensitive = true` statements mark by hand the values that state a diagnosis, cause of
 death, drug, procedure, injury, sickness absence or disability or work-injury benefit,
-their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and clinical
-assessments included. So are compulsory psychiatric, LVM and LVU care, the grounds for it and
-the home included, the dates and monthly flags in PAR, MFR and HSL that say care was given,
-the clinic, speciality or staff profession that says what care a patient got, admission and
-discharge forms, LSS category and support and the municipality filled only for one who gets
-it, dental care amounts, the start and end dates of a sickness, disability, injury or care
-benefit, height, weight, tobacco, the person's own drinking, pregnancy and birth outcomes,
-survey answers about health (own stress, worry, loneliness, low mood, concentration and sleep
-trouble included) and about health, dental or social care received or forgone, free text on
-why someone was absent from work, a medical certificate's measures, benefits for a sick child
-or a pregnancy, a variable that says a pupil attends a school for intellectual or other
-disability, and a status or reason variable with a code of its own for sickness, disability or
-care. So are values that state trade union membership or activity, a fee or answer that tells
-membership and a question on membership, meetings or activity that joins a union with
-farmers', business or student organisations included; religious belief, membership of a faith
-community or activity in it, the church fee, alone or summed with the burial fee, and a burial
-fee that tells membership included; political opinion, meaning party membership or sympathy,
-an elected representative's party, voting choice, activity in a political organisation and
-attitudes on political issues; a discrimination answer that names ethnic origin, religion,
-disability or sexual orientation as its ground; sex life read widely, sexual harassment and
-abuse included; a same-sex couple or family that the value itself states; the sex of a spouse
-or partner, which beside one's own sex states sexual orientation; and a suspected criminal
-offence. Country of birth, citizenship, foreign background, interest in politics, whether
-someone voted and an aggregate such as an election result state none of these and stay
-unmarked. So do a union fee summed with the unemployment fund fee, a value that states only a
-registered partnership (civil status codes, a partnership's date), ordinary parental benefit,
-a benefit or sum whose value tells no illness or disability, exercise, diet and household
-purchases, satisfaction and attitude scales, school support measures that name no disability,
-a classification with a side code for sickness (SEI, ESeG, housing form, a school or grade
-list) and a code that joins sickness with old-age pension. Socialstyrelsen's and SCB's health
-answers are marked where the source states no mark or "not sensitive": a source's flag answers
-its own question. A product or code table describes no person and is not marked; a variable it
-shares with a person-level table is marked on that table's occurrences only. The list is not
-complete, so an unmarked variable can still be sensitive.
+their counts, procedure and treatment dates, autopsies, the basis of a diagnosis and
+clinical assessments included. So are compulsory psychiatric, LVM and LVU care, the
+grounds for it and the home included, the dates and monthly flags in PAR, MFR and HSL that
+say care was given, child-welfare placement dates, social-care decisions and their dates,
+the clinic, speciality or staff profession that says what care a patient got, admission
+and discharge forms, LSS category and support and the municipality filled only for one who
+gets it, dental care amounts, the start and end dates of a sickness, disability, injury or
+care benefit, height, weight, tobacco, the person's own drinking, pregnancy and birth
+outcomes, survey answers about health (own stress, worry, loneliness, low mood,
+concentration and sleep trouble included) and about health, dental or social care received
+or forgone, free text on why someone was absent from work, a medical certificate's
+measures, benefits for a sick child or a pregnancy, a variable that says a pupil attends a
+school for intellectual or other disability or a person takes part in a course or
+programme meant for persons with disabilities, and a status or reason variable with a code
+of its own for sickness, disability or care. So are values that state trade union
+membership or activity, a fee or answer that tells membership and a question on
+membership, meetings or activity that joins a union with farmers', business or student
+organisations included; religious belief, membership of a faith community or activity in
+it, the church fee, alone or summed with the burial fee, and a burial fee that tells
+membership included; political opinion, meaning party membership or sympathy, an elected
+representative's party, voting choice, activity in a political organisation and attitudes
+on political issues; a discrimination answer that names ethnic origin, religion,
+disability or sexual orientation as its ground; sex life read widely, sexual harassment
+and abuse included; a same-sex couple or family that the value itself states; the sex of a
+spouse or partner, which beside one's own sex states sexual orientation; and a suspected
+criminal offence. Country of birth, citizenship, foreign background, interest in politics,
+whether someone voted and an aggregate such as an election result state none of these and
+stay unmarked. So does an answer that states nothing sensitive itself, whoever was asked
+it, such as what in the surroundings keeps a person from getting about. So do a union fee
+summed with the unemployment fund fee, a value that states only a registered partnership
+(civil status codes, a partnership's date), ordinary parental benefit, a benefit or sum
+whose value tells no illness or disability, exercise, diet and household purchases,
+satisfaction and attitude scales, school support measures that name no disability, a
+classification with a side code for sickness (SEI, ESeG, housing form, a school or grade
+list) and a code that joins sickness with old-age pension. Socialstyrelsen's and SCB's
+health answers are marked where the source states no mark or "not sensitive": a source's
+flag answers its own question. A product or code table describes no person and is not
+marked; a variable it shares with a person-level table is marked on that table's
+occurrences only. The list is not complete, so an unmarked variable can still be
+sensitive.
 
 **Time.**
 

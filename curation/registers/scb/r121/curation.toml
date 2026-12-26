@@ -123464,3 +123464,9 @@ kind = "set"
 subject = "var:skusoc"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Preliminary tax withheld on sickness pay ('Avser sjukpenning'); a non-zero value states the person had sickness pay. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fk-ersattning-annat-forvarvsarbete"
+fields = { "sensitive" = true }
+evidence = "COS answers and review round 1, 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The sum is compensation from the Social Insurance Agency that the source marks in some years. Column label: \"Ersättning från försäkringskassa, annat förvärvsarbete\". The source states it sensitive on some occurrences and not on others; the mark covers the whole variable."
