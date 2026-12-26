@@ -14,6 +14,7 @@ import {
   Show,
   untrack,
 } from "solid-js";
+import { sharedGlyph, typeWords } from "./column_type";
 import findingStyles from "./Finding.module.css";
 import styles from "./LaneGraph.module.css";
 import {
@@ -37,6 +38,7 @@ import type { ProjectStudyWindow } from "./project_data";
 import { EntityPill } from "./ui/EntityPill";
 import { rise } from "./ui/rise";
 import { SensitiveMark } from "./ui/Sensitive";
+import { typeGlyph } from "./ui/TypePill";
 
 type Axis = [number, number];
 
@@ -550,9 +552,15 @@ function Marks(props: {
 }
 
 /** The tooltip's box, shared by the breaks and the spans. */
-function Tip(props: { side?: "top" | "bottom"; children: JSX.Element }) {
+function Tip(props: {
+  side?: "top" | "bottom";
+  /** In place of the trigger: the part of a span under the pointer. */
+  anchor?: HTMLElement;
+  children: JSX.Element;
+}) {
   return (
     <TooltipContent
+      anchor={props.anchor}
       side={props.side ?? "top"}
       sideOffset={6}
       class={rise(findingStyles.tooltip)}
@@ -908,40 +916,65 @@ function Span(props: {
     },
   );
   const [wanted, setWanted] = createSignal(false);
-  // The part under the pointer, by index: hovering a part opens only its own
-  // name's tooltip; null under focus, which gives every cut name.
-  const [hovered, setHovered] = createSignal<number | null>(null);
+  // The part last under the pointer: hovering a part opens only its own
+  // tooltip, over that part; null under focus, which gives every part's. Kept
+  // when the pointer leaves, so the tooltip neither moves nor changes while it
+  // fades or as the pointer crosses into it.
+  const [hovered, setHovered] = createSignal<{
+    i: number;
+    node: HTMLElement;
+  } | null>(null);
   // A span with no column name (a classification version) carries its years
   // where they fit; a column span shows its name only.
   const showYears = () =>
     !props.span.name &&
     props.at.segments.length === 1 &&
     labelWidth(props.span.years) <= props.at.width;
-  // The tooltip opens only where the span's own text is cut off: a column name
-  // the pill cuts, with the years the span never shows.
+  // The tooltip opens only where it says more than the span does: a column name
+  // the pill cuts, with the years the span never shows, and the type behind a
+  // bar's glyph.
   const tip = createMemo(() => {
     const { span, at } = props;
-    const i = hovered();
-    const under = i === null ? undefined : at.segments[i];
+    const i = hovered()?.i;
+    const under = i === undefined ? undefined : at.segments[i];
     const cut = new Set(
       at.segments.flatMap((segment) =>
         segment.cut ? [segment.name ?? span.name] : [],
       ),
     );
-    const cuttable = span.name
-      ? cut.size > 0
+    const lines = (
+      span.columns ?? [{ name: span.name, years: span.years }]
+    ).filter((column) =>
+      under
+        ? under.cut && column.name === (under.name ?? span.name)
+        : cut.has(column.name),
+    );
+    // Under the pointer, the types of that part; under focus, all of them.
+    const part = i === undefined ? undefined : span.segments?.[i];
+    const types = (span.types ?? []).filter(
+      ({ type }) => !part || part.types?.includes(type),
+    );
+    // A part of one type needs no years: the axis gives them.
+    const words = types.map((type) =>
+      part && types.length === 1
+        ? typeWords(type, type.years)
+        : typeWords(type, span.years),
+    );
+    const any = span.name
+      ? cut.size > 0 || !!span.types?.length
       : (!!span.label || !!span.years) && !showYears();
     return {
-      cuttable,
-      shown: span.name && under ? under.cut : cuttable,
-      lines: (span.columns ?? [{ name: span.name, years: span.years }]).filter(
-        (column) =>
-          under
-            ? column.name === (under.name ?? span.name)
-            : cut.has(column.name),
-      ),
+      any,
+      shown: span.name ? lines.length > 0 || words.length > 0 : any,
+      lines,
+      words,
     };
   });
+  /** A part's type glyph; the column glyph where it has no one glyph. */
+  const icon = (i: number) => {
+    const glyph = sharedGlyph(props.span.segments?.[i]?.types ?? []);
+    return glyph && typeGlyph(glyph);
+  };
   const body = () => (
     <>
       <For each={props.at.segments} keyed={false}>
@@ -957,8 +990,9 @@ function Span(props: {
               left: `${segment().x}px`,
               width: `${segment().width}px`,
             }}
-            onPointerEnter={() => setHovered(i)}
-            onPointerLeave={() => setHovered(null)}
+            onPointerEnter={(event) =>
+              setHovered({ i, node: event.currentTarget })
+            }
           >
             {/* The column pill stretched over its years: the name only, since
                 the axis gives the years. */}
@@ -968,6 +1002,7 @@ function Span(props: {
               years={showYears() ? props.span.years : undefined}
               state={props.span.segments?.[i]?.state ?? props.span.state}
               glyph={segment().glyph}
+              icon={icon(i)}
               class={styles.face}
               cutTitle={false}
             />
@@ -1018,9 +1053,16 @@ function Span(props: {
       delay={0}
       closeDelay={0}
       open={wanted() && tip().shown}
+      // A span that takes no press opens its tooltip on one, so a touch screen
+      // reads the type.
+      toggleable={!(props.span.selectable && props.onToggle)}
       onOpenChange={(open, details) => {
-        if (open && quiet) details.cancel();
-        else setWanted(open);
+        if (open && quiet) {
+          details.cancel();
+          return;
+        }
+        if (open && details.reason === "trigger-focus") setHovered(null);
+        setWanted(open);
       }}
     >
       <TooltipTrigger
@@ -1028,8 +1070,8 @@ function Span(props: {
           <Show
             when={props.span.selectable && props.onToggle}
             fallback={
-              // A tab stop only where it cuts a name, so a keyboard reaches that
-              // name's tooltip; a whole name has nothing to add.
+              // A tab stop only where it has a tooltip, so a keyboard reaches
+              // it: a whole name with no type has nothing to add.
               <span
                 {...faceProps(trigger)}
                 // An <img> cannot hold the drawing.
@@ -1037,7 +1079,7 @@ function Span(props: {
                 role="img"
                 class={styles.span}
                 // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-                tabindex={tip().cuttable ? 0 : undefined}
+                tabindex={tip().any ? 0 : undefined}
               >
                 {body()}
               </span>
@@ -1068,7 +1110,7 @@ function Span(props: {
           </Show>
         )}
       />
-      <Tip side={props.single ? "bottom" : "top"}>
+      <Tip side={props.single ? "bottom" : "top"} anchor={hovered()?.node}>
         <span>
           <Show
             when={props.span.name}
@@ -1083,6 +1125,9 @@ function Span(props: {
               )}
             </For>
           </Show>
+          <For each={tip().words} keyed={false}>
+            {(words) => <span class={styles.tipLine}>{words()}</span>}
+          </For>
         </span>
       </Tip>
     </Tooltip>

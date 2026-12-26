@@ -176,9 +176,9 @@ j_order() {
 		see heading "UHR: NyA antagning" && see button "Remove Termin from Basregistret" &&
 		wait_text "Not in the catalog, entered by hand" &&
 		visit /catalog/demo/hush/antal &&
-		press checkbox "Antal, Antal personer, Familjer, 2021–2022, check to add" &&
+		press checkbox "Antal, Antal personer, Familjer, 2021–2022, Whole number, check to add" &&
 		press button "Add 1 variable to project" &&
-		tree 'checkbox "Antal, Antal personer, Familjer, 2021–2022, in project, check to remove"' &&
+		tree 'checkbox "Antal, Antal personer, Familjer, 2021–2022, Whole number, in project, check to remove"' &&
 		visit /project && ab reload >/dev/null && settled &&
 		see heading "Hushållsregistret" && see link "Antal personer" &&
 		warned || return 1
