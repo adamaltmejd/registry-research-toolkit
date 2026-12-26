@@ -2730,3 +2730,9 @@ kind = "set"
 subject = "var:lopnummer-for-individ"
 fields.identifier = true
 evidence = "Identifier: Löpnummer för individ is a person-level löpnummer, a pseudonymised personal key; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Löpnumren används internt vid enkätutskick och avbockning etc.\""
+
+[[statement]]
+kind = "set"
+subject = "var:medlemskap-i-fackforening"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value says whether the person is a union member, and of a union affiliated to LO, TCO or SACO. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

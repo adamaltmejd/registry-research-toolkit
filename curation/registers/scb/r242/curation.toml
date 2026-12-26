@@ -2360,3 +2360,15 @@ kind = "set"
 subject = "valdeltagande: datinv"
 fields = { "date_encoding" = "yyyymmdd" }
 evidence = "#2674 first pass (maintainer ruling 2026-12-21): the same variable from the same source as scb/rtb/senaste-invandringsar, whose text states the encoding: \"Datum består av årtal, månad och dag. ÅÅÅÅMMDD. Om personen inte invandrat finns inget värde för uppgiften.\". This variable's documentation names that source: SCB export VariabelRegister_Källa \"Befolkningsregistret (RTB) : Folkbokförda personer\" Set on DatInv only: seninvar holds a year in 4 characters."
+
+[[statement]]
+kind = "set"
+subject = "var:fackansl"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorganisation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

@@ -67,7 +67,7 @@ kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDA @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte kunna börja arbeta", "definition" = "Du sa tidigare att du <<’har sökt arbete´ om Arbl3=1>><<kommer att börja arbeta inom 3 månader’ om Arbl2=1>><<’vill arbeta’ om Arbl4=1>> men inte kunde arbeta under <<vecka>> eller börja arbeta inom 14 dagar>>. Var anledningen till att du inte kunde börja arbeta på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0018"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "assert"
@@ -81,49 +81,49 @@ kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDDEL @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "definition" = "Du var ju frånvarande från arbetet delar av vecka <<vecka>>.  Var anledningen till din frånvaro på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0020"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers Ja and Nej without code numbers, so the stored codes remain undocumented."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDE @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "definition" = "Du arbetade ju inte något under vecka <<vecka>>.  Var anledningen till att du inte arbetade alls på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0021"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers Ja and Nej without code numbers, so the stored codes remain undocumented."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDEJSOK @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Coronapandemin som skäl till att inte söka arbete, trots möjlighet att arbeta", "definition" = "Du sa tidigare att du hade kunnat arbeta under <<vecka>> (om du haft ett arbete) men att du inte har sökt arbete. Var anledningen till att du inte sökte arbete på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0022"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDFMH @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "definition" = "Du är ju <<Grad >>. Upplever du att du har fått mindre att göra på grund av coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0023"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 \"Ja, mycket mindre\", 2 \"Ja, lite mindre\", 3 \"Nej, oförändrat\" and 4 \"Nej, har fått mer att göra\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDFMHB @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "definition" = "Under vecka <<vecka<< arbetade du ju mindre än vad du vanligtvis gör. Var anledningen till att du arbetade mindre på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0024"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDHEM @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "definition" = "Just nu är det många som jobbar hemifrån på grund av coronapandemin. Under  vecka <<vecka>>, arbetade du hemma (helt eller delvis) på grund av corona?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0025"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 to 3 \"Ja\", on more than, about and less than half of the working days, 4 \"Ja\", as the person also usually does, and 5 \"Nej, arbetade inte hemma\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "assert"
 subject = "aku-april-2005-dec-2020: COVIDTARB @2020"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "definition" = "Du har ju nyligen slutat ditt arbete. Var anledningen till att du slutade på något sätt kopplat till coronapandemin?", "type" = "decimal", "identifier" = false } }
 evidence = "private:ev-0026"
-caveat = "Question wording and delivered floating-point storage are documented; stored response-code meanings are unavailable."
+caveat = "Question wording and delivered floating-point storage are documented; SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020) gives the answers 1 \"Ja (helt eller delvis)\" and 2 \"Nej, inte alls\". The numbers have not been checked against the delivered codes."
 
 [[statement]]
 kind = "set"
@@ -19268,3 +19268,153 @@ kind = "set"
 subject = "var:just-nu-ar-det-manga-som-jobbar-hemifran-pa-grund-covidhem-3"
 fields = { "sensitive" = false }
 evidence = "COS decision 2026-12-26 (answers on the mixed-mark groups). SCB's list of the questions added to AKU (bilaga 2 to the AKU news release for June 2020, https://www.scb.se/contentassets/4b76d174474245cba2920c9e56f96ec9/bilaga2_statistiknyhet_juni_2020.xlsx) gives COVIDHEM the answers 1 to 4 \"Ja\" (more than, about or less than half of the workdays, or as usual) and 5 \"Nej, arbetade inte hemma\". No answer is a code of its own for own sickness, a risk group or quarantine: the value says only whether or how much the pandemic affected work or job search. The 2020 and 2021-2022 columns ask the same question. Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10. The earlier mark was the toolkit's own; no source states it."
+
+[[statement]]
+kind = "set"
+subject = "var:fack1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackansl"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackanslutning-aku-aldre"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackanst1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackarbl1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fack2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackanst2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackarbl2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-aku-aldre"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-aug-2007"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-anstallda-fri-text"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The free text names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-fritext-anst-uarb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The free text names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-fritext-uarb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The free text names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-ovrigt-anstallda"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The free text names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforbund-ovrigt-personer-utan-arbete"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The free text names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fack3"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackcorganst"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackcorguarb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorg-aug-2007"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorganisation-aku-aldre"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kfack1"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who named a union at the last interview: whether they still belong to it. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:samma-fackforbund-som-vid-forra-intervjun"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who named a union at the last interview: whether they still belong to it. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kfack1b"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who were not union members at the last interview: whether they are now. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kfack2"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. Asked of those who were not union members at the last interview: whether they are now. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kassa"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The question is \"Om ej fackligt ansluten: Tillhör du erkänd arbetslöshetskassa?\": it is asked of those who are not union members, so an answer states that the person is not one, as the fee for people outside the church states non-membership. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

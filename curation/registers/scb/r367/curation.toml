@@ -9488,3 +9488,21 @@ kind = "set"
 subject = "var:lopnummer"
 fields = { "description" = "Urvalspersonens löpnummer. 1990 finns det i aktivitets-, grund- och bakgrundsfilen och kopplar samman filerna." }
 evidence = "Maintainer ruling 2026-12-22 (#2431): curate the automatic descriptions that keeping every SCB text removes. The definition and the 1990 row texts.\ncatalog:variable_text:53030:7486:7851\ncatalog:variable_text:53030:11139:11504\ncatalog:variable_text:53030:14791:15156"
+
+[[statement]]
+kind = "set"
+subject = "var:idrel"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value says whether the person took part in a religious community or association in the past four weeks. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:idrelant"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is how many times the person took part in a religious community or association in the past four weeks. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:religios-verksamhet"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes religious belief. The value is the person's time in religious activity. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
