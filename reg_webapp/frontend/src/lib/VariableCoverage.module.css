@@ -42,6 +42,10 @@
   color: var(--text-muted);
   font-size: var(--text-sm);
 }
+/* Stacked, a table's or a file's row is set in, and its reason with it. */
+.timeline [data-stacked] :is([data-row="table"], [data-row="file"]) .refused {
+  padding-inline-start: var(--space-4);
+}
 /* The no-project line: the reason, then the action that removes it. */
 .create {
   display: flex;
