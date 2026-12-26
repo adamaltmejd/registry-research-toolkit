@@ -418,8 +418,12 @@ function focusNote(id: string) {
 function QualityNote(props: { issue: ValidationIssue; inList: boolean }) {
   const Head = () => (
     <For each={props.issue.quality_note?.listed}>
-      {(listed) => (
-        <span class={styles.listed}>
+      {(listed, i) => (
+        <>
+          {/* A line break, not a block: the link underlines each line. */}
+          <Show when={i() > 0}>
+            <br />
+          </Show>
           <Show
             when={props.inList}
             fallback={<ColumnPills columns={listed.columns} />}
@@ -429,7 +433,7 @@ function QualityNote(props: { issue: ValidationIssue; inList: boolean }) {
           {` (${listed.periods
             .map((period) => catalogPeriodLabel(period) ?? "all years")
             .join(", ")})`}
-        </span>
+        </>
       )}
     </For>
   );
@@ -442,18 +446,20 @@ function QualityNote(props: { issue: ValidationIssue; inList: boolean }) {
       <Show
         when={props.inList}
         fallback={
-          <strong class={styles.title}>
+          <strong class={[styles.title, styles.noteHead]}>
             <Head />
           </strong>
         }
       >
-        <a
-          class={["link", styles.noteLink]}
-          href={`#${encodeURIComponent(issueId(props.issue))}`}
-          onClick={() => focusNote(issueId(props.issue))}
-        >
-          <Head />
-        </a>
+        <div>
+          <a
+            class="link"
+            href={`#${encodeURIComponent(issueId(props.issue))}`}
+            onClick={() => focusNote(issueId(props.issue))}
+          >
+            <Head />
+          </a>
+        </div>
       </Show>
       <span class={[styles.message, styles.noteText]}>
         {props.issue.quality_note?.text}
