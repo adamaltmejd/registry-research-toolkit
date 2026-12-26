@@ -175,112 +175,112 @@ caveat = "Den levererade kolumnen WEBPER kan avse individuellt anpassat innehål
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: JERel @2008..2020"
+subject = "it-anvandning-i-foretag: JERel @2008..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "JERel", "definition" = "JERel" } }
 evidence = "private:ev-3201"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2008 and 2009 rounds and of the micro-enterprise deliveries for 2013–2017 and 2019; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: lillan @2008..2018"
+subject = "it-anvandning-i-foretag: lillan @2008..2009,2011,2013..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "lillan", "definition" = "lillan" } }
 evidence = "private:ev-3202"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2008 and 2009 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: storaN @2008..2018"
+subject = "it-anvandning-i-foretag: storaN @2008..2011,2013..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "storaN", "definition" = "storaN" } }
 evidence = "private:ev-3203"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2008 and 2009 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Oms2 @2008..2020"
+subject = "it-anvandning-i-foretag: Oms2 @2008..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Oms2", "definition" = "Oms2" } }
 evidence = "private:ev-3204"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2008 and 2009 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: FEStat @2008..2020"
+subject = "it-anvandning-i-foretag: FEStat @2010..2011,2015..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "FEStat", "definition" = "FEStat" } }
 evidence = "private:ev-3205"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds and of the micro- and large-enterprise deliveries for 2015–2017; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: FtgStat @2008..2020"
+subject = "it-anvandning-i-foretag: FtgStat @2010..2011,2015..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "FtgStat", "definition" = "FtgStat" } }
 evidence = "private:ev-3206"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds and of the micro- and large-enterprise deliveries for 2015–2017; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: JEAnt @2008..2020"
+subject = "it-anvandning-i-foretag: JEAnt @2010..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "JEAnt", "definition" = "JEAnt" } }
 evidence = "private:ev-3207"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds and of the micro-enterprise deliveries for 2014–2017 and 2019; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: FETyp @2008..2020"
+subject = "it-anvandning-i-foretag: FETyp @2010..2011,2015..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "FETyp", "definition" = "FETyp" } }
 evidence = "private:ev-3208"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds and of the micro-enterprise deliveries for 2015–2017; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AgKat @2008..2020"
+subject = "it-anvandning-i-foretag: AgKat @2010..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AgKat", "definition" = "AgKat" } }
 evidence = "private:ev-3209"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: BGrupp @2008..2020"
+subject = "it-anvandning-i-foretag: BGrupp @2010..2011,2015..2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "BGrupp", "definition" = "BGrupp" } }
 evidence = "private:ev-3210"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: JurForm @2008..2020"
+subject = "it-anvandning-i-foretag: JurForm @2010..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "JurForm", "definition" = "JurForm" } }
 evidence = "private:ev-3211"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Lansate @2008..2020"
+subject = "it-anvandning-i-foretag: Lansate @2010..2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Lansate", "definition" = "Lansate" } }
 evidence = "private:ev-3212"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SGrupp @2008..2020"
+subject = "it-anvandning-i-foretag: SGrupp @2010..2011,2015..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SGrupp", "definition" = "SGrupp" } }
 evidence = "private:ev-3213"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Sektor @2008..2020"
+subject = "it-anvandning-i-foretag: Sektor @2010..2011,2013..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Sektor", "definition" = "Sektor" } }
 evidence = "private:ev-3214"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2010 and 2011 rounds; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: KommunSate @2008..2020"
+subject = "it-anvandning-i-foretag: KommunSate @2011,2013..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "KommunSate", "definition" = "KommunSate" } }
 evidence = "private:ev-3215"
 caveat = "In the deliveries reviewed, this column holds a single value in every row of the 2011 round; the value is not stated here."
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Oms2_ny @2008..2020"
+subject = "it-anvandning-i-foretag: Oms2_ny @2008..2011,2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Oms2_ny", "definition" = "Oms2_ny" } }
 evidence = "private:ev-3216"
 caveat = "In the deliveries reviewed, this column holds a single value in every row; the value is not stated here."
@@ -527,391 +527,391 @@ evidence = "private:ev-3246"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADE @2008..2020"
+subject = "it-anvandning-i-foretag: ADE @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADE", "definition" = "ADE" } }
 evidence = "private:ev-3247"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADECU @2008..2020"
+subject = "it-anvandning-i-foretag: ADECU @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADECU", "definition" = "ADECU" } }
 evidence = "private:ev-3248"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEFEDI @2008..2020"
+subject = "it-anvandning-i-foretag: ADEFEDI @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEFEDI", "definition" = "ADEFEDI" } }
 evidence = "private:ev-3249"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEFPRO @2008..2020"
+subject = "it-anvandning-i-foretag: ADEFPRO @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEFPRO", "definition" = "ADEFPRO" } }
 evidence = "private:ev-3250"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEFXML @2008..2020"
+subject = "it-anvandning-i-foretag: ADEFXML @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEFXML", "definition" = "ADEFXML" } }
 evidence = "private:ev-3251"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEGOV @2008..2020"
+subject = "it-anvandning-i-foretag: ADEGOV @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEGOV", "definition" = "ADEGOV" } }
 evidence = "private:ev-3252"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEGOV1 @2008..2020"
+subject = "it-anvandning-i-foretag: ADEGOV1 @2014"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEGOV1", "definition" = "ADEGOV1" } }
 evidence = "private:ev-3253"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEINFO @2008..2020"
+subject = "it-anvandning-i-foretag: ADEINFO @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEINFO", "definition" = "ADEINFO" } }
 evidence = "private:ev-3254"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEPAY @2008..2020"
+subject = "it-anvandning-i-foretag: ADEPAY @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEPAY", "definition" = "ADEPAY" } }
 evidence = "private:ev-3255"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADEPAY1 @2008..2020"
+subject = "it-anvandning-i-foretag: ADEPAY1 @2014"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADEPAY1", "definition" = "ADEPAY1" } }
 evidence = "private:ev-3256"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADESU @2008..2020"
+subject = "it-anvandning-i-foretag: ADESU @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADESU", "definition" = "ADESU" } }
 evidence = "private:ev-3257"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ADETDOC @2008..2020"
+subject = "it-anvandning-i-foretag: ADETDOC @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ADETDOC", "definition" = "ADETDOC" } }
 evidence = "private:ev-3258"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AEBCLS @2008..2020"
+subject = "it-anvandning-i-foretag: AEBCLS @2008..2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AEBCLS", "definition" = "AEBCLS" } }
 evidence = "private:ev-3259"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AEBEU @2008..2020"
+subject = "it-anvandning-i-foretag: AEBEU @2009,2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AEBEU", "definition" = "AEBEU" } }
 evidence = "private:ev-3260"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AEBHM @2008..2020"
+subject = "it-anvandning-i-foretag: AEBHM @2009,2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AEBHM", "definition" = "AEBHM" } }
 evidence = "private:ev-3261"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AEBWW @2008..2020"
+subject = "it-anvandning-i-foretag: AEBWW @2009,2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AEBWW", "definition" = "AEBWW" } }
 evidence = "private:ev-3262"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESELL @2008..2020"
+subject = "it-anvandning-i-foretag: AESELL @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESELL", "definition" = "AESELL" } }
 evidence = "private:ev-3263"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESHM @2008..2020"
+subject = "it-anvandning-i-foretag: AESHM @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESHM", "definition" = "AESHM" } }
 evidence = "private:ev-3264"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESPEU @2008..2020"
+subject = "it-anvandning-i-foretag: AESPEU @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESPEU", "definition" = "AESPEU" } }
 evidence = "private:ev-3265"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESPHM @2008..2020"
+subject = "it-anvandning-i-foretag: AESPHM @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESPHM", "definition" = "AESPHM" } }
 evidence = "private:ev-3266"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESPWEB @2008..2020"
+subject = "it-anvandning-i-foretag: AESPWEB @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESPWEB", "definition" = "AESPWEB" } }
 evidence = "private:ev-3267"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESPWW @2008..2020"
+subject = "it-anvandning-i-foretag: AESPWW @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESPWW", "definition" = "AESPWW" } }
 evidence = "private:ev-3268"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESPXML @2008..2020"
+subject = "it-anvandning-i-foretag: AESPXML @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESPXML", "definition" = "AESPXML" } }
 evidence = "private:ev-3269"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AESVALPCT @2008..2020"
+subject = "it-anvandning-i-foretag: AESVALPCT @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AESVALPCT", "definition" = "AESVALPCT" } }
 evidence = "private:ev-3270"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: AnstS @2008..2020"
+subject = "it-anvandning-i-foretag: AnstS @2008..2011,2013..2020"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "AnstS", "definition" = "AnstS" } }
 evidence = "private:ev-3271"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Ar @2008..2020"
+subject = "it-anvandning-i-foretag: Ar @2008..2019"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Ar", "definition" = "Ar" } }
 evidence = "private:ev-3272"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: BlNr @2008..2020"
+subject = "it-anvandning-i-foretag: BlNr @2015..2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "BlNr", "definition" = "BlNr" } }
 evidence = "private:ev-3273"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DIGSIGN @2008..2020"
+subject = "it-anvandning-i-foretag: DIGSIGN @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DIGSIGN", "definition" = "DIGSIGN" } }
 evidence = "private:ev-3274"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DOM @2008..2020"
+subject = "it-anvandning-i-foretag: DOM @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DOM", "definition" = "DOM" } }
 evidence = "private:ev-3275"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DOMANN @2008..2020"
+subject = "it-anvandning-i-foretag: DOMANN @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DOMANN", "definition" = "DOMANN" } }
 evidence = "private:ev-3276"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DOME @2008..2020"
+subject = "it-anvandning-i-foretag: DOME @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DOME", "definition" = "DOME" } }
 evidence = "private:ev-3277"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DOMHEM @2008..2020"
+subject = "it-anvandning-i-foretag: DOMHEM @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DOMHEM", "definition" = "DOMHEM" } }
 evidence = "private:ev-3278"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: DOMS @2008..2020"
+subject = "it-anvandning-i-foretag: DOMS @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "DOMS", "definition" = "DOMS" } }
 evidence = "private:ev-3279"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: EMPCUSEPCT @2008..2020"
+subject = "it-anvandning-i-foretag: EMPCUSEPCT @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "EMPCUSEPCT", "definition" = "EMPCUSEPCT" } }
 evidence = "private:ev-3280"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: EMPIACC3GPCT @2008..2020"
+subject = "it-anvandning-i-foretag: EMPIACC3GPCT @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "EMPIACC3GPCT", "definition" = "EMPIACC3GPCT" } }
 evidence = "private:ev-3281"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: EXTRA @2008..2020"
+subject = "it-anvandning-i-foretag: EXTRA @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "EXTRA", "definition" = "EXTRA" } }
 evidence = "private:ev-3282"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: FENr @2008..2020"
+subject = "it-anvandning-i-foretag: FENr @2008..2011,2013..2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "FENr", "definition" = "FENr" } }
 evidence = "private:ev-3283"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: GCOP @2008..2020"
+subject = "it-anvandning-i-foretag: GCOP @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "GCOP", "definition" = "GCOP" } }
 evidence = "private:ev-3284"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: GSOLNRG @2008..2020"
+subject = "it-anvandning-i-foretag: GSOLNRG @2009..2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "GSOLNRG", "definition" = "GSOLNRG" } }
 evidence = "private:ev-3285"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: HRS @2008..2020"
+subject = "it-anvandning-i-foretag: HRS @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "HRS", "definition" = "HRS" } }
 evidence = "private:ev-3286"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IBK @2008..2020"
+subject = "it-anvandning-i-foretag: IBK @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IBK", "definition" = "IBK" } }
 evidence = "private:ev-3287"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IEDU @2008..2020"
+subject = "it-anvandning-i-foretag: IEDU @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IEDU", "definition" = "IEDU" } }
 evidence = "private:ev-3288"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOV2AL @2008..2020"
+subject = "it-anvandning-i-foretag: IGOV2AL @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOV2AL", "definition" = "IGOV2AL" } }
 evidence = "private:ev-3289"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOV2PRXCCS @2008..2020"
+subject = "it-anvandning-i-foretag: IGOV2PRXCCS @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOV2PRXCCS", "definition" = "IGOV2PRXCCS" } }
 evidence = "private:ev-3290"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOV2PRXNAW @2008..2020"
+subject = "it-anvandning-i-foretag: IGOV2PRXNAW @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOV2PRXNAW", "definition" = "IGOV2PRXNAW" } }
 evidence = "private:ev-3291"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOV2PRXOTH @2008..2020"
+subject = "it-anvandning-i-foretag: IGOV2PRXOTH @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOV2PRXOTH", "definition" = "IGOV2PRXOTH" } }
 evidence = "private:ev-3292"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOV2PRXXPS @2008..2020"
+subject = "it-anvandning-i-foretag: IGOV2PRXXPS @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOV2PRXXPS", "definition" = "IGOV2PRXXPS" } }
 evidence = "private:ev-3293"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVAL @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVAL @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVAL", "definition" = "IGOVAL" } }
 evidence = "private:ev-3294"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVBCMP @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVBCMP @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVBCMP", "definition" = "IGOVBCMP" } }
 evidence = "private:ev-3295"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVBNAW @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVBNAW @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVBNAW", "definition" = "IGOVBNAW" } }
 evidence = "private:ev-3296"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVBPAP @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVBPAP @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVBPAP", "definition" = "IGOVBPAP" } }
 evidence = "private:ev-3297"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVBSEC @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVBSEC @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVBSEC", "definition" = "IGOVBSEC" } }
 evidence = "private:ev-3298"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVDCE @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVDCE @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVDCE", "definition" = "IGOVDCE" } }
 evidence = "private:ev-3299"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVDCT @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVDCT @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVDCT", "definition" = "IGOVDCT" } }
 evidence = "private:ev-3300"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVDSC @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVDSC @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVDSC", "definition" = "IGOVDSC" } }
 evidence = "private:ev-3301"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVDVAT @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVDVAT @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVDVAT", "definition" = "IGOVDVAT" } }
 evidence = "private:ev-3302"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVFM @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVFM @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVFM", "definition" = "IGOVFM" } }
 evidence = "private:ev-3303"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVIF @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVIF @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVIF", "definition" = "IGOVIF" } }
 evidence = "private:ev-3304"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVPR @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVPR @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVPR", "definition" = "IGOVPR" } }
 evidence = "private:ev-3305"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: IGOVRT @2008..2020"
+subject = "it-anvandning-i-foretag: IGOVRT @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "IGOVRT", "definition" = "IGOVRT" } }
 evidence = "private:ev-3306"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: INTRA @2008..2020"
+subject = "it-anvandning-i-foretag: INTRA @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "INTRA", "definition" = "INTRA" } }
 evidence = "private:ev-3307"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: INV3SBG @2008..2020"
+subject = "it-anvandning-i-foretag: INV3SBG @2014"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "INV3SBG", "definition" = "INV3SBG" } }
 evidence = "private:ev-3308"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: INVREC @2008..2020"
+subject = "it-anvandning-i-foretag: INVREC @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "INVREC", "definition" = "INVREC" } }
 evidence = "private:ev-3309"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: INVSND @2008..2020"
+subject = "it-anvandning-i-foretag: INVSND @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "INVSND", "definition" = "INVSND" } }
 evidence = "private:ev-3310"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: ITERP @2008..2020"
+subject = "it-anvandning-i-foretag: ITERP @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "ITERP", "definition" = "ITERP" } }
 evidence = "private:ev-3311"
 
@@ -923,457 +923,457 @@ evidence = "private:ev-3312"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: MAXSPD @2008..2020"
+subject = "it-anvandning-i-foretag: MAXSPD @2009..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "MAXSPD", "definition" = "MAXSPD" } }
 evidence = "private:ev-3313"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: MOB @2008..2020"
+subject = "it-anvandning-i-foretag: MOB @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "MOB", "definition" = "MOB" } }
 evidence = "private:ev-3314"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: OSOPEN @2008..2020"
+subject = "it-anvandning-i-foretag: OSOPEN @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "OSOPEN", "definition" = "OSOPEN" } }
 evidence = "private:ev-3315"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: OmsAr @2008..2020"
+subject = "it-anvandning-i-foretag: OmsAr @2008,2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "OmsAr", "definition" = "OmsAr" } }
 evidence = "private:ev-3316"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: OmsMnKr @2008..2020"
+subject = "it-anvandning-i-foretag: OmsMnKr @2009..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "OmsMnKr", "definition" = "OmsMnKr" } }
 evidence = "private:ev-3317"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PHD @2008..2020"
+subject = "it-anvandning-i-foretag: PHD @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PHD", "definition" = "PHD" } }
 evidence = "private:ev-3318"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PHRS @2008..2020"
+subject = "it-anvandning-i-foretag: PHRS @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PHRS", "definition" = "PHRS" } }
 evidence = "private:ev-3319"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMC @2008..2020"
+subject = "it-anvandning-i-foretag: PMC @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMC", "definition" = "PMC" } }
 evidence = "private:ev-3320"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_APP @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_APP @2012,2016,2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_APP", "definition" = "PMD_APP" } }
 evidence = "private:ev-3321"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_DOC @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_DOC @2012,2016,2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_DOC", "definition" = "PMD_DOC" } }
 evidence = "private:ev-3322"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_EM @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_EM @2012,2016,2018"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_EM", "definition" = "PMD_EM" } }
 evidence = "private:ev-3323"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_OCOST @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_OCOST @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_OCOST", "definition" = "PMD_OCOST" } }
 evidence = "private:ev-3324"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_OCP @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_OCP @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_OCP", "definition" = "PMD_OCP" } }
 evidence = "private:ev-3325"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_ONEED @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_ONEED @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_ONEED", "definition" = "PMD_ONEED" } }
 evidence = "private:ev-3326"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_OOTH @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_OOTH @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_OOTH", "definition" = "PMD_OOTH" } }
 evidence = "private:ev-3327"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_OSEC @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_OSEC @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_OSEC", "definition" = "PMD_OSEC" } }
 evidence = "private:ev-3328"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_OTEC @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_OTEC @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_OTEC", "definition" = "PMD_OTEC" } }
 evidence = "private:ev-3329"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PMD_WEB @2008..2020"
+subject = "it-anvandning-i-foretag: PMD_WEB @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PMD_WEB", "definition" = "PMD_WEB" } }
 evidence = "private:ev-3330"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: PostNr @2008..2020"
+subject = "it-anvandning-i-foretag: PostNr @2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "PostNr", "definition" = "PostNr" } }
 evidence = "private:ev-3331"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Q13E_SCAN @2008..2020"
+subject = "it-anvandning-i-foretag: Q13E_SCAN @2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Q13E_SCAN", "definition" = "Q13E_SCAN" } }
 evidence = "private:ev-3332"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: Q13E_SIV @2008..2020"
+subject = "it-anvandning-i-foretag: Q13E_SIV @2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Q13E_SIV", "definition" = "Q13E_SIV" } }
 evidence = "private:ev-3333"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RA @2008..2020"
+subject = "it-anvandning-i-foretag: RA @2016"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RA", "definition" = "RA" } }
 evidence = "private:ev-3334"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFAC @2008..2020"
+subject = "it-anvandning-i-foretag: RFAC @2009,2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFAC", "definition" = "RFAC" } }
 evidence = "private:ev-3335"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFASPRI @2008..2020"
+subject = "it-anvandning-i-foretag: RFASPRI @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFASPRI", "definition" = "RFASPRI" } }
 evidence = "private:ev-3336"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFID @2008..2020"
+subject = "it-anvandning-i-foretag: RFID @2009,2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFID", "definition" = "RFID" } }
 evidence = "private:ev-3337"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFMC @2008..2020"
+subject = "it-anvandning-i-foretag: RFMC @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFMC", "definition" = "RFMC" } }
 evidence = "private:ev-3338"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFPRI @2008..2020"
+subject = "it-anvandning-i-foretag: RFPRI @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFPRI", "definition" = "RFPRI" } }
 evidence = "private:ev-3339"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RFPSDP @2008..2020"
+subject = "it-anvandning-i-foretag: RFPSDP @2011"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RFPSDP", "definition" = "RFPSDP" } }
 evidence = "private:ev-3340"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RMFC @2008..2020"
+subject = "it-anvandning-i-foretag: RMFC @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RMFC", "definition" = "RMFC" } }
 evidence = "private:ev-3341"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RMPA @2008..2020"
+subject = "it-anvandning-i-foretag: RMPA @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RMPA", "definition" = "RMPA" } }
 evidence = "private:ev-3342"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: RMSM @2008..2020"
+subject = "it-anvandning-i-foretag: RMSM @2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "RMSM", "definition" = "RMSM" } }
 evidence = "private:ev-3343"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECCONT @2008..2020"
+subject = "it-anvandning-i-foretag: SECCONT @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECCONT", "definition" = "SECCONT" } }
 evidence = "private:ev-3344"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECCTP @2008..2020"
+subject = "it-anvandning-i-foretag: SECCTP @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECCTP", "definition" = "SECCTP" } }
 evidence = "private:ev-3345"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECICNFA @2008..2020"
+subject = "it-anvandning-i-foretag: SECICNFA @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECICNFA", "definition" = "SECICNFA" } }
 evidence = "private:ev-3346"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECIDD @2008..2020"
+subject = "it-anvandning-i-foretag: SECIDD @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECIDD", "definition" = "SECIDD" } }
 evidence = "private:ev-3347"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECIUSA @2008..2020"
+subject = "it-anvandning-i-foretag: SECIUSA @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECIUSA", "definition" = "SECIUSA" } }
 evidence = "private:ev-3348"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECIUSF @2008..2020"
+subject = "it-anvandning-i-foretag: SECIUSF @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECIUSF", "definition" = "SECIUSF" } }
 evidence = "private:ev-3349"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECLOG @2008..2020"
+subject = "it-anvandning-i-foretag: SECLOG @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECLOG", "definition" = "SECLOG" } }
 evidence = "private:ev-3350"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECOSBU @2008..2020"
+subject = "it-anvandning-i-foretag: SECOSBU @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECOSBU", "definition" = "SECOSBU" } }
 evidence = "private:ev-3351"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECPOL @2008..2020"
+subject = "it-anvandning-i-foretag: SECPOL @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECPOL", "definition" = "SECPOL" } }
 evidence = "private:ev-3352"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECPRO @2008..2020"
+subject = "it-anvandning-i-foretag: SECPRO @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECPRO", "definition" = "SECPRO" } }
 evidence = "private:ev-3353"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECSPSW @2008..2020"
+subject = "it-anvandning-i-foretag: SECSPSW @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECSPSW", "definition" = "SECSPSW" } }
 evidence = "private:ev-3354"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECUIHT @2008..2020"
+subject = "it-anvandning-i-foretag: SECUIHT @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECUIHT", "definition" = "SECUIHT" } }
 evidence = "private:ev-3355"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SECVTGI @2008..2020"
+subject = "it-anvandning-i-foretag: SECVTGI @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SECVTGI", "definition" = "SECVTGI" } }
 evidence = "private:ev-3356"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SICU @2008..2020"
+subject = "it-anvandning-i-foretag: SICU @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SICU", "definition" = "SICU" } }
 evidence = "private:ev-3357"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SICU2 @2008..2020"
+subject = "it-anvandning-i-foretag: SICU2 @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SICU2", "definition" = "SICU2" } }
 evidence = "private:ev-3358"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SICUIPF @2008..2020"
+subject = "it-anvandning-i-foretag: SICUIPF @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SICUIPF", "definition" = "SICUIPF" } }
 evidence = "private:ev-3359"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SICUPDE @2008..2020"
+subject = "it-anvandning-i-foretag: SICUPDE @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SICUPDE", "definition" = "SICUPDE" } }
 evidence = "private:ev-3360"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SIPUACC @2008..2020"
+subject = "it-anvandning-i-foretag: SIPUACC @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SIPUACC", "definition" = "SIPUACC" } }
 evidence = "private:ev-3361"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SIPUINV @2008..2020"
+subject = "it-anvandning-i-foretag: SIPUINV @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SIPUINV", "definition" = "SIPUINV" } }
 evidence = "private:ev-3362"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISAACC @2008..2020"
+subject = "it-anvandning-i-foretag: SISAACC @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISAACC", "definition" = "SISAACC" } }
 evidence = "private:ev-3363"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISADIST @2008..2020"
+subject = "it-anvandning-i-foretag: SISADIST @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISADIST", "definition" = "SISADIST" } }
 evidence = "private:ev-3364"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISAINV @2008..2020"
+subject = "it-anvandning-i-foretag: SISAINV @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISAINV", "definition" = "SISAINV" } }
 evidence = "private:ev-3365"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISAPROD @2008..2020"
+subject = "it-anvandning-i-foretag: SISAPROD @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISAPROD", "definition" = "SISAPROD" } }
 evidence = "private:ev-3366"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISU @2008..2020"
+subject = "it-anvandning-i-foretag: SISU @2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISU", "definition" = "SISU" } }
 evidence = "private:ev-3367"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISU2 @2008..2020"
+subject = "it-anvandning-i-foretag: SISU2 @2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISU2", "definition" = "SISU2" } }
 evidence = "private:ev-3368"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISUIPF @2008..2020"
+subject = "it-anvandning-i-foretag: SISUIPF @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISUIPF", "definition" = "SISUIPF" } }
 evidence = "private:ev-3369"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: SISUPDE @2008..2020"
+subject = "it-anvandning-i-foretag: SISUPDE @2008..2009"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "SISUPDE", "definition" = "SISUPDE" } }
 evidence = "private:ev-3370"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: StatusKod @2008..2020"
+subject = "it-anvandning-i-foretag: StatusKod @2015..2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "StatusKod", "definition" = "StatusKod" } }
 evidence = "private:ev-3371"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: StatusTillaggKod @2008..2020"
+subject = "it-anvandning-i-foretag: StatusTillaggKod @2015..2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "StatusTillaggKod", "definition" = "StatusTillaggKod" } }
 evidence = "private:ev-3372"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOMPR @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOMPR @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOMPR", "definition" = "TOPPDOMPR" } }
 evidence = "private:ev-3373"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOMPR_Annat @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOMPR_Annat @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOMPR_Annat", "definition" = "TOPPDOMPR_Annat" } }
 evidence = "private:ev-3374"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_1 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_1 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_1", "definition" = "TOPPDOM_1" } }
 evidence = "private:ev-3375"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_2 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_2 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_2", "definition" = "TOPPDOM_2" } }
 evidence = "private:ev-3376"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_3 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_3 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_3", "definition" = "TOPPDOM_3" } }
 evidence = "private:ev-3377"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_4 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_4 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_4", "definition" = "TOPPDOM_4" } }
 evidence = "private:ev-3378"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_5 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_5 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_5", "definition" = "TOPPDOM_5" } }
 evidence = "private:ev-3379"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_6 @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_6 @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_6", "definition" = "TOPPDOM_6" } }
 evidence = "private:ev-3380"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_6a @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_6a @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_6a", "definition" = "TOPPDOM_6a" } }
 evidence = "private:ev-3381"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_6b @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_6b @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_6b", "definition" = "TOPPDOM_6b" } }
 evidence = "private:ev-3382"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: TOPPDOM_6c @2008..2020"
+subject = "it-anvandning-i-foretag: TOPPDOM_6c @2008..2012"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "TOPPDOM_6c", "definition" = "TOPPDOM_6c" } }
 evidence = "private:ev-3383"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: WEBCMP @2008..2020"
+subject = "it-anvandning-i-foretag: WEBCMP @2014"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "WEBCMP", "definition" = "WEBCMP" } }
 evidence = "private:ev-3384"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: WEBPAY @2008..2020"
+subject = "it-anvandning-i-foretag: WEBPAY @2008"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "WEBPAY", "definition" = "WEBPAY" } }
 evidence = "private:ev-3385"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: WLAN @2008..2020"
+subject = "it-anvandning-i-foretag: WLAN @2008..2010"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "WLAN", "definition" = "WLAN" } }
 evidence = "private:ev-3386"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: XGrupp @2008..2020"
+subject = "it-anvandning-i-foretag: XGrupp @2015..2017"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "XGrupp", "definition" = "XGrupp" } }
 evidence = "private:ev-3387"
 
 [[statement]]
 kind = "assert"
-subject = "it-anvandning-i-foretag: blankettnr @2008..2020"
+subject = "it-anvandning-i-foretag: blankettnr @2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "blankettnr", "definition" = "blankettnr" } }
 evidence = "private:ev-3388"
 

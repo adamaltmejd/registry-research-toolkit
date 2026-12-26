@@ -187,7 +187,7 @@ evidence = "private:ev-0034"
 
 [[statement]]
 kind = "assert"
-subject = "aku-april-2005-dec-2020: Hu12a @1990..2024"
+subject = "aku-april-2005-dec-2020: Hu12a @2005-04-01..2020-12-31"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "När upphör din tidsbegränsade anställning?", "definition" = "När upphör din tidsbegränsade anställning?" } }
 evidence = "private:ev-0035"
 

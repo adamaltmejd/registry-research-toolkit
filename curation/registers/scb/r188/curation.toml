@@ -19,7 +19,7 @@ evidence = "private:ev-2051"
 
 [[statement]]
 kind = "assert"
-subject = "varu-landfordelat-intrastat: KN8 @1990..2024"
+subject = "varu-landfordelat-intrastat: KN8 @1997..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Varans varukod enligt den Kombinerade Nomenklaturen (militära varukoder lämnas ej ut)", "definition" = "Varans varukod enligt den Kombinerade Nomenklaturen (militära varukoder lämnas ej ut)" } }
 evidence = "private:ev-2052"
 
