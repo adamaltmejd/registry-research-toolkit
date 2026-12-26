@@ -916,8 +916,10 @@ function Span(props: {
     },
   );
   const [wanted, setWanted] = createSignal(false);
-  // The part under the pointer: hovering a part opens only its own tooltip,
-  // over that part; null under focus, which gives every part's.
+  // The part last under the pointer: hovering a part opens only its own
+  // tooltip, over that part; null under focus, which gives every part's. Kept
+  // when the pointer leaves, so the tooltip neither moves nor changes while it
+  // fades or as the pointer crosses into it.
   const [hovered, setHovered] = createSignal<{
     i: number;
     node: HTMLElement;
@@ -991,7 +993,6 @@ function Span(props: {
             onPointerEnter={(event) =>
               setHovered({ i, node: event.currentTarget })
             }
-            onPointerLeave={() => setHovered(null)}
           >
             {/* The column pill stretched over its years: the name only, since
                 the axis gives the years. */}
@@ -1056,8 +1057,12 @@ function Span(props: {
       // reads the type.
       toggleable={!(props.span.selectable && props.onToggle)}
       onOpenChange={(open, details) => {
-        if (open && quiet) details.cancel();
-        else setWanted(open);
+        if (open && quiet) {
+          details.cancel();
+          return;
+        }
+        if (open && details.reason === "trigger-focus") setHovered(null);
+        setWanted(open);
       }}
     >
       <TooltipTrigger
