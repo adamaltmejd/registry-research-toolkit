@@ -30,6 +30,19 @@ import {
 // of the table card it concerns, or under the project's verdict when it has no
 // card (#1906). A notice, so a StatusRow in the finding's tone.
 
+function ColumnPills(props: { columns: readonly string[] }) {
+  return (
+    <For each={props.columns}>
+      {(column) => (
+        <>
+          {" "}
+          <EntityPill entity="column" name={column} />
+        </>
+      )}
+    </For>
+  );
+}
+
 /** The columns of a finding about several, by the names a researcher types: all
  * of up to four, else three and how many more, so a list of findings scans. */
 function ColumnNames(props: { columns: readonly string[] }) {
@@ -38,14 +51,7 @@ function ColumnNames(props: { columns: readonly string[] }) {
   const more = () => props.columns.length - shown().length;
   return (
     <>
-      <For each={shown()}>
-        {(column) => (
-          <>
-            {" "}
-            <EntityPill entity="column" name={column} />
-          </>
-        )}
-      </For>
+      <ColumnPills columns={shown()} />
       {more() > 0 ? ` and ${more()} more` : ""}
     </>
   );
@@ -155,10 +161,12 @@ function createFindingText(
   };
 }
 
-/** The columns of a finding that covers several of a table's, whose message does
- * not list them: behind a button above four, so they do not bury the card. */
+/** The variables of a finding that covers several of a table's, whose message does
+ * not list them: behind a button above four, so they do not bury the card. The
+ * button also opens every column the title cuts. */
 function RelatedVariables(props: {
   refs: readonly string[];
+  columns: readonly string[] | undefined;
   names: ReadonlyMap<string, string>;
 }) {
   const loading = createCatalogRead(() =>
@@ -178,7 +186,7 @@ function RelatedVariables(props: {
       }
     >
       <Show
-        when={props.refs.length > 4}
+        when={Math.max(props.refs.length, props.columns?.length ?? 0) > 4}
         fallback={
           <span>{`${props.refs.length === 1 ? "Variable" : "Variables"}: ${list()}`}</span>
         }
@@ -187,7 +195,18 @@ function RelatedVariables(props: {
           buttonClass={pageStyles.disclosureButton}
           label={`${props.refs.length} variables`}
         >
-          {() => <span>{list()}</span>}
+          {() => (
+            <>
+              <Show when={props.columns}>
+                {(columns) => (
+                  <div>
+                    <ColumnPills columns={columns()} />
+                  </div>
+                )}
+              </Show>
+              <span>{list()}</span>
+            </>
+          )}
         </Disclosure>
       </Show>
     </Show>
@@ -321,7 +340,13 @@ export function LocatedIssue(props: {
               props.issue.related_fqids
             }
           >
-            {(refs) => <RelatedVariables refs={refs()} names={names()} />}
+            {(refs) => (
+              <RelatedVariables
+                refs={refs()}
+                columns={props.issue.columns}
+                names={names()}
+              />
+            )}
           </Show>
           <Show when={props.issue.successor_fqid}>
             {(fqid) => (
