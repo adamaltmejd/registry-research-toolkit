@@ -70,7 +70,7 @@
     {
       "code": "variable_replaced",
       "level": "warning",
-      "message": "demo/byt/ers is continued by demo/byt/status without a stated date",
+      "message": "demo/byt/ers is replaced by demo/byt/status without a stated date",
       "path": "/sources/0/bindings/0",
       "period": null,
       "source": "s",

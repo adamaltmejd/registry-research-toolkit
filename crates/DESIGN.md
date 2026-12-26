@@ -1811,7 +1811,8 @@ project, so only a successful `order` gives them, after the check's findings:
 but carries no row key for (maintainer ruling 2026-11-14), and
 `sensitive_variables` one info on every order. Each is an `Issue` whose `path`
 points at the source, binding or panel and whose `source`, `variable`, `table` and
-`period` say what it is about (`null` for a whole-project finding). The conditions are
+`period` say what it is about (`null` for a whole-project finding, and `period` also
+where a window finding covers separate years). The conditions are
 the order check's to state in its own tests; the rules that shape them:
 
 - A retired id reports "retired in <version>" and names no successor; no operation
@@ -1822,6 +1823,12 @@ the order check's to state in its own tests; the rules that shape them:
 - Of the window kinds, only `ambiguous` blocks. A preliminary segment orders with a
   warning (selecting an edition is deferred until curation), and two class versions on
   one day that the binding does not pin are a warning.
+- A window finding (`ambiguous_window`, `preliminary_data`) is one per variable and
+  table, over all its years there. Its `period` is that stretch, or `null` where there
+  are several (a hull would claim the years between); the message names them. An
+  `ambiguous_window` advises a shorter period only where requested days outside the
+  ambiguous ones have data to order (the variable's; for a row key, a binding's), so
+  never on a timeless table.
 - `classification_version_ambiguous` warns when two served pieces of an unpinned binding
   carry different class versions on the same day, one finding per run of such days, with
   those days as its period. Versions that follow each other in time give no finding from

@@ -1194,7 +1194,7 @@ fn check_source(
             "table_succession_undated",
             format!("/sources/{index}"),
             format!(
-                "{continued} is continued by {successor} without a stated date, so its data for {} is not \
+                "{continued} is replaced by {successor} without a stated date, so its data for {} is not \
                  followed into {successor}",
                 span(server, &past)
             ),
@@ -1258,8 +1258,17 @@ fn check_source(
     checked.findings.extend(releases::ambiguous(
         server, conn, index, source, &serving, &named,
     )?);
-    let (row_keys, mut keyed) =
-        rows::row_keys(server, keys, conn, space, index, source, &serving, &named)?;
+    let (row_keys, mut keyed) = rows::row_keys(
+        server,
+        keys,
+        conn,
+        space,
+        index,
+        source,
+        &serving,
+        &named,
+        &checked.entries,
+    )?;
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);

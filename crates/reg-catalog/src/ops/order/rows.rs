@@ -8,8 +8,8 @@ use reg_core::IssueLevel;
 use reg_core::project::CatalogSource;
 use rusqlite::Connection;
 
-use super::{Issue, OrderRowKeys, RowKeyColumn, Serving};
-use crate::ops::Server;
+use super::{Issue, OrderEntry, OrderRowKeys, RowKeyColumn, Serving};
+use crate::ops::{Period, Server};
 use crate::{Error, rows};
 
 /// Row-key columns as (variable pid, spelling).
@@ -288,6 +288,7 @@ pub(super) fn row_keys(
     source: &CatalogSource,
     serving: &[Serving],
     named: &[String],
+    entries: &[OrderEntry],
 ) -> Result<(Vec<OrderRowKeys>, Vec<Issue>), Error> {
     let mut out = Vec::new();
     let mut findings = Vec::new();
@@ -322,47 +323,56 @@ pub(super) fn row_keys(
         // releaseless key segment of its variable.
         let mut pieces = shadowed(pieces);
         pieces.retain(|(_, _, _, key)| key.row_key);
-        let mut found: Vec<(&str, i64, i64, &str)> = Vec::new();
+        // One finding per key variable and state, over all its days in this table.
+        let mut states: BTreeMap<(&str, &str), Vec<(i64, i64)>> = BTreeMap::new();
         for (_, lo, hi, key) in &pieces {
-            let found_here = match key.state.as_str() {
-                "ambiguous" => Some((
-                    IssueLevel::Error,
-                    "ambiguous_window",
-                    "shares its column with another variable in",
-                    "; pick a shorter period or ask the maintainer",
-                )),
-                "preliminary" => Some((
+            states
+                .entry((key.variable.as_str(), key.state.as_str()))
+                .or_default()
+                .push((*lo, *hi));
+        }
+        for ((variable, state), days) in states {
+            let days = reg_core::days::merge(days);
+            let periods: Vec<Period> = days.iter().map(|&(a, b)| server.period(a, b)).collect();
+            let over = super::words::plain(&periods);
+            let table = &s.table.pid;
+            let (level, code, message) = match state {
+                "ambiguous" => {
+                    // A shorter period helps where a binding has days outside these.
+                    let ordered: Vec<(i64, i64)> =
+                        entries.iter().map(|e| e.period.days(server.open)).collect();
+                    let advice = super::words::advice(
+                        !s.table.timeless && !reg_core::days::minus(&ordered, &days).is_empty(),
+                    );
+                    (
+                        IssueLevel::Error,
+                        "ambiguous_window",
+                        format!(
+                            "Row key {variable} shares its column with another variable in \
+                             {table} for {over}{advice}"
+                        ),
+                    )
+                }
+                "preliminary" => (
                     IssueLevel::Warning,
                     "preliminary_data",
-                    "in",
-                    " is preliminary data: no final release covers it",
-                )),
-                _ => None,
+                    format!(
+                        "Row key {variable} in {table} for {over} is preliminary data: no final \
+                         release covers it"
+                    ),
+                ),
+                _ => continue,
             };
-            let Some((level, code, verb, tail)) = found_here else {
-                continue;
-            };
-            // Each release's pieces of one segment repeat its days: one finding.
-            if found.contains(&(key.variable.as_str(), *lo, *hi, code)) {
-                continue;
-            }
-            found.push((key.variable.as_str(), *lo, *hi, code));
-            let period = server.period(*lo, *hi);
-            let over = super::words::plain(std::slice::from_ref(&period));
             findings.push(Issue {
                 source: Some(source.name.clone()),
-                variable: Some(key.variable.clone()),
-                table: Some(s.table.pid.clone()),
-                period: Some(period),
-                ..Issue::new(
-                    level,
-                    code,
-                    format!("/sources/{index}"),
-                    format!(
-                        "Row key {} {verb} {} for {over}{tail}",
-                        key.variable, s.table.pid
-                    ),
-                )
+                variable: Some(variable.to_owned()),
+                table: Some(table.clone()),
+                // Several stretches have no one period, as for a binding's window.
+                period: match periods.as_slice() {
+                    [one] => Some(one.clone()),
+                    _ => None,
+                },
+                ..Issue::new(level, code, format!("/sources/{index}"), message)
             });
         }
         let mut lanes: BTreeMap<Option<&String>, Vec<KeyPiece>> = BTreeMap::new();

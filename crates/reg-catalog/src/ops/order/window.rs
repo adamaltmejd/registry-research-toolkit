@@ -861,29 +861,51 @@ fn piece(serving: usize, row: &Row) -> rusqlite::Result<Piece> {
 }
 
 /// The window findings: the blocking kind (an ambiguous piece), the preliminary warning
-/// and open ends, one per run of adjacent pieces in one table. A preliminary piece is one
-/// only a preliminary release covers (final wins where both exist); it orders, warned.
+/// and open ends, one per table, over all its days of that kind. A preliminary piece is
+/// one only a preliminary release covers (final wins where both exist); it orders, warned.
 fn windows(at: &Located, pieces: &[Piece]) -> Vec<Issue> {
     let scope = at.scope;
     let pid = &at.variable.pid;
+    let days_of = |test: &dyn Fn(&Piece) -> bool| {
+        merge(
+            pieces
+                .iter()
+                .filter(|p| test(p))
+                .map(|p| p.days.clone())
+                .collect(),
+        )
+    };
+    // A shorter period helps where it leaves the variable days to order; a timeless
+    // table's period cannot be shortened.
+    let clear = gaps(
+        &days_of(&|p| p.state != "ambiguous"),
+        days_of(&|p| p.state == "ambiguous"),
+    );
+    let timeless = scope.serving.iter().any(|s| s.table.timeless);
+    let advice = words::advice(!clear.is_empty() && !timeless);
     let mut found = Vec::new();
     let mut each =
         |test: &dyn Fn(&Piece) -> bool, level, code, message: &dyn Fn(&str, &str) -> String| {
-            for (k, days) in runs(pieces, test) {
+            for k in 0..scope.serving.len() {
+                let days = periods(scope.server, &days_of(&|p| p.serving == k && test(p)));
+                if days.is_empty() {
+                    continue;
+                }
                 let table = at.table_of(k);
-                let text = message(table, &span(scope.server, &days));
-                found.push(at.issue(level, code, table, Some(&days), text));
+                let text = message(table, &words::plain(&days));
+                let mut issue = at.issue(level, code, table, None, text);
+                // Several stretches have no one period: a hull would claim the years between.
+                if let [one] = days.as_slice() {
+                    issue.period = Some(one.clone());
+                }
+                found.push(issue);
             }
         };
     each(
         &|p| p.state == "ambiguous",
         IssueLevel::Error,
         "ambiguous_window",
-        &|t, p| {
-            format!(
-                "{pid} shares its column with another variable in {t} for {p}; pick a shorter period or ask the maintainer"
-            )
-        },
+        &|t, p| format!("{pid} shares its column with another variable in {t} for {p}{advice}"),
     );
     each(
         &|p| p.state == "preliminary",
@@ -902,30 +924,6 @@ fn windows(at: &Located, pieces: &[Piece]) -> Vec<Issue> {
         },
     );
     found
-}
-
-/// The runs of adjacent pieces in one table and one release's entries that pass `test`,
-/// as (serving index, days), each once.
-fn runs(pieces: &[Piece], test: &dyn Fn(&Piece) -> bool) -> Vec<(usize, Interval)> {
-    let mut passing: Vec<&Piece> = pieces.iter().filter(|p| test(p)).collect();
-    passing.sort_by(|a, b| (&a.lane, a.serving, &a.days).cmp(&(&b.lane, b.serving, &b.days)));
-    let mut runs: Vec<(Option<&String>, usize, Interval)> = Vec::new();
-    for p in passing {
-        match runs.last_mut() {
-            Some((lane, k, days))
-                if *lane == p.lane.as_ref()
-                    && *k == p.serving
-                    && next_iso_day(&days.1) == p.days.0 =>
-            {
-                days.1.clone_from(&p.days.1);
-            }
-            _ => runs.push((p.lane.as_ref(), p.serving, p.days.clone())),
-        }
-    }
-    let mut runs: Vec<(usize, Interval)> = runs.into_iter().map(|(_, k, d)| (k, d)).collect();
-    runs.sort_by(|a, b| (&a.1, a.0).cmp(&(&b.1, b.0)));
-    runs.dedup();
-    runs
 }
 
 /// `edition_disagreement`: reg-resolve's F7 marks a release
@@ -1045,7 +1043,7 @@ fn replaced(at: &Located) -> Result<Vec<Issue>, Error> {
                 scope.table,
                 days.as_ref(),
                 format!(
-                    "{} is continued by {successor}{from}{caveat}",
+                    "{} is replaced by {successor}{from}{caveat}",
                     at.variable.pid
                 ),
             );
