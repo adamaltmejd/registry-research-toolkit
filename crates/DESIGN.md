@@ -465,7 +465,8 @@ church fee, alone or summed with the burial fee, and a burial fee that tells mem
 included; political opinion, meaning party membership or sympathy, an elected representative's
 party, voting choice, activity in a political organisation and attitudes on political issues; a
 discrimination answer that names ethnic origin, religion, disability or sexual orientation as its ground; a same-sex couple or
-family that the value itself states; and a suspected criminal offence. Country of birth,
+family that the value itself states; the sex of a spouse or partner in `scb/rtb`, which beside
+one's own sex states sexual orientation; and a suspected criminal offence. Country of birth,
 citizenship, foreign background, interest in politics, whether someone voted and an aggregate
 such as an election result state none of these and stay unmarked. So do a union fee summed
 with the unemployment fund fee, a value that states only a registered partnership (civil
