@@ -20490,3 +20490,21 @@ kind = "set"
 subject = "it-anvandning-i-foretag: e_ai_bcst @2021 where key = 'v44752'"
 fields = { "variable" = "ai-ej-hog-kostnad" }
 evidence = "crates/DESIGN.md, \"set variable\": one column under two source keys may be one variable. #2709 (maintainer ruling 2026-12-01): same definition and code scale; label wording does not block.\nE_AI_BCST asks about the same reason for not using AI technologies, on the same yes/no list, in 2021 and from 2023.\nTexts cited from catalog v0.124.0.\ncatalog:variable_text:scb/it-anvandning/ai-hinder-hog-kostnad:18628:18993\ncatalog:variable_text:scb/it-anvandning/ai-ej-hog-kostnad:19358:20819"
+
+[[statement]]
+kind = "set"
+subject = "var:fackansl"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:fackforb"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value names the union the person belongs to. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorganisation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

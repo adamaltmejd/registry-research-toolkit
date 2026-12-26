@@ -1523,3 +1523,15 @@ kind = "set"
 subject = "valdeltagande: rostratt"
 fields = { value_set_drop = ["1+2+3"] }
 evidence = "COS decision 2026-12-24 (#3107). '1+2+3' ('Samtliga röstberättigade i europaparlamentsval') is the total of codes 1-3, not a stored value: neither the integer columns (1999-2014) nor the char(1) columns (2019 and 2024) can hold it."
+
+[[statement]]
+kind = "set"
+subject = "var:fackansl"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value answers whether the person is a union member. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:facklig-centralorganisation"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes trade union membership. The value is the confederation of the person's union. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."

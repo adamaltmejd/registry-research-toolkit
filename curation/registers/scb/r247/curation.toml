@@ -1668,3 +1668,21 @@ kind = "set"
 subject = "set:foraldrars-yrke"
 fields = { "description" = "Yrkesuppgift på 3-siffernivå för förälderns huvudsakliga sysselsättning under november, för pappan respektive mamman." }
 evidence = "Maintainer ruling 2026-11-17 (#2513, relayed by the Operator): one curated set-level description covers a set; a member gets a short addition only where it really differs; set members get no generated default description.\n\nBåda har samma yrkestext och skiljer sig bara på förälder.\ncatalog:variable_text:33415:13514:13695\ncatalog:variable_text:33416:13514:13695"
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-funktionshinder"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of disability. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-etnisk-bakgrund"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of ethnic origin. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:negativt-sarbehandling-sexuell-laggning"
+fields = { "sensitive" = true }
+evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data revealing ethnic origin or religious or philosophical beliefs, data concerning health and data concerning sexual orientation. The value states whether the person was treated negatively on the ground of sexual orientation. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
