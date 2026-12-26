@@ -350,6 +350,21 @@ export async function checkProjectOrder(
   }
 }
 
+/** What `order` would refuse of `draft`, answered 200 either way: a question the
+ * reader did not ask is not recorded as a blocked order. */
+export async function validateProject(
+  draft: RustSchemas["ProjectData"],
+  options?: { signal?: AbortSignal },
+): Promise<ValidationResultModel> {
+  return (
+    await apiPostJson<{ data: ValidationResultModel }>(
+      "/project/validate",
+      draft,
+      options,
+    )
+  ).data;
+}
+
 /** A steward's order file for a draft: the manifest `materialize_order` answers,
  * as the extract runner reads it (its `data`, without `meta`), or the findings
  * that block it. Only a refused request (`rate_limited`, a proxy error) throws. */

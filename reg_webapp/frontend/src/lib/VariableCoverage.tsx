@@ -4,6 +4,7 @@ import {
   createMemo,
   createSignal,
   createUniqueId,
+  For,
   Show,
 } from "solid-js";
 import {
@@ -32,20 +33,24 @@ import { LaneGraph } from "./LaneGraph";
 import type { LaneBreak } from "./lane_model";
 import { PeriodThumbs } from "./PeriodThumbs";
 import { sameYearWindow, yearWindowLabel } from "./period";
-import type { ProjectStudyWindow } from "./project_data";
+import { quiet } from "./project_check";
+import type { ProjectData, ProjectStudyWindow } from "./project_data";
 import { projectStore } from "./project_store";
 import {
   createCatalogRead,
   createProject,
   createReloadReset,
+  createResource,
   distinct,
 } from "./reactive";
+import { orderRefusals, type Probe } from "./refusals";
 import { yearSpan } from "./study_window";
 import addBarStyles from "./ui/AddBar.module.css";
 import { Button, buttonClass } from "./ui/Button";
 import { Skeleton } from "./ui/Skeleton";
 import { StatusRow } from "./ui/StatusRow";
 import styles from "./VariableCoverage.module.css";
+import type { ValidationIssue } from "./validation";
 
 const failed = (reads: Record<string, Read<unknown>>) =>
   Object.values(reads).some((read) => !read.loading && read.value === null);
@@ -128,12 +133,16 @@ export function VariableCoverage(props: {
   const [period, setPeriod] = createSignal<ProjectStudyWindow | null>(null);
   const [error, setError] = createSignal<string | null>(null);
   const [done, setDone] = createSignal<"added" | "removed" | null>(null);
+  /** The first question is asked at once: until its answer a refused column
+   * looks like any other. */
+  let answered = false;
   // A column staged to add is staged to remove once another tab has added it.
   createReloadReset(() => {
     setSelected(new Set<string>());
     setPeriod(null);
     setError(null);
     setDone(null);
+    answered = false;
   });
   // A bound table is read whole for the days its releases share: there a source
   // takes only the releases it names, releaseless rows included. A table with
@@ -157,28 +166,80 @@ export function VariableCoverage(props: {
     Object.entries(sharedDays()).flatMap(([table, read]) =>
       !read.loading && read.value === null ? [table] : [],
     );
-  const model = createMemo(() =>
-    coverageModel({
-      subjects: props.subjects,
-      names: props.names,
-      context: props.context,
-      tables: props.tables,
-      validation: props.validation,
-      successions: props.succession.graphs,
-      coverage: props.coverage,
-      sharedDays: new Map(
-        Object.entries(sharedDays()).flatMap(([table, read]) =>
-          read.value ? [[table, read.value] as const] : [],
-        ),
+  /** What the drawing is made of, apart from what is staged and refused. */
+  const inputs = () => ({
+    subjects: props.subjects,
+    names: props.names,
+    context: props.context,
+    tables: props.tables,
+    validation: props.validation,
+    successions: props.succession.graphs,
+    coverage: props.coverage,
+    sharedDays: new Map(
+      Object.entries(sharedDays()).flatMap(([table, read]) =>
+        read.value ? [[table, read.value] as const] : [],
       ),
-      unreadable: new Set(unreadable()),
-      draft: project().draft,
-      allowAdd: props.context !== null,
-      selected: selected(),
-      period: period(),
-      fileOf: props.fileOf,
-    }),
+    ),
+    unreadable: new Set(unreadable()),
+    draft: project().draft,
+    allowAdd: props.context !== null,
+    period: period(),
+    fileOf: props.fileOf,
+  });
+  /** A probe names a parallel file's releases, so it waits for their days. */
+  const reading = () =>
+    Object.values(sharedDays()).some((read) => read.loading);
+  const [attempt, setAttempt] = createSignal(0);
+  /** What to ask the order about, from a drawing with nothing staged or
+   * refused: the drawing on screen reads the answer. */
+  const question = createMemo(() => {
+    const { draft } = project();
+    if (!draft || !props.tables || props.loading || reading()) return null;
+    const open = coverageModel({ ...inputs(), selected: new Set() });
+    const probes = open.live ? open.probes(draft) : [];
+    // The probes carry their sources, so an edit elsewhere asks nothing.
+    return probes.length
+      ? JSON.stringify([
+          { ...draft, sources: [], panels: undefined },
+          probes,
+          attempt(),
+        ])
+      : null;
+  });
+  const check = createResource(question, async (signal, key) => {
+    if (answered) await quiet(signal);
+    const [asked, probes] = JSON.parse(key) as [ProjectData, Probe[]];
+    const answer = await orderRefusals(asked, probes, signal);
+    signal.throwIfAborted();
+    answered = true;
+    // A staged add the order refuses is dropped, as one with no years left is.
+    const picks = probes.flatMap((probe) =>
+      answer.refused.has(probe.key) ? [probe.pick] : [],
+    );
+    setSelected((previous) =>
+      picks.some((pick) => previous.has(pick))
+        ? new Set([...previous].filter((pick) => !picks.includes(pick)))
+        : previous,
+    );
+    return answer;
+  });
+  /** The last answer, kept while the next is asked, so a moving thumb does not
+   * flash the columns back (`Probe.key` says what it still answers). */
+  const refused = createMemo<ReadonlyMap<string, ValidationIssue[]>>((kept) => {
+    const { loading, data } = check();
+    return (loading || reading() ? kept : data?.refused) ?? new Map();
+  });
+  const model = createMemo(() =>
+    coverageModel({ ...inputs(), selected: selected(), refused: refused() }),
   );
+  /** What to say when some column shows as open without an answer. */
+  const notChecked = () => {
+    const { data, error } = check();
+    if (error) return `Could not check which columns can be ordered. ${error}`;
+    return data?.unchecked
+      ? "Not every column was checked for whether it can be ordered: there have been many checks in a short time. Wait a moment, then retry."
+      : null;
+  };
 
   const setAddWindow = (next: ProjectStudyWindow | null) => {
     setSelected(model().keepStaged(next));
@@ -330,8 +391,34 @@ export function VariableCoverage(props: {
             }
             focus={props.focus}
             breaks={props.breaks}
+            below={(lane) => (
+              <For each={model().reasons.get(lane)}>
+                {(reason) => <p class={styles.refused}>{reason}</p>}
+              </For>
+            )}
             onToggle={props.context === null ? undefined : toggle}
           />
+          <Show when={notChecked()}>
+            {(words) => (
+              <StatusRow
+                tone="warn"
+                live="status"
+                action={
+                  <Button
+                    variant="ghost"
+                    onPress={() => {
+                      setAttempt((n) => n + 1);
+                      timeline?.focus();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {words()}
+              </StatusRow>
+            )}
+          </Show>
           <Show when={unreadable().length > 0}>
             <StatusRow
               tone="error"
@@ -444,6 +531,7 @@ export function VariableCoverage(props: {
           removes={model().removeKeys.length > 0}
           removesDeliveries={model().removesDeliveries}
           held={model().held}
+          checking={check().loading || reading()}
           note={model().removalNote}
           onAdd={() => commit("added")}
           onRemove={() => commit("removed")}
@@ -471,6 +559,8 @@ function AddBar(props: {
   removesDeliveries: number;
   /** Deliveries of the staged change are still unread: no press yet. */
   held: boolean;
+  /** The order's refusals are still being asked: no add yet. */
+  checking: boolean;
   /** What else a removal takes, said before the press. */
   note: string | null;
   onAdd: () => void;
@@ -510,7 +600,7 @@ function AddBar(props: {
         <Show when={props.adds > 0 || props.addsDeliveries > 0}>
           <Button
             variant="primary"
-            inert={props.held}
+            inert={props.held || props.checking}
             aria-describedby={props.addNote ? addNoteId : undefined}
             onPress={() => props.onAdd()}
           >

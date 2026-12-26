@@ -37,18 +37,22 @@ import {
 import type { LaneModel } from "./lane_model";
 import {
   clampYearWindow,
+  coveragePeriod,
   dataAxis,
   sameYearWindow,
   uncoveredYears,
+  yearWindowLabel,
 } from "./period";
 import { fileLane, variableSpans, type Widen } from "./picker_graph";
 import {
   catalogBindings,
   isCatalogSource,
   isManualBinding,
+  type ProjectCatalogSource,
   type ProjectData,
   type ProjectStudyWindow,
 } from "./project_data";
+import type { Probe } from "./refusals";
 import { studyWindowInterval } from "./reg_core";
 import {
   columnDateRuns,
@@ -57,6 +61,13 @@ import {
   displayedPeriods,
   wholeYears,
 } from "./study_window";
+import {
+  issueNames,
+  issueRefs,
+  pageMessage,
+  plainIssueText,
+  type ValidationIssue,
+} from "./validation";
 import { windowBounds } from "./window_bounds";
 
 /** A variable the page draws and adds from. */
@@ -91,6 +102,8 @@ export interface CoverageInput {
   period: ProjectStudyWindow | null;
   /** The parallel file each segment is delivered in. */
   fileOf: FileOf;
+  /** The adds the order refuses, by `Probe.key`. */
+  refused?: ReadonlyMap<string, readonly ValidationIssue[]>;
 }
 
 /** The coverage drawing and its add flow, from the page's reads, the project and
@@ -111,6 +124,7 @@ export function coverageModel({
   selected,
   period,
   fileOf,
+  refused = new Map(),
 }: CoverageInput) {
   // Only a live project can take columns: without one there are no thumbs,
   // no shading and no years to add (maintainer, #2399, 2026-11-11).
@@ -236,6 +250,36 @@ export function coverageModel({
   const removes = bindings.filter(
     (binding) => selected.has(binding.key) && binding.sources.length > 0,
   );
+  /** A table's parallel files in `columns`, first delivered first. */
+  const filesOf = (columns: readonly VariableColumn[]) => {
+    const first = new Map<string, string>();
+    for (const segment of columns.flatMap((column) => column.segments)) {
+      const file = fileOf(segment);
+      const start = segment.period.start ?? "";
+      const seen = first.get(file);
+      if (file && (seen === undefined || start < seen)) first.set(file, start);
+    }
+    return [...first]
+      .sort(([a, x], [b, y]) => x.localeCompare(y) || svCollator.compare(a, b))
+      .map(([file]) => file);
+  };
+  // A variable's add in one table or file, as `Probe.key` names it: with what
+  // the order's answer to it rests on, apart from the years to add, so an
+  // answer is not read once the study years or the table's sources changed.
+  const addKey = (
+    { subject, table }: { subject: CoverageSubject; table: string },
+    pick: string,
+  ) =>
+    JSON.stringify([
+      subject.fqid,
+      pick,
+      draft?.catalog,
+      draft?.window,
+      draft?.linkage,
+      draft?.sources.filter(
+        (source) => isCatalogSource(source) && source.table === table,
+      ),
+    ]);
   const spansOf = new Map(
     subjects.map((subject) => [
       subject.fqid,
@@ -255,6 +299,18 @@ export function coverageModel({
         database,
         sharedDays,
         unreadable,
+        refused: new Set(
+          bindings.flatMap((binding) =>
+            binding.subject === subject
+              ? [
+                  binding.key,
+                  ...filesOf(binding.columns).map((file) =>
+                    fileLane(binding.key, file),
+                  ),
+                ].filter((pick) => refused.has(addKey(binding, pick)))
+              : [],
+          ),
+        ),
         notInDatabase: new Set(
           (validation?.issues ?? []).flatMap((issue) =>
             issue.code === "not_in_database" &&
@@ -305,7 +361,11 @@ export function coverageModel({
       ),
     );
     const bound = binding.sources.length > 0;
-    const pressed = files.length > 0 || (!bound && selected.has(binding.key));
+    const pressed =
+      files.length > 0 ||
+      (!bound &&
+        selected.has(binding.key) &&
+        !refused.has(addKey(binding, binding.key)));
     return pressed && taking(binding, files, active).length > 0
       ? [{ binding, bound, files }]
       : [];
@@ -543,8 +603,12 @@ export function coverageModel({
       next.delete(span.binding);
     return next;
   };
-  /** The project with every staged variable added, and the variables. */
-  const added = (current: ProjectData) => {
+  /** `current` with `writes` added over `years`, and the variables new to it. */
+  const write = (
+    current: ProjectData,
+    writes: typeof adds,
+    years: ProjectStudyWindow,
+  ) => {
     if (!tables)
       throw new Error(
         "Table availability is not loaded. Reload the page and try again.",
@@ -554,9 +618,9 @@ export function coverageModel({
     let project = current;
     const picks: string[] = [];
     for (const subject of subjects) {
-      const own = adds.filter(({ binding }) => binding.subject === subject);
+      const own = writes.filter(({ binding }) => binding.subject === subject);
       const adding = own.flatMap(({ binding, files }) =>
-        taking(binding, files, active),
+        taking(binding, files, years),
       );
       if (adding.length === 0) continue;
       const deliveries = own.flatMap(
@@ -580,13 +644,95 @@ export function coverageModel({
         project,
         subject.fqid,
         adding,
-        active,
+        years,
         tables,
         new Map(deliveries),
       );
       if (own.some(({ bound }) => !bound)) picks.push(subject.fqid);
     }
     return { project, picks };
+  };
+  /** What to ask the order about: each add a press can make, as it would write
+   * it. A column the press takes nothing of is asked over the study years, so
+   * one with no data there says so. */
+  const probes = (current: ProjectData): Probe[] => {
+    const studied = study && studyWindowInterval(study);
+    const out = new Map<string, Probe>();
+    for (const span of spans) {
+      const binding = bindings.find((each) => each.key === span.binding);
+      if (!binding || span.pick.removes) continue;
+      const { subject, table } = binding;
+      const pick = span.pick.key;
+      const key = addKey(binding, pick);
+      const bound = binding.sources.length > 0;
+      // A table whose deliveries did not load says so, and takes no press.
+      if (unreadable?.has(table)) continue;
+      if (out.has(key) || (bound && !span.offers)) continue;
+      const files = pick === binding.key ? [] : [span.file];
+      // A column the chosen database lacks takes no press and says so already.
+      const inChosen = binding.columns.some((column) =>
+        offered(column).segments.some(
+          (segment) => !files.length || files.includes(fileOf(segment)),
+        ),
+      );
+      if (!inChosen) continue;
+      // Else over the study years where it has data there, and a parallel file
+      // without over all its years: a question that names no release is not
+      // about that file where the files share days.
+      const years = span.offers
+        ? active
+        : !study
+          ? null
+          : taking(binding, files, study).length > 0
+            ? study
+            : files.length
+              ? { from: bounds.min, to: bounds.max }
+              : null;
+      let sources: ProjectCatalogSource[];
+      if (years) {
+        // A press writes among the table's sources only; the rest of the
+        // project would be copied and checked for every add on every move.
+        const here = {
+          ...current,
+          panels: undefined,
+          sources: current.sources.filter(
+            (source) => isCatalogSource(source) && source.table === table,
+          ),
+        };
+        try {
+          sources = write(
+            here,
+            [{ binding, bound, files }],
+            years,
+          ).project.sources.flatMap((source) => {
+            if (!isCatalogSource(source)) return [];
+            const own = catalogBindings(source).filter(
+              (each) => each.variable === subject.fqid,
+            );
+            return own.length ? [{ ...source, bindings: own }] : [];
+          });
+        } catch {
+          // The press says why it cannot write.
+          continue;
+        }
+      } else {
+        const timeless = tables?.find((each) => each.fqid === table)?.timeless;
+        const asked = timeless
+          ? "_default"
+          : studied && coveragePeriod([studied]);
+        if (!asked) continue;
+        sources = [
+          {
+            name: table,
+            table,
+            period: asked,
+            bindings: [{ variable: subject.fqid }],
+          },
+        ];
+      }
+      out.set(key, { key, pick, sources });
+    }
+    return [...out.values()];
   };
   /** The project with every staged variable and file removed. */
   const removed = (current: ProjectData) =>
@@ -611,19 +757,43 @@ export function coverageModel({
         })),
       ),
     );
-  /** A table's parallel files in `columns`, first delivered first. */
-  const filesOf = (columns: readonly VariableColumn[]) => {
-    const first = new Map<string, string>();
-    for (const segment of columns.flatMap((column) => column.segments)) {
-      const file = fileOf(segment);
-      const start = segment.period.start ?? "";
-      const seen = first.get(file);
-      if (file && (seen === undefined || start < seen)) first.set(file, start);
-    }
-    return [...first]
-      .sort(([a, x], [b, y]) => x.localeCompare(y) || svCollator.compare(a, b))
-      .map(([file]) => file);
-  };
+  /** Why a lane's columns cannot be added, by lane. */
+  const reasons = new Map<string, string[]>();
+  for (const span of spans) {
+    const binding = bindings.find((each) => each.key === span.binding);
+    if (!binding || span.pick.removes) continue;
+    const issues = refused.get(addKey(binding, span.pick.key));
+    if (!issues) continue;
+    const files = span.pick.key === binding.key ? [] : [span.file];
+    const studied = study && yearWindowLabel(study);
+    const noData = !!study && taking(binding, files, study).length === 0;
+    // With no data in the study years, what else holds outside them is moot.
+    const none =
+      noData &&
+      issues.some(
+        ({ code }) =>
+          code === "source_outside_window" || code === "outside_availability",
+      );
+    const sentences = none
+      ? [`No data in the study years (${studied}).`]
+      : issues.map((issue) => {
+          if (issue.code === "source_outside_window")
+            return `The years to add are outside the study years (${studied}).`;
+          return plainIssueText(
+            pageMessage(issue, false),
+            issueRefs(issue, null),
+            new Map([
+              ...names,
+              ...issueNames(issue),
+              ...subjects.map(({ fqid, name }) => [fqid, name] as const),
+            ]),
+          );
+        });
+    reasons.set(
+      span.lane,
+      unique([...(reasons.get(span.lane) ?? []), ...sentences]),
+    );
+  }
   /** The lines a member shows under its name, one for each it replaces. */
   const replaced = (subject: CoverageSubject) =>
     links
@@ -714,7 +884,11 @@ export function coverageModel({
     years,
     outside,
     delivered,
-    lanes,
+    lanes: lanes.map((lane) =>
+      reasons.has(lane.id) ? { ...lane, below: true } : lane,
+    ),
+    reasons,
+    probes,
     spans,
     toggle,
     empty: bindings.length === 0,
@@ -749,7 +923,7 @@ export function coverageModel({
      * variable goes. */
     removesDeliveries: removes.length ? 0 : deliveryCount(drops),
     keepStaged,
-    added,
+    added: (current: ProjectData) => write(current, adds, active),
     removed,
   };
 }

@@ -1132,6 +1132,12 @@ are proposals approved through that instruction, rather than individual rulings.
   it takes back the whole add. A steward site's catalog lists no releases,
   so there a file is named by its qualifier alone, and files with none share rows as their
   years pack them.
+  A column the order would refuse is greyed, takes no press and says why in `text-muted`
+  under its lane (maintainer ruling 2026-12-25: "columns the order would refuse in the
+  study years are shown greyed with the reason and cannot be added"): the server's message with names in place
+  of ids, or, about the study years, "No data in the study years (2015–2026)." and "The
+  years to add are outside the study years (2015–2026)." (new words, proposed by the
+  implementer).
   A press orders only what it was pressed for (#3061): the years added are the pressed
   files' and, for a variable new to the table, those of rows with no named file; a file
   is named for the years to add, and where the name would decide other years too the

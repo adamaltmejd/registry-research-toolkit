@@ -30,7 +30,7 @@ and a file chosen before another tab made a project does not replace it.
 
 The banner and project page share one catalog check (`createProjectCheck`): `order`,
 through the shared abortable `createResource`, 350 ms after the last accepted edit, with no
-manual trigger. `order` answers everything the page shows, so the SPA does not call
+manual trigger. `order` answers everything the page shows, so this check does not call
 `validate`: both run the same check (on a steward server including the holdings stage of
 `materialize_order`, so a column the steward does not hold blocks here too), an
 `order_blocked` refusal carries every finding that `validate` would list, and a success
@@ -65,6 +65,29 @@ the page is a link below the timeline, never another lane or an arrow (frontend/
 "Time"). Adding starts from the variable page;
 register rows link there, and both those rows and already-bound columns show in-project
 state without a checkbox.
+
+The picker greys out the adds the order would refuse and gives the reason (maintainer
+ruling 2026-12-25: "columns the order would refuse in the study years are shown greyed with
+the reason and cannot be added. One rule with the server's refusal, not a second copy").
+It holds no rule of its own: for each add a press can make it builds the sources that
+press would write, with the added variable alone, and asks `validate` about all of them in
+one project (`lib/refusals.ts`); `validate` answers 200, so the question is not counted as
+a blocked order. A column the press takes nothing of is asked over the study years, and a
+parallel file with nothing there over its own. Every error on a table or column of that
+project refuses its add, except `release_ambiguous`, which the table's card resolves after
+the add. A column the chosen database lacks, or of a table whose deliveries did not load,
+is not asked about: it takes no press and says so already. Nothing is greyed that the
+order would accept on its own: a refusal that another add's sources could have caused (a
+steward server judges the sources that share a file together) is asked again alone. A
+steward server checks its files only once the catalog check passes, so the refused are
+dropped and the rest asked again. An answer is read only while the study years, the
+database and the table's sources are those it was asked about. The add button waits for
+the answer, and a staged add that is refused is dropped. A request that did not run greys
+nothing and shows a Retry, and the project's own check still reports the problem.
+These requests come out of the write limit (Cost protection, below) that the reader's own check
+and order draw on, so the picker spends a share of it: 40 requests at once and one back every
+two seconds, kept in localStorage for every tab. When the share is spent the columns not yet
+answered are not greyed, and a line says that not every column was checked.
 
 The project page shows the logical order under the tables as "What will be delivered",
 grouped by project table and catalog table: columns and years, the years a column cannot
