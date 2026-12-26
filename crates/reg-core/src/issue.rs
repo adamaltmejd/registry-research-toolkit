@@ -72,6 +72,10 @@ pub struct Issue {
     /// message names them. Absent when none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub related_fqids: Vec<String>,
+    /// The order's column names for a finding on several columns. Not part of the
+    /// order file's finding: a server serves it beside the names (`NamedIssue`).
+    #[serde(skip)]
+    pub columns: Vec<String>,
 }
 
 impl Issue {
@@ -95,6 +99,7 @@ impl Issue {
             period: None,
             successor_fqid: None,
             related_fqids: Vec::new(),
+            columns: Vec::new(),
         }
     }
 

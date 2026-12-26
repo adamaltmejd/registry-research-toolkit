@@ -496,7 +496,13 @@ pub struct NamedIssue {
     variable_name: Option<String>,
     table_name: Option<String>,
     successor_name: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    columns: Vec<String>,
 }
+
+/// What `columns` holds in a served finding.
+const COLUMNS: &str = "The column names, as the order gives them, that a \
+    `coverage_end_unstated` or a `quality_note` is about. Absent when none.";
 
 /// `NamedIssue`'s fields and their descriptions, after `Issue`'s.
 const ISSUE_NAMES: [(&str, &str); 3] = [
@@ -527,7 +533,7 @@ const RELATED: &str = "The other variables a finding is about: those a `period_c
 /// `additionalProperties: false` (`deny_unknown_fields`) would refuse the names.
 impl utoipa::PartialSchema for NamedIssue {
     fn schema() -> RefOr<Schema> {
-        use utoipa::openapi::schema::{ObjectBuilder, SchemaType, Type};
+        use utoipa::openapi::schema::{ArrayBuilder, ObjectBuilder, SchemaType, Type};
         let RefOr::T(Schema::Object(mut object)) = Issue::schema() else {
             unreachable!("Issue's schema is an inline object");
         };
@@ -551,6 +557,13 @@ impl utoipa::PartialSchema for NamedIssue {
             );
             object.required.push(name.into());
         }
+        object.properties.insert(
+            "columns".into(),
+            ArrayBuilder::new()
+                .items(ObjectBuilder::new().schema_type(Type::String))
+                .description(Some(COLUMNS))
+                .into(),
+        );
         RefOr::T(Schema::Object(object))
     }
 }
@@ -569,10 +582,11 @@ impl NamedIssue {
             variable_name: None,
             table_name: None,
             successor_name: None,
+            columns: Vec::new(),
         }
     }
 
-    fn name(issue: Issue, names: &Names) -> Self {
+    fn name(mut issue: Issue, names: &Names) -> Self {
         let of = |kind, fqid: &Option<String>| fqid.as_ref().and_then(|f| names.get(kind, f));
         Self {
             variable_name: of(Named::Variable, &issue.variable),
@@ -580,6 +594,7 @@ impl NamedIssue {
             // A replaced variable's successor, or an undated succession's table.
             successor_name: of(Named::Variable, &issue.successor_fqid)
                 .or_else(|| of(Named::Table, &issue.successor_fqid)),
+            columns: std::mem::take(&mut issue.columns),
             issue,
         }
     }
@@ -1242,24 +1257,31 @@ fn check_source(
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);
-    // A data holder's catalog names only held columns and days: the holdings stage adds
-    // the notes there.
-    if server.catalog.steward().is_none() {
-        let ordered = checked.entries.iter().map(|e| notes::Ordered {
-            source: index,
-            source_name: &source.name,
-            variable: &e.variable,
-            table: &e.table,
-            days: e.period.days(server.open),
-            column: &e.spelling,
-        });
-        let noted = notes::findings(server, conn, ordered)?;
-        let added = noted.len();
-        checked.findings.splice(own_count..own_count, noted);
-        own_count += added;
-        checked.findings[..own_count].sort_by_key(Issue::key);
-    }
+    // A data holder's catalog names only held columns and days: there the holdings stage
+    // adds the notes and the findings' column names.
+    let ordered: Vec<notes::Ordered> = if server.catalog.steward().is_some() {
+        Vec::new()
+    } else {
+        checked
+            .entries
+            .iter()
+            .map(|e| notes::Ordered {
+                source: index,
+                source_name: &source.name,
+                variable: &e.variable,
+                table: &e.table,
+                days: e.period.days(server.open),
+                column: &e.spelling,
+            })
+            .collect()
+    };
+    let noted = notes::findings(server, conn, ordered.iter().copied())?;
+    let added = noted.len();
+    checked.findings.splice(own_count..own_count, noted);
+    own_count += added;
+    checked.findings[..own_count].sort_by_key(Issue::key);
     group_unstated(&mut checked.findings, own_count);
+    name_unstated(server, &mut checked.findings, &ordered);
     checked.row_keys = row_keys;
     Ok(checked)
 }
@@ -1306,6 +1328,33 @@ fn group_unstated(findings: &mut Vec<Issue>, own: usize) {
         findings.sort_by_key(Issue::key);
     }
     findings.extend(rest);
+}
+
+/// Give each `coverage_end_unstated` its `columns`: the names `ordered` has for its
+/// variables in its source and table over its days, variable by variable.
+fn name_unstated(server: &Server, findings: &mut [Issue], ordered: &[notes::Ordered]) {
+    for finding in findings {
+        if finding.code != "coverage_end_unstated" {
+            continue;
+        }
+        let days = finding
+            .period
+            .as_ref()
+            .expect("a window's days")
+            .days(server.open);
+        for variable in &finding.related_fqids {
+            for one in ordered {
+                if one.variable == variable
+                    && finding.source.as_deref() == Some(one.source_name)
+                    && finding.table.as_deref() == Some(one.table)
+                    && !reg_core::days::overlap(&[one.days], &[days]).is_empty()
+                    && !finding.columns.iter().any(|c| c == one.column)
+                {
+                    finding.columns.push(one.column.to_owned());
+                }
+            }
+        }
+    }
 }
 
 /// The days of each period item (`None` when the table did not resolve; one item, the

@@ -22,6 +22,9 @@
 /* Reads as the title it is; the code is its tooltip. */
 .titleButton {
   align-self: flex-start;
+  /* A long column pill is cut to the card, not the card to the pill. */
+  max-width: 100%;
+  min-width: 0;
   padding: 0;
   border: none;
   background: none;

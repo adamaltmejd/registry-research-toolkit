@@ -809,6 +809,8 @@ export interface components {
         /** @description A located finding with the names of the catalog entities it is about. The MONA order file carries the bare `Issue`. */
         NamedIssue: {
             code: string;
+            /** @description The column names, as the order gives them, that a `coverage_end_unstated` or a `quality_note` is about. Absent when none. */
+            columns?: string[];
             level: components["schemas"]["IssueLevel"];
             message: string;
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */

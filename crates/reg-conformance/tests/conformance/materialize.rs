@@ -70,11 +70,13 @@ fn check_case(case: &Path) -> Result<(), String> {
         }
         // Fails if steward `order` drops the holdings stage's warnings (a
         // `mapping_caveat`) that the order file carries. `order` names them; the order
-        // file carries the bare finding.
+        // file carries the bare finding. The `columns` `order` adds are the case's
+        // `order_columns`: the files' own column names.
         if ordered != 200 {
             return Err(format!("order: {ordered} {logical}"));
         }
         let names = ["variable_name", "table_name", "successor_name"];
+        let mut columns: Vec<Value> = Vec::new();
         let bare: Vec<Value> = logical["data"]["findings"]
             .as_array()
             .into_iter()
@@ -85,12 +87,17 @@ fn check_case(case: &Path) -> Result<(), String> {
                 let mut finding = finding.clone();
                 if let Some(map) = finding.as_object_mut() {
                     map.retain(|key, _| !names.contains(&key.as_str()));
+                    columns.extend(map.remove("columns"));
                 }
                 finding
             })
             .collect();
         if !json_eq(&Value::from(bare), &data["findings"]) {
             return Err(format!("order's findings differ: {logical}"));
+        }
+        let expected = request.get("order_columns").cloned().unwrap_or(json!([]));
+        if Value::from(columns) != expected {
+            return Err(format!("order's columns differ: {logical}"));
         }
         // Fails if steward `order` keeps the logical clips, so the project page lists
         // years under "What will be delivered" that a `coverage_gap` leaves out

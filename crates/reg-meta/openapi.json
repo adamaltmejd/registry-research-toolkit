@@ -2885,6 +2885,13 @@
           "code": {
             "type": "string"
           },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The column names, as the order gives them, that a `coverage_end_unstated` or a `quality_note` is about. Absent when none."
+          },
           "level": {
             "$ref": "#/components/schemas/IssueLevel"
           },

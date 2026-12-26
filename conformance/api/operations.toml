@@ -516,6 +516,7 @@ note = "An `Issue` with the names of the catalog entities it is about, as `valid
 variable_name = "string | null; the name of `variable`, as `show` gives it; null when `variable` is null or names no catalog variable"
 table_name = "string | null; the name of `table`; null likewise"
 successor_name = "string | null; the name of `successor_fqid`"
+columns = "[string], absent when empty; the column names, as the order gives them, that a `coverage_end_unstated` or a `quality_note` is about. A data holder's are the names its files use, over what they deliver; an order its logical check blocks has none"
 
 [shape.LogicalOrder]
 note = "crates/DESIGN.md, \"The logical order\", has the fields and two examples (a clear and a blocked order)."
