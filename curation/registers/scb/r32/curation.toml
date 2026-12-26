@@ -6512,3 +6512,21 @@ kind = "set"
 subject = "var:huvudsaklig-sysselsattning"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Main activity during the year has own code 500 'Sjukdom'. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:syss"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The 1960 codes include interruption for sickness and invalidity; later censuses hold hours and status without them. The whole variable is marked, by the under-marking rule, until it is split. Column label: \"Sysselsättning\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattning-bostadsforestandare"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The 1960 codes include interruption for sickness and invalidity; later censuses hold hours and status without them. The whole variable is marked, by the under-marking rule, until it is split. Column label: \"Sysselsättning - bostadsföreståndare\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:sysselsattning-bostadsforestandarens-maka"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The 1960 codes include interruption for sickness and invalidity; later censuses hold hours and status without them. The whole variable is marked, by the under-marking rule, until it is split. Column label: \"Sysselsättning - bostadsföreståndarens maka\". SCB's export states it not sensitive; that flag answers a different question."

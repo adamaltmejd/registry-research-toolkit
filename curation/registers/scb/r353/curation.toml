@@ -753,3 +753,33 @@ kind = "set"
 subject = "var:tidigaste-invandringsdatum"
 fields = { "special_values" = [{ code = "0", label = "Har inte invandrat" }] }
 evidence = "Operationell definition: \"Anger elevens första datum för invandring till Sverige enligt Befolkningsregistret. Värdet \"0\" innebär att eleven inte har invandrat.\""
+
+[[statement]]
+kind = "set"
+subject = "var:integrerad-elev-anpassad"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Integrerad elev i anpassad grundskola/gymnasieskola\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:integrerad-sarskolelev"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Integrerad särskolelev\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:studievag"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Studieväg\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utbild"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Typ av gymnasieprogram, anpassad gymnasieskola\". SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:utbildform"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The variable says the pupil attends or attended a school for intellectual or other disability, or states a disability. Column label: \"Utbildningsform, anpassad gymnasieskola\". SCB's export states it not sensitive; that flag answers a different question."

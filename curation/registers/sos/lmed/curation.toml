@@ -1623,3 +1623,15 @@ kind = "set"
 subject = "var:startdatum-for-aktuell-hogkostnadsperiod"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. Date that starts the current high-cost period, set by a prescription-drug purchase (\"gjort uttag av förmånsläkemedel\"). Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:vardform"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Vårdform\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:verksamhetsinriktning"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value says what care the patient got: the clinic, speciality, care setting or staff profession. Column label: \"Verksamhetsinriktning\". Socialstyrelsen states no sensitivity."

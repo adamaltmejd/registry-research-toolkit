@@ -540,3 +540,81 @@ kind = "set"
 subject = "var:sarskilt-anpassad-bostad-vuxna-lss-9"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states an LSS category (personkrets) or support received under LSS. Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:boendekommun"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only for persons living in LSS housing, so a value states the support. Column label: \"Boendekommun\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-10"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 10 LSS )\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-2"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 2 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-3"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 3 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-4"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 4 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-5"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 5 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-6"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 6 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-7"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 7 LSS)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-8-familjehem"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 8 LSS familjehem)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-8-sarskild"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 8 LSS särskild service)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-9-bostad"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 9 LSS bostad)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-9-sarskild"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 9 LSS särskild service)\". Socialstyrelsen states no sensitivity."
+
+[[statement]]
+kind = "set"
+subject = "var:utforande-kommun-lss-9-9-vuxna"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The municipality is filled only when the person gets that LSS support, so a value states the support. Column label: \"Utförande kommun (9 § 9 LSS Boende vuxna)\". Socialstyrelsen states no sensitivity."

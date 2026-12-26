@@ -5661,3 +5661,117 @@ kind = "set"
 subject = "var:qp612b"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes data concerning health. The parent's employment code '7=Been away ill for several time' states sickness absence. The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs633"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Do you worry about things that happen in school\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs646bc"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The value states membership of a church, religious society, political organisation or workers' movement. Column label: \"Nonconformist church at school year 6\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs646be"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The value states membership of a church, religious society, political organisation or workers' movement. Column label: \"Working-class movement at school year 6\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qs646bf"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The value states membership of a church, religious society, political organisation or workers' movement. Column label: \"Swedish church at school year 6\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa25x24"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Final years of compulsory school: were you worried or anxious about going to school?WORK\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa31x30"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Final years of compulsory school: “I often felt very lonely at school\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa32x31"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Final years of compulsory school: “I often found it difficult to concentrate in class\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa39x38"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Final years of compulsory school: “I often felt stressed at school\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa51"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Upper secondary school: “I often feel lonely at school\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa52"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Upper secondary school: “I often find it difficult to concentrate in class\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa53"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning health. The value states the person's own mental state or symptom: stress, worry, loneliness, low mood, tiredness, trouble concentrating or disturbed sleep. Column label: \"Upper secondary school: “I often feel stressed\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59ax44a"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 1 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59bx44b"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 2 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59cx44c"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 3 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59dx44d"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 4 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59ex44e"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 5 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59fx44f"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 6 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59gx44g"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Number 7 of more memberships\". The codebook transcription states no mark."
+
+[[statement]]
+kind = "set"
+subject = "var:qsa59x44"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include religious belief and political opinions. The codes name the associations the pupil belongs to, religious and political ones included. Column label: \"Leisure time clubs:\". The codebook transcription states no mark."

@@ -8851,3 +8851,9 @@ kind = "set"
 subject = "var:kon-make-maka-partner"
 fields = { "sensitive" = true }
 evidence = "Maintainer ruling 2026-12-26 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR article 9, which includes sexual orientation. The value is the sex of the spouse or registered partner, which beside the person's own sex states it. SCB's export states it not sensitive; that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:kon-relationsperson"
+fields = { "sensitive" = true }
+evidence = "COS answers 2026-12-26 (sensitive marks, health sweep). Maintainer ruling 2026-12-22 (crates/DESIGN.md, \"Sensitive flags\"): sensitive marks personal data under GDPR articles 9 and 10, which include data concerning sexual orientation. The value is the sex of a spouse or partner, which beside the person's own sex states sexual orientation. Column label: \"Kön relationsperson (civilståndsändringens relationsperson)\". SCB's export states it not sensitive; that flag answers a different question."
