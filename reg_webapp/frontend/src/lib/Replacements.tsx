@@ -64,9 +64,11 @@ export function Replacements(props: {
   const lines = createMemo(() => leaving(props.subjects, props.graphs));
   const elsewhere = (fqid: string) => {
     const register = registerOf(fqid);
-    return register === props.register
-      ? ""
-      : ` in ${props.registerNames.get(register) ?? "Register name unavailable"}`;
+    if (register === props.register) return "";
+    // Unnamed while the register loads (`""`).
+    const name =
+      props.registerNames.get(register) ?? "Register name unavailable";
+    return name && ` in ${name}`;
   };
   return (
     <Show when={lines().length > 0}>

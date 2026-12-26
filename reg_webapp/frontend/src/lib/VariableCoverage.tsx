@@ -80,13 +80,14 @@ export function createSuccession(
       read.value ? [read.value] : [],
     ),
     registerNames: new Map(
+      // Empty while it loads.
       Object.entries(registers()).flatMap(([ref, read]) =>
-        read.value ? [[ref, read.value.name] as const] : [],
+        read.value || read.loading
+          ? [[ref, read.value?.name ?? ""] as const]
+          : [],
       ),
     ),
-    loading: [graphs(), registers()].some((reads) =>
-      Object.values(reads).some((read) => read.loading),
-    ),
+    loading: Object.values(graphs()).some((read) => read.loading),
     error: failed(graphs())
       ? "Replacements did not load."
       : failed(registers())

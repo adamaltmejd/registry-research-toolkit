@@ -1255,8 +1255,7 @@ are proposals approved through that instruction, rather than individual rulings.
   implementer). A classification version (a span with no column name, which carries its
   years where they fit) shows it only where they do not. The pill's own hover text is
   off in a span, so one tooltip shows. No table name and no study-window note in a
-  tooltip, and no table name on a span. The
-  A
+  tooltip, and no table name on a span. A
   line under the drawing says "Click a column to add or remove its variable." while a
   project is open; with none there is no line and no button at any width, since the top
   bar has the action ("yes", maintainer, dogfood 2026-11-05, #2319). There is no second
@@ -1270,15 +1269,15 @@ are proposals approved through that instruction, rather than individual rulings.
   2026-12-25: "it looked like just another column of the same var".
 
 - On a group page, members that a `continues` relation joins stand in one block: next to
-  each other, oldest first by the first day each is delivered, with no divider between
-  them (maintainer ruling 2026-12-26). A chain, a split or a merge is one block, and the
-  block stands where its first member stood in the group's order. Each keeps its own row,
-  name, columns and picking. Under the newer member's name, once per relation, in the
-  description's style: "Replaces <name> from 1996.", always whole, and under it
-  the relation's own note, clamped with its "More". Where two members share the older
-  one's name, its years follow it in parentheses. The lanes are drawn once the
-  relations are read, so they
-  do not move; where that read fails they keep the group's order.
+  each other, each below every member it replaces and otherwise the earlier first
+  delivered first, with no divider between them (maintainer ruling 2026-12-26). A chain, a
+  split or a merge is one block, and the block stands where its first member stood in the
+  group's order. Each keeps its own row, name, columns and picking. Under the newer
+  member's name, once per relation, in the description's style: "Replaces <name> from
+  1996.", always whole, and under it the relation's own note, clamped with its "More".
+  Where two members share the older one's name, its years follow it in parentheses. The
+  lanes are drawn once the relations are read, so they do not move; where that read fails
+  they keep the group's order.
 
 - A `continues` relation that leaves the page is a line in a `Panel`, "Replacements",
   directly below the `Timeline` (maintainer ruling 2026-12-26), absent where there is

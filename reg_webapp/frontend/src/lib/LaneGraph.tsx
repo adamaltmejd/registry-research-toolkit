@@ -203,7 +203,7 @@ export function LaneGraph(props: Props) {
                   // beside the track only a name that wraps grows the lane.
                   measured={
                     lane().row === "table" ||
-                    !!lane().relations ||
+                    !!lane().relations?.length ||
                     !!lane().description ||
                     !!lane().wrap ||
                     !!g().stacked
@@ -695,7 +695,7 @@ function LaneText(props: {
           [styles.detailed]:
             !!props.lane.description ||
             !!props.lane.wrap ||
-            !!props.lane.relations,
+            !!props.lane.relations?.length,
           [styles.nested]: !!props.lane.nested,
         },
       ]}

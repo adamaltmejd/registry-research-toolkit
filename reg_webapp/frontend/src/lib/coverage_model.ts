@@ -246,7 +246,7 @@ export function coverageModel({
         fileOf,
         variable: subject,
         names,
-        project: draft,
+        project: live ? draft : null,
         selection: active,
         axis,
         catalogBounds,
@@ -799,35 +799,40 @@ function memberLinks(
   );
 }
 
-/** The page's variables with those `links` joins in one block, oldest first,
- * where the block's first one stood. API subjects (`from`) are the newer end. */
+/** The page's variables with those `links` joins in one block, where the
+ * block's first one stood: each below every member it replaces, and otherwise
+ * the earlier first dated start first. API subjects (`from`) are the newer end. */
 function memberBlocks(
   subjects: readonly CoverageSubject[],
   links: Graph["edges"],
 ): CoverageSubject[][] {
   const first = (subject: CoverageSubject) =>
-    subject.segments.map((segment) => segment.period.start ?? "").sort()[0] ??
-    "";
+    subject.segments
+      .map((segment) => segment.period.start ?? "9999")
+      .sort()[0] ?? "9999";
   const replaces = (a: CoverageSubject, b: CoverageSubject) =>
-    Number(links.some((link) => link.from === a.fqid && link.to === b.fqid));
+    links.some((link) => link.from === a.fqid && link.to === b.fqid);
   const placed = new Set<CoverageSubject>();
   return subjects.flatMap((subject) => {
     if (placed.has(subject)) return [];
-    placed.add(subject);
-    const block = [subject];
-    // Grows while it is walked, so a chain or a split is gathered whole.
+    const block = new Set([subject]);
+    // A set grows while it is walked, so a chain or a split is gathered whole.
     for (const member of block)
-      for (const other of subjects) {
-        if (placed.has(other)) continue;
-        if (!replaces(member, other) && !replaces(other, member)) continue;
-        placed.add(other);
-        block.push(other);
-      }
-    return [
-      block.toSorted(
-        (a, b) =>
-          first(a).localeCompare(first(b)) || replaces(a, b) - replaces(b, a),
-      ),
-    ];
+      for (const other of subjects)
+        if (replaces(member, other) || replaces(other, member))
+          block.add(other);
+    const waiting = subjects
+      .filter((each) => block.has(each))
+      .toSorted((a, b) => first(a).localeCompare(first(b)));
+    const ordered: CoverageSubject[] = [];
+    while (waiting.length > 0) {
+      // The earliest that replaces nothing still waiting; the first in a cycle.
+      const at = waiting.findIndex(
+        (each) => !waiting.some((other) => replaces(each, other)),
+      );
+      ordered.push(...waiting.splice(Math.max(at, 0), 1));
+    }
+    for (const each of ordered) placed.add(each);
+    return [ordered];
   });
 }
