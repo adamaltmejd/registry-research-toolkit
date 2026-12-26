@@ -140,19 +140,19 @@ evidence = "private:ev-2177"
 
 [[statement]]
 kind = "assert"
-subject = "inrikes-flyttningar-kvartal: UtdAdr1 @1990..2024"
+subject = "inrikes-flyttningar-kvartal: UtdAdr1 @2015-01-01..2021-06-30"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Folkbokföringsadress fortsättning. Kan också innehålla ett gårdsnamn.", "definition" = "Folkbokföringsadress fortsättning. Kan också innehålla ett gårdsnamn." } }
 evidence = "private:ev-2178"
 
 [[statement]]
 kind = "assert"
-subject = "inrikes-flyttningar-kvartal: UtdAdr1G @1990..2024"
+subject = "inrikes-flyttningar-kvartal: UtdAdr1G @2015-01-01..2021-06-30"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Tidigare Folkbokföringsadress fortsättning. Kan också innehålla ett gårdsnamn.", "definition" = "Tidigare Folkbokföringsadress fortsättning. Kan också innehålla ett gårdsnamn." } }
 evidence = "private:ev-2179"
 
 [[statement]]
 kind = "assert"
-subject = "inrikes-flyttningar-kvartal: PostNrG @1990..2024"
+subject = "inrikes-flyttningar-kvartal: PostNrG @2015-01-01..2021-06-30"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Tidigare postnummer", "definition" = "Tidigare postnummer" } }
 evidence = "private:ev-2180"
 

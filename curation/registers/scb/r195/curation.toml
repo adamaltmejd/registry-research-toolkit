@@ -166,25 +166,25 @@ evidence = "private:ev-2151"
 
 [[statement]]
 kind = "assert"
-subject = "sjukfranvaro-sjukloneperioden: one_sni @1990..2024"
+subject = "sjukfranvaro-sjukloneperioden: one_sni @2015..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "1 eller NULL (1 om det bara finns ett arbetsställe)", "definition" = "1 eller NULL (1 om det bara finns ett arbetsställe)" } }
 evidence = "private:ev-2152"
 
 [[statement]]
 kind = "assert"
-subject = "sjukfranvaro-sjukloneperioden: pnra @1990..2024"
+subject = "sjukfranvaro-sjukloneperioden: pnra @2015..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "? - (inehåller värde 0 eller 1)", "definition" = "? - (inehåller värde 0 eller 1)" } }
 evidence = "private:ev-2153"
 
 [[statement]]
 kind = "assert"
-subject = "sjukfranvaro-sjukloneperioden: tillagg @1990..2024"
+subject = "sjukfranvaro-sjukloneperioden: tillagg @2015-10-01..2023-12-31"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Alltid tom för de godkända, men kod för de med statuskod 18", "definition" = "Alltid tom för de godkända, men kod för de med statuskod 18" } }
 evidence = "private:ev-2154"
 
 [[statement]]
 kind = "assert"
-subject = "sjukfranvaro-sjukloneperioden: Felaktig @1990..2024"
+subject = "sjukfranvaro-sjukloneperioden: Felaktig @2015-10-01..2023-12-31"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Är alltid 0 (eller NULL)", "definition" = "Är alltid 0 (eller NULL)" } }
 evidence = "private:ev-2155"
 

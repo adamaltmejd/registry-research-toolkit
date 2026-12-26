@@ -13,7 +13,7 @@ evidence = "private:ev-0002"
 
 [[statement]]
 kind = "assert"
-subject = "arbetsstalleenheter: avregdatktid @1990..2024"
+subject = "arbetsstalleenheter: avregdatktid @2015..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "date", "label" = "Avregistreringsår", "definition" = "Avregistreringsår" } }
 evidence = "private:ev-0003"
 

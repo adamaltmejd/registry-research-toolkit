@@ -28,43 +28,43 @@ evidence = "private:ev-2107"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: FTH @1990..2024"
+subject = "individregister: FTH @2008..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Anger om eleven är inskriven i fritidshem", "definition" = "Anger om eleven är inskriven i fritidshem" } }
 evidence = "private:ev-2108"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: OBTIDFTH @1990..2024"
+subject = "individregister: OBTIDFTH @2014..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Eleven är inskriven på fritidshem under obekväma tider.", "definition" = "Eleven är inskriven på fritidshem under obekväma tider." } }
 evidence = "private:ev-2109"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: GRREKTFTH @1990..2024"
+subject = "individregister: GRREKTFTH @2008,2015..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Gemensam rektor med fritidshem", "definition" = "Gemensam rektor med fritidshem" } }
 evidence = "private:ev-2110"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: HMANFTH @1990..2024"
+subject = "individregister: HMANFTH @2008,2015..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Huvudman fritidshem", "definition" = "Huvudman fritidshem" } }
 evidence = "private:ev-2111"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: MSPR1_SPRAK @1990..2024"
+subject = "individregister: MSPR1_SPRAK @2008..2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Moderna språk inom ramen för elevens val (språk)", "definition" = "Moderna språk inom ramen för elevens val (språk)" } }
 evidence = "private:ev-2112"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: MSPR2_SPRAK @1990..2024"
+subject = "individregister: MSPR2_SPRAK @2008..2013"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Moderna språk inom ramen för språkval (språk)", "definition" = "Moderna språk inom ramen för språkval (språk)" } }
 evidence = "private:ev-2113"
 
 [[statement]]
 kind = "assert"
-subject = "individregister: Ar @1990..2024"
+subject = "individregister: Ar @2008..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "År", "definition" = "År" } }
 evidence = "private:ev-2114"
 

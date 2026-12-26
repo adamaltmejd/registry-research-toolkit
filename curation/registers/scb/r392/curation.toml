@@ -19,79 +19,79 @@ evidence = "private:ev-3631"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: FORSTA_ANSTALLD @1990..2024"
+subject = "individuppgifter-agi: FORSTA_ANSTALLD @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "1:a anställd", "definition" = "1:a anställd" } }
 evidence = "private:ev-3632"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: UTSAND_UNDER_TID @1990..2024"
+subject = "individuppgifter-agi: UTSAND_UNDER_TID @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Betalningsmottagaren utsänd under tid", "definition" = "Betalningsmottagaren utsänd under tid" } }
 evidence = "private:ev-3633"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: DIST_HU_SAKNAS @1990..2024"
+subject = "individuppgifter-agi: DIST_HU_SAKNAS @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Inkommen förekomst av individuppgift där en huvuduppgift saknas för redovisningsperioden.", "definition" = "Inkommen förekomst av individuppgift där en huvuduppgift saknas för redovisningsperioden." } }
 evidence = "private:ev-3634"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: KONVENTION_MED @1990..2024"
+subject = "individuppgifter-agi: KONVENTION_MED @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Konvention med", "definition" = "Konvention med" } }
 evidence = "private:ev-3635"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: LANDSKOD_TIN @1990..2024"
+subject = "individuppgifter-agi: LANDSKOD_TIN @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Landskod TIN", "definition" = "Landskod TIN" } }
 evidence = "private:ev-3636"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: LANDSKOD_ARBETSLAND @1990..2024"
+subject = "individuppgifter-agi: LANDSKOD_ARBETSLAND @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Landskod arbetsland", "definition" = "Landskod arbetsland" } }
 evidence = "private:ev-3637"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: LANDSKOD_MEDBORGARE @1990..2024"
+subject = "individuppgifter-agi: LANDSKOD_MEDBORGARE @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Landskod medborgarskap ej svenskt", "definition" = "Landskod medborgarskap ej svenskt" } }
 evidence = "private:ev-3638"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: LANDSKOD_POSTORT @1990..2024"
+subject = "individuppgifter-agi: LANDSKOD_POSTORT @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Landskod postort (om ifylld)", "definition" = "Landskod postort (om ifylld)" } }
 evidence = "private:ev-3639"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: LOKALANSTALLD @1990..2024"
+subject = "individuppgifter-agi: LOKALANSTALLD @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Lokalanställd", "definition" = "Lokalanställd" } }
 evidence = "private:ev-3640"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: NARFART_FJARRFART @1990..2024"
+subject = "individuppgifter-agi: NARFART_FJARRFART @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Närfart/Fjärrfart", "definition" = "Närfart/Fjärrfart" } }
 evidence = "private:ev-3641"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: PERSONALOPTION @1990..2024"
+subject = "individuppgifter-agi: PERSONALOPTION @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Personaloption som inte ska förmånbeskattas har utnyttjats för förvärv av andel", "definition" = "Personaloption som inte ska förmånbeskattas har utnyttjats för förvärv av andel" } }
 evidence = "private:ev-3642"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: PERIOD @1990..2024"
+subject = "individuppgifter-agi: PERIOD @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Redovisningsperiod", "definition" = "Redovisningsperiod" } }
 evidence = "private:ev-3643"
 
 [[statement]]
 kind = "assert"
-subject = "individuppgifter-agi: SKATTEBEFR_ENL_AVTAL @1990..2024"
+subject = "individuppgifter-agi: SKATTEBEFR_ENL_AVTAL @2019..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Skattebefriad enligt skatteavtal", "definition" = "Skattebefriad enligt skatteavtal" } }
 evidence = "private:ev-3644"
 

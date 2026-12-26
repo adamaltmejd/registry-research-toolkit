@@ -29,7 +29,7 @@ evidence = "python-builder-pre-cutover:curation/registers/scb/gymnasieskola-bety
 
 [[statement]]
 kind = "assert"
-subject = "slutbetyg: utbildningstyp @1990..2024"
+subject = "slutbetyg: utbildningstyp @1996-07-01..2024-06-30"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Programtyp", "definition" = "Visar om en elev läser Högskole(förberedande) program (HP), yrkes(förberedande) program (YP) ,IV-program (IV), introduktionsprogram(IM) eller specialutformade program (SM) som inte klan anknytas till något nationellt program" } }
 evidence = "private:ev-0005"
 

@@ -399,13 +399,13 @@ evidence = "private:ev-3728"
 
 [[statement]]
 kind = "assert"
-subject = "sokande-grund-avancerad: SUN2000Inr_lprog @2007..2024"
+subject = "sokande-grund-avancerad: SUN2000Inr_lprog @2015..2024"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Programmets suninriktning på 3-siffernivå (SUN2000)", "definition" = "Programmets suninriktning på 3-siffernivå (SUN2000)", "type" = "text" } }
 evidence = "private:ev-3729"
 
 [[statement]]
 kind = "assert"
-subject = "sokande-grund-avancerad: SUN2020Niva3_lprog @2007..2024"
+subject = "sokande-grund-avancerad: SUN2020Niva3_lprog @2015..2024"
 fact = { "entity" = "occurrence", "fields" = { "label" = "Programmets sunnivå på 3-siffernivå (SUN2020)", "definition" = "Programmets sunnivå på 3-siffernivå (SUN2020)", "type" = "text" } }
 evidence = "private:ev-3730"
 
@@ -417,7 +417,7 @@ evidence = "private:ev-3731"
 
 [[statement]]
 kind = "assert"
-subject = "grundutbildning-1993: FFG_lprog @1990..2024"
+subject = "grundutbildning-1993: FFG_lprog @1993..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "1=För första gången registrerad på specifikt lprog denna termin (Ej vanlig uppgift att lämna ut - ej synonymt med SCB \"vanliga\" programnybörjare)", "definition" = "1=För första gången registrerad på specifikt lprog denna termin (Ej vanlig uppgift att lämna ut - ej synonymt med SCB \"vanliga\" programnybörjare)" } }
 evidence = "private:ev-3732"
 
@@ -477,13 +477,13 @@ evidence = "private:ev-3741"
 
 [[statement]]
 kind = "assert"
-subject = "grundutbildning-1993: TermNrKurs @1990..2024"
+subject = "grundutbildning-1993: TermNrKurs @1993..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Kursens terminsnummer", "definition" = "Kursens terminsnummer" } }
 evidence = "private:ev-3742"
 
 [[statement]]
 kind = "assert"
-subject = "grundutbildning-1993: THPoang @1990..2024"
+subject = "grundutbildning-1993: THPoang @1993..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Kursregistreringens högskolepoäng inom terminen", "definition" = "Kursregistreringens högskolepoäng inom terminen" } }
 evidence = "private:ev-3743"
 
@@ -513,7 +513,7 @@ evidence = "private:ev-3747"
 
 [[statement]]
 kind = "assert"
-subject = "grundutbildning-1993: FFGArTermin_Stud @1990..2024"
+subject = "grundutbildning-1993: FFGArTermin_Stud @1993..2024"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "År+Termin för första registrering på svenskt lärosäte", "definition" = "År+Termin för första registrering på svenskt lärosäte" } }
 evidence = "private:ev-3748"
 
@@ -3687,7 +3687,7 @@ evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): su
 
 [[statement]]
 kind = "set"
-subject = "sokande-grund-avancerad: sun2000inr_lprog @2007-01-01..2024-12-31 where key = 'stmt:98aada53e8da9058a8fa413a261dae91a2914e4964c9f12dbcf30142eb07102e'"
+subject = "sokande-grund-avancerad: sun2000inr_lprog @2015-01-01..2024-12-31 where key = 'stmt:830ba8d551388bd83fcf7c5a67f06a691e2ec03ba42ef30ca6d661b5fb8af67b'"
 fields = { "variable" = "programmets-suninriktning-pa-3-sun2000inr3-lprog-2" }
 evidence = "#2141 Q1 (same column in parallel tables, maintainer 2026-11-03): sun2000inr3_lprog in grundutbildning-poang; sun2000inr3_lprog in grundutbildning-1993; sun2000inr_lprog in sokande-grund-avancerad: same definition and code list, never concurrent under another spelling in one table; folded into programmets-suninriktning-pa-3-sun2000inr3-lprog-2."
 

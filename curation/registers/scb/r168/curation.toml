@@ -449,43 +449,43 @@ evidence = "private:ev-0222"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: UppstallnForm @1990..2024"
+subject = "fek-slutdata: UppstallnForm @2003..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "integer", "label" = "Anger om företaget har kostnadsslagsindelat eller funktionsindelat bokslut.", "definition" = "Anger om företaget har kostnadsslagsindelat eller funktionsindelat bokslut." } }
 evidence = "private:ev-0223"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: ImputeradeForetag @1990..2024"
+subject = "fek-slutdata: ImputeradeForetag @1990..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Imputerade företag", "definition" = "Imputerade företag" } }
 evidence = "private:ev-0224"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: Stg @1990..2024"
+subject = "fek-slutdata: Stg @2003..2021"
 fact = { "entity" = "occurrence", "fields" = { "type" = "text", "label" = "Storleksgrupp anger om företaget ingår i ett totalräknat stratum och därmed har urvalssannolikhet och uppräkningsfaktor 1 eller ej", "definition" = "Storleksgrupp anger om företaget ingår i ett totalräknat stratum och därmed har urvalssannolikhet och uppräkningsfaktor 1 eller ej" } }
 evidence = "private:ev-0225"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: SummaFinansiellaTillg @1990..2024"
+subject = "fek-slutdata: SummaFinansiellaTillg @2003..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Summa finansiella anläggningstillgångar (SummaFinansiellaTillg)", "definition" = "Summa finansiella anläggningstillgångar" } }
 evidence = "private:ev-0226"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: SummaKortfristigaFordringar @1990..2024"
+subject = "fek-slutdata: SummaKortfristigaFordringar @2003..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Summa kortfristiga fordringar (SummaKortfristigaFordringar)", "definition" = "Summa kortfristiga fordringar" } }
 evidence = "private:ev-0227"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: SummaKortfristigaPlaceringar @1990..2024"
+subject = "fek-slutdata: SummaKortfristigaPlaceringar @2003..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Summa kortfristiga placeringar (SummaKortfristigaPlaceringar)", "definition" = "Summa kortfristiga placeringar" } }
 evidence = "private:ev-0228"
 
 [[statement]]
 kind = "assert"
-subject = "fek-slutdata: SummaMateriellaAnlaggningstillgangar @1990..2024"
+subject = "fek-slutdata: SummaMateriellaAnlaggningstillgangar @2003..2023"
 fact = { "entity" = "occurrence", "fields" = { "type" = "decimal", "label" = "Summa materiella anläggningstillgångar (SummaMateriellaAnlaggningstillgangar)", "definition" = "Summa materiella anläggningstillgångar" } }
 evidence = "private:ev-0229"
 
