@@ -38,12 +38,6 @@ pub(super) fn plain(periods: &[Period]) -> String {
     and(&words)
 }
 
-/// What an `ambiguous_window` message ends on: advice only where a shorter period would
-/// clear the finding and still deliver something.
-pub(super) fn advice(helps: bool) -> &'static str {
-    if helps { "; pick a shorter period" } else { "" }
-}
-
 /// `a`, `a and b`, `a, b and c`.
 pub(super) fn and(words: &[String]) -> String {
     match words.split_last() {

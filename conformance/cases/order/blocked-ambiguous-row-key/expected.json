@@ -40,7 +40,7 @@
     {
       "level": "error",
       "code": "ambiguous_window",
-      "path": "/sources/1/bindings/0",
+      "path": "/sources/1/bindings/1",
       "message": "demo/ark/id shares its column with another variable in demo/ark for 2019 and 2021",
       "source": "t",
       "variable": "demo/ark/id",
@@ -51,7 +51,7 @@
     {
       "level": "info",
       "code": "period_clipped",
-      "path": "/sources/1/bindings/0",
+      "path": "/sources/1/bindings/1",
       "message": "There is no data on demo/ark/id in demo/ark for 2020. That part of the period will not be delivered.",
       "source": "t",
       "variable": "demo/ark/id",

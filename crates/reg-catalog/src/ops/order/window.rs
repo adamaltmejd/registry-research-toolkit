@@ -45,6 +45,8 @@ pub(super) struct Outcome {
     pub findings: Vec<Issue>,
     pub entries: Vec<OrderEntry>,
     pub clip: Option<OrderClip>,
+    /// The days the binding has data on and shares its column on none.
+    pub clear: Vec<Interval>,
     /// What a code filter on the binding is checked against: one per served piece.
     pub coding: Vec<Coding>,
 }
@@ -480,6 +482,10 @@ fn materialize(
         }
     }
     let undotted = binding.filter.is_some() && undotted(scope, &variable.pid)?;
+    outcome.clear = gaps(
+        &days_of(&pieces, |p| p.state != "ambiguous"),
+        days_of(&pieces, |p| p.state == "ambiguous"),
+    );
     outcome.coding = pieces
         .iter()
         .map(|p| Coding {
@@ -860,52 +866,55 @@ fn piece(serving: usize, row: &Row) -> rusqlite::Result<Piece> {
     })
 }
 
-/// The window findings: the blocking kind (an ambiguous piece), the preliminary warning
-/// and open ends, one per table, over all its days of that kind. A preliminary piece is
-/// one only a preliminary release covers (final wins where both exist); it orders, warned.
+/// The days of the pieces that pass `test`, merged.
+fn days_of(pieces: &[Piece], test: impl Fn(&Piece) -> bool) -> Vec<Interval> {
+    merge(
+        pieces
+            .iter()
+            .filter(|p| test(p))
+            .map(|p| p.days.clone())
+            .collect(),
+    )
+}
+
+/// The window findings: the blocking kind (an ambiguous piece) and the preliminary
+/// warning, one per table over all its days of that kind, and open ends, one per stretch
+/// (the source groups them by days). A preliminary piece is one only a preliminary
+/// release covers (final wins where both exist); it orders, warned.
 fn windows(at: &Located, pieces: &[Piece]) -> Vec<Issue> {
     let scope = at.scope;
     let pid = &at.variable.pid;
-    let days_of = |test: &dyn Fn(&Piece) -> bool| {
-        merge(
-            pieces
-                .iter()
-                .filter(|p| test(p))
-                .map(|p| p.days.clone())
-                .collect(),
-        )
-    };
-    // A shorter period helps where it leaves the variable days to order; a timeless
-    // table's period cannot be shortened.
-    let clear = gaps(
-        &days_of(&|p| p.state != "ambiguous"),
-        days_of(&|p| p.state == "ambiguous"),
-    );
-    let timeless = scope.serving.iter().any(|s| s.table.timeless);
-    let advice = words::advice(!clear.is_empty() && !timeless);
     let mut found = Vec::new();
     let mut each =
         |test: &dyn Fn(&Piece) -> bool, level, code, message: &dyn Fn(&str, &str) -> String| {
             for k in 0..scope.serving.len() {
-                let days = periods(scope.server, &days_of(&|p| p.serving == k && test(p)));
-                if days.is_empty() {
-                    continue;
+                let days = periods(
+                    scope.server,
+                    &days_of(pieces, |p| p.serving == k && test(p)),
+                );
+                let per_finding = if code == "coverage_end_unstated" {
+                    1
+                } else {
+                    days.len().max(1)
+                };
+                for part in days.chunks(per_finding) {
+                    let table = at.table_of(k);
+                    let text = message(table, &words::plain(part));
+                    let mut issue = at.issue(level, code, table, None, text);
+                    // Several stretches have no one period: a hull would claim the years
+                    // between.
+                    if let [one] = part {
+                        issue.period = Some(one.clone());
+                    }
+                    found.push(issue);
                 }
-                let table = at.table_of(k);
-                let text = message(table, &words::plain(&days));
-                let mut issue = at.issue(level, code, table, None, text);
-                // Several stretches have no one period: a hull would claim the years between.
-                if let [one] = days.as_slice() {
-                    issue.period = Some(one.clone());
-                }
-                found.push(issue);
             }
         };
     each(
         &|p| p.state == "ambiguous",
         IssueLevel::Error,
         "ambiguous_window",
-        &|t, p| format!("{pid} shares its column with another variable in {t} for {p}{advice}"),
+        &|t, p| format!("{pid} shares its column with another variable in {t} for {p}"),
     );
     each(
         &|p| p.state == "preliminary",

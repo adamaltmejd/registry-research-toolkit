@@ -1240,8 +1240,11 @@ fn check_source(
         composed,
         unit: checked.unit,
     };
+    // The days every column has data on and none shares its column on.
+    let mut clear = requested.clone();
     for (b, binding) in source.catalog_bindings() {
         let outcome = window::binding(&scope, b, binding)?;
+        clear = overlap(&clear, &outcome.clear);
         let mut found = outcome.findings;
         found.extend(filter::check(
             conn,
@@ -1258,20 +1261,22 @@ fn check_source(
     checked.findings.extend(releases::ambiguous(
         server, conn, index, source, &serving, &named,
     )?);
-    let (row_keys, mut keyed) = rows::row_keys(
-        server,
-        keys,
-        conn,
-        space,
-        index,
-        source,
-        &serving,
-        &named,
-        &checked.entries,
-    )?;
+    let (row_keys, mut keyed, unclear) =
+        rows::row_keys(server, keys, conn, space, index, source, &serving, &named)?;
     rows::unbound(&mut keyed, &checked.findings);
     keyed.sort_by_key(Issue::key);
     checked.findings.extend(keyed);
+    // A shorter period helps only where it could leave every column data and no window
+    // ambiguous, row keys included; a timeless table's period cannot be shortened.
+    if !serving.iter().any(|s| s.table.timeless)
+        && !reg_core::days::minus(&days(&clear), &unclear).is_empty()
+    {
+        for finding in &mut checked.findings {
+            if finding.code == "ambiguous_window" {
+                finding.message.push_str("; pick a shorter period");
+            }
+        }
+    }
     // A data holder's catalog names only held columns and days: there the holdings stage
     // adds the notes and the findings' column names.
     let ordered: Vec<notes::Ordered> = if server.catalog.steward().is_some() {

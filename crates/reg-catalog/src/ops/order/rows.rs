@@ -8,7 +8,7 @@ use reg_core::IssueLevel;
 use reg_core::project::CatalogSource;
 use rusqlite::Connection;
 
-use super::{Issue, OrderEntry, OrderRowKeys, RowKeyColumn, Serving};
+use super::{Issue, OrderRowKeys, RowKeyColumn, Serving};
 use crate::ops::{Period, Server};
 use crate::{Error, rows};
 
@@ -267,6 +267,10 @@ fn shadowed(pieces: Vec<LanePiece<'_>>) -> Vec<LanePiece<'_>> {
     out
 }
 
+/// The row keys, their findings and the day numbers `[start, end)` any of them is
+/// ambiguous on.
+type RowKeys = (Vec<OrderRowKeys>, Vec<Issue>, Vec<(i64, i64)>);
+
 /// A source's row keys: per serving table, the requested days cut where its row-key
 /// columns change, each piece with the columns over it (sorted by variable and
 /// spelling); days without a row-key column are left out. On a day two primary releases
@@ -288,10 +292,10 @@ pub(super) fn row_keys(
     source: &CatalogSource,
     serving: &[Serving],
     named: &[String],
-    entries: &[OrderEntry],
-) -> Result<(Vec<OrderRowKeys>, Vec<Issue>), Error> {
+) -> Result<RowKeys, Error> {
     let mut out = Vec::new();
     let mut findings = Vec::new();
+    let mut unclear = Vec::new();
     for s in serving {
         let rows = key_segments(server, conn, space, s)?;
         let shared = super::releases::shared(origin, s, named)?;
@@ -338,18 +342,13 @@ pub(super) fn row_keys(
             let table = &s.table.pid;
             let (level, code, message) = match state {
                 "ambiguous" => {
-                    // A shorter period helps where a binding has days outside these.
-                    let ordered: Vec<(i64, i64)> =
-                        entries.iter().map(|e| e.period.days(server.open)).collect();
-                    let advice = super::words::advice(
-                        !s.table.timeless && !reg_core::days::minus(&ordered, &days).is_empty(),
-                    );
+                    unclear.extend(&days);
                     (
                         IssueLevel::Error,
                         "ambiguous_window",
                         format!(
                             "Row key {variable} shares its column with another variable in \
-                             {table} for {over}{advice}"
+                             {table} for {over}"
                         ),
                     )
                 }
@@ -422,7 +421,7 @@ pub(super) fn row_keys(
             }
         }));
     }
-    Ok((out, findings))
+    Ok((out, findings, unclear))
 }
 
 /// Suppress duplicate window findings already reported by an explicit binding.

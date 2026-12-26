@@ -1826,9 +1826,9 @@ the order check's to state in its own tests; the rules that shape them:
 - A window finding (`ambiguous_window`, `preliminary_data`) is one per variable and
   table, over all its years there. Its `period` is that stretch, or `null` where there
   are several (a hull would claim the years between); the message names them. An
-  `ambiguous_window` advises a shorter period only where requested days outside the
-  ambiguous ones have data to order (the variable's; for a row key, a binding's), so
-  never on a timeless table.
+  `ambiguous_window` advises a shorter period only where some requested day gives every
+  catalog column of the source data with no column or row key ambiguous, so never on a
+  timeless table. `coverage_end_unstated` stays one per stretch.
 - `classification_version_ambiguous` warns when two served pieces of an unpinned binding
   carry different class versions on the same day, one finding per run of such days, with
   those days as its period. Versions that follow each other in time give no finding from
