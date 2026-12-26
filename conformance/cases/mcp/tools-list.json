@@ -5444,6 +5444,29 @@
           ],
           "type": "string"
         },
+        "ListedColumns": {
+          "description": "Columns a quality note is listed for, and the ordered days it meets on them.",
+          "properties": {
+            "columns": {
+              "description": "The column names, as the order gives them.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "periods": {
+              "items": {
+                "$ref": "#/$defs/Period"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "columns",
+            "periods"
+          ],
+          "type": "object"
+        },
         "LogicalOrder": {
           "properties": {
             "catalog": {
@@ -5801,6 +5824,9 @@
                 }
               ]
             },
+            "quality_note": {
+              "$ref": "#/$defs/OrderQualityNote"
+            },
             "related_fqids": {
               "description": "The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them, those whose columns a `quality_note` names (its `variable` is `null`), in id order, or those `sensitive_variables` marks, in the order of the entries. Absent when none.",
               "items": {
@@ -6112,6 +6138,27 @@
             "schema_version",
             "regkit_version",
             "project_hash"
+          ],
+          "type": "object"
+        },
+        "OrderQualityNote": {
+          "description": "A provider's quality note as an order meets it.",
+          "properties": {
+            "listed": {
+              "description": "The columns it is listed for, those met on the same days together.",
+              "items": {
+                "$ref": "#/$defs/ListedColumns"
+              },
+              "type": "array"
+            },
+            "text": {
+              "description": "The provider's note, verbatim.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "text",
+            "listed"
           ],
           "type": "object"
         },

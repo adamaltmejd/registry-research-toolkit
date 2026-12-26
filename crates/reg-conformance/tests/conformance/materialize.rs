@@ -71,11 +71,17 @@ fn check_case(case: &Path) -> Result<(), String> {
         // Fails if steward `order` drops the holdings stage's warnings (a
         // `mapping_caveat`) that the order file carries. `order` names them; the order
         // file carries the bare finding. The `columns` `order` adds are the case's
-        // `order_columns`: the files' own column names.
+        // `order_columns`: the files' own column names. Its `quality_note` repeats the
+        // message for the page; the order-check cases hold it.
         if ordered != 200 {
             return Err(format!("order: {ordered} {logical}"));
         }
-        let names = ["variable_name", "table_name", "successor_name"];
+        let names = [
+            "variable_name",
+            "table_name",
+            "successor_name",
+            "quality_note",
+        ];
         let mut columns: Vec<Value> = Vec::new();
         let bare: Vec<Value> = logical["data"]["findings"]
             .as_array()

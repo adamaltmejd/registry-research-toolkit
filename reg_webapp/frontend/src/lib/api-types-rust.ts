@@ -700,6 +700,12 @@ export interface components {
             /** @description The last segment of the variable's fqid. */
             slug: string;
         };
+        /** @description Columns a quality note is listed for, and the ordered days it meets on them. */
+        ListedColumns: {
+            /** @description The column names, as the order gives them. */
+            columns: string[];
+            periods: components["schemas"]["Period"][];
+        };
         LogicalOrder: {
             catalog: components["schemas"]["OrderCatalog"];
             /** @description Every period that cannot be delivered, also when the order succeeds. */
@@ -816,6 +822,7 @@ export interface components {
             /** @description An RFC 6901 pointer into the project; empty for the whole document. */
             path: string;
             period: components["schemas"]["Period"] | null;
+            quality_note?: components["schemas"]["OrderQualityNote"];
             /** @description The other variables a finding is about: those a `period_clipped` names as having data on its days (the same delivered column, or linked by succession), in the order its message names them, those a `coverage_end_unstated` covers (its `variable` is `null`), in the order the source requests them, those whose columns a `quality_note` names (its `variable` is `null`), in id order, or those `sensitive_variables` marks, in the order of the entries. Absent when none. */
             related_fqids?: string[];
             /** @description The project source's name. */
@@ -947,6 +954,13 @@ export interface components {
             project_hash: string;
             regkit_version: string;
             schema_version: string;
+        };
+        /** @description A provider's quality note as an order meets it. */
+        OrderQualityNote: {
+            /** @description The columns it is listed for, those met on the same days together. */
+            listed: components["schemas"]["ListedColumns"][];
+            /** @description The provider's note, verbatim. */
+            text: string;
         };
         /** @description A serving table's row-key columns over a period. */
         OrderRowKeys: {

@@ -9,7 +9,7 @@ import {
 } from "solid-js";
 import pageStyles from "./CatalogNodeView.module.css";
 import { catalogHref, count, registerOf } from "./catalog";
-import { catalogNameRead } from "./catalog_names";
+import { ancestorNameRead, catalogNameRead } from "./catalog_names";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
 import {
@@ -412,23 +412,30 @@ function focusNote(id: string) {
   note?.focus();
 }
 
-/** One note of a table's group, headed by the columns and years that tell it from
- * the next. On the card it is the jump target; in the list of links, its heading
- * jumps there. */
-function QualityNote(props: {
-  issue: ValidationIssue;
-  raw: string | null;
-  inList: boolean;
-}) {
-  const { plain, period } = createFindingText(
-    () => props.issue,
-    () => props.raw,
-  );
+/** One note of a table's group: the provider's text under the columns and years it
+ * is listed for. On the card it is the jump target and names every column; in the
+ * list of links, its heading jumps there. */
+function QualityNote(props: { issue: ValidationIssue; inList: boolean }) {
   const Head = () => (
-    <>
-      <ColumnNames columns={props.issue.columns ?? []} />
-      <Show when={period()}>{(years) => <>{` (${years()})`}</>}</Show>
-    </>
+    <For each={props.issue.quality_note?.listed}>
+      {(listed, i) => (
+        <>
+          {/* A line break, not a block: the link underlines each line. */}
+          <Show when={i() > 0}>
+            <br />
+          </Show>
+          <Show
+            when={props.inList}
+            fallback={<ColumnPills columns={listed.columns} />}
+          >
+            <ColumnNames columns={listed.columns} />
+          </Show>
+          {` (${listed.periods
+            .map((period) => catalogPeriodLabel(period) ?? "all years")
+            .join(", ")})`}
+        </>
+      )}
+    </For>
   );
   return (
     <li
@@ -439,28 +446,31 @@ function QualityNote(props: {
       <Show
         when={props.inList}
         fallback={
-          <strong class={styles.title}>
+          <strong class={[styles.title, styles.noteHead]}>
             <Head />
           </strong>
         }
       >
-        <a
-          class={["link", styles.noteLink]}
-          href={`#${encodeURIComponent(issueId(props.issue))}`}
-          onClick={() => focusNote(issueId(props.issue))}
-        >
-          <Head />
-        </a>
+        <div>
+          <a
+            class="link"
+            href={`#${encodeURIComponent(issueId(props.issue))}`}
+            onClick={() => focusNote(issueId(props.issue))}
+          >
+            <Head />
+          </a>
+        </div>
       </Show>
-      <span class={styles.message}>
-        {plain(pageMessage(props.issue, !props.inList))}
+      <span class={[styles.message, styles.noteText]}>
+        {props.issue.quality_note?.text}
       </span>
     </li>
   );
 }
 
-/** All of one table's quality notes as one line that opens to them: on the
- * table's card, or in the list of links, where the line also names the table. */
+/** All of one table's quality notes as one line that opens to them, the provider
+ * named once above them: on the table's card, or in the list of links, where the
+ * line also names the table. */
 export function QualityNoteGroup(props: {
   issues: readonly ValidationIssue[];
   raw: string | null;
@@ -470,6 +480,10 @@ export function QualityNoteGroup(props: {
     () => props.issues[0],
     () => props.raw,
   );
+  // The provider is the first part of the table's id.
+  const provider = createCatalogRead(() =>
+    ancestorNameRead(place().table?.split("/")[0] ?? null),
+  );
   const label = () => {
     const notes = count(props.issues.length, "quality note");
     if (!props.inList) return notes;
@@ -478,17 +492,16 @@ export function QualityNoteGroup(props: {
     return `Warning: ${name ? `${name}: ` : ""}${notes}`;
   };
   const Notes = () => (
-    <ul class={styles.notes}>
-      <For each={props.issues} keyed={issueId}>
-        {(issue) => (
-          <QualityNote
-            issue={issue()}
-            raw={props.raw}
-            inList={!!props.inList}
-          />
-        )}
-      </For>
-    </ul>
+    <div class={styles.notes}>
+      <p class={styles.provider}>
+        {`${provider().value ? `${provider().value}'s quality` : "Quality"} notes, each under the columns and years it is listed for.`}
+      </p>
+      <ul class={styles.noteList}>
+        <For each={props.issues} keyed={issueId}>
+          {(issue) => <QualityNote issue={issue()} inList={!!props.inList} />}
+        </For>
+      </ul>
+    </div>
   );
   return (
     <Show

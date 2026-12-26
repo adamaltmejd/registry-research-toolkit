@@ -44,6 +44,25 @@ impl Period {
     }
 }
 
+/// A provider's quality note as an order meets it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct OrderQualityNote {
+    /// The provider's note, verbatim.
+    pub text: String,
+    /// The columns it is listed for, those met on the same days together.
+    pub listed: Vec<ListedColumns>,
+}
+
+/// Columns a quality note is listed for, and the ordered days it meets on them.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
+pub struct ListedColumns {
+    /// The column names, as the order gives them.
+    pub columns: Vec<String>,
+    pub periods: Vec<Period>,
+}
+
 /// A project issue or an order finding, located in the project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "openapi", derive(utoipa::ToSchema))]
@@ -80,6 +99,10 @@ pub struct Issue {
     /// order file's finding: a server serves it beside the names (`NamedIssue`).
     #[serde(skip)]
     pub columns: Vec<String>,
+    /// A `quality_note`'s text and columns apart from `message`'s words; served like
+    /// `columns`.
+    #[serde(skip)]
+    pub quality_note: Option<OrderQualityNote>,
 }
 
 impl Issue {
@@ -105,6 +128,7 @@ impl Issue {
             successor_fqid: None,
             related_fqids: Vec::new(),
             columns: Vec::new(),
+            quality_note: None,
         }
     }
 
