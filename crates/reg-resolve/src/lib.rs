@@ -572,6 +572,24 @@ pub fn resolve(
     )
 }
 
+/// The value a statement put on `row`'s flag `field` in place of one its source stated.
+// simplify: scans every claim, only for a variable whose occurrences disagree; index the
+// claims if the build report ever lists many such variables.
+fn replaced(claims: &[provenance::Claim], field: &str, row: &ResolvedOccurrence) -> Option<bool> {
+    let identity = OccurrenceIdentity::new(&row.occurrence, row.source_period());
+    claims
+        .iter()
+        .map(|claim| &claim.change)
+        .find(|change| {
+            change.field == field
+                && change.source_value.is_some()
+                && change.identity.as_ref() == Some(&identity)
+                && row.occurrence.locators().any(|at| *at == change.locator)
+        })
+        .and_then(|change| change.value.as_deref())
+        .map(|value| value == "true")
+}
+
 /// Extend `prev` over `next`, the adjacent segment of the same form: the later spelling,
 /// the widest type and the longest length stand.
 fn join(prev: &mut Segment, next: Segment) {
@@ -1510,14 +1528,21 @@ fn resolve_pass(
             }
         }
         // A flag holds if any occurrence states it: under-flagging is the dangerous
-        // direction. A `var:` statement states it on all of them, so one that nothing
-        // settles is the only disagreement left.
+        // direction. Where they disagree, a `var:` statement that replaced a stated value
+        // settles it, also over a row it cannot reach: one a `spelling` statement rescues
+        // from the neighbouring-owner rule.
         let mut flag = |name: &str, field: fn(&Occurrence) -> Option<bool>| {
             let stated: BTreeSet<bool> = used
                 .iter()
                 .filter_map(|&i| field(&resolved[i].occurrence))
                 .collect();
             if stated.len() > 1 {
+                let curated = used
+                    .iter()
+                    .find_map(|&i| replaced(claims, name, &resolved[i]));
+                if curated.is_some() {
+                    return curated;
+                }
                 conflicts.insert(name.to_owned());
             }
             stated.last().copied()

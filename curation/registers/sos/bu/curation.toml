@@ -36,7 +36,7 @@ evidence = "python-builder-pre-cutover:curation/registers/sos/bu.toml:328\n\nCom
 
 [[statement]]
 kind = "set"
-subject = "bu-insats-endastxnr: placdat1"
+subject = "var:datum-forsta-placering-insats"
 fields = { "identifier" = false }
 evidence = "python-builder-pre-cutover:curation/registers/sos/bu.toml:522\n\nPLACDAT1 is the start date of the intervention's first placement (Datum för start av placering), not a linkage key. Five of the six SoS BU deliveries that document it (bu_insats_19602013, bu_insats_pnrq0, bu_plac_19602013, bu_plac_endastxnr, bu_plac_pnrq0) state it is not an identifier; bu_insats_endastxnr is the single outlier. Sensitivity is unchanged (all six state sensitive). Maintainer approval 2026-10-17 (#1662; #1603 batch-e)."
 

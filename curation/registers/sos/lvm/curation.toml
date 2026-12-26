@@ -1,14 +1,14 @@
 
 [[statement]]
 kind = "set"
-subject = "ansokningar-om-tvangsvard-enligt-lagen-om-vard-av-missbrukare-i-vissa-fall-lvm: besdatum"
+subject = "var:beslutsdatum"
 fields = { "identifier" = false }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Registret över tvångsvård enligt lagen om vård av missbrukare i vissa fall (LVM)_webb.xlsx#Metadata - Variabelnivå!6. The definition states a decision date, represented YYYYMMDD. The source linkage flag describes temporal proximity across decisions, not a personal identifier. Preserve the linkage description as evidence."
 
 
 [[statement]]
 kind = "set"
-subject = "beslut-om-omedelbart-omhandertagande-for-tvangsvard-enligt-lagen-om-vard-av-missbrukare-i-vissa-fall-lvm: besdatum"
+subject = "var:beslutsdatum-omedelbart-omhandertagande"
 fields = { "identifier" = false }
 evidence = "catalog/source/Socialstyrelsen/Metadata_Registret över tvångsvård enligt lagen om vård av missbrukare i vissa fall (LVM)_webb.xlsx#Metadata - Variabelnivå!21. The definition states a decision date, represented YYYYMMDD. The source linkage flag describes temporal proximity across decisions, not a personal identifier. Preserve the linkage description as evidence."
 

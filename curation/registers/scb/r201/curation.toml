@@ -240,3 +240,9 @@ kind = "set"
 subject = "oljeleveranser-kommunvis-redovisning: var:scbid"
 fields.row_key = true
 evidence = "Row key: kontrollnr and scbid identify a row: rows are deliveries per supplier, municipality and category, keyed on the supplier control number of each era; organisation number and name are attributes (maintainer ruling 2026-11-14)."
+
+[[statement]]
+kind = "set"
+subject = "var:bolag"
+fields = { "identifier" = true }
+evidence = "The column holds the name of the company that delivered the oil (\"Namn på det företag som levererat bränsle\"). A name keeps `identifier`, and a variable naming a unit is one (crates/DESIGN.md, \"Identifier flags\"; maintainer ruling 2026-11-27, #2677). SCB's export flags it from 2024 (VarId 48558) and not under VarId 20256; a flag is a fact of the variable (maintainer ruling 2026-12-26)."

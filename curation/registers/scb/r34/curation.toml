@@ -5462,445 +5462,445 @@ evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Ind
 
 [[statement]]
 kind = "set"
-subject = "individer: fortidags @..2009"
+subject = "var:fortidags"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A620\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: atpegen @..2009"
+subject = "var:atpegen"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A622\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: akters @..2009"
+subject = "var:aktivitetsersattning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A627\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: aktstod_sjuk_dag"
+subject = "var:aktivitetsstod-sjuk-dag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A568\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: aktstod_sjuk_belopp"
+subject = "var:aktivitetsstod-sjuk-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A569\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: raks_andelutbbidrink @2010.."
+subject = "var:raks-andelutbbidrink"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A805\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: aktersgarand @..2009"
+subject = "var:aktivitetsersattning-garanti"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A628\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: aktersinkand @..2009"
+subject = "var:aktivitetsersattning-inkomst"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A629\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: aktersviland @..2009"
+subject = "var:andel-grad-aktivitetsersattning-vilande"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A630\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukersgarand @..2009"
+subject = "var:andel-grad-sjukersattning-garanti"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A624\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukersinkand @..2009"
+subject = "var:andel-sjukersattning-inkomstrelaterad"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A625\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukersviland @..2009"
+subject = "var:andel-grad-sjukersattning-vilande"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A626\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: livannan @..2009"
+subject = "var:livannan"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A710\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: arbskers @..2009"
+subject = "var:arbetsskadeersattning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A506\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla8_ekbis @2010.."
+subject = "var:ekonomiskt-stod"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A775\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla1_forv @2010.."
+subject = "var:ersattning-for-arbete"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A768\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla3_stud @2010.."
+subject = "var:ersattning-studier"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A770\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: agstfa @..2009"
+subject = "var:ersattning-inkomst-anstallning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A507\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla2_arblos @2010.."
+subject = "var:ersattning-vid-arbetsloshet"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A769\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla7_vard @2010.."
+subject = "var:ersattning-foraldraledighet"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A774\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehabtyp @..2009"
+subject = "var:rehabtyp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A510\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjuktyp @..2009"
+subject = "var:sjuktyp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A508\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: atpfort @..2009"
+subject = "var:atpfort"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A617\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: folkfort @..2009"
+subject = "var:folkfort"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A614\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: atpfortsjuk @..2009"
+subject = "var:atpfortsjuk"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A619\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: folkfortsjuk @..2009"
+subject = "var:folkfortsjuk"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A615\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: fortidtyp @..2009"
+subject = "var:fortidtyp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A646\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: folkegen @..2009"
+subject = "var:folkpension-egen-forman"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A621\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: hkapers @..2009"
+subject = "var:handikappersattning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A733\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: raks_vardink @2010.."
+subject = "var:raks-vardink"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A798\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: raks_fortidink @2010.."
+subject = "var:inkomst-foranledd-fortidspension-2"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A794\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: raks_sjukink @2010.."
+subject = "var:inkomst-foranledd-sjukdom"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A799\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: akters_tidsbegr"
+subject = "var:akters-tidsbegr"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A644\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukers_tidsbegr"
+subject = "var:sjukers-tidsbegr"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A637\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: inkkalla4_aldpens @2010.."
+subject = "var:pension"
 fields = { "sensitive" = false }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A771\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehabers @..2009"
+subject = "var:rehabiliteringsersattning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A509\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_08_bdag"
+subject = "var:rehab-08-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A553\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_08_ndag"
+subject = "var:rehab-08-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A554\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_08_belopp"
+subject = "var:rehab-08-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A555\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_forlangd_bdag"
+subject = "var:rehab-forlangd-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A556\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_forlangd_ndag"
+subject = "var:rehab-forlangd-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A557\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: rehab_forlangd_belopp"
+subject = "var:rehab-forlangd-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A558\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: atpsjuk @..2009"
+subject = "var:atpsjuk"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A618\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: folksjuk @..2009"
+subject = "var:folksjuk"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A616\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukers @..2009"
+subject = "var:sjukersattning"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A623\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_08_bdag"
+subject = "var:sjukp-08-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A532\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_08_ndag"
+subject = "var:sjukp-08-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A533\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukpp @..2009"
+subject = "var:sjukpenning-ej-arbetsgivarintrade"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A505\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_08_belopp"
+subject = "var:sjukp-08-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A534\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_08_bdag"
+subject = "var:forbsjukp-08-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A544\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_08_ndag"
+subject = "var:forbsjukp-08-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A545\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_08_belopp"
+subject = "var:forbsjukp-08-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A546\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_forlangd_bdag"
+subject = "var:forbsjukp-forlangd-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A547\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_forlangd_ndag"
+subject = "var:forbsjukp-forlangd-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A548\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forbsjukp_forlangd_belopp"
+subject = "var:forbsjukp-forlangd-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A549\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_forlangd_bdag"
+subject = "var:sjukp-forlangd-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A535\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_forlangd_ndag"
+subject = "var:sjukp-forlangd-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A536\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_forlangd_belopp"
+subject = "var:sjukp-forlangd-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A537\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_fortsatt_bdag"
+subject = "var:sjukp-fortsatt-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A538\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_fortsatt_ndag"
+subject = "var:sjukp-fortsatt-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A539\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukp_fortsatt_belopp"
+subject = "var:sjukp-fortsatt-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A540\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: smitt_bdag @..2009"
+subject = "var:smitt-bdag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A562\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: smitt_ndag @..2009"
+subject = "var:smitt-ndag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A563\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: smitt_belopp @..2009"
+subject = "var:smitt-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A564\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: fortid @..2009"
+subject = "var:inkomst-foranledd-fortidspension"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A645\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sjukre @..2009"
+subject = "var:inkomst-foranledd-sjukdom-2"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A514\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: livrta @..2009"
+subject = "var:livrta"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A706\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: forvab @..2009"
+subject = "var:foraldrapenning-vab"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A479\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: sarvux @..2009"
+subject = "var:studiestod-vid-las-och-skrivsvarigheter"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A458\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: utvers_sjuk_dag"
+subject = "var:utvers-sjuk-dag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A570\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: utvers_sjuk_belopp"
+subject = "var:utvers-sjuk-belopp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A571\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: vardbidr @..2009"
+subject = "var:vardbidrag"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A480\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: yrkarbtyp @..2009"
+subject = "var:yrkarbtyp"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A707\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
 [[statement]]
 kind = "set"
-subject = "individer: livyrke @..2009"
+subject = "var:livyrke"
 fields = { "sensitive" = true }
 evidence = "catalog/source/SCB/lisa-variabellista-total-t-o-m-2024-2025.xlsx:Individ!A704\n\nLISA workbook: Beskrivning / Känslig1; whole occurrence within worksheet family and documented years."
 
@@ -24945,15 +24945,15 @@ evidence = "Identifier: Löpnummer, CFAR-nummer is the löpnummer of a workplace
 
 [[statement]]
 kind = "set"
-subject = "individer: HushallsID @2020..2023 where key = 'v29832'"
+subject = "var:lopnummer-bostadshushall"
 fields.identifier = true
-evidence = "Identifier: Löpnummer, bostadshushåll identifies a household; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsnummer för bostadshushåll. Ett bostadshushåll består av alla personer som är folkbokförda i samma lägenhet. Även småhus räknas som lägenheter.  Uppgifterna kommer från Skatteverket.\""
+evidence = "Identifier: Löpnummer, bostadshushåll identifies a household; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Identitetsnummer för bostadshushåll. Ett bostadshushåll består av alla personer som är folkbokförda i samma lägenhet. Även småhus räknas som lägenheter.  Uppgifterna kommer från Skatteverket.\"\n\nIdentifier: a household id. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Variabeln är unik för varje hushåll.\""
 
 [[statement]]
 kind = "set"
-subject = "foretag: PersonNr_OpV @2023 where key = 'v49430'"
+subject = "var:operativ-verksamhetsledare-personnr-opv"
 fields.identifier = true
-evidence = "Identifier: Operativ verksamhetsledare (person-id i företagstabell) holds a person's personnummer; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\""
+evidence = "Identifier: Operativ verksamhetsledare (person-id i företagstabell) holds a person's personnummer; a variable naming a unit is an identifier (maintainer ruling 2026-11-27, #2677: flag every unit-naming variable, flag-more only). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\"\n\nIdentifier: a person's id in the firm table. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\""
 
 [[statement]]
 kind = "set"
@@ -25814,18 +25814,6 @@ kind = "assert"
 subject = "foretag: Org_Typ @2022 where key = 'v4963'"
 fact = { entity = "occurrence", fields = { spelling = "Org_Typ", definition = "Visar om ett företag har ett eller flera arbetsställen.", type = "integer", length = 1, identifier = false, sensitive = false } }
 evidence = "https://www.scb.se/contentassets/0521204f13e649299dec73f091e691e0/lisa-variabellista-total-t-o-m-2024-2025.xlsx\nFöretag!A30:E30\nSCB's LISA variable list documents Org_Typ (Orgra) for 1990-2024 beside Org_TypBAS (BAS, 2022-2024, Företag!A31). SCB's export documents both under one VarId (v4963) in 2023-2024 and has only Org_TypBAS for 2022. Two spellings in one year are two columns (crates/DESIGN.md, Identity), so 2022 is added on the column's existing source key. Definition and type follow the export's 2021 and 2023 editions; the label is the variable's curated label. The list's Företag sheet has no sensitivity column; sensitivity follows SCB's export for the neighbouring years (not sensitive) (#2701)."
-
-[[statement]]
-kind = "set"
-subject = "individer: HushallsID @2019,2024 where key = 'v29832'"
-fields.identifier = true
-evidence = "Identifier: a household id. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Variabeln är unik för varje hushåll.\""
-
-[[statement]]
-kind = "set"
-subject = "foretag: PersonNr_OpV @2022,2024 where key = 'v49430'"
-fields.identifier = true
-evidence = "Identifier: a person's id in the firm table. A serial number or id of a person, firm, case, spell or household is an identifier, flag-more only (audit for #2984 finding 2). Provider definition: \"Den person som utifrån administrativa data bedöms vara operativ verksamhetsledare för respektive företag, myndighet och organisation.\""
 
 [[statement]]
 kind = "set"

@@ -5399,3 +5399,9 @@ kind = "set"
 subject = "var:raks-andelsjukink"
 fields = { "sensitive" = true }
 evidence = "COS decision 2026-12-25 (what stays unmarked after #3112). Maintainer ruling 2026-12-22 (crates/DESIGN.md): `sensitive` marks personal data under GDPR articles 9 and 10, and a variable whose value itself says something sensitive keeps the mark. The value states sickness absence, sickness benefit or sick pay. SCB's UnikaRegisterVariabler states it not sensitive (neither KansligVariabel nor KansligVariabelIbland is set); that flag answers a different question."
+
+[[statement]]
+kind = "set"
+subject = "var:klassificering-foretag-fad"
+fields = { "identifier" = false }
+evidence = "The values classify a firm as new, continuing or closed down (\"Företagen i FAD klassificeras som kvarvarande, nya eller nedlagda\"; codes 01-50), so the column holds no id (crates/DESIGN.md, \"Identifier flags\"). SCB's export flags it in the FAD-företag table (KvaR) and not in the closed-firm table (Kvar), same VarId 16038."

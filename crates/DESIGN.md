@@ -426,7 +426,8 @@ every order (`row_keys`), `show` lists them and `schema` lines flag them.
 a table or a column: a variable has one meaning (maintainer ruling, 2026-12-26). It is
 marked when any of its occurrences states the flag, in all its years and tables. A
 statement sets a flag on `var:<id>` only (`set-flag-subject`), so it states it on every
-occurrence. Occurrences that disagree with no such statement leave the variable marked,
+occurrence it selects, and where it replaced a stated value it settles the variable.
+Occurrences that disagree with no such statement leave the variable marked,
 under-marking being the dangerous direction, and raise `F6:source-conflict`. Where the
 disagreement shows two meanings, the variable is split. An occurrence keeps what its
 source stated, in `override.source_value` where a statement replaced it. On a data
