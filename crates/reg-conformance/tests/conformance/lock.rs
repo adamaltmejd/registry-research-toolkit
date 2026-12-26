@@ -613,10 +613,11 @@ fn classification_windows_lie_within_their_occurrence() {
 #[test]
 fn flags_are_facts_of_the_variable() {
     // Regression: a `var:` flag statement is refused `ambiguous` over two labels of one
-    // column or `curation-overlap` beside an `assert` that agrees, or leaves its variable
-    // disputed where a `spelling` statement moves in a listing it could not reach. Or the
-    // exemptions widen: a flag on a column, an `assert` of the opposite flag or another
-    // `var:` field over the two labels is accepted.
+    // column or `curation-overlap` beside an `assert` that agrees. Or a `var:` statement
+    // silently misses the listing a `spelling` statement moves in (#3178), which for a flag
+    // leaves the variable disputed. Or the exemptions widen: a flag on a column, an `assert`
+    // of the opposite flag or another `var:` field over the two labels is accepted, or a
+    // `spelling` statement carries a second field.
     let case = cases().join("lock/variable-flags");
     let expected = read_json(&case.join("expected.json")).unwrap();
     let dir = scratch("variable-flags");
@@ -647,14 +648,15 @@ fn flags_are_facts_of_the_variable() {
         rows("SELECT json_array(pid, sensitive, identifier) FROM variable ORDER BY pid"),
         expected["variables"]
     );
-    // The listing keeps what its source states: the variable's mark settles over it.
+    // Both `var:` statements reach the respelled listing.
     assert_eq!(
         rows(
-            "SELECT json_array(v.pid, s.exact, o.sensitive) FROM occurrence o \
+            "SELECT json_array(v.pid, s.exact, o.sensitive, t.body) FROM occurrence o \
              JOIN variable v ON v.id=o.variable_id JOIN spelling s ON s.id=o.spelling_id \
+             JOIN text t ON t.id=o.label_text \
              WHERE v.pid='demo/flags/e' AND o.start=unixepoch('2010-01-01')/86400"
         ),
-        expected["unreached"]
+        expected["respelled"]
     );
     let disputed = fs::read_to_string(&findings).unwrap();
     assert!(!disputed.contains("F6:source-conflict"), "{disputed}");

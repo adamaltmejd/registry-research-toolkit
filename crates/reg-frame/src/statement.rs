@@ -377,43 +377,17 @@ impl SetFields {
                     .into(),
             );
         }
+        // A respelling applies in a stage of its own, ahead of the other fields.
+        if self.spelling.is_some() && !only(&["spelling"]) {
+            return Err("spelling-alone: a spelling is stated in a statement of its own".into());
+        }
         if let Some(series_break) = &self.series_break {
             if !only(&["series_break"]) {
                 return Err(
                     "series-break-alone: a series break is stated in a statement of its own".into(),
                 );
             }
-            if series_break.text.trim().is_empty() {
-                return Err("series-break-text: a series break's text must not be blank".into());
-            }
-            if let Some(at) = &series_break.at
-                && !matches!(&at.intervals()[..], [(start, _)] if start != crate::OPEN_START)
-            {
-                return Err("series-break-at: a series break's at is one period with a first day (\"2022\", \"2009-05\")".into());
-            }
-            if !series_break.replaces.is_empty() && series_break.at.is_none() {
-                return Err(
-                    "series-break-replaces: only a dated series break replaces source breaks"
-                        .into(),
-                );
-            }
-            for replaced in &series_break.replaces {
-                if replaced.text.trim().is_empty() {
-                    return Err(
-                        "series-break-replaces: a replaced break's text must not be blank".into(),
-                    );
-                }
-                if let Some(on) = &replaced.on
-                    && !matches!(
-                        on.parse::<Address>(),
-                        Ok(Address::Variable(_) | Address::Table(_) | Address::Release { .. })
-                    )
-                {
-                    return Err(format!(
-                        "series-break-replaces: on = {on:?} is not a var:, table: or release: address"
-                    ));
-                }
-            }
+            series_break.validate()?;
         }
         // A row key belongs to a variable in a table, so it holds under every spelling and
         // source key that variable has there, including ones a later pin adds.
@@ -508,6 +482,42 @@ impl SetFields {
         if let Some(values) = &mut self.special_values {
             values.sort();
         }
+    }
+}
+
+impl SeriesBreak {
+    fn validate(&self) -> Result<(), String> {
+        if self.text.trim().is_empty() {
+            return Err("series-break-text: a series break's text must not be blank".into());
+        }
+        if let Some(at) = &self.at
+            && !matches!(&at.intervals()[..], [(start, _)] if start != crate::OPEN_START)
+        {
+            return Err("series-break-at: a series break's at is one period with a first day (\"2022\", \"2009-05\")".into());
+        }
+        if !self.replaces.is_empty() && self.at.is_none() {
+            return Err(
+                "series-break-replaces: only a dated series break replaces source breaks".into(),
+            );
+        }
+        for replaced in &self.replaces {
+            if replaced.text.trim().is_empty() {
+                return Err(
+                    "series-break-replaces: a replaced break's text must not be blank".into(),
+                );
+            }
+            if let Some(on) = &replaced.on
+                && !matches!(
+                    on.parse::<Address>(),
+                    Ok(Address::Variable(_) | Address::Table(_) | Address::Release { .. })
+                )
+            {
+                return Err(format!(
+                    "series-break-replaces: on = {on:?} is not a var:, table: or release: address"
+                ));
+            }
+        }
+        Ok(())
     }
 }
 

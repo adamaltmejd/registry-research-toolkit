@@ -1401,6 +1401,9 @@ enum Phase {
     Moves,
     Facts,
     Variables,
+    /// Ahead of `Fields`, so a `var:` statement reaches the columns a respelling moves
+    /// into its variable (#3178).
+    Spelling,
     Fields,
     Sentinels,
     Relations,
@@ -1424,6 +1427,7 @@ fn phase(statement: &reg_frame::statement::Statement) -> Phase {
         Statement::Set { fields, .. } if fields.table.is_some() => Phase::Moves,
         Statement::Assert { .. } => Phase::Facts,
         Statement::Set { fields, .. } if fields.variable.is_some() => Phase::Variables,
+        Statement::Set { fields, .. } if fields.spelling.is_some() => Phase::Spelling,
         Statement::Set { fields, .. } if fields.sentinels.is_some() => Phase::Sentinels,
         // A series break, like a link, is matched against the final entities.
         Statement::Link { .. } => Phase::Relations,
@@ -1856,7 +1860,9 @@ fn run_selected(
         locks.insert((provider, register), (directory, ledger, old));
     }
     crate::timing::done("curation ledgers and locks", t);
-    let mut conflict_overrides = None;
+    // The claims as they stood before the respelling. The conflict check reads them beside
+    // the final ones: earlier stages' statements matched the old coordinates.
+    let mut unrespelled = Vec::new();
     let interned = Mutex::new(Coordinates::new());
     for stage in [
         Phase::Parents,
@@ -1865,13 +1871,14 @@ fn run_selected(
         Phase::Moves,
         Phase::Facts,
         Phase::Variables,
+        Phase::Spelling,
         Phase::Fields,
         Phase::Sentinels,
         Phase::Relations,
     ] {
         let fields_stage = matches!(
             stage,
-            Phase::Coverage | Phase::Periods | Phase::Fields | Phase::Sentinels
+            Phase::Coverage | Phase::Periods | Phase::Spelling | Phase::Fields | Phase::Sentinels
         );
         let structural_stage = matches!(stage, Phase::Parents | Phase::Moves | Phase::Facts);
         let mut field_snapshot = Vec::new();
@@ -1948,7 +1955,8 @@ fn run_selected(
             Phase::Fields | Phase::Relations => crate::parallel::cores().min(WORKERS),
             _ => 1,
         };
-        if matches!(stage, Phase::Fields | Phase::Sentinels) {
+        // Frozen ahead of the respelling too: a column it moves keeps the variable it had.
+        if matches!(stage, Phase::Spelling | Phase::Fields | Phase::Sentinels) {
             // A register's members depend only on its own rows' assignments, so every
             // register's are resolved first and every statement then reads them all.
             let members =
@@ -2223,7 +2231,11 @@ fn run_selected(
                     .remove(&publication_identity(statement))
                     .expect("evaluated assignment"),
                 Phase::Relations => Ok(reg_resolve::curation::apply::Applied::default()),
-                Phase::Coverage | Phase::Periods | Phase::Fields | Phase::Sentinels => {
+                Phase::Coverage
+                | Phase::Periods
+                | Phase::Spelling
+                | Phase::Fields
+                | Phase::Sentinels => {
                     if let Some((indices, deltas, applied)) =
                         field_applications.remove(&publication_identity(statement))
                     {
@@ -2336,9 +2348,8 @@ fn run_selected(
         reg_resolve::curation::apply::follow_release_moves(&release_moves, &mut records);
         reg_resolve::curation::apply::merge_emptied_tables(&release_moves, &mut records);
         if fields_stage && !field_snapshot.is_empty() {
-            if stage == Phase::Fields {
-                // Conflict checks retain the field phase view; links see final identities.
-                conflict_overrides = Some(result.overrides.clone());
+            if stage == Phase::Spelling {
+                unrespelled.clone_from(&result.overrides);
             }
             let final_coordinates = records
                 .iter()
@@ -2474,10 +2485,10 @@ fn run_selected(
         .enumerate()
         .map(|(i, (s, _))| (publication_identity(s), i))
         .collect::<BTreeMap<_, _>>();
-    let claims = conflict_overrides
-        .as_ref()
-        .unwrap_or(&result.overrides)
+    let claims = result
+        .overrides
         .iter()
+        .chain(&unrespelled)
         // Shared inventory claims have no register evaluation index. Their version
         // identity conflicts are checked below; keep their claims for provenance.
         .filter(|claim| {

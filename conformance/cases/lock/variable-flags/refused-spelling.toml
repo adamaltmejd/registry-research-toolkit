@@ -1,0 +1,6 @@
+
+[[statement]]
+kind = "set"
+subject = "t: M @2009 where key = 'v3'"
+fields = { spelling = "N", label = "N" }
+evidence = "A respelling beside another field."
