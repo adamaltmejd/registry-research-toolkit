@@ -421,7 +421,7 @@ pub(super) fn row_keys(
             }
         }));
     }
-    Ok((out, findings, unclear))
+    Ok((out, findings, reg_core::days::merge(unclear)))
 }
 
 /// Suppress duplicate window findings already reported by an explicit binding.
