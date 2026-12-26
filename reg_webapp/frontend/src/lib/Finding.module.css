@@ -83,6 +83,9 @@ button.groupButton svg {
 .listed {
   display: block;
 }
+.listed + .listed {
+  margin-top: var(--space-1);
+}
 /* The provider's line breaks. */
 .noteText {
   white-space: pre-line;
