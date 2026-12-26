@@ -391,14 +391,14 @@ export function LocatedIssue(props: {
   );
 }
 
-/** Focuses a quality note on its card, first opening the group it is folded in:
- * a hidden element takes no focus. */
+/** Focuses a quality note on its card. Its group may be closed, and a hidden
+ * element takes no focus: `beforematch`, the event the browser's find sends,
+ * opens the group at once, so the note is at its place when focus scrolls to it. */
 function focusNote(id: string) {
   const note = document.getElementById(id);
   note
-    ?.closest("[data-notes]")
-    ?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')
-    ?.click();
+    ?.closest('[hidden="until-found"]')
+    ?.dispatchEvent(new Event("beforematch"));
   flush();
   note?.focus();
 }
@@ -485,7 +485,7 @@ export function QualityNoteGroup(props: {
     <Show
       when={props.inList}
       fallback={
-        <li data-notes class={styles.item}>
+        <li class={styles.item}>
           <StatusRow tone="warn">
             <Disclosure
               buttonClass={[
