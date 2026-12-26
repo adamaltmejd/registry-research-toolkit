@@ -1,7 +1,7 @@
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/solid/tooltip";
 import { type Accessor, createMemo, createSignal, For, Show } from "solid-js";
 import pageStyles from "./CatalogNodeView.module.css";
-import { catalogHref } from "./catalog";
+import { catalogHref, registerOf } from "./catalog";
 import { catalogNameRead } from "./catalog_names";
 import { catalogPeriodLabel, sourcePeriodLabel } from "./catalog_period";
 import styles from "./Finding.module.css";
@@ -161,9 +161,9 @@ function createFindingText(
   };
 }
 
-/** The variables of a finding that covers several of a table's, whose message does
- * not list them: behind a button above four, so they do not bury the card. The
- * button also opens every column the title cuts. */
+/** The variables of a finding that covers several, whose message does not list
+ * them: behind a button above four, so they do not bury the page. The button
+ * also opens every column the title cuts. */
 function RelatedVariables(props: {
   refs: readonly string[];
   columns: readonly string[] | undefined;
@@ -172,10 +172,20 @@ function RelatedVariables(props: {
   const loading = createCatalogRead(() =>
     props.refs.some((ref) => catalogNameRead(ref).loading),
   );
-  const list = () =>
-    props.refs
-      .map((ref) => props.names.get(ref) ?? "Name unavailable")
-      .join("; ");
+  // Variables of several registers can share a name, so each register's are
+  // then listed under its own.
+  const lines = () => {
+    const name = (ref: string) => props.names.get(ref) ?? "Name unavailable";
+    const registers = [...new Set(props.refs.map(registerOf))];
+    return registers.map((register) => {
+      const list = props.refs
+        .filter((ref) => registerOf(ref) === register)
+        .map(name)
+        .join("; ");
+      return registers.length > 1 ? `${name(register)}: ${list}` : list;
+    });
+  };
+  const rows = () => <For each={lines()}>{(line) => <div>{line}</div>}</For>;
   return (
     <Show
       when={!loading()}
@@ -188,12 +198,14 @@ function RelatedVariables(props: {
       <Show
         when={Math.max(props.refs.length, props.columns?.length ?? 0) > 4}
         fallback={
-          <span>{`${props.refs.length === 1 ? "Variable" : "Variables"}: ${list()}`}</span>
+          <Show when={lines().length === 1} fallback={rows()}>
+            <span>{`${props.refs.length === 1 ? "Variable" : "Variables"}: ${lines()[0]}`}</span>
+          </Show>
         }
       >
         <Disclosure
           buttonClass={pageStyles.disclosureButton}
-          label={`${props.refs.length} variables`}
+          label={`${props.refs.length} ${props.refs.length === 1 ? "variable" : "variables"}`}
         >
           {() => (
             <>
@@ -204,7 +216,7 @@ function RelatedVariables(props: {
                   </div>
                 )}
               </Show>
-              <span>{list()}</span>
+              {rows()}
             </>
           )}
         </Disclosure>
@@ -336,7 +348,8 @@ export function LocatedIssue(props: {
           {/* A `period_clipped` names its related variables in its message. */}
           <Show
             when={
-              props.issue.code === "coverage_end_unstated" &&
+              (props.issue.code === "coverage_end_unstated" ||
+                props.issue.code === "sensitive_variables") &&
               props.issue.related_fqids
             }
           >

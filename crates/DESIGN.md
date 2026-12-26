@@ -1612,11 +1612,12 @@ overlay's), so a reader needs no `show` per id: `search` hits have `name` and
 `register_name`, `segments` rows `table_name`, and the `order` and `validate` rows and
 findings `table_name`, `variable_name` and `successor_name` (`NamedIssue`). One batched
 read per origin names a whole response (`refs::names`), never a read per row. A finding
-about several columns (`coverage_end_unstated`, `quality_note`) also lists their names, as
-the order gives them, in `columns`: only the check knows which columns it met. On a data
-holder's catalog the holdings stage names them from what the files deliver, as it adds
-quality notes, so an order the logical check blocks lists none. The MONA order file
-carries ids only.
+about several columns (`coverage_end_unstated`, `quality_note`, `sensitive_variables`)
+also lists their names, as the order gives them, in `columns`: only the check knows which
+columns it met. On a data holder's catalog the holdings stage names the first two from what
+the files deliver, as it adds quality notes, so an order the logical check blocks lists
+none; the sensitive data note reads the delivered entries. The MONA order file carries
+ids only.
 
 `show(ref, evidence=true)` adds `evidence`: provider definition/operational-definition
 texts use the same containment rule within each occurrence, then identical normalized
@@ -1843,9 +1844,12 @@ the order check's to state in its own tests; the rules that shape them:
   2026-11-13, a trial project's feedback). Every successful `order` (not `validate`,
   not `materialize_order`) adds one info, `sensitive_variables`, at path `""` with
   every coordinate `null`, in two sentences: the catalog's marking is incomplete, so
-  check every ordered variable, with each variable some ordered entry flags sensitive
-  once and the tables it comes from ("none of them" without one); and research on
-  sensitive personal data needs Etikprövningsmyndigheten's approval. It does not say
+  check every ordered variable, with how many variables some ordered entry flags
+  sensitive ("none of them" without one); and research on sensitive personal data needs
+  Etikprövningsmyndigheten's approval. Which they are is in fields, not prose:
+  `related_fqids` has each flagged variable once and `columns` the flagged entries'
+  column names, both in the entries' order, and an entry gives a variable's tables. A
+  reader is shown names, never ids, and can fold a long list. It does not say
   that this project needs it. It is given without marks too because a missing flag is
   not "not sensitive": no Socialstyrelsen source states one, so an order of diagnoses
   was silent and the note read as a complete list (newcomer walk, 2026-12-24). It
