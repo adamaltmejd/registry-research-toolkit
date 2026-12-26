@@ -185,44 +185,48 @@ fn undeclared(
     named_issues(server, found)
 }
 
-/// `sensitive_variables`: one info on every order, listing each variable some ordered
-/// stretch flags sensitive, once, with the tables it comes from. The marking is
-/// incomplete, so an order with none listed says that too rather than nothing. It
-/// informs the ethics application rather than asking for a change to the file, so only
-/// `order` gives it (maintainer ruling 2026-11-13). The flag means "always or
-/// sometimes" sensitive and the catalog states no category, so the note names none.
+/// `sensitive_variables`: one info on every order, with each variable some ordered
+/// stretch flags sensitive in `related_fqids` and those stretches' column names in
+/// `columns`, both in the entries' order. The message only counts them: a reader is
+/// shown names, never ids, and can fold a long list. The marking is incomplete, so an
+/// order with none marked says that too rather than nothing. It informs the ethics
+/// application rather than asking for a change to the file, so only `order` gives it
+/// (maintainer ruling 2026-11-13). The flag means "always or sometimes" sensitive and
+/// the catalog states no category, so the note names none.
 fn sensitive(entries: &[OrderEntry]) -> NamedIssue {
-    let mut tables: std::collections::BTreeMap<&str, BTreeSet<&str>> =
-        std::collections::BTreeMap::new();
+    let mut variables: Vec<String> = Vec::new();
+    let mut columns: Vec<String> = Vec::new();
     for entry in entries.iter().filter(|e| e.sensitive) {
-        tables
-            .entry(&entry.variable)
-            .or_default()
-            .insert(&entry.table);
+        if !variables.contains(&entry.variable) {
+            variables.push(entry.variable.clone());
+        }
+        if !columns.contains(&entry.spelling) {
+            columns.push(entry.spelling.clone());
+        }
     }
-    let listed: Vec<String> = tables
-        .iter()
-        .map(|(variable, tables)| {
-            let tables: Vec<&str> = tables.iter().copied().collect();
-            format!("{variable} ({})", tables.join(", "))
-        })
-        .collect();
-    let marks = if listed.is_empty() {
-        "none of them".to_owned()
-    } else {
-        format!("these as possibly sensitive: {}", listed.join(", "))
+    let marks = match variables.len() {
+        0 => "none of them".to_owned(),
+        1 => "1 variable as possibly sensitive".to_owned(),
+        n => format!("{n} variables as possibly sensitive"),
     };
-    NamedIssue::unnamed_issue(Issue::new(
-        IssueLevel::Info,
-        "sensitive_variables",
-        "",
-        format!(
-            "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) is \
-             incomplete, so check every ordered variable; it marks {marks}. Research on \
-             sensitive personal data needs approval from the Swedish Ethical Review Authority \
-             (Etikprövningsmyndigheten)."
-        ),
-    ))
+    let issue = Issue {
+        related_fqids: variables,
+        ..Issue::new(
+            IssueLevel::Info,
+            "sensitive_variables",
+            "",
+            format!(
+                "The catalog's marking of sensitive personal data (GDPR articles 9 and 10) \
+                 is incomplete, so check every ordered variable; it marks {marks}. Research \
+                 on sensitive personal data needs approval from the Swedish Ethical Review \
+                 Authority (Etikprövningsmyndigheten)."
+            ),
+        )
+    };
+    NamedIssue {
+        columns,
+        ..NamedIssue::unnamed_issue(issue)
+    }
 }
 
 /// The logical order with every non-blocking finding, or every finding that blocks it.
@@ -502,7 +506,8 @@ pub struct NamedIssue {
 
 /// What `columns` holds in a served finding.
 const COLUMNS: &str = "The column names, as the order gives them, that a \
-    `coverage_end_unstated` or a `quality_note` is about. Absent when none.";
+    `coverage_end_unstated` or a `quality_note` is about, or that `sensitive_variables` \
+    marks. Absent when none.";
 
 /// `NamedIssue`'s fields and their descriptions, after `Issue`'s.
 const ISSUE_NAMES: [(&str, &str); 3] = [
@@ -526,8 +531,9 @@ const ISSUE_NAMES: [(&str, &str); 3] = [
 const RELATED: &str = "The other variables a finding is about: those a `period_clipped` names \
     as having data on its days (the same delivered column, or linked by succession), in the \
     order its message names them, those a `coverage_end_unstated` covers (its `variable` \
-    is `null`), in the order the source requests them, or those whose columns a \
-    `quality_note` names (its `variable` is `null`), in id order. Absent when none.";
+    is `null`), in the order the source requests them, those whose columns a \
+    `quality_note` names (its `variable` is `null`), in id order, or those \
+    `sensitive_variables` marks, in the order of the entries. Absent when none.";
 
 /// `Issue`'s object with the name fields added. Not `allOf` over `Issue`: its
 /// `additionalProperties: false` (`deny_unknown_fields`) would refuse the names.
